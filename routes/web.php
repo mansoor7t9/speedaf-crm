@@ -1,0 +1,100 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\QuotationController;
+use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\AuditLogController;
+
+/*
+|--------------------------------------------------------------------------
+| Authentication Routes
+|--------------------------------------------------------------------------
+*/
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+/*
+|--------------------------------------------------------------------------
+| Authenticated Routes
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'active.user'])->group(function () {
+
+    // Dashboard
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::get('/dashboard/chart-data', [DashboardController::class, 'chartData'])->name('dashboard.chart');
+
+    // Customers
+    Route::resource('customers', CustomerController::class);
+    Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
+    Route::get('/customers/{customer}/export', [CustomerController::class, 'exportPdf'])->name('customers.export');
+
+    // Inquiries
+    Route::resource('inquiries', InquiryController::class);
+    Route::patch('/inquiries/{inquiry}/status', [InquiryController::class, 'updateStatus'])->name('inquiries.status');
+    Route::get('/inquiries/{inquiry}/history', [InquiryController::class, 'history'])->name('inquiries.history');
+    Route::get('/inquiries/follow-ups/today', [InquiryController::class, 'todayFollowUps'])->name('inquiries.followups');
+
+    // Quotations
+    Route::resource('quotations', QuotationController::class);
+    Route::get('/quotations/{quotation}/pdf', [QuotationController::class, 'exportPdf'])->name('quotations.pdf');
+    Route::patch('/quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->name('quotations.status');
+    Route::get('/quotations/create/{inquiry}', [QuotationController::class, 'createFromInquiry'])->name('quotations.from-inquiry');
+
+    // Shipments
+    Route::resource('shipments', ShipmentController::class);
+    Route::patch('/shipments/{shipment}/status', [ShipmentController::class, 'updateStatus'])->name('shipments.status');
+    Route::get('/shipments/{shipment}/history', [ShipmentController::class, 'history'])->name('shipments.history');
+    Route::get('/shipments/track/{tracking}', [ShipmentController::class, 'track'])->name('shipments.track');
+
+    // Reports
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/daily', [ReportController::class, 'daily'])->name('reports.daily');
+    Route::get('/reports/weekly', [ReportController::class, 'weekly'])->name('reports.weekly');
+    Route::get('/reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
+    Route::get('/reports/employee', [ReportController::class, 'employee'])->name('reports.employee');
+    Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
+    Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::get('/notifications/count', [NotificationController::class, 'count'])->name('notifications.count');
+
+    // Admin-only routes
+    Route::middleware('admin')->group(function () {
+        // Employee Management
+        Route::resource('employees', EmployeeController::class);
+        Route::patch('/employees/{employee}/toggle-status', [EmployeeController::class, 'toggleStatus'])->name('employees.toggle');
+        Route::post('/employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
+
+        // Settings
+        Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+        Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::post('/settings/backup', [SettingsController::class, 'backup'])->name('settings.backup');
+        Route::post('/settings/restore', [SettingsController::class, 'restore'])->name('settings.restore');
+
+        // Audit Logs
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
+    });
+
+    // Profile
+    Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
+    Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
+});

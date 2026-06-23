@@ -2,10 +2,10 @@
 nixPkgs = ["php83", "php83Extensions.pdo", "php83Extensions.pdo_mysql", "php83Extensions.mbstring", "php83Extensions.xml", "php83Extensions.curl", "composer"]
 
 [phases.install]
-cmds = ["composer install --no-dev --no-scripts --no-interaction"]
+cmds = ["composer update --no-dev --no-scripts --no-interaction --ignore-platform-reqs"]
 
 [phases.build]
-cmds = ["php artisan config:cache || true", "php artisan route:cache || true"]
+cmds = ["php artisan config:cache || true"]
 
 [start]
 cmd = "php artisan serve --host=0.0.0.0 --port=$PORT"

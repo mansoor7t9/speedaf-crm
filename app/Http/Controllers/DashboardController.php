@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\Inquiry;
-use App\Models\Quotation;
+use App\Models\Order;
+use App\Models\Invoice;
 use App\Models\Shipment;
+use App\Models\User;
+use App\Models\CrmTicket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -13,63 +16,96 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $user = auth()->user();
+        $user    = auth()->user();
+        $isAdmin = $user->isAdmin();
 
-        $customerQ = $user->isAdmin() ? Customer::query() : Customer::where('assigned_to', $user->id);
-        $inquiryQ  = $user->isAdmin() ? Inquiry::query()  : Inquiry::where('assigned_to', $user->id);
-        $shipmentQ = $user->isAdmin() ? Shipment::query() : Shipment::where('assigned_to', $user->id);
-
-        $stats = [
-            'total_customers'  => (clone $customerQ)->count(),
-            'total_inquiries'  => (clone $inquiryQ)->count(),
-            'total_quotations' => Quotation::when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id))->count(),
-            'total_shipments'  => (clone $shipmentQ)->count(),
-            'air_shipments'    => (clone $shipmentQ)->where('shipment_type', 'air')->count(),
-            'sea_shipments'    => (clone $shipmentQ)->where('shipment_type', 'sea')->count(),
-            'active_shipments' => (clone $shipmentQ)->whereNotIn('status', ['delivered', 'cancelled'])->count(),
-            'new_leads'        => (clone $inquiryQ)->where('status', 'new_lead')->count(),
-            'confirmed'        => (clone $inquiryQ)->where('status', 'confirmed')->count(),
-            'lost'             => (clone $inquiryQ)->where('status', 'lost')->count(),
-            'todays_followups' => (clone $inquiryQ)->where('follow_up_date', today())->whereNotIn('status', ['confirmed', 'lost'])->count(),
+        // ── OPERATIONS STATS ──────────────────────────────
+        $opsStats = [
+            'total_orders'      => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->count(),
+            'pending'           => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','pending')->count(),
+            'china_warehouse'   => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','china_warehouse')->count(),
+            'in_transit'        => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->whereIn('status',['tracking_generated','in_transit'])->count(),
+            'customs'           => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','customs_clearance')->count(),
+            'karachi_warehouse' => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','karachi_warehouse')->count(),
+            'last_mile'         => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','last_mile_delivery')->count(),
+            'delivered'         => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','delivered')->count(),
         ];
 
-        $monthlyShipments = Shipment::select(
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('YEAR(created_at) as year'),
-                DB::raw('COUNT(*) as total'),
-                DB::raw("SUM(CASE WHEN shipment_type='air' THEN 1 ELSE 0 END) as air"),
-                DB::raw("SUM(CASE WHEN shipment_type='sea' THEN 1 ELSE 0 END) as sea")
-            )
-            ->where('created_at', '>=', now()->subMonths(6))
-            ->groupBy('year', 'month')
-            ->orderBy('year')->orderBy('month')
-            ->get();
-
-        $inquiryStats = Inquiry::select('status', DB::raw('COUNT(*) as count'))
-            ->when(!$user->isAdmin(), fn($q) => $q->where('assigned_to', $user->id))
-            ->groupBy('status')->get()->keyBy('status');
-
-        $recentCustomers = Customer::with('createdBy')
-            ->when(!$user->isAdmin(), fn($q) => $q->where('assigned_to', $user->id))
+        // Recent orders needing attention
+        $urgentOrders = Order::with('customer')
+            ->when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))
+            ->whereIn('status', ['karachi_warehouse', 'last_mile_delivery'])
+            ->where('payment_received', 0)
             ->latest()->limit(5)->get();
 
-        $recentShipments = Shipment::with('customer')
-            ->when(!$user->isAdmin(), fn($q) => $q->where('assigned_to', $user->id))
-            ->latest()->limit(5)->get();
+        // ── CRM / INQUIRY STATS ───────────────────────────
+        $crmStats = [
+            'new_leads'     => 0,
+            'in_pipeline'   => 0,
+            'lost'          => 0,
+            'confirmed'     => 0,
+            'total_customers'=> Customer::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id))->count(),
+        ];
 
-        $todayFollowUps = Inquiry::with('customer')
-            ->when(!$user->isAdmin(), fn($q) => $q->where('assigned_to', $user->id))
-            ->where('follow_up_date', today())
-            ->whereNotIn('status', ['confirmed', 'lost'])
-            ->limit(10)->get();
+        // Try inquiries if table exists
+        try {
+            $crmStats['new_leads']   = Inquiry::when(!$isAdmin, fn($q) => $q->where('assigned_to',$user->id))->where('status','new')->count();
+            $crmStats['in_pipeline'] = Inquiry::when(!$isAdmin, fn($q) => $q->where('assigned_to',$user->id))->whereIn('status',['contacted','quoted','negotiating'])->count();
+            $crmStats['lost']        = Inquiry::when(!$isAdmin, fn($q) => $q->where('assigned_to',$user->id))->where('status','lost')->count();
+            $crmStats['confirmed']   = Inquiry::when(!$isAdmin, fn($q) => $q->where('assigned_to',$user->id))->where('status','confirmed')->count();
+        } catch(\Exception $e) {}
 
-        $unreadNotifications = collect();
-        $unread = 0;
+        // ── REVENUE STATS ─────────────────────────────────
+        $revenueStats = [
+            'total_invoiced'  => Invoice::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id))->sum('total_amount'),
+            'total_paid'      => Invoice::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id))->where('status','paid')->sum('total_amount'),
+            'outstanding'     => Invoice::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id))->whereIn('status',['sent','partial','overdue'])->sum('balance_due'),
+            'this_month'      => Order::when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->whereMonth('created_at', now()->month)->sum('total_amount'),
+        ];
+
+        // ── LEADERBOARD (Admin only) ───────────────────────
+        $leaderboard = [];
+        if ($isAdmin) {
+            $leaderboard = User::where('status','active')
+                ->where('role', '!=', 'super_admin')
+                ->withCount([
+                    'createdOrders as total_orders',
+                    'createdOrders as delivered_orders' => fn($q) => $q->where('status','delivered'),
+                    'createdOrders as this_month_orders' => fn($q) => $q->whereMonth('created_at', now()->month),
+                ])
+                ->withSum('createdOrders as total_revenue', 'total_amount')
+                ->withSum(['createdOrders as month_revenue' => fn($q) => $q->whereMonth('created_at', now()->month)], 'total_amount')
+                ->orderByDesc('total_revenue')
+                ->limit(10)
+                ->get();
+        }
+
+        // ── TODAY FOLLOW UPS ──────────────────────────────
+        $todayFollowUps = collect();
+        try {
+            $todayFollowUps = Inquiry::with('customer')
+                ->when(!$isAdmin, fn($q) => $q->where('assigned_to',$user->id))
+                ->whereDate('follow_up_date', today())
+                ->whereNotIn('status',['confirmed','lost'])
+                ->limit(8)->get();
+        } catch(\Exception $e) {}
+
+        // ── RECENT ORDERS ─────────────────────────────────
+        $recentOrders = Order::with('customer')
+            ->when(!$isAdmin, fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))
+            ->latest()->limit(6)->get();
+
+        // ── CRM TICKETS ───────────────────────────────────
+        $openTickets = 0;
+        try {
+            $openTickets = CrmTicket::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id))
+                ->whereIn('status',['open','in_progress'])->count();
+        } catch(\Exception $e) {}
 
         return view('dashboard.index', compact(
-            'stats', 'monthlyShipments', 'inquiryStats',
-            'recentCustomers', 'recentShipments', 'todayFollowUps',
-            'unreadNotifications', 'unread'
+            'opsStats', 'crmStats', 'revenueStats',
+            'leaderboard', 'todayFollowUps', 'recentOrders',
+            'urgentOrders', 'openTickets', 'isAdmin'
         ));
     }
 }

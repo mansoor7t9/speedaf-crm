@@ -22,7 +22,8 @@
         ['last_mile_delivery', 'Last Mile', $stats['last_mile'] ?? 0, 'primary', 'truck'],
         ['delivered', 'Delivered', $stats['delivered'] ?? 0, 'success', 'check-circle'],
     ]; @endphp
-    @foreach($statsCards as [$key,$label,$count,$color,$icon])
+    @foreach($statsCards as $card)
+    @php [$key,$label,$count,$color,$icon] = $card; @endphp
     <div class="col-6 col-md">
         <a href="{{ route('orders.index') }}?status={{ $key }}" class="text-decoration-none">
             <div class="stat-card stat-{{ $color }} text-center">

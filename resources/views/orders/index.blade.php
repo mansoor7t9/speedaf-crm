@@ -15,10 +15,11 @@
 {{-- Pipeline Stats --}}
 <div class="row g-2 mb-4">
     @foreach([
-        ['pending','Pending','secondary','clock'],
-        ['china_warehouse','China Warehouse','primary','building'],
+        ['china_warehouse','China WH','primary','building'],
         ['in_transit','In Transit','info','airplane'],
-        ['karachi_warehouse','Karachi Arrived','success','house'],
+        ['customs','Customs','warning','shield-check'],
+        ['karachi_warehouse','Karachi WH','success','house'],
+        ['last_mile','Last Mile','primary','truck'],
         ['delivered','Delivered','success','check-circle'],
     ] as [$key,$label,$color,$icon])
     <div class="col-6 col-md">

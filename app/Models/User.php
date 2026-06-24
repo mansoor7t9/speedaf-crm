@@ -82,6 +82,11 @@ class User extends Authenticatable
         };
     }
 
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
     public function getRoleColorAttribute(): string
     {
         return match($this->role) {

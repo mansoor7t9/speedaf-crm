@@ -52,7 +52,7 @@ class OrderController extends Controller
     public function create()
     {
         $customers  = Customer::where('status','active')->get();
-        $quotations = Quotation::with('customer')->where('status','accepted')->get();
+        $quotations = collect();
         $employees  = User::where('status','active')->get();
         return view('orders.create', compact('customers','quotations','employees'));
     }

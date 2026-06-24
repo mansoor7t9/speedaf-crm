@@ -9,6 +9,6 @@ class InvoicePayment extends Model {
     public function invoice()   { return $this->belongsTo(Invoice::class); }
     public function createdBy() { return $this->belongsTo(User::class,'created_by'); }
     public function getMethodLabelAttribute(): string {
-        return match($this->payment_method){'cash'=>'💵 Cash','bank_transfer'=>'🏦 Bank Transfer','jazzcash'=>'📱 JazzCash','easypaisa'=>'📱 EasyPaisa','cheque'=>'📝 Cheque',default=>ucfirst($this->payment_method)};
+        return match($this->payment_method){'cash'=>'Cash','bank_transfer'=>'Bank Transfer','jazzcash'=>'JazzCash','easypaisa'=>'EasyPaisa','cheque'=>'Cheque',default=>ucfirst($this->payment_method)};
     }
 }

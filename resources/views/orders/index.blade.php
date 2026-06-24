@@ -14,16 +14,24 @@
 
 {{-- Pipeline Stats --}}
 <div class="row g-2 mb-4">
-    @php $statsCards = [
-        ['china_warehouse', 'China WH', $stats['china_warehouse'] ?? 0, 'primary', 'building'],
-        ['in_transit', 'In Transit', $stats['in_transit'] ?? 0, 'info', 'airplane'],
-        ['customs', 'Customs', $stats['customs'] ?? 0, 'warning', 'shield-check'],
-        ['karachi_warehouse', 'Karachi WH', $stats['karachi_warehouse'] ?? 0, 'success', 'house'],
-        ['last_mile_delivery', 'Last Mile', $stats['last_mile'] ?? 0, 'primary', 'truck'],
-        ['delivered', 'Delivered', $stats['delivered'] ?? 0, 'success', 'check-circle'],
-    ]; @endphp
+    @php
+    $cw  = $stats['china_warehouse'] ?? 0;
+    $it  = $stats['in_transit'] ?? 0;
+    $cu  = $stats['customs'] ?? 0;
+    $kw  = $stats['karachi_warehouse'] ?? 0;
+    $lm  = $stats['last_mile'] ?? 0;
+    $del = $stats['delivered'] ?? 0;
+    $statsCards = [
+        ['china_warehouse',   'China WH',   $cw,  'primary', 'building'],
+        ['in_transit',        'In Transit', $it,  'info',    'airplane'],
+        ['customs_clearance', 'Customs',    $cu,  'warning', 'shield-check'],
+        ['karachi_warehouse', 'Karachi WH', $kw,  'success', 'house'],
+        ['last_mile_delivery','Last Mile',  $lm,  'primary', 'truck'],
+        ['delivered',         'Delivered',  $del, 'success', 'check-circle'],
+    ];
+    @endphp
     @foreach($statsCards as $card)
-    @php [$key,$label,$count,$color,$icon] = $card; @endphp
+    @php $key=$card[0]; $label=$card[1]; $count=$card[2]; $color=$card[3]; $icon=$card[4]; @endphp
     <div class="col-6 col-md">
         <a href="{{ route('orders.index') }}?status={{ $key }}" class="text-decoration-none">
             <div class="stat-card stat-{{ $color }} text-center">

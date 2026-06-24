@@ -126,21 +126,34 @@ class OrderController extends Controller
         $employees = User::where('status', 'active')->get();
         return view('orders.edit', compact('order', 'customers', 'employees'));
     }
-
-    public function update(Request $request, Order $order)
+public function update(Request $request, Order $order)
     {
         $order->update($request->only([
-            'customer_id', 'shipment_type', 'origin_city', 'destination_city',
-            'cargo_description', 'special_instructions',
-            'rate_per_kg', 'rate_per_cbm',
-            'additional_charges', 'additional_charges_note',
-            'customs_charges', 'handling_charges', 'delivery_charges',
-            'assigned_to', 'departure_date', 'estimated_arrival', 'flight_number',
+            'customer_id','shipment_type','origin_city','destination_city',
+            'cargo_description','special_instructions',
+            'rate_per_kg','rate_per_cbm',
+            'additional_charges','additional_charges_note',
+            'customs_charges','handling_charges','delivery_charges',
+            'assigned_to','flight_number','inbound_date',
         ]));
-
-        return redirect()->route('orders.show', $order)->with('success', 'Order updated.');
+        if ($request->items) {
+            foreach ($request->items as $itemId => $data) {
+                $item = OrderItem::find($itemId);
+                if ($item && $item->order_id == $order->id) {
+                    $freight = floatval($data['weight_kg']??0) * floatval($data['rate_per_kg']??0);
+                    $item->update(['product_name'=>$data['product_name']??$item->product_name,'china_tracking_number'=>$data['china_tracking_number']??null,'quantity'=>$data['quantity']??1,'weight_kg'=>$data['weight_kg']??0,'rate_per_kg'=>$data['rate_per_kg']??0,'freight_amount'=>$freight,'notes'=>$data['notes']??null]);
+                }
+            }
+        }
+        if ($request->new_items) {
+            foreach ($request->new_items as $data) {
+                if (empty($data['product_name'])) continue;
+                $freight = floatval($data['weight_kg']??0) * floatval($data['rate_per_kg']??0);
+                OrderItem::create(['order_id'=>$order->id,'product_name'=>$data['product_name'],'china_tracking_number'=>$data['china_tracking_number']??null,'quantity'=>$data['quantity']??1,'weight_kg'=>$data['weight_kg']??0,'rate_per_kg'=>$data['rate_per_kg']??0,'freight_amount'=>$freight,'notes'=>$data['notes']??null,'status'=>'pending']);
+            }
+        }
+        return redirect()->route('orders.show', $order)->with('success', 'Order updated!');
     }
-
     public function destroy(Order $order)
     {
         $order->delete();

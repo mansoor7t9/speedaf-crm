@@ -109,6 +109,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::post('/orders/{order}/items', [OrderController::class, 'addItem'])->name('orders.items.add');
     Route::patch('/orders/{order}/items/{item}/tracking', [OrderController::class, 'assignTracking'])->name('orders.items.tracking');
     Route::delete('/orders/{order}/items/{item}', [OrderController::class, 'removeItem'])->name('orders.items.remove');
+    Route::post('/orders/{order}/payment', [OrderController::class, 'recordPayment'])->name('orders.payment');
     Route::get('/orders/{order}/generate-invoice', [OrderController::class, 'generateInvoice'])->name('orders.invoice');
 // Profile
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');

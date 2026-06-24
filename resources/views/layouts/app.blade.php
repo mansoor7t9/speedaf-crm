@@ -309,7 +309,10 @@
         </a>
 
         <p class="nav-section-label">Analytics</p>
-        <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
+        <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
+                    <i class="bi bi-ticket-perforated-fill"></i> Support Tickets
+                </a>
+                <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
             <i class="bi bi-bar-chart-fill"></i> Reports
         </a>
         <a href="{{ route('notifications.index') }}" class="sidebar-link {{ request()->routeIs('notifications*') ? 'active' : '' }}">

@@ -110,15 +110,6 @@ class OrderController extends Controller
             ]);
         }
 
-        try {
-            OrderHistory::create([
-                'order_id'   => $order->id,
-                'new_status' => 'pending',
-                'notes'      => 'Order created',
-                'changed_by' => auth()->id(),
-            ]);
-        } catch (\Exception $e) {
-            // History log optional
         }
 
         $order->load('items');
@@ -309,3 +300,5 @@ class OrderController extends Controller
         return redirect()->route('invoices.show',$invoice)->with('success',"Invoice {$invoice->invoice_number} generated from Order {$order->order_number}!");
     }
 }
+// History logged later
+

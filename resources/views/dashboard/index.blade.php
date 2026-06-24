@@ -2,341 +2,482 @@
 @section('title','Dashboard')
 @section('content')
 
-{{-- Welcome Header --}}
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+<style>
+/* ── Dashboard Pro Styles ── */
+.dash-greeting { margin-bottom: 28px; }
+.dash-greeting h1 { font-size: 1.4rem; font-weight: 700; color: #0f172a; margin: 0; }
+.dash-greeting p  { font-size: .82rem; color: #94a3b8; margin: 2px 0 0; }
+
+/* Section labels */
+.dash-section-label {
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 12px;
+    padding-left: 2px;
+}
+
+/* Metric cards */
+.metric-card {
+    background: #fff;
+    border: 1px solid #f1f5f9;
+    border-radius: 14px;
+    padding: 18px 20px;
+    transition: box-shadow .2s, transform .15s;
+    cursor: default;
+    height: 100%;
+}
+.metric-card:hover {
+    box-shadow: 0 8px 24px rgba(0,0,0,.08);
+    transform: translateY(-2px);
+}
+.metric-card .metric-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    margin-bottom: 14px;
+}
+.metric-card .metric-value {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+.metric-card .metric-label {
+    font-size: .72rem;
+    color: #94a3b8;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+.metric-card .metric-sub {
+    font-size: .72rem;
+    color: #10b981;
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+/* Pipeline steps */
+.pipeline-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    padding: 0 4px;
+}
+.pipeline-step .ps-count {
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 1;
+}
+.pipeline-step .ps-label {
+    font-size: .65rem;
+    color: #94a3b8;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    margin-top: 4px;
+}
+.pipeline-step .ps-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin: 8px auto 0;
+}
+
+/* Leaderboard */
+.lb-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #f8fafc;
+    transition: background .15s;
+}
+.lb-row:hover { background: #fafafa; }
+.lb-rank {
+    font-size: 1rem;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+}
+.lb-avatar {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .85rem;
+    color: #fff;
+    flex-shrink: 0;
+}
+.lb-name { font-weight: 600; font-size: .83rem; color: #0f172a; }
+.lb-role { font-size: .7rem; color: #94a3b8; }
+.lb-stat { text-align: center; flex: 1; }
+.lb-stat-val { font-size: .9rem; font-weight: 700; color: #0f172a; }
+.lb-stat-lbl { font-size: .65rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .3px; }
+
+/* Revenue bar */
+.rev-bar-wrap { background: #f1f5f9; border-radius: 4px; height: 6px; overflow: hidden; }
+.rev-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1a56db, #0ea5e9); }
+
+/* Alert strip */
+.urgent-strip {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 12px;
+    overflow: hidden;
+}
+.urgent-strip-header {
+    background: #ff6b35;
+    padding: 10px 20px;
+    font-size: .78rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: .3px;
+}
+</style>
+
+{{-- ── GREETING ── --}}
+<div class="dash-greeting d-flex justify-content-between align-items-start">
     <div>
-        <h1 style="font-size:1.5rem;font-weight:800;margin:0;">
-            👋 Welcome, {{ auth()->user()->name }}
-        </h1>
-        <div style="font-size:.83rem;color:var(--crm-muted);">
-            {{ now()->format('l, d F Y') }} •
-            <span class="badge bg-{{ auth()->user()->role_color ?? 'secondary' }}">
-                {{ auth()->user()->role_label ?? 'Staff' }}
-            </span>
-        </div>
+        <h1>{{ now()->hour < 12 ? 'Good morning' : (now()->hour < 17 ? 'Good afternoon' : 'Good evening') }}, {{ explode(' ', auth()->user()->name)[0] }}</h1>
+        <p>{{ now()->format('l, d F Y') }} &nbsp;·&nbsp; {{ auth()->user()->role_label ?? 'Staff' }}</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">
+        <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm px-3">
             <i class="bi bi-plus me-1"></i>New Order
         </a>
-        <a href="{{ route('crm-tickets.create') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-ticket-perforated me-1"></i>New Ticket
+        @if($openTickets > 0)
+        <a href="{{ route('crm-tickets.index') }}" class="btn btn-sm px-3" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">
+            <i class="bi bi-ticket-perforated me-1"></i>{{ $openTickets }} Ticket{{ $openTickets > 1 ? 's' : '' }}
         </a>
+        @endif
     </div>
 </div>
 
-{{-- ═══════════════════════════
-     SECTION 1: OPERATIONS
-════════════════════════════ --}}
-<div class="section-header mb-3">
-    <div class="d-flex align-items-center gap-2">
-        <div style="width:4px;height:20px;background:var(--crm-primary);border-radius:2px;"></div>
-        <h5 class="mb-0 fw-700">📦 Operations Overview</h5>
-    </div>
-</div>
+{{-- ── SECTION 1: OPERATIONS ── --}}
+<div class="dash-section-label">Operations Pipeline</div>
 
-{{-- Pipeline Flow --}}
-<div class="card mb-4" style="border:none;box-shadow:0 2px 16px rgba(0,0,0,.06);">
+<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
     <div class="card-body px-4 py-4">
-        <div class="row g-3">
-            @foreach([
-                ['⏳','Pending',$opsStats['pending'],'secondary','pending'],
-                ['🏭','China WH',$opsStats['china_warehouse'],'primary','china_warehouse'],
-                ['✈️','In Transit',$opsStats['in_transit'],'info','in_transit'],
-                ['🛃','Customs',$opsStats['customs'],'warning','customs_clearance'],
-                ['🏢','Karachi WH',$opsStats['karachi_warehouse'],'success','karachi_warehouse'],
-                ['🚚','Last Mile',$opsStats['last_mile'],'primary','last_mile_delivery'],
-                ['✅','Delivered',$opsStats['delivered'],'success','delivered'],
-            ] as [$icon,$label,$count,$color,$status])
-            <div class="col-6 col-md">
-                <a href="{{ route('orders.index') }}?status={{ $status }}" class="text-decoration-none">
-                    <div class="text-center p-3 rounded-3 h-100"
-                         style="background:{{ $count > 0 ? 'rgba(26,86,219,.06)' : '#f8fafc' }};border:1px solid {{ $count > 0 ? 'rgba(26,86,219,.15)' : '#e2e8f0' }};transition:all .2s;"
-                         onmouseover="this.style.transform='translateY(-2px)'"
-                         onmouseout="this.style.transform='translateY(0)'">
-                        <div style="font-size:1.6rem;margin-bottom:4px;">{{ $icon }}</div>
-                        <div style="font-size:1.8rem;font-weight:800;color:{{ $count > 0 ? 'var(--crm-primary)' : '#94a3b8' }};line-height:1;">{{ $count }}</div>
-                        <div style="font-size:.7rem;color:var(--crm-muted);font-weight:600;margin-top:4px;text-transform:uppercase;letter-spacing:.5px;">{{ $label }}</div>
-                    </div>
-                </a>
-            </div>
+
+        {{-- Pipeline flow --}}
+        <div class="d-flex align-items-center mb-4" style="overflow-x:auto;gap:0;">
+            @php
+            $pipeline = [
+                ['⏳', 'Pending',    $opsStats['pending'],           '#94a3b8', 'pending'],
+                ['🏭', 'China WH',   $opsStats['china_warehouse'],   '#3b82f6', 'china_warehouse'],
+                ['✈️', 'In Transit', $opsStats['in_transit'],        '#0ea5e9', 'in_transit'],
+                ['🛃', 'Customs',    $opsStats['customs'],           '#f59e0b', 'customs_clearance'],
+                ['🏢', 'Karachi WH', $opsStats['karachi_warehouse'], '#10b981', 'karachi_warehouse'],
+                ['🚚', 'Last Mile',  $opsStats['last_mile'],         '#8b5cf6', 'last_mile_delivery'],
+                ['✅', 'Delivered',  $opsStats['delivered'],         '#10b981', 'delivered'],
+            ];
+            @endphp
+
+            @foreach($pipeline as $i => [$icon, $label, $count, $color, $status])
+            <a href="{{ route('orders.index') }}?status={{ $status }}" class="pipeline-step text-decoration-none" style="min-width:80px;">
+                <div class="ps-count" style="color:{{ $count > 0 ? $color : '#cbd5e1' }}">{{ $count }}</div>
+                <div class="ps-label">{{ $label }}</div>
+                <div class="ps-dot" style="background:{{ $count > 0 ? $color : '#e2e8f0' }}"></div>
+            </a>
+            @if($i < count($pipeline)-1)
+            <div style="width:20px;height:1px;background:#e2e8f0;flex-shrink:0;margin-bottom:10px;"></div>
+            @endif
             @endforeach
         </div>
 
-        {{-- Total + Revenue row --}}
-        <div class="row g-3 mt-1">
-            <div class="col-md-3">
-                <div class="p-3 rounded-3" style="background:linear-gradient(135deg,var(--crm-primary),#0ea5e9);color:#fff;">
-                    <div style="font-size:.72rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px;">Total Orders</div>
-                    <div style="font-size:1.8rem;font-weight:800;">{{ $opsStats['total_orders'] }}</div>
+        {{-- KPI Cards --}}
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:#eff6ff;color:#1a56db;">
+                        <i class="bi bi-box-seam-fill"></i>
+                    </div>
+                    <div class="metric-value">{{ $opsStats['total_orders'] }}</div>
+                    <div class="metric-label">Total Orders</div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="p-3 rounded-3" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;">
-                    <div style="font-size:.72rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px;">Total Invoiced</div>
-                    <div style="font-size:1.4rem;font-weight:800;">PKR {{ number_format($revenueStats['total_invoiced']/1000,0) }}K</div>
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:#f0fdf4;color:#10b981;">
+                        <i class="bi bi-currency-rupee"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.2rem;">{{ number_format($revenueStats['total_invoiced']/1000,0) }}K</div>
+                    <div class="metric-label">Total Invoiced</div>
+                    <div class="metric-sub">PKR {{ number_format($revenueStats['total_paid']/1000,0) }}K paid</div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="p-3 rounded-3" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;">
-                    <div style="font-size:.72rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px;">Outstanding</div>
-                    <div style="font-size:1.4rem;font-weight:800;">PKR {{ number_format($revenueStats['outstanding']/1000,0) }}K</div>
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:#fef3c7;color:#d97706;">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.2rem;">{{ number_format($revenueStats['outstanding']/1000,0) }}K</div>
+                    <div class="metric-label">Outstanding</div>
+                    <div class="metric-sub" style="color:#ef4444;">Needs collection</div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="p-3 rounded-3" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;">
-                    <div style="font-size:.72rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px;">This Month</div>
-                    <div style="font-size:1.4rem;font-weight:800;">PKR {{ number_format($revenueStats['this_month']/1000,0) }}K</div>
+            <div class="col-6 col-md-3">
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:#f5f3ff;color:#8b5cf6;">
+                        <i class="bi bi-calendar-month"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.2rem;">{{ number_format($revenueStats['this_month']/1000,0) }}K</div>
+                    <div class="metric-label">This Month</div>
+                    <div class="metric-sub">{{ now()->format('F') }}</div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-{{-- Urgent Attention --}}
+{{-- Urgent Alert --}}
 @if($urgentOrders->count() > 0)
-<div class="card mb-4" style="border:2px solid #f59e0b;">
-    <div class="card-header py-3 px-4" style="background:#fef3c7;">
-        <h6 class="mb-0 fw-600" style="color:#92400e;">⚠️ Needs Attention — Payment Pending ({{ $urgentOrders->count() }})</h6>
+<div class="urgent-strip mb-4">
+    <div class="urgent-strip-header">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ $urgentOrders->count() }} order{{ $urgentOrders->count() > 1 ? 's' : '' }} awaiting payment collection
     </div>
-    <div class="card-body p-0">
+    <div>
         @foreach($urgentOrders as $order)
-        <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
-            <div style="flex:1;">
-                <div class="fw-600" style="font-size:.83rem;">{{ $order->order_number }}</div>
-                <div style="font-size:.75rem;color:var(--crm-muted);">{{ $order->customer->name }}</div>
-            </div>
-            <span class="badge bg-{{ $order->status_color }}">{{ $order->status_label }}</span>
-            <div class="fw-600" style="color:var(--crm-primary);font-size:.83rem;">PKR {{ number_format($order->total_amount) }}</div>
-            <a href="{{ route('orders.show',$order) }}" class="btn btn-sm btn-warning py-1 px-2" style="font-size:.75rem;">View</a>
+        <div class="d-flex align-items-center gap-3 px-4 py-2 border-bottom" style="border-color:#fed7aa!important;">
+            <div style="flex:1;font-size:.82rem;font-weight:600;">{{ $order->order_number }} — {{ $order->customer->name }}</div>
+            <span class="badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">{{ $order->status_label }}</span>
+            <div style="font-size:.82rem;font-weight:700;color:#0f172a;">PKR {{ number_format($order->total_amount) }}</div>
+            <a href="{{ route('orders.show',$order) }}" class="btn btn-sm" style="background:#ff6b35;color:#fff;font-size:.72rem;padding:3px 10px;border:none;">Collect</a>
         </div>
         @endforeach
     </div>
 </div>
 @endif
 
-{{-- ═══════════════════════════
-     SECTION 2: CRM PERFORMANCE
-════════════════════════════ --}}
-<div class="section-header mb-3 mt-2">
-    <div class="d-flex align-items-center gap-2">
-        <div style="width:4px;height:20px;background:#10b981;border-radius:2px;"></div>
-        <h5 class="mb-0 fw-700">🎯 CRM Performance</h5>
-    </div>
-</div>
+{{-- ── SECTION 2: CRM ── --}}
+<div class="dash-section-label">CRM Performance</div>
 
 <div class="row g-3 mb-4">
-    {{-- CRM Stats --}}
-    <div class="col-lg-8">
-        <div class="card h-100" style="border:none;box-shadow:0 2px 16px rgba(0,0,0,.06);">
+    {{-- CRM stats --}}
+    <div class="col-lg-7">
+        <div class="card h-100" style="border:1px solid #f1f5f9;border-radius:16px;">
             <div class="card-body px-4 py-4">
-                <div class="row g-3">
+                <div class="row g-3 mb-4">
                     @foreach([
-                        ['🔵','New Leads',$crmStats['new_leads'],'#1a56db'],
-                        ['🔄','In Pipeline',$crmStats['in_pipeline'],'#f59e0b'],
-                        ['❌','Lost',$crmStats['lost'],'#ef4444'],
-                        ['✅','Confirmed',$crmStats['confirmed'],'#10b981'],
-                        ['👥','Customers',$crmStats['total_customers'],'#8b5cf6'],
-                        ['🎫','Open Tickets',$openTickets,'#0ea5e9'],
-                    ] as [$icon,$label,$count,$color])
-                    <div class="col-6 col-md-4">
-                        <div class="p-3 rounded-3 h-100" style="background:#f8fafc;border:1px solid #e2e8f0;">
-                            <div class="d-flex align-items-center gap-3">
-                                <div style="width:44px;height:44px;border-radius:12px;background:{{ $color }}20;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">
-                                    {{ $icon }}
-                                </div>
-                                <div>
-                                    <div style="font-size:1.6rem;font-weight:800;color:{{ $color }};line-height:1;">{{ $count }}</div>
-                                    <div style="font-size:.72rem;color:var(--crm-muted);font-weight:600;">{{ $label }}</div>
-                                </div>
+                        ['New Leads',    $crmStats['new_leads'],    '#3b82f6', 'bi-person-plus-fill'],
+                        ['In Pipeline',  $crmStats['in_pipeline'],  '#f59e0b', 'bi-funnel-fill'],
+                        ['Confirmed',    $crmStats['confirmed'],    '#10b981', 'bi-check-circle-fill'],
+                        ['Lost',         $crmStats['lost'],         '#ef4444', 'bi-x-circle-fill'],
+                        ['Customers',    $crmStats['total_customers'],'#8b5cf6','bi-people-fill'],
+                        ['Open Tickets', $openTickets,              '#0ea5e9', 'bi-ticket-perforated-fill'],
+                    ] as [$label,$count,$color,$icon])
+                    <div class="col-4">
+                        <div class="d-flex align-items-center gap-2 p-3 rounded-3" style="background:#f8fafc;">
+                            <i class="bi {{ $icon }}" style="font-size:1rem;color:{{ $color }};flex-shrink:0;"></i>
+                            <div>
+                                <div style="font-size:1.2rem;font-weight:800;color:#0f172a;line-height:1;">{{ $count }}</div>
+                                <div style="font-size:.68rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.3px;">{{ $label }}</div>
                             </div>
                         </div>
                     </div>
                     @endforeach
                 </div>
 
-                {{-- Pipeline Bar --}}
+                {{-- Win rate bar --}}
                 @php
-                    $total = max(1, $crmStats['new_leads'] + $crmStats['in_pipeline'] + $crmStats['lost'] + $crmStats['confirmed']);
-                    $confirmedPct = round($crmStats['confirmed'] / $total * 100);
-                    $pipelinePct  = round($crmStats['in_pipeline'] / $total * 100);
-                    $lostPct      = round($crmStats['lost'] / $total * 100);
-                    $newPct       = 100 - $confirmedPct - $pipelinePct - $lostPct;
+                    $tot = max(1,$crmStats['new_leads']+$crmStats['in_pipeline']+$crmStats['lost']+$crmStats['confirmed']);
+                    $cp = round($crmStats['confirmed']/$tot*100);
+                    $pp = round($crmStats['in_pipeline']/$tot*100);
+                    $lp = round($crmStats['lost']/$tot*100);
+                    $np = max(0,100-$cp-$pp-$lp);
                 @endphp
-                <div class="mt-4">
-                    <div class="d-flex justify-content-between mb-1" style="font-size:.75rem;color:var(--crm-muted);">
-                        <span>Pipeline Breakdown</span>
-                        <span>Win Rate: <strong style="color:#10b981;">{{ $confirmedPct }}%</strong></span>
+                <div>
+                    <div class="d-flex justify-content-between mb-2" style="font-size:.75rem;">
+                        <span style="color:#64748b;font-weight:600;">PIPELINE BREAKDOWN</span>
+                        <span style="color:#10b981;font-weight:700;">Win Rate {{ $cp }}%</span>
                     </div>
-                    <div style="height:10px;border-radius:5px;overflow:hidden;display:flex;">
-                        <div style="width:{{ $confirmedPct }}%;background:#10b981;" title="Confirmed"></div>
-                        <div style="width:{{ $pipelinePct }}%;background:#f59e0b;" title="In Pipeline"></div>
-                        <div style="width:{{ max($newPct,0) }}%;background:#1a56db;" title="New"></div>
-                        <div style="width:{{ $lostPct }}%;background:#ef4444;" title="Lost"></div>
+                    <div style="height:8px;border-radius:4px;overflow:hidden;display:flex;gap:2px;">
+                        <div style="width:{{ $cp }}%;background:#10b981;border-radius:4px 0 0 4px;transition:width .5s;"></div>
+                        <div style="width:{{ $pp }}%;background:#f59e0b;"></div>
+                        <div style="width:{{ $np }}%;background:#3b82f6;"></div>
+                        <div style="width:{{ $lp }}%;background:#ef4444;border-radius:0 4px 4px 0;"></div>
                     </div>
-                    <div class="d-flex gap-3 mt-1" style="font-size:.7rem;">
-                        <span style="color:#10b981;">■ Confirmed</span>
-                        <span style="color:#f59e0b;">■ Pipeline</span>
-                        <span style="color:#1a56db;">■ New</span>
-                        <span style="color:#ef4444;">■ Lost</span>
+                    <div class="d-flex gap-4 mt-2" style="font-size:.7rem;color:#94a3b8;">
+                        <span><span style="color:#10b981;">●</span> Won</span>
+                        <span><span style="color:#f59e0b;">●</span> Pipeline</span>
+                        <span><span style="color:#3b82f6;">●</span> New</span>
+                        <span><span style="color:#ef4444;">●</span> Lost</span>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Today Follow-ups --}}
-    <div class="col-lg-4">
-        <div class="card h-100" style="border:none;box-shadow:0 2px 16px rgba(0,0,0,.06);">
-            <div class="card-header py-3 px-4">
-                <h6 class="mb-0 fw-600">📅 Today's Follow-ups</h6>
-            </div>
+    {{-- Follow-ups --}}
+    <div class="col-lg-5">
+        <div class="card h-100" style="border:1px solid #f1f5f9;border-radius:16px;">
             <div class="card-body p-0">
+                <div class="px-4 py-3 border-bottom" style="border-color:#f1f5f9!important;">
+                    <div style="font-size:.75rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Today's Follow-ups</div>
+                </div>
                 @forelse($todayFollowUps as $inq)
-                <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
-                    <div style="width:32px;height:32px;border-radius:8px;background:#eff6ff;color:var(--crm-primary);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0;">
-                        {{ substr($inq->customer->name ?? '?',0,1) }}
+                <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom" style="border-color:#f8fafc!important;">
+                    <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#1a56db,#0ea5e9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;flex-shrink:0;">
+                        {{ strtoupper(substr($inq->customer->name ?? '?',0,2)) }}
                     </div>
                     <div style="flex:1;min-width:0;">
-                        <div class="fw-600 text-truncate" style="font-size:.8rem;">{{ $inq->customer->name ?? 'N/A' }}</div>
-                        <div style="font-size:.7rem;color:var(--crm-muted);">{{ ucfirst($inq->status) }}</div>
+                        <div style="font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $inq->customer->name ?? 'N/A' }}</div>
+                        <div style="font-size:.7rem;color:#94a3b8;">{{ ucfirst($inq->status) }}</div>
                     </div>
+                    <i class="bi bi-chevron-right" style="color:#cbd5e1;font-size:.75rem;"></i>
                 </div>
                 @empty
-                <div class="text-center py-4" style="color:var(--crm-muted);font-size:.83rem;">
-                    <i class="bi bi-check-circle" style="font-size:1.5rem;display:block;margin-bottom:6px;color:#10b981;"></i>
-                    No follow-ups today!
+                <div class="d-flex flex-column align-items-center justify-content-center py-5" style="color:#94a3b8;">
+                    <i class="bi bi-calendar-check" style="font-size:2rem;color:#d1fae5;margin-bottom:8px;"></i>
+                    <div style="font-size:.8rem;font-weight:600;color:#10b981;">All caught up!</div>
+                    <div style="font-size:.72rem;color:#94a3b8;">No follow-ups today</div>
                 </div>
                 @endforelse
-                <div class="px-3 py-2">
-                    <a href="{{ route('inquiries.index') }}" class="btn btn-outline-primary btn-sm w-100" style="font-size:.78rem;">View All Inquiries</a>
+                <div class="px-4 py-3">
+                    <a href="{{ route('inquiries.index') }}" style="font-size:.75rem;color:#1a56db;font-weight:600;text-decoration:none;">
+                        View all inquiries <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-{{-- ═══════════════════════════
-     SECTION 3: LEADERBOARD
-════════════════════════════ --}}
+{{-- ── SECTION 3: LEADERBOARD ── --}}
 @if($isAdmin && count($leaderboard) > 0)
-<div class="section-header mb-3">
-    <div class="d-flex align-items-center gap-2">
-        <div style="width:4px;height:20px;background:#f59e0b;border-radius:2px;"></div>
-        <h5 class="mb-0 fw-700">🏆 Sales Leaderboard — {{ now()->format('F Y') }}</h5>
-    </div>
-</div>
+<div class="dash-section-label">Sales Leaderboard — {{ now()->format('F Y') }}</div>
 
-<div class="card mb-4" style="border:none;box-shadow:0 2px 16px rgba(0,0,0,.06);">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead>
-                    <tr style="background:#f8fafc;">
-                        <th class="px-4 py-3" style="width:50px;">#</th>
-                        <th class="py-3">Sales Person</th>
-                        <th class="py-3 text-center">Today's Orders</th>
-                        <th class="py-3 text-center">This Month</th>
-                        <th class="py-3 text-center">Total Orders</th>
-                        <th class="py-3 text-center">Delivered</th>
-                        <th class="py-3 text-end pe-4">Revenue (PKR)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @foreach($leaderboard as $i => $emp)
-                @php
-                    $todayOrders = \App\Models\Order::where('created_by',$emp->id)->whereDate('created_at',today())->count();
-                    $medals = ['🥇','🥈','🥉'];
-                @endphp
-                <tr style="{{ $i === 0 ? 'background:linear-gradient(90deg,rgba(245,158,11,.08),transparent);' : '' }}">
-                    <td class="px-4 py-3">
-                        <span style="font-size:1.2rem;">{{ $medals[$i] ?? ($i+1) }}</span>
-                    </td>
-                    <td class="py-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="https://ui-avatars.com/api/?name={{ urlencode($emp->name) }}&background={{ ['1a56db','10b981','f59e0b','8b5cf6','ef4444'][$i % 5] }}&color=fff&size=32"
-                                 style="width:32px;height:32px;border-radius:8px;">
-                            <div>
-                                <div class="fw-600" style="font-size:.85rem;">{{ $emp->name }}</div>
-                                <div style="font-size:.72rem;color:var(--crm-muted);">{{ $emp->role_label ?? ucfirst($emp->role) }}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="py-3 text-center">
-                        <span class="badge {{ $todayOrders > 0 ? 'bg-primary' : 'bg-secondary' }}">{{ $todayOrders }}</span>
-                    </td>
-                    <td class="py-3 text-center">
-                        <span class="fw-600">{{ $emp->this_month_orders }}</span>
-                    </td>
-                    <td class="py-3 text-center">{{ $emp->total_orders }}</td>
-                    <td class="py-3 text-center">
-                        <span class="badge bg-success">{{ $emp->delivered_orders }}</span>
-                    </td>
-                    <td class="py-3 text-end pe-4 fw-600" style="color:var(--crm-primary);">
-                        {{ number_format($emp->total_revenue ?? 0) }}
-                    </td>
-                </tr>
-                @endforeach
-                </tbody>
-            </table>
+<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
+    {{-- Header --}}
+    <div class="px-5 py-3 border-bottom d-none d-md-flex" style="background:#f8fafc;border-color:#f1f5f9!important;">
+        <div style="width:28px;flex-shrink:0;"></div>
+        <div style="width:200px;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-left:50px;">Person</div>
+        <div style="flex:1;text-align:center;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Today</div>
+        <div style="flex:1;text-align:center;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">This Month</div>
+        <div style="flex:1;text-align:center;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Delivered</div>
+        <div style="flex:1;text-align:center;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Total</div>
+        <div style="flex:1.5;text-align:right;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;padding-right:4px;">Revenue</div>
+    </div>
+
+    @php
+    $avatarColors = ['#1a56db','#10b981','#f59e0b','#8b5cf6','#ef4444','#0ea5e9','#ec4899'];
+    $maxRevenue = $leaderboard->max('total_revenue') ?: 1;
+    @endphp
+
+    @foreach($leaderboard as $i => $emp)
+    @php $todayOrders = \App\Models\Order::where('created_by',$emp->id)->whereDate('created_at',today())->count(); @endphp
+    <div class="lb-row" style="{{ $i===0 ? 'background:linear-gradient(90deg,rgba(245,158,11,.04),transparent);' : '' }}">
+        <div class="lb-rank">
+            @if($i===0) 🥇 @elseif($i===1) 🥈 @elseif($i===2) 🥉
+            @else <span style="font-size:.78rem;color:#94a3b8;font-weight:700;">{{ $i+1 }}</span>
+            @endif
+        </div>
+        <div class="lb-avatar" style="background:{{ $avatarColors[$i % count($avatarColors)] }};">
+            {{ strtoupper(substr($emp->name,0,2)) }}
+        </div>
+        <div style="width:160px;min-width:120px;">
+            <div class="lb-name">{{ $emp->name }}</div>
+            <div class="lb-role">{{ $emp->role_label ?? ucfirst($emp->role) }}</div>
+        </div>
+        <div class="lb-stat">
+            <div class="lb-stat-val">
+                @if($todayOrders > 0)
+                <span class="badge" style="background:#eff6ff;color:#1a56db;font-size:.78rem;">{{ $todayOrders }}</span>
+                @else
+                <span style="color:#cbd5e1;">—</span>
+                @endif
+            </div>
+            <div class="lb-stat-lbl d-none d-md-block">Today</div>
+        </div>
+        <div class="lb-stat">
+            <div class="lb-stat-val" style="color:#0f172a;">{{ $emp->this_month_orders }}</div>
+            <div class="lb-stat-lbl d-none d-md-block">Month</div>
+        </div>
+        <div class="lb-stat">
+            <div class="lb-stat-val">
+                <span class="badge" style="background:#f0fdf4;color:#10b981;font-size:.78rem;">{{ $emp->delivered_orders }}</span>
+            </div>
+            <div class="lb-stat-lbl d-none d-md-block">Delivered</div>
+        </div>
+        <div class="lb-stat">
+            <div class="lb-stat-val" style="color:#64748b;">{{ $emp->total_orders }}</div>
+            <div class="lb-stat-lbl d-none d-md-block">Total</div>
+        </div>
+        <div style="flex:1.5;text-align:right;">
+            <div style="font-size:.85rem;font-weight:700;color:#0f172a;">PKR {{ number_format(($emp->total_revenue??0)/1000,0) }}K</div>
+            <div class="rev-bar-wrap mt-1" style="width:100px;margin-left:auto;">
+                <div class="rev-bar-fill" style="width:{{ round(($emp->total_revenue??0)/$maxRevenue*100) }}%;"></div>
+            </div>
         </div>
     </div>
+    @endforeach
 </div>
 @endif
 
-{{-- ═══════════════════════════
-     SECTION 4: RECENT ORDERS
-════════════════════════════ --}}
-<div class="section-header mb-3">
-    <div class="d-flex align-items-center gap-2">
-        <div style="width:4px;height:20px;background:#8b5cf6;border-radius:2px;"></div>
-        <h5 class="mb-0 fw-700">📋 Recent Orders</h5>
-        <a href="{{ route('orders.index') }}" class="btn btn-outline-primary btn-sm ms-auto" style="font-size:.75rem;">View All</a>
-    </div>
+{{-- ── SECTION 4: RECENT ORDERS ── --}}
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="dash-section-label mb-0">Recent Orders</div>
+    <a href="{{ route('orders.index') }}" style="font-size:.75rem;color:#1a56db;font-weight:600;text-decoration:none;">
+        View all <i class="bi bi-arrow-right ms-1"></i>
+    </a>
 </div>
 
-<div class="card" style="border:none;box-shadow:0 2px 16px rgba(0,0,0,.06);">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0" style="font-size:.83rem;">
-                <thead>
-                    <tr style="background:#f8fafc;">
-                        <th class="px-4 py-3">Order #</th>
-                        <th class="py-3">Customer</th>
-                        <th class="py-3">Type</th>
-                        <th class="py-3">Status</th>
-                        <th class="py-3 text-end">Amount</th>
-                        <th class="py-3">Date</th>
-                        <th class="py-3"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse($recentOrders as $order)
-                <tr>
-                    <td class="px-4 py-3 fw-600">{{ $order->order_number }}</td>
-                    <td class="py-3">{{ $order->customer->name }}</td>
-                    <td class="py-3">{{ $order->type_icon }} {{ ucfirst($order->shipment_type) }}</td>
-                    <td class="py-3">
-                        <span class="badge bg-{{ $order->status_color }}">{{ $order->status_label }}</span>
-                    </td>
-                    <td class="py-3 text-end fw-600" style="color:var(--crm-primary);">
-                        PKR {{ number_format($order->total_amount) }}
-                    </td>
-                    <td class="py-3" style="color:var(--crm-muted);">{{ $order->created_at->format('d M') }}</td>
-                    <td class="py-3">
-                        <a href="{{ route('orders.show',$order) }}" class="btn btn-sm btn-outline-primary py-0 px-2">View</a>
-                    </td>
+<div class="card" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
+    <div class="table-responsive">
+        <table class="table mb-0" style="font-size:.82rem;">
+            <thead>
+                <tr style="background:#f8fafc;">
+                    <th class="px-4 py-3" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Order</th>
+                    <th class="py-3" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Customer</th>
+                    <th class="py-3 d-none d-md-table-cell" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Type</th>
+                    <th class="py-3" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Status</th>
+                    <th class="py-3 text-end d-none d-md-table-cell" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Amount</th>
+                    <th class="py-3 d-none d-md-table-cell" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Date</th>
+                    <th class="py-3 pe-4" style="border:none;"></th>
                 </tr>
-                @empty
-                <tr>
-                    <td colspan="7" class="text-center py-4" style="color:var(--crm-muted);">
-                        No orders yet — <a href="{{ route('orders.create') }}">Create First Order</a>
-                    </td>
-                </tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
+            </thead>
+            <tbody>
+            @forelse($recentOrders as $order)
+            <tr style="border-color:#f8fafc;">
+                <td class="px-4 py-3" style="border-color:#f8fafc;">
+                    <span style="font-weight:700;color:#0f172a;">{{ $order->order_number }}</span>
+                </td>
+                <td class="py-3" style="border-color:#f8fafc;">
+                    <div style="font-weight:600;">{{ $order->customer->name }}</div>
+                </td>
+                <td class="py-3 d-none d-md-table-cell" style="border-color:#f8fafc;color:#64748b;">
+                    {{ $order->type_icon }} {{ ucfirst($order->shipment_type) }}
+                </td>
+                <td class="py-3" style="border-color:#f8fafc;">
+                    <span class="badge bg-{{ $order->status_color }}" style="font-size:.7rem;">{{ $order->status_label }}</span>
+                </td>
+                <td class="py-3 text-end d-none d-md-table-cell" style="border-color:#f8fafc;font-weight:700;color:#1a56db;">
+                    PKR {{ number_format($order->total_amount) }}
+                </td>
+                <td class="py-3 d-none d-md-table-cell" style="border-color:#f8fafc;color:#94a3b8;font-size:.75rem;">
+                    {{ $order->created_at->format('d M') }}
+                </td>
+                <td class="py-3 pe-4" style="border-color:#f8fafc;">
+                    <a href="{{ route('orders.show',$order) }}"
+                       style="font-size:.72rem;color:#1a56db;font-weight:600;text-decoration:none;white-space:nowrap;">
+                        View <i class="bi bi-arrow-right ms-1" style="font-size:.65rem;"></i>
+                    </a>
+                </td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="7" class="text-center py-5" style="color:#94a3b8;border:none;">
+                    <i class="bi bi-box-seam" style="font-size:2rem;display:block;margin-bottom:8px;color:#e2e8f0;"></i>
+                    No orders yet &nbsp;·&nbsp;
+                    <a href="{{ route('orders.create') }}" style="color:#1a56db;font-weight:600;">Create first order</a>
+                </td>
+            </tr>
+            @endforelse
+            </tbody>
+        </table>
     </div>
 </div>
 

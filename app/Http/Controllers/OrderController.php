@@ -58,14 +58,6 @@ class OrderController extends Controller
         return view('orders.create', compact('customers', 'employees'));
     }
 
-    public function store(Request $request)
-    {
-        $request->validate([
-            'customer_id'   => 'required|exists:customers,id',
-            'shipment_type' => 'required|in:air,sea',
-            'origin_city'   => 'required|string',
-            'items'         => 'required|array|min:1',
-            'items.*.product_name' => 'required|string',
         ]);
 
         $order = Order::create([
@@ -408,4 +400,79 @@ public function update(Request $request, Order $order)
 
         return redirect()->route('invoices.show', $invoice)->with('success', "Invoice {$invoice->invoice_number} generated!");
     }
-}
+}    public function store(Request $request)
+    {
+        $request->validate([
+            'shipment_type' => 'required|in:air,sea',
+            'origin_city'   => 'required|string',
+            'items'         => 'required|array|min:1',
+            'items.*.product_name' => 'required|string',
+        ]);
+
+        $customerId = null;
+
+        if ($request->is_new_customer == '1') {
+            $request->validate([
+                'new_customer.name'   => 'required|string|max:200',
+                'new_customer.mobile' => 'required|string|max:20',
+            ]);
+            $newCustomer = Customer::create([
+                'name'          => $request->input('new_customer.name'),
+                'mobile'        => $request->input('new_customer.mobile'),
+                'whatsapp'      => $request->input('new_customer.whatsapp') ?: $request->input('new_customer.mobile'),
+                'company_name'  => $request->input('new_customer.company_name'),
+                'city'          => $request->input('new_customer.city'),
+                'email'         => $request->input('new_customer.email'),
+                'status'        => 'active',
+                'source'        => 'order',
+                'created_by'    => auth()->id(),
+                'customer_code' => 'CUST-'.strtoupper(substr(md5(time()),0,6)),
+            ]);
+            $customerId = $newCustomer->id;
+        } else {
+            $request->validate(['customer_id' => 'required|exists:customers,id']);
+            $customerId = $request->customer_id;
+        }
+
+        $order = Order::create([
+            'order_number'           => Order::generateNumber(),
+            'customer_id'            => $customerId,
+            'shipment_type'          => $request->shipment_type,
+            'origin_city'            => $request->origin_city,
+            'destination_city'       => $request->destination_city ?? 'Karachi',
+            'cargo_description'      => $request->cargo_description,
+            'special_instructions'   => $request->special_instructions,
+            'rate_per_kg'            => $request->rate_per_kg ?? 0,
+            'rate_per_cbm'           => $request->rate_per_cbm ?? 0,
+            'additional_charges'     => $request->additional_charges ?? 0,
+            'additional_charges_note'=> $request->additional_charges_note,
+            'customs_charges'        => $request->customs_charges ?? 0,
+            'handling_charges'       => $request->handling_charges ?? 0,
+            'delivery_charges'       => $request->delivery_charges ?? 0,
+            'status'                 => 'pending',
+            'order_date'             => now()->toDateString(),
+            'assigned_to'            => $request->assigned_to ?? auth()->id(),
+            'created_by'             => auth()->id(),
+        ]);
+
+        foreach ($request->items as $item) {
+            if (empty($item['product_name'])) continue;
+            OrderItem::create([
+                'order_id'              => $order->id,
+                'china_tracking_number' => $item['china_tracking_number'] ?? null,
+                'product_name'          => $item['product_name'],
+                'quantity'              => $item['quantity'] ?? 1,
+                'weight_kg'             => $item['weight_kg'] ?? 0,
+                'notes'                 => $item['notes'] ?? null,
+                'status'                => 'pending',
+            ]);
+        }
+
+        $msg = isset($newCustomer)
+            ? "Order {$order->order_number} created! New customer '{$newCustomer->name}' also added."
+            : "Order {$order->order_number} created successfully!";
+
+        return redirect()->route('orders.index')->with('success', $msg);
+    }
+
+

@@ -13,6 +13,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\OrderController;
 
 /*
 |--------------------------------------------------------------------------
@@ -101,6 +102,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::post('/invoices/{invoice}/payment', [InvoiceController::class, 'addPayment'])->name('invoices.payment');
     Route::get('/invoice-settings', [InvoiceController::class, 'settingsIndex'])->name('invoices.settings');
     Route::put('/invoice-settings', [InvoiceController::class, 'settingsUpdate'])->name('invoices.settings.update');    
+
+// Orders
+    Route::resource('orders', OrderController::class);
+    Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('/orders/{order}/items', [OrderController::class, 'addItem'])->name('orders.items.add');
+    Route::patch('/orders/{order}/items/{item}/tracking', [OrderController::class, 'assignTracking'])->name('orders.items.tracking');
+    Route::delete('/orders/{order}/items/{item}', [OrderController::class, 'removeItem'])->name('orders.items.remove');
+    Route::get('/orders/{order}/generate-invoice', [OrderController::class, 'generateInvoice'])->name('orders.invoice');
 // Profile
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');

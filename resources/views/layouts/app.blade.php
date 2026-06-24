@@ -304,6 +304,9 @@
         <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
             <i class="bi bi-truck-front-fill"></i> Shipments
         </a>
+        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') ? 'active' : '' }}">
+            <i class="bi bi-box-seam-fill"></i> Orders
+        </a>
 
         <p class="nav-section-label">Analytics</p>
         <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">

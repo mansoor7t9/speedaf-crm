@@ -112,9 +112,6 @@ class OrderController extends Controller
 
         }
 
-        $order->load('items');
-        $order->recalculateTotals();
-        AuditLog::log('order_created',$order);
         return redirect()->route('orders.show',$order)->with('success',"Order {$order->order_number} created!");
     }
 

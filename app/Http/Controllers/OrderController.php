@@ -112,8 +112,7 @@ class OrderController extends Controller
 
         }
 
-        return redirect()->route('orders.show',$order)->with('success',"Order {$order->order_number} created!");
-    }
+return redirect()->route('orders.index')->with('success','Order created successfully!');    }
 
     public function show(Order $order)
     {

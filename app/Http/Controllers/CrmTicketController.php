@@ -17,7 +17,7 @@ class CrmTicketController extends Controller
         $query = CrmTicket::with(['createdBy', 'assignedTo', 'order']);
 
         // Role-based visibility
-        if (!$user->canManageCrmTickets()) {
+        if (!$user->isAdmin()) {
             $query->where('created_by', $user->id);
         }
 
@@ -32,11 +32,12 @@ class CrmTicketController extends Controller
         if ($f = $request->get('priority')) $query->where('priority', $f);
         if ($f = $request->get('category')) $query->where('category', $f);
 
+        $isAdmin = $user->isAdmin();
         $stats = [
-            'open'        => CrmTicket::when(!$user->canManageCrmTickets(), fn($q) => $q->where('created_by', $user->id))->where('status', 'open')->count(),
-            'in_progress' => CrmTicket::when(!$user->canManageCrmTickets(), fn($q) => $q->where('created_by', $user->id))->where('status', 'in_progress')->count(),
-            'pending'     => CrmTicket::when(!$user->canManageCrmTickets(), fn($q) => $q->where('created_by', $user->id))->where('status', 'pending')->count(),
-            'resolved'    => CrmTicket::when(!$user->canManageCrmTickets(), fn($q) => $q->where('created_by', $user->id))->where('status', 'resolved')->count(),
+            'open'        => CrmTicket::when(!$isAdmin, fn($q) => $q->where('created_by', $user->id))->where('status', 'open')->count(),
+            'in_progress' => CrmTicket::when(!$isAdmin, fn($q) => $q->where('created_by', $user->id))->where('status', 'in_progress')->count(),
+            'pending'     => CrmTicket::when(!$isAdmin, fn($q) => $q->where('created_by', $user->id))->where('status', 'pending')->count(),
+            'resolved'    => CrmTicket::when(!$isAdmin, fn($q) => $q->where('created_by', $user->id))->where('status', 'resolved')->count(),
         ];
 
         $tickets = $query->latest()->paginate(20)->withQueryString();
@@ -80,7 +81,7 @@ class CrmTicketController extends Controller
         $user = auth()->user();
 
         // Check access
-        if (!$user->canManageCrmTickets() && $crmTicket->created_by !== $user->id) {
+        if (!$user->isAdmin() && $crmTicket->created_by !== $user->id) {
             abort(403, 'You can only view your own tickets.');
         }
 
@@ -103,7 +104,7 @@ class CrmTicketController extends Controller
         $newStatus = $request->new_status ?? $crmTicket->status;
 
         // Only admins can mark internal notes
-        $isInternal = $user->canManageCrmTickets() && $request->is_internal;
+        $isInternal = $user->isAdmin() && $request->is_internal;
 
         CrmTicketReply::create([
             'ticket_id'  => $crmTicket->id,
@@ -123,7 +124,7 @@ class CrmTicketController extends Controller
         }
 
         // Assign to admin if not assigned
-        if (!$crmTicket->assigned_to && $user->canManageCrmTickets()) {
+        if (!$crmTicket->assigned_to && $user->isAdmin()) {
             $crmTicket->update(['assigned_to' => $user->id]);
         }
 

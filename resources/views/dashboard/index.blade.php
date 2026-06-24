@@ -364,7 +364,7 @@
 
     @php
     $avatarColors = ['#1a56db','#10b981','#f59e0b','#8b5cf6','#ef4444','#0ea5e9','#ec4899'];
-    $maxRevenue = $leaderboard->max('total_revenue') ?: 1;
+    $maxRevenue = max(1, $leaderboard->max('total_revenue') ?? 1);
     @endphp
 
     @foreach($leaderboard as $i => $emp)

@@ -63,8 +63,8 @@ class DashboardController extends Controller
             ->whereNotIn('status', ['confirmed', 'lost'])
             ->limit(10)->get();
 
-        $unreadNotifications = $user->unreadNotifications()->latest()->limit(5)->get();
-        $unread = $user->unreadNotifications()->count();
+        $unreadNotifications = collect();
+        $unread = 0;
 
         return view('dashboard.index', compact(
             'stats', 'monthlyShipments', 'inquiryStats',

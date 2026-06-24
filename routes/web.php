@@ -1,3 +1,7 @@
+// CRM Tickets
+    Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
+    Route::post('/crm-tickets/{crmTicket}/reply', [CrmTicketController::class, 'reply'])->name('crm-tickets.reply');
+    Route::post('/crm-tickets/{crmTicket}/assign', [CrmTicketController::class, 'assign'])->name('crm-tickets.assign');
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -13,6 +17,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\CrmTicketController;
 use App\Http\Controllers\OrderController;
 
 /*

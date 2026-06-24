@@ -1,21 +1,96 @@
 <?php
-// ── User.php ──────────────────────────────────────────────
+// Replace app/Models/User.php completely
+
 namespace App\Models;
+
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\SoftDeletes;
-class User extends Authenticatable {
-    use Notifiable, SoftDeletes;
-    protected $fillable = ['name','email','password','role','phone','avatar','status','last_login_at','last_login_ip'];
-    protected $hidden   = ['password','remember_token'];
-    protected $casts    = ['last_login_at'=>'datetime'];
-    public function isAdmin(): bool  { return $this->role === 'admin'; }
-    public function isActive(): bool { return $this->status === 'active'; }
-    public function customers()           { return $this->hasMany(Customer::class,'assigned_to'); }
-    public function inquiries()           { return $this->hasMany(Inquiry::class,'assigned_to'); }
-    public function notifications()       { return $this->hasMany(Notification::class); }
-    public function unreadNotifications() { return $this->notifications()->where('is_read',0); }
-    public function getAvatarUrlAttribute(): string {
-        return $this->avatar ? asset('storage/'.$this->avatar) : 'https://ui-avatars.com/api/?name='.urlencode($this->name).'&background=1a56db&color=fff';
+
+class User extends Authenticatable
+{
+    use Notifiable;
+
+    protected $fillable = [
+        'name','email','password','role','status',
+        'can_edit_orders','can_view_all_data',
+        'can_manage_operations','can_manage_crm_tickets',
+        'mobile','employee_code',
+    ];
+
+    protected $hidden = ['password','remember_token'];
+
+    protected $casts = [
+        'can_edit_orders'        => 'boolean',
+        'can_view_all_data'      => 'boolean',
+        'can_manage_operations'  => 'boolean',
+        'can_manage_crm_tickets' => 'boolean',
+    ];
+
+    // ── Relationships ──────────────────────────────────────
+    public function orders()      { return $this->hasMany(Order::class, 'assigned_to'); }
+    public function createdOrders(){ return $this->hasMany(Order::class, 'created_by'); }
+    public function customers()   { return $this->hasMany(Customer::class, 'created_by'); }
+    public function tickets()     { return $this->hasMany(CrmTicket::class, 'created_by'); }
+
+    // ── Role checks ────────────────────────────────────────
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin']);
+    }
+
+    public function isOperations(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin', 'operations'])
+            || $this->can_manage_operations;
+    }
+
+    public function canEditOrders(): bool
+    {
+        return $this->isAdmin() || $this->can_edit_orders;
+    }
+
+    public function canViewAllData(): bool
+    {
+        return $this->isAdmin() || $this->can_view_all_data;
+    }
+
+    public function canManageCrmTickets(): bool
+    {
+        return $this->isAdmin() || $this->can_manage_crm_tickets;
+    }
+
+    public function canManageOperations(): bool
+    {
+        return $this->isOperations();
+    }
+
+    // ── Role label ────────────────────────────────────────
+    public function getRoleLabelAttribute(): string
+    {
+        return match($this->role) {
+            'super_admin' => '👑 Super Admin',
+            'admin'       => '🔧 Admin',
+            'operations'  => '📦 Operations',
+            'sales'       => '💼 Sales',
+            'viewer'      => '👁️ Viewer',
+            default       => ucfirst($this->role ?? 'staff'),
+        };
+    }
+
+    public function getRoleColorAttribute(): string
+    {
+        return match($this->role) {
+            'super_admin' => 'danger',
+            'admin'       => 'primary',
+            'operations'  => 'info',
+            'sales'       => 'success',
+            'viewer'      => 'secondary',
+            default       => 'secondary',
+        };
     }
 }

@@ -314,7 +314,7 @@
         </a>
         <a href="{{ route('notifications.index') }}" class="sidebar-link {{ request()->routeIs('notifications*') ? 'active' : '' }}">
             <i class="bi bi-bell-fill"></i> Notifications
-            @php $unread = auth()->user()->unreadNotifications()->count() @endphp
+            @php $unread = 0 @endphp
             @if($unread > 0)
                 <span class="badge bg-danger">{{ $unread }}</span>
             @endif

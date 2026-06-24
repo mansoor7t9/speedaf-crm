@@ -14,19 +14,20 @@
 
 {{-- Pipeline Stats --}}
 <div class="row g-2 mb-4">
-    @foreach([
-        ['china_warehouse','China WH','primary','building'],
-        ['in_transit','In Transit','info','airplane'],
-        ['customs','Customs','warning','shield-check'],
-        ['karachi_warehouse','Karachi WH','success','house'],
-        ['last_mile','Last Mile','primary','truck'],
-        ['delivered','Delivered','success','check-circle'],
-    ] as [$key,$label,$color,$icon])
+    @php $statsCards = [
+        ['china_warehouse', 'China WH', $stats['china_warehouse'] ?? 0, 'primary', 'building'],
+        ['in_transit', 'In Transit', $stats['in_transit'] ?? 0, 'info', 'airplane'],
+        ['customs', 'Customs', $stats['customs'] ?? 0, 'warning', 'shield-check'],
+        ['karachi_warehouse', 'Karachi WH', $stats['karachi_warehouse'] ?? 0, 'success', 'house'],
+        ['last_mile_delivery', 'Last Mile', $stats['last_mile'] ?? 0, 'primary', 'truck'],
+        ['delivered', 'Delivered', $stats['delivered'] ?? 0, 'success', 'check-circle'],
+    ]; @endphp
+    @foreach($statsCards as [$key,$label,$count,$color,$icon])
     <div class="col-6 col-md">
         <a href="{{ route('orders.index') }}?status={{ $key }}" class="text-decoration-none">
             <div class="stat-card stat-{{ $color }} text-center">
                 <div class="stat-icon mx-auto"><i class="bi bi-{{ $icon }}-fill"></i></div>
-                <div class="stat-value" style="font-size:1.5rem;">{{ $stats[$key] }}</div>
+                <div class="stat-value" style="font-size:1.5rem;">{{ $count }}</div>
                 <div class="stat-label" style="font-size:.72rem;">{{ $label }}</div>
             </div>
         </a>

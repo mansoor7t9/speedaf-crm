@@ -111,6 +111,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::delete('/orders/{order}/items/{item}', [OrderController::class, 'removeItem'])->name('orders.items.remove');
     Route::post('/orders/{order}/payment', [OrderController::class, 'recordPayment'])->name('orders.payment');
     Route::get('/orders/{order}/generate-invoice', [OrderController::class, 'generateInvoice'])->name('orders.invoice');
+    Route::get('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveForm'])->name('orders.china.form');
+    Route::post('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveConfirm'])->name('orders.china.confirm');
 // Profile
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');

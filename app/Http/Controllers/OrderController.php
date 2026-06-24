@@ -112,8 +112,8 @@ class OrderController extends Controller
 
         }
 
-return redirect()->route('orders.index')->with('success','Order created successfully!');    }
-
+return redirect()->route('orders.index')->with('success','Order created successfully!');   
+ }
     public function show(Order $order)
     {
         $order->load(['customer','quotation','items','history.changedBy','assignedTo','createdBy','invoice']);

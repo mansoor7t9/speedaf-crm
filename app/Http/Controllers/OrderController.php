@@ -110,12 +110,16 @@ class OrderController extends Controller
             ]);
         }
 
-        OrderHistory::create([
-            'order_id'   => $order->id,
-            'new_status' => 'pending',
-            'notes'      => 'Order created',
-            'changed_by' => auth()->id(),
-        ]);
+        try {
+            OrderHistory::create([
+                'order_id'   => $order->id,
+                'new_status' => 'pending',
+                'notes'      => 'Order created',
+                'changed_by' => auth()->id(),
+            ]);
+        } catch (\Exception $e) {
+            // History log optional
+        }
 
         $order->load('items');
         $order->recalculateTotals();

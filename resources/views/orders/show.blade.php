@@ -18,6 +18,11 @@
         @elseif($order->invoice_id)
         <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-receipt me-1"></i>View Invoice</a>
         @endif
+        @if($order->status === 'pending')
+        <a href="{{ route('orders.china.form', $order) }}" class="btn btn-warning btn-sm">
+            <i class="bi bi-building me-1"></i>🏭 Receive at China WH
+        </a>
+        @endif
         <a href="{{ route('orders.edit', $order) }}" class="btn btn-crm btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
     </div>
 </div>

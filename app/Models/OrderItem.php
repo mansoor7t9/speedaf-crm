@@ -12,20 +12,9 @@ class OrderItem extends Model {
         'karachi_received_date','karachi_received_by',
         'received_at_china','photo_path','status','notes'
     ];
-    protected $casts = [
-        'china_received_date'=>'date',
-        'karachi_received_date'=>'date',
-        'received_at_china'=>'datetime',
-    ];
+    protected $casts = ['china_received_date'=>'date','karachi_received_date'=>'date','received_at_china'=>'datetime'];
     public function order() { return $this->belongsTo(Order::class); }
     public function getStatusLabelAttribute(): string {
-        return match($this->status){
-            'pending'=>'Pending',
-            'china_warehouse'=>'China Warehouse',
-            'in_transit'=>'In Transit',
-            'karachi_warehouse'=>'Karachi Arrived',
-            'delivered'=>'Delivered',
-            default=>ucfirst($this->status)
-        };
+        return match($this->status){'pending'=>'Pending','china_warehouse'=>'China Warehouse','in_transit'=>'In Transit','karachi_warehouse'=>'Karachi Arrived','delivered'=>'Delivered',default=>ucfirst($this->status)};
     }
 }

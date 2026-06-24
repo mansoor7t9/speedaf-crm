@@ -1,7 +1,4 @@
 // CRM Tickets
-    Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
-    Route::post('/crm-tickets/{crmTicket}/reply', [CrmTicketController::class, 'reply'])->name('crm-tickets.reply');
-    Route::post('/crm-tickets/{crmTicket}/assign', [CrmTicketController::class, 'assign'])->name('crm-tickets.assign');
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -118,6 +115,10 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/orders/{order}/generate-invoice', [OrderController::class, 'generateInvoice'])->name('orders.invoice');
     Route::get('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveForm'])->name('orders.china.form');
     Route::post('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveConfirm'])->name('orders.china.confirm');
+// CRM Tickets
+    Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
+    Route::post('/crm-tickets/{crmTicket}/reply', [CrmTicketController::class, 'reply'])->name('crm-tickets.reply');
+    Route::post('/crm-tickets/{crmTicket}/assign', [CrmTicketController::class, 'assign'])->name('crm-tickets.assign');
 // Profile
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');

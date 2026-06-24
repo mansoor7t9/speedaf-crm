@@ -115,7 +115,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load(['customer', 'items', 'history.changedBy', 'assignedTo', 'createdBy', 'invoice']);
+        $order->load(['customer', 'items', 'assignedTo', 'createdBy', 'invoice']);
         return view('orders.show', compact('order'));
     }
 

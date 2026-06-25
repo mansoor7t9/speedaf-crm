@@ -49,6 +49,10 @@ class OrderController extends Controller
         ];
 
         $orders = $query->latest()->paginate(20)->withQueryString();
+        // Recalculate totals for orders with zero amount
+        foreach ($orders as $o) {
+            if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
+        }
         return view('orders.index', compact('orders', 'stats'));
     }
 

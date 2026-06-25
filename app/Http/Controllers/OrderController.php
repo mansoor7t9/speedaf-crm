@@ -43,7 +43,8 @@ class OrderController extends Controller
             'in_transit'        => Order::whereIn('status', ['tracking_generated', 'in_transit'])->count(),
             'customs'           => Order::where('status', 'customs_clearance')->count(),
             'karachi_warehouse' => Order::where('status', 'karachi_warehouse')->count(),
-            'last_mile'         => Order::where('status', 'last_mile_delivery')->count(),
+            'last_mile' => Order::where('status','last_mile_delivery')->count(),
+            'payments'  => Order::where('status','payments')->count(),
             'delivered'         => Order::where('status', 'delivered')->count(),
         ];
 

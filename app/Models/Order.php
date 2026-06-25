@@ -150,8 +150,7 @@ class Order extends Model {
     public function isActive(): bool { return $this->status !== 'cancelled'; }
 
     public function canGenerateInvoice(): bool {
-        return in_array($this->status,['karachi_warehouse','payments','last_mile_delivery','delivered'])
-            && !$this->invoice_id;
+        return $this->status !== 'pending' && $this->status !== 'cancelled' && !$this->invoice_id;
     }
 
     public function recalculateTotals(): void {

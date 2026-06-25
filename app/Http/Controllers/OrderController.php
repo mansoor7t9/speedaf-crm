@@ -248,6 +248,46 @@ public function show(Order $order)
         $order->update($updateData);
         $order->items()->update(['status' => $newStatus]);
 
+        // Auto-generate invoice when China Warehouse
+        if ($newStatus === 'china_warehouse' && !$order->invoice_id) {
+            try {
+                app()->call([app(OrderController::class), 'generateInvoice'], ['order' => $order->fresh()]);
+            } catch (\Exception $e) {}
+        }
+
+        // Auto-generate invoice when China Warehouse
+        if ($newStatus === 'china_warehouse' && !$order->invoice_id) {
+            try {
+                $order->load(['customer', 'items']);
+                $settings = InvoiceSetting::getSettings();
+                $invoice = Invoice::create([
+                    'invoice_number'  => Invoice::generateNumber(),
+                    'customer_id'     => $order->customer_id,
+                    'order_id'        => $order->id,
+                    'invoice_date'    => now()->toDateString(),
+                    'due_date'        => now()->addDays($settings->default_due_days ?? 7)->toDateString(),
+                    'status'          => 'draft',
+                    'discount_type'   => 'fixed',
+                    'discount_value'  => 0,
+                    'tax_percentage'  => $settings->tax_percentage ?? 0,
+                    'currency'        => $settings->currency ?? 'PKR',
+                    'currency_symbol' => $settings->currency_symbol ?? 'Rs.',
+                    'notes'           => "Order: {$order->order_number}",
+                    'terms'           => $settings->default_terms ?? '',
+                    'paid_amount'     => 0,
+                    'created_by'      => auth()->id(),
+                ]);
+                foreach ($order->items as $item) {
+                    $d = $item->product_name;
+                    if ($item->china_tracking_number) $d .= " | CN: {$item->china_tracking_number}";
+                    InvoiceItem::create(['invoice_id'=>$invoice->id,'description'=>$d,'quantity'=>$item->quantity,'unit'=>'pcs','unit_price'=>0,'total'=>0,'sort_order'=>0]);
+                }
+                $invoice->load('items');
+                $invoice->recalculate();
+                $order->update(['invoice_id' => $invoice->id]);
+            } catch (\Exception $e) {}
+        }
+
         try {
             OrderHistory::create([
                 'order_id'        => $order->id,
@@ -373,6 +413,39 @@ public function show(Order $order)
             'freight_amount'          => $totalFreight,
             'total_amount'            => $totalFreight + floatval($order->customs_charges ?? 0) + floatval($order->handling_charges ?? 0) + floatval($order->delivery_charges ?? 0) + floatval($order->additional_charges ?? 0),
         ]);
+
+        // Auto-generate invoice when China Warehouse
+        if ($newStatus === 'china_warehouse' && !$order->invoice_id) {
+            try {
+                $order->load(['customer', 'items']);
+                $settings = InvoiceSetting::getSettings();
+                $invoice = Invoice::create([
+                    'invoice_number'  => Invoice::generateNumber(),
+                    'customer_id'     => $order->customer_id,
+                    'order_id'        => $order->id,
+                    'invoice_date'    => now()->toDateString(),
+                    'due_date'        => now()->addDays($settings->default_due_days ?? 7)->toDateString(),
+                    'status'          => 'draft',
+                    'discount_type'   => 'fixed',
+                    'discount_value'  => 0,
+                    'tax_percentage'  => $settings->tax_percentage ?? 0,
+                    'currency'        => $settings->currency ?? 'PKR',
+                    'currency_symbol' => $settings->currency_symbol ?? 'Rs.',
+                    'notes'           => "Order: {$order->order_number}",
+                    'terms'           => $settings->default_terms ?? '',
+                    'paid_amount'     => 0,
+                    'created_by'      => auth()->id(),
+                ]);
+                foreach ($order->items as $item) {
+                    $d = $item->product_name;
+                    if ($item->china_tracking_number) $d .= " | CN: {$item->china_tracking_number}";
+                    InvoiceItem::create(['invoice_id'=>$invoice->id,'description'=>$d,'quantity'=>$item->quantity,'unit'=>'pcs','unit_price'=>0,'total'=>0,'sort_order'=>0]);
+                }
+                $invoice->load('items');
+                $invoice->recalculate();
+                $order->update(['invoice_id' => $invoice->id]);
+            } catch (\Exception $e) {}
+        }
 
         try {
             OrderHistory::create([

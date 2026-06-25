@@ -135,9 +135,10 @@ class OrderController extends Controller
         return redirect()->route('orders.index')->with('success', $msg);
     }
 
-    public function show(Order $order)
+    public function show(Order \$order)
     {
-        $order->load(['customer', 'items', 'history.changedBy', 'assignedTo', 'createdBy', 'invoice']);
+        \$order->load(['customer', 'items', 'history.changedBy', 'assignedTo', 'createdBy', 'invoice']);
+        if (\$order->total_amount == 0 && \$order->items->count() > 0) \$order->recalculateTotals();
         return view('orders.show', compact('order'));
     }
 

@@ -150,7 +150,7 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
-        $invoice->load(['customer', 'shipment', 'quotation', 'items', 'payments.createdBy', 'createdBy']);
+        $invoice->load(['customer', 'items', 'payments.createdBy', 'createdBy']);
         $settings = InvoiceSetting::getSettings();
         return view('invoices.show', compact('invoice', 'settings'));
     }

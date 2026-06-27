@@ -230,56 +230,73 @@ public function show(Order $order)
 
     public function updateStatus(Request $request, Order $order)
     {
-        $request->validate([
-            'status'              => 'required|string',
-            'notes'               => 'nullable|string',
-            'location'            => 'nullable|string|max:200',
-            'tcs_tracking_number' => 'nullable|string|max:100',
-            'local_courier'       => 'nullable|string|max:100',
-            'flight_number'       => 'nullable|string|max:50',
-        ]);
+        $request->validate(['status' => 'required|string']);
 
         $newStatus = $request->status;
         $old       = $order->status;
 
-        if ($newStatus === 'last_mile_delivery' && !$order->payment_received) {
-            return response()->json(['success' => false, 'error' => 'Payment must be received first!'], 422);
-        }
-        if ($newStatus === 'last_mile_delivery' && empty($request->tcs_tracking_number)) {
-            return response()->json(['success' => false, 'error' => 'TCS tracking number required!'], 422);
-        }
-
         $updateData = ['status' => $newStatus];
 
-        if ($newStatus === 'china_warehouse')   $updateData['china_received_date']   = now()->toDateString();
-        if ($newStatus === 'in_transit')        $updateData['departure_date']         = now()->toDateString();
-        if ($newStatus === 'customs_clearance') $updateData['customs_clearance_date'] = now()->toDateString();
-        if ($newStatus === 'karachi_warehouse') $updateData['karachi_received_date']  = now()->toDateString();
-        if ($newStatus === 'delivered')         $updateData['delivery_date']          = now()->toDateString();
+        // Date tracking per status
+        $dateMap = [
+            'shipment_inbound'      => 'china_received_date',
+            'delivery_to_airport'   => 'departure_date',
+            'customs'               => 'customs_clearance_date',
+            'khi_warehouse'         => 'karachi_received_date',
+            'delivered'             => 'delivery_date',
+        ];
+        if (isset($dateMap[$newStatus])) {
+            $updateData[$dateMap[$newStatus]] = now()->toDateString();
+        }
 
-        if ($request->tcs_tracking_number) {
+        // Inbound - weight, rate, speedaf tracking
+        if ($newStatus === 'shipment_inbound') {
+            if ($request->total_weight_kg) {
+                $freight = floatval($request->total_weight_kg) * floatval($request->rate_per_kg ?? 0);
+                $extra   = floatval($request->additional_charges ?? 0);
+                $updateData['total_weight_kg']       = $request->total_weight_kg;
+                $updateData['rate_per_kg']           = $request->rate_per_kg ?? 0;
+                $updateData['selling_price_per_kg']  = $request->selling_price_per_kg ?? $request->rate_per_kg ?? 0;
+                $updateData['cost_price_per_kg']     = $request->cost_price_per_kg ?? 0;
+                $updateData['freight_amount']        = $freight;
+                $updateData['additional_charges']    = $extra;
+                $updateData['total_amount']          = $freight + $extra;
+                $profitPerKg = floatval($updateData['selling_price_per_kg']) - floatval($updateData['cost_price_per_kg']);
+                $totalProfit = $profitPerKg * floatval($request->total_weight_kg);
+                $updateData['profit_amount'] = $totalProfit > 0 ? $totalProfit : 0;
+                $updateData['loss_amount']   = $totalProfit < 0 ? abs($totalProfit) : 0;
+            }
+            if ($request->speedaf_tracking_number) {
+                $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
+            }
+        }
+
+        // TCS tracking for departed_for_tcs
+        if ($newStatus === 'departed_for_tcs') {
+            if (empty($request->tcs_tracking_number)) {
+                return response()->json(['success' => false, 'error' => 'TCS tracking number required!'], 422);
+            }
             $updateData['tcs_tracking_number'] = $request->tcs_tracking_number;
             $updateData['local_courier']        = $request->local_courier ?? 'TCS';
+            $updateData['payment_received']     = true;
+            $updateData['payment_received_at']  = now();
         }
-        if ($request->flight_number) $updateData['flight_number'] = $request->flight_number;
+
+        // Payment received
+        if ($newStatus === 'payment_received') {
+            $updateData['payment_received']    = true;
+            $updateData['payment_received_at'] = now();
+        }
 
         $order->update($updateData);
-        $order->items()->update(['status' => $newStatus]);
 
-        // Auto-generate invoice when China Warehouse
-        if ($newStatus === 'china_warehouse' && !$order->invoice_id) {
-            try {
-                app()->call([app(OrderController::class), 'generateInvoice'], ['order' => $order->fresh()]);
-            } catch (\Exception $e) {}
-        }
-
-        // Auto-generate invoice when China Warehouse
-        if ($newStatus === 'china_warehouse' && !$order->invoice_id) {
+        // Auto invoice on shipment_inbound
+        if ($newStatus === 'shipment_inbound' && !$order->invoice_id) {
             try {
                 $order->load(['customer', 'items']);
-                $settings = InvoiceSetting::getSettings();
-                $invoice = Invoice::create([
-                    'invoice_number'  => Invoice::generateNumber(),
+                $settings = \App\Models\InvoiceSetting::getSettings();
+                $invoice = \App\Models\Invoice::create([
+                    'invoice_number'  => \App\Models\Invoice::generateNumber(),
                     'customer_id'     => $order->customer_id,
                     'order_id'        => $order->id,
                     'invoice_date'    => now()->toDateString(),
@@ -288,17 +305,23 @@ public function show(Order $order)
                     'discount_type'   => 'fixed',
                     'discount_value'  => 0,
                     'tax_percentage'  => $settings->tax_percentage ?? 0,
-                    'currency'        => $settings->currency ?? 'PKR',
-                    'currency_symbol' => $settings->currency_symbol ?? 'Rs.',
+                    'currency'        => 'PKR',
+                    'currency_symbol' => 'Rs.',
                     'notes'           => "Order: {$order->order_number}",
                     'terms'           => $settings->default_terms ?? '',
                     'paid_amount'     => 0,
                     'created_by'      => auth()->id(),
                 ]);
                 foreach ($order->items as $item) {
-                    $d = $item->product_name;
-                    if ($item->china_tracking_number) $d .= " | CN: {$item->china_tracking_number}";
-                    InvoiceItem::create(['invoice_id'=>$invoice->id,'description'=>$d,'quantity'=>$item->quantity,'unit'=>'pcs','unit_price'=>0,'total'=>0,'sort_order'=>0]);
+                    \App\Models\InvoiceItem::create([
+                        'invoice_id'  => $invoice->id,
+                        'description' => $item->product_name . ($item->china_tracking_number ? " | CN: {$item->china_tracking_number}" : ''),
+                        'quantity'    => $item->quantity ?? 1,
+                        'unit'        => 'pcs',
+                        'unit_price'  => 0,
+                        'total'       => 0,
+                        'sort_order'  => 0,
+                    ]);
                 }
                 $invoice->load('items');
                 $invoice->recalculate();
@@ -306,21 +329,24 @@ public function show(Order $order)
             } catch (\Exception $e) {}
         }
 
+        // Log history
         try {
-            OrderHistory::create([
+            \App\Models\OrderHistory::create([
                 'order_id'        => $order->id,
                 'old_status'      => $old,
                 'new_status'      => $newStatus,
-                'location'        => $request->location,
-                'notes'           => $request->notes,
-                'tracking_number' => $request->tcs_tracking_number,
-                'courier_name'    => $request->local_courier,
+                'notes'           => $request->notes ?? 'Status updated',
+                'tracking_number' => $request->tcs_tracking_number ?? $request->speedaf_tracking_number ?? null,
                 'changed_by'      => auth()->id(),
             ]);
         } catch (\Exception $e) {}
 
-        return response()->json(['success' => true, 'status' => $order->fresh()->status_label]);
+        return response()->json([
+            'success' => true,
+            'status'  => $order->fresh()->status_label,
+        ]);
     }
+
 
     public function assignTracking(Request $request, Order $order, OrderItem $item)
     {

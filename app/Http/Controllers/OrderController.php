@@ -92,7 +92,7 @@ class OrderController extends Controller
                 'city'          => $request->input('new_customer.city'),
                 'email'         => $request->input('new_customer.email'),
                 'status'        => 'active',
-                'source'        => 'order',
+                'source'        => 'other',
                 'created_by'    => auth()->id(),
                 'customer_code' => 'CUST-' . strtoupper(substr(md5(time()), 0, 6)),
             ]);

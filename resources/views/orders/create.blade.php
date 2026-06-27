@@ -199,44 +199,30 @@
 <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
     <div class="card-header py-3 px-4" style="background:#f8fafc;"><h6 class="mb-0 fw-600">Rates and Charges</h6></div>
     <div class="card-body px-4 py-4">
-        <div id="airRateSection">
-            <div class="mb-3">
-                <label class="form-label fw-600" style="font-size:.82rem;">Selling Price / KG (PKR) <span style="font-size:.7rem;color:#10b981;">(Customer ko charge)</span></label>
-                <input type="number" name="selling_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
-            </div>
-            <div class="mb-3">
-                <label class="form-label fw-600" style="font-size:.82rem;">Cost Price / KG (PKR) <span style="font-size:.7rem;color:#ef4444;">(Hamara cost)</span></label>
-                <input type="number" name="cost_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
-            </div>
-            <div class="mb-3 p-3 rounded-3" id="profitBox" style="background:#f8fafc;border:1px solid #e2e8f0;display:none;">
-                <div class="d-flex justify-content-between" style="font-size:.8rem;">
-                    <span style="color:#64748b;">Profit per KG</span>
-                    <span class="fw-700" id="profitPerKg">PKR 0</span>
-                </div>
-            </div>
-            <input type="hidden" name="rate_per_kg" id="rate_per_kg_hidden" value="0">
-        </div>
-        <div id="seaRateSection" class="mb-3 d-none">
-            <label class="form-label fw-600" style="font-size:.82rem;">Rate per CBM (PKR)</label>
-            <input type="number" name="rate_per_cbm" class="form-control" value="0" step="0.01" oninput="calcTotal()">
+        <div class="mb-3">
+            <label class="form-label fw-600" style="font-size:.82rem;">Selling Price / KG (PKR) <span style="font-size:.7rem;color:#10b981;">Customer se charge</span></label>
+            <input type="number" name="selling_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
         </div>
         <div class="mb-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Customs Charges</label>
-            <input type="number" name="customs_charges" class="form-control extra-charge" value="0" step="0.01" oninput="calcTotal()">
+            <label class="form-label fw-600" style="font-size:.82rem;">Cost Price / KG (PKR) <span style="font-size:.7rem;color:#ef4444;">Hamara cost</span></label>
+            <input type="number" name="cost_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
         </div>
         <div class="mb-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Handling Charges</label>
-            <input type="number" name="handling_charges" class="form-control extra-charge" value="0" step="0.01" oninput="calcTotal()">
-        </div>
-        <div class="mb-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Delivery Charges</label>
-            <input type="number" name="delivery_charges" class="form-control extra-charge" value="0" step="0.01" oninput="calcTotal()">
-        </div>
-        <div class="mb-2">
-            <label class="form-label fw-600" style="font-size:.82rem;">Additional Charges</label>
+            <label class="form-label fw-600" style="font-size:.82rem;">Additional Charges (PKR)</label>
             <input type="number" name="additional_charges" class="form-control extra-charge" value="0" step="0.01" oninput="calcTotal()">
-            <input type="text" name="additional_charges_note" class="form-control mt-1" style="font-size:.78rem;" placeholder="Note...">
+            <input type="text" name="additional_charges_note" class="form-control mt-1" style="font-size:.78rem;" placeholder="e.g. Custom duty, handling...">
         </div>
+        <div class="p-3 rounded-3" id="profitBox" style="display:none;">
+            <div class="d-flex justify-content-between" style="font-size:.82rem;">
+                <span style="color:#64748b;">Profit per KG</span>
+                <span class="fw-700" id="profitPerKg">PKR 0</span>
+            </div>
+        </div>
+        <input type="hidden" name="rate_per_kg" id="rate_per_kg_hidden" value="0">
+        <input type="hidden" name="rate_per_cbm" value="0">
+        <input type="hidden" name="customs_charges" value="0">
+        <input type="hidden" name="handling_charges" value="0">
+        <input type="hidden" name="delivery_charges" value="0">
     </div>
 </div>
 

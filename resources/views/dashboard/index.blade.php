@@ -196,11 +196,11 @@
             @php
             $pipeline = [
                 ['⏳', 'Pending',    $opsStats['pending'],           '#94a3b8', 'pending'],
-                ['🏭', 'China WH',   $opsStats['china_warehouse'],   '#3b82f6', 'china_warehouse'],
-                ['✈️', 'In Transit', $opsStats['in_transit'],        '#0ea5e9', 'in_transit'],
-                ['🛃', 'Customs',    $opsStats['customs'],           '#f59e0b', 'customs_clearance'],
-                ['🏢', 'Karachi WH', $opsStats['karachi_warehouse'], '#10b981', 'karachi_warehouse'],
-                ['🚚', 'Last Mile',  $opsStats['last_mile'],         '#8b5cf6', 'last_mile_delivery'],
+                ['🏭', 'Inbound',   $opsStats['shipment_inbound'],   '#3b82f6', 'shipment_inbound'],
+                ['✈️', 'In Transit', $opsStats['in_transit'] ?? $opsStats['flight_departed'] ?? 0,        '#0ea5e9', 'in_transit'],
+                ['🛃', 'Customs',    $opsStats['customs'],           '#f59e0b', 'customs'],
+                ['🏢', 'KHI WH', $opsStats['khi_warehouse'], '#10b981', 'khi_warehouse'],
+                ['🚚', 'TCS',  $opsStats['departed_for_tcs'],         '#8b5cf6', 'departed_for_tcs'],
                 ['✅', 'Delivered',  $opsStats['delivered'],         '#10b981', 'delivered'],
             ];
             @endphp

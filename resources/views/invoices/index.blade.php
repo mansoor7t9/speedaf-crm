@@ -101,8 +101,8 @@
                     <div style="font-size:.72rem;color:var(--crm-muted);">{{ $inv->created_at->format('d M Y') }}</div>
                 </td>
                 <td>
-                    <div class="fw-600" style="font-size:.83rem;">{{ $inv->customer->name }}</div>
-                    <div style="font-size:.72rem;color:var(--crm-muted);">{{ $inv->customer->mobile }}</div>
+                    <div class="fw-600" style="font-size:.83rem;">{{ $inv->customer?->name ?? 'N/A' }}</div>
+                    <div style="font-size:.72rem;color:var(--crm-muted);">{{ $inv->customer?->mobile ?? '' }}</div>
                 </td>
                 <td style="font-size:.83rem;">{{ $inv->invoice_date->format('d M Y') }}</td>
                 <td style="font-size:.83rem;">

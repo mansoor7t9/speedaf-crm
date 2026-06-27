@@ -428,25 +428,33 @@ function confirmDelete(id, num) {
 
 document.getElementById('doDeleteBtn').onclick = function() {
     const btn = document.getElementById('doDeleteBtn');
+    const modalEl = document.getElementById('deleteModal');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
     $.ajax({
         url: '/orders/' + delOrderId,
         method: 'DELETE',
-        success: function() {
-            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
-            if (modal) modal.hide();
-            const row = document.getElementById('row-' + delOrderId);
-            if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),300); }
-            // Reset button
+        complete: function() {
             btn.disabled = false;
             btn.innerHTML = 'Delete';
+        },
+        success: function() {
+            // Hide modal completely
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+            modalEl.classList.remove('show');
+            modalEl.style.display = 'none';
+            document.querySelector('.modal-backdrop')?.remove();
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+
+            // Remove row
+            const row = document.getElementById('row-' + delOrderId);
+            if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),300); }
             delOrderId = null;
         },
         error: function(xhr) {
             alert(xhr.responseJSON?.message || 'Cannot delete!');
-            btn.disabled = false;
-            btn.innerHTML = 'Delete';
         }
     });
 };

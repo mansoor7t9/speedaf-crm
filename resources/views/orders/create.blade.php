@@ -388,17 +388,23 @@
     </div>
 
     {{-- Sales Person --}}
-    <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;">
+    <div class="card mb-4" style="border:2px solid #2563eb;border-radius:16px;overflow:hidden;">
+        <div class="card-header py-3 px-4" style="background:#2563eb;">
+            <h6 class="mb-0 fw-700 text-white" style="font-size:.85rem;">
+                <i class="bi bi-person-badge-fill me-2"></i>Sales Person
+            </h6>
+        </div>
         <div class="card-body px-4 py-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Assigned Sales Person</label>
-            <select name="assigned_to" class="form-select">
-                <option value="{{ auth()->id() }}" selected>{{ auth()->user()->name }} (me)</option>
+            <select name="assigned_to" class="form-select" required>
                 @foreach($employees as $emp)
-                @if($emp->id !== auth()->id())
-                <option value="{{ $emp->id }}">{{ $emp->name }}</option>
-                @endif
+                <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>
+                    {{ $emp->name }}{{ $emp->id === auth()->id() ? ' (me)' : '' }} — {{ ucfirst($emp->role ?? 'staff') }}
+                </option>
                 @endforeach
             </select>
+            <div class="mt-2" style="font-size:.72rem;color:#64748b;">
+                <i class="bi bi-info-circle me-1"></i>Is order ki sales is person ke record mein jayegi
+            </div>
         </div>
     </div>
 

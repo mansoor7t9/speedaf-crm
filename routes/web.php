@@ -43,6 +43,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Customers
     Route::resource('customers', CustomerController::class);
+    Route::get('/customers/{customer}/export/excel', [\App\Http\Controllers\CustomerExportController::class, 'exportExcel'])->name('customers.export.excel');
+    Route::get('/customers/{customer}/export/pdf',   [\App\Http\Controllers\CustomerExportController::class, 'exportPdf'])->name('customers.export.pdf');
     Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
     Route::get('/customers/{customer}/export', [CustomerController::class, 'exportPdf'])->name('customers.export');
 

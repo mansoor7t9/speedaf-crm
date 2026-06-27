@@ -36,6 +36,10 @@ class OrderController extends Controller
 
         if ($f = $request->get('status'))        $query->where('status', $f);
         if ($f = $request->get('shipment_type')) $query->where('shipment_type', $f);
+        if ($f = $request->get('date_from'))     $query->whereDate('created_at', '>=', $f);
+        if ($f = $request->get('date_to'))       $query->whereDate('created_at', '<=', $f);
+        $sort = $request->get('sort', 'desc');
+        $query->orderBy('created_at', $sort);
 
         $stats = [
             'total'             => Order::count(),

@@ -299,20 +299,27 @@ public function show(Order $order)
             try {
                 $order->load(['customer', 'items']);
                 $settings = \App\Models\InvoiceSetting::getSettings();
+                $freightAmt = floatval($order->freight_amount ?? 0);
+                $extraAmt   = floatval($order->additional_charges ?? 0);
+                $totalAmt   = $freightAmt + $extraAmt;
+
                 $invoice = \App\Models\Invoice::create([
                     'invoice_number'  => \App\Models\Invoice::generateNumber(),
                     'customer_id'     => $order->customer_id,
                     'order_id'        => $order->id,
                     'invoice_date'    => now()->toDateString(),
-                    'due_date'        => now()->addDays($settings->default_due_days ?? 7)->toDateString(),
+                    'due_date'        => now()->addDays(12)->toDateString(),
                     'status'          => 'created',
                     'discount_type'   => 'fixed',
                     'discount_value'  => 0,
-                    'tax_percentage'  => $settings->tax_percentage ?? 0,
+                    'tax_percentage'  => 0,
                     'currency'        => 'PKR',
                     'currency_symbol' => 'Rs.',
+                    'subtotal'        => $totalAmt,
+                    'total_amount'    => $totalAmt,
+                    'balance_due'     => $totalAmt,
                     'notes'           => "Order: {$order->order_number}",
-                    'terms'           => $settings->default_terms ?? '',
+                    'terms'           => '',
                     'paid_amount'     => 0,
                     'created_by'      => auth()->id(),
                 ]);

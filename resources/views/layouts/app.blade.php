@@ -570,6 +570,9 @@ code {
     @if(auth()->user()->isAdmin())
     <div class="sidebar-section-label" style="margin-top:8px;">Admin</div>
 
+    <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
+        <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
+    </a>
     <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
         <i class="bi bi-bar-chart-fill"></i> Reports
     </a>

@@ -258,7 +258,15 @@
                         <a href="{{ route('orders.show', $order) }}" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="bi bi-eye" style="font-size:.8rem;"></i></a>
                         <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-1 px-2"><i class="bi bi-pencil" style="font-size:.8rem;"></i></a>
                         @if($order->canGenerateInvoice())
-                        <a href="{{ route('orders.invoice', $order) }}" class="btn btn-sm btn-outline-success py-1 px-2" onclick="return confirm('Generate invoice?')"><i class="bi bi-file-earmark-plus" style="font-size:.8rem;"></i></a>
+                        <a href="{{ route('orders.invoice', $order) }}" class="btn btn-sm btn-outline-success py-1 px-2" onclick="return confirm('Generate invoice?')" title="Generate Invoice"><i class="bi bi-file-earmark-plus" style="font-size:.8rem;"></i></a>
+                        @endif
+                        @if($order->invoice_id && $order->status === 'khi_warehouse')
+                        <a href="{{ route('invoices.show', $order->invoice_id) }}"
+                           class="btn btn-sm py-1 px-2 fw-600"
+                           style="background:#2563eb;color:#fff;font-size:.72rem;border:none;"
+                           title="Send Invoice to Customer">
+                            <i class="bi bi-send-fill" style="font-size:.75rem;"></i>
+                        </a>
                         @endif
                         <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')" class="del-btn"><i class="bi bi-trash3"></i></button>
                     </div>

@@ -305,7 +305,7 @@ public function show(Order $order)
                     'order_id'        => $order->id,
                     'invoice_date'    => now()->toDateString(),
                     'due_date'        => now()->addDays($settings->default_due_days ?? 7)->toDateString(),
-                    'status'          => 'draft',
+                    'status'          => 'created',
                     'discount_type'   => 'fixed',
                     'discount_value'  => 0,
                     'tax_percentage'  => $settings->tax_percentage ?? 0,
@@ -316,15 +316,38 @@ public function show(Order $order)
                     'paid_amount'     => 0,
                     'created_by'      => auth()->id(),
                 ]);
-                foreach ($order->items as $item) {
+                // Add freight line item
+                \App\Models\InvoiceItem::create([
+                    'invoice_id'  => $invoice->id,
+                    'description' => strtoupper($order->shipment_type) . ' Freight — ' . number_format($order->total_weight_kg, 2) . ' kg @ PKR ' . number_format($order->rate_per_kg) . '/kg',
+                    'quantity'    => $order->total_weight_kg,
+                    'unit'        => 'kg',
+                    'unit_price'  => $order->rate_per_kg ?? 0,
+                    'total'       => $order->freight_amount ?? 0,
+                    'sort_order'  => 0,
+                ]);
+                // Add goods items
+                foreach ($order->items as $idx => $item) {
                     \App\Models\InvoiceItem::create([
                         'invoice_id'  => $invoice->id,
-                        'description' => $item->product_name . ($item->china_tracking_number ? " | CN: {$item->china_tracking_number}" : ''),
+                        'description' => $item->product_name . ($item->china_tracking_number ? ' | CN: ' . $item->china_tracking_number : ''),
                         'quantity'    => $item->quantity ?? 1,
                         'unit'        => 'pcs',
                         'unit_price'  => 0,
                         'total'       => 0,
-                        'sort_order'  => 0,
+                        'sort_order'  => $idx + 1,
+                    ]);
+                }
+                // Add additional charges if any
+                if ($order->additional_charges > 0) {
+                    \App\Models\InvoiceItem::create([
+                        'invoice_id'  => $invoice->id,
+                        'description' => 'Additional Charges',
+                        'quantity'    => 1,
+                        'unit'        => 'pcs',
+                        'unit_price'  => $order->additional_charges,
+                        'total'       => $order->additional_charges,
+                        'sort_order'  => 99,
                     ]);
                 }
                 $invoice->load('items');
@@ -473,7 +496,7 @@ public function show(Order $order)
                     'order_id'        => $order->id,
                     'invoice_date'    => now()->toDateString(),
                     'due_date'        => now()->addDays($settings->default_due_days ?? 7)->toDateString(),
-                    'status'          => 'draft',
+                    'status'          => 'created',
                     'discount_type'   => 'fixed',
                     'discount_value'  => 0,
                     'tax_percentage'  => $settings->tax_percentage ?? 0,
@@ -528,7 +551,7 @@ public function show(Order $order)
             'order_id'        => $order->id,
             'invoice_date'    => now()->toDateString(),
             'due_date'        => now()->addDays($settings->default_due_days ?? 7)->toDateString(),
-            'status'          => 'draft',
+            'status'          => 'created',
             'discount_type'   => 'fixed',
             'discount_value'  => 0,
             'tax_percentage'  => $settings->tax_percentage ?? 0,

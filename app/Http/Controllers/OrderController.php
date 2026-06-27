@@ -210,8 +210,22 @@ public function show(Order $order)
 
     public function destroy(Order $order)
     {
-        $order->delete();
-        return redirect()->route('orders.index')->with('success', 'Order deleted.');
+        try {
+            // Delete related records first
+            $order->items()->delete();
+            try { $order->history()->delete(); } catch(\Exception $e) {}
+            $order->delete();
+        } catch(\Exception $e) {
+            if (request()->ajax()) {
+                return response()->json(['success'=>false,'message'=>$e->getMessage()], 500);
+            }
+            return back()->with('error', 'Could not delete: ' . $e->getMessage());
+        }
+
+        if (request()->ajax()) {
+            return response()->json(['success' => true]);
+        }
+        return redirect()->route('orders.index')->with('success', 'Order deleted successfully!');
     }
 
     public function updateStatus(Request $request, Order $order)

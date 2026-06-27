@@ -257,7 +257,12 @@
 <script>
 let itemIdx = 1;
 let currentMode = 'existing';
-const allCustomers = @json($customers->map(fn($c) => ['id'=>$c->id,'name'=>$c->name,'mobile'=>$c->mobile,'company'=>$c->company_name,'city'=>$c->city]));
+@php
+$customerJson = $customers->map(function($c) {
+    return ['id'=>$c->id,'name'=>$c->name,'mobile'=>$c->mobile,'company'=>$c->company_name,'city'=>$c->city];
+})->values()->toJson();
+@endphp
+const allCustomers = {!! $customerJson !!};
 
 function setMode(mode) {
     currentMode = mode;

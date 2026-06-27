@@ -7,7 +7,7 @@ class Order extends Model {
     use SoftDeletes;
 
     protected $fillable = [
-        'order_number','customer_id','quotation_id','shipment_type',
+        'order_number','customer_id','shipment_type',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm',
         'additional_charges','additional_charges_note',
@@ -16,37 +16,37 @@ class Order extends Model {
         'freight_amount','total_amount',
         'status',
         'order_date','china_received_date','departure_date',
-        'estimated_arrival','inbound_date','karachi_received_date',
-        'customs_clearance_date','delivery_date',
-        'flight_number',
+        'inbound_date','karachi_received_date',
+        'customs_clearance_date','delivery_date','flight_number',
+        'speedaf_tracking_number',
         'tcs_tracking_number','local_courier',
         'payment_received','payment_received_at',
         'invoice_id','assigned_to','created_by'
     ];
 
     protected $casts = [
-        'order_date'             => 'date',
-        'china_received_date'    => 'date',
-        'departure_date'         => 'date',
-        'estimated_arrival'      => 'date',
-        'inbound_date'           => 'date',
-        'karachi_received_date'  => 'date',
-        'customs_clearance_date' => 'date',
-        'delivery_date'          => 'date',
-        'payment_received'       => 'boolean',
-        'payment_received_at'    => 'datetime',
+        'order_date'            => 'date',
+        'china_received_date'   => 'date',
+        'departure_date'        => 'date',
+        'inbound_date'          => 'date',
+        'karachi_received_date' => 'date',
+        'customs_clearance_date'=> 'date',
+        'delivery_date'         => 'date',
+        'payment_received'      => 'boolean',
+        'payment_received_at'   => 'datetime',
     ];
 
+    // ── Relationships ──────────────────────────────
     public function customer()   { return $this->belongsTo(Customer::class); }
-    public function quotation()  { return $this->belongsTo(Quotation::class); }
     public function assignedTo() { return $this->belongsTo(User::class,'assigned_to'); }
     public function createdBy()  { return $this->belongsTo(User::class,'created_by'); }
     public function items()      { return $this->hasMany(OrderItem::class)->orderBy('id'); }
     public function history()    { return $this->hasMany(OrderHistory::class)->latest(); }
     public function invoice()    { return $this->belongsTo(Invoice::class); }
 
+    // ── Generate Numbers ───────────────────────────
     public static function generateNumber(): string {
-        $year = date('Y');
+        $year  = date('Y');
         $count = self::whereYear('created_at',$year)->withTrashed()->count()+1;
         return 'SPD-ORD-'.$year.'-'.str_pad($count,3,'0',STR_PAD_LEFT);
     }
@@ -65,110 +65,96 @@ class Order extends Model {
         return $prefix.'-'.$year.'-'.str_pad($num,4,'0',STR_PAD_LEFT);
     }
 
-    // ── Status helpers ──────────────────────────────
+    // ── Status Color ───────────────────────────────
     public function getStatusColorAttribute(): string {
         return match($this->status) {
-            'pending'             => 'secondary',
-            'china_warehouse'     => 'primary',
-            'tracking_generated'  => 'info',
-            'in_transit'          => 'info',
-            'customs_clearance'   => 'warning',
-            'karachi_warehouse'   => 'success',
-            'payments'            => 'warning',
-            'last_mile_delivery'  => 'primary',
-            'delivered'           => 'success',
-            'cancelled'           => 'danger',
-            default               => 'secondary',
+            'pending'               => 'secondary',
+            'shipment_inbound'      => 'primary',
+            'clearance_in_process'  => 'info',
+            'delivery_to_airport'   => 'info',
+            'flight_departed'       => 'primary',
+            'customs'               => 'warning',
+            'khi_warehouse'         => 'success',
+            'payment_received'      => 'warning',
+            'departed_for_tcs'      => 'primary',
+            'delivered'             => 'success',
+            'cancelled'             => 'danger',
+            default                 => 'secondary',
         };
     }
 
+    // ── Status Label ───────────────────────────────
     public function getStatusLabelAttribute(): string {
         return match($this->status) {
-            'pending'             => '⏳ Pending',
-            'china_warehouse'     => '🏭 China Warehouse',
-            'tracking_generated'  => '🏷️ Tracking Generated',
-            'in_transit'          => '✈️ In Transit',
-            'customs_clearance'   => '🛃 Customs',
-            'karachi_warehouse'   => '🏢 Karachi Warehouse',
-            'payments'            => '💰 Payment Received',
-            'last_mile_delivery'  => '🚚 Last Mile Delivery',
-            'delivered'           => '✅ Delivered',
-            'cancelled'           => '❌ Cancelled',
-            default               => ucfirst(str_replace('_',' ',$this->status)),
+            'pending'               => 'Pending',
+            'shipment_inbound'      => 'Shipment Inbound',
+            'clearance_in_process'  => 'Clearance in Process',
+            'delivery_to_airport'   => 'Delivery to Airport',
+            'flight_departed'       => 'Flight Departed',
+            'customs'               => 'Customs',
+            'khi_warehouse'         => 'Arrived KHI Warehouse',
+            'payment_received'      => 'Payment Received',
+            'departed_for_tcs'      => 'Departed for TCS',
+            'delivered'             => 'Delivered',
+            'cancelled'             => 'Cancelled',
+            default                 => ucfirst(str_replace('_',' ',$this->status)),
         };
     }
 
-    public function getStatusStepAttribute(): int {
-        return match($this->status) {
-            'pending'            => 1,
-            'china_warehouse'    => 2,
-            'tracking_generated' => 3,
-            'in_transit'         => 4,
-            'customs_clearance'  => 5,
-            'karachi_warehouse'  => 6,
-            'payments'           => 7,
-            'last_mile_delivery' => 8,
-            'delivered'          => 9,
-            default              => 0,
-        };
-    }
-
-    // ── Next allowed status (ONLY next step) ──────────
+    // ── Next Status (SEQUENTIAL ONLY) ──────────────
     public function getNextStatusAttribute(): ?string {
         return match($this->status) {
-            'pending'            => 'china_warehouse',
-            'china_warehouse'    => 'in_transit',
-            'tracking_generated' => 'in_transit',
-            'in_transit'         => 'customs_clearance',
-            'customs_clearance'  => 'karachi_warehouse',
-            'karachi_warehouse'  => 'payments',
-            'payments'           => 'last_mile_delivery',
-            'last_mile_delivery' => 'delivered',
-            default              => null,
+            'pending'               => 'shipment_inbound',
+            'shipment_inbound'      => 'clearance_in_process',
+            'clearance_in_process'  => 'delivery_to_airport',
+            'delivery_to_airport'   => 'flight_departed',
+            'flight_departed'       => 'customs',
+            'customs'               => 'khi_warehouse',
+            'khi_warehouse'         => 'payment_received',
+            'payment_received'      => 'departed_for_tcs',
+            'departed_for_tcs'      => 'delivered',
+            default                 => null,
         };
     }
 
     public function getNextStatusLabelAttribute(): ?string {
-        $next = $this->next_status;
-        if (!$next) return null;
-        return match($next) {
-            'china_warehouse'    => '🏭 Mark China Received',
-            'in_transit'         => '✈️ Mark Departed',
-            'customs_clearance'  => '🛃 Mark Customs',
-            'karachi_warehouse'  => '🏢 Mark Karachi Arrived',
-            'payments'           => '💰 Mark Payment Received',
-            'last_mile_delivery' => '🚚 Send for Delivery',
-            'delivered'          => '✅ Mark Delivered',
-            default              => ucfirst(str_replace('_',' ',$next)),
+        return match($this->next_status) {
+            'shipment_inbound'      => 'Mark Inbound',
+            'clearance_in_process'  => 'Clearance Started',
+            'delivery_to_airport'   => 'Sent to Airport',
+            'flight_departed'       => 'Flight Departed',
+            'customs'               => 'Reached Customs',
+            'khi_warehouse'         => 'Arrived KHI',
+            'payment_received'      => 'Payment Collected',
+            'departed_for_tcs'      => 'Dispatch via TCS',
+            'delivered'             => 'Mark Delivered',
+            default                 => null,
         };
     }
 
     public function getTypeIconAttribute(): string {
-        return $this->shipment_type==='air'?'✈️':'🚢';
+        return $this->shipment_type==='air' ? 'Air' : 'Sea';
     }
 
-    public function isActive(): bool { return $this->status !== 'cancelled'; }
-
     public function canGenerateInvoice(): bool {
-        return $this->status !== 'pending' && $this->status !== 'cancelled' && !$this->invoice_id;
+        return in_array($this->status, [
+            'khi_warehouse','payment_received','departed_for_tcs','delivered'
+        ]) && !$this->invoice_id;
     }
 
     public function recalculateTotals(): void {
         $items   = $this->items()->get();
         $tw      = $items->sum('weight_kg');
-        $tc      = $items->sum('cbm');
-        $tp      = $items->sum('quantity');
-        $freight = $this->shipment_type==='air'
-            ? ($tw*floatval($this->rate_per_kg))
-            : ($tc*floatval($this->rate_per_cbm));
-        $total = $freight
-            +floatval($this->additional_charges??0)
-            +floatval($this->customs_charges??0)
-            +floatval($this->handling_charges??0)
-            +floatval($this->delivery_charges??0);
+        $freight = $tw * floatval($this->rate_per_kg ?? 0);
+        $total   = $freight
+            + floatval($this->additional_charges ?? 0)
+            + floatval($this->customs_charges ?? 0)
+            + floatval($this->handling_charges ?? 0)
+            + floatval($this->delivery_charges ?? 0);
         $this->update([
-            'total_weight_kg'=>$tw,'total_cbm'=>$tc,
-            'total_pieces'=>$tp,'freight_amount'=>$freight,'total_amount'=>$total
+            'total_weight_kg'  => $tw,
+            'freight_amount'   => $freight,
+            'total_amount'     => $total,
         ]);
     }
 }

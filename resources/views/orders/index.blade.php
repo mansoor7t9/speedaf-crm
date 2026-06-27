@@ -3,96 +3,70 @@
 @section('content')
 
 <style>
-.changed-row { background: #fffbeb !important; transition: background .3s; }
 .save-bar {
-    position: fixed; bottom:0; left:0; right:0;
-    background: #1a56db; color:#fff;
-    padding:14px 24px; z-index:999;
-    display:none; align-items:center; justify-content:space-between;
-    box-shadow: 0 -4px 20px rgba(0,0,0,.15);
+    position:fixed;bottom:0;left:0;right:0;
+    background:rgba(30,41,59,0.95);backdrop-filter:blur(16px);
+    color:#fff;padding:14px 28px;z-index:999;
+    display:none;align-items:center;justify-content:space-between;
+    box-shadow:0 -4px 24px rgba(15,23,42,.2);
 }
-.save-bar.show { display:flex; }
-.next-status-btn {
-    font-size:.72rem; padding:3px 10px; border-radius:20px;
-    border:none; cursor:pointer; white-space:nowrap;
-    font-weight:600; transition:all .2s;
+.save-bar.show{display:flex;}
+.next-btn {
+    font-size:.72rem;padding:4px 12px;border-radius:20px;
+    font-weight:600;cursor:pointer;border:none;transition:all .15s;white-space:nowrap;
 }
-.next-status-btn:hover { opacity:.85; transform:translateY(-1px); }
+.next-btn:hover{opacity:.85;transform:translateY(-1px);}
+.del-btn {
+    width:28px;height:28px;border-radius:7px;
+    border:1.5px solid rgba(239,68,68,.4);
+    background:rgba(239,68,68,.08);color:#ef4444;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s;font-size:.8rem;
+}
+.del-btn:hover{background:rgba(239,68,68,.15);border-color:#ef4444;}
 </style>
 
 <div class="page-header">
     <div>
         <h1 class="page-title">Orders</h1>
-        <p class="page-subtitle">Booking to Delivery</p>
+        <p class="page-subtitle">China to Pakistan shipment management</p>
     </div>
     <div class="d-flex gap-2">
-        <button id="saveAllBtn" class="btn btn-success d-none" onclick="saveAllChanges()">
-            <i class="bi bi-check-circle-fill me-1"></i>Save All <span id="changeCount" class="badge bg-white text-success ms-1">0</span>
+        <button id="saveAllBtn" class="btn btn-success d-none btn-sm" onclick="saveAllChanges()">
+            <i class="bi bi-check-circle-fill me-1"></i>Save <span id="changeCount" class="badge bg-white text-success ms-1">0</span>
         </button>
-        <a href="{{ route('orders.create') }}" class="btn btn-crm">
-            <i class="bi bi-plus-lg me-1"></i>New Order
+        <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">
+            <i class="bi bi-plus me-1"></i>New Order
         </a>
     </div>
 </div>
 
 {{-- Pipeline Stats --}}
 <div class="row g-2 mb-4">
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=china_warehouse" class="text-decoration-none">
-            <div class="stat-card stat-primary text-center">
-                <div class="stat-value">{{ $stats['china_warehouse'] ?? 0 }}</div>
-                <div class="stat-label">China WH</div>
+    @php
+    $pipes = [
+        ['shipment_inbound',     'Inbound',     $stats['shipment_inbound']     ?? 0, '#2563eb'],
+        ['clearance_in_process', 'Clearance',   $stats['clearance_in_process'] ?? 0, '#0ea5e9'],
+        ['delivery_to_airport',  'To Airport',  $stats['delivery_to_airport']  ?? 0, '#8b5cf6'],
+        ['flight_departed',      'In Flight',   $stats['flight_departed']      ?? 0, '#6366f1'],
+        ['customs',              'Customs',     $stats['customs']              ?? 0, '#f59e0b'],
+        ['khi_warehouse',        'KHI WH',      $stats['khi_warehouse']        ?? 0, '#10b981'],
+        ['payment_received',     'Payment',     $stats['payment_received']     ?? 0, '#f59e0b'],
+        ['departed_for_tcs',     'TCS',         $stats['departed_for_tcs']     ?? 0, '#8b5cf6'],
+        ['delivered',            'Delivered',   $stats['delivered']            ?? 0, '#10b981'],
+    ];
+    @endphp
+    @foreach($pipes as [$status,$label,$count,$color])
+    <div class="col">
+        <a href="{{ route('orders.index') }}?status={{ $status }}" class="text-decoration-none">
+            <div style="background:rgba(255,255,255,0.7);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.6);border-radius:12px;padding:12px 8px;text-align:center;transition:all .2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+                <div style="font-size:1.4rem;font-weight:800;color:{{ $count > 0 ? $color : '#cbd5e1' }};">{{ $count }}</div>
+                <div style="font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-top:2px;">{{ $label }}</div>
+                <div style="width:6px;height:6px;border-radius:50%;background:{{ $count > 0 ? $color : '#e2e8f0' }};margin:5px auto 0;"></div>
             </div>
         </a>
     </div>
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=in_transit" class="text-decoration-none">
-            <div class="stat-card stat-info text-center">
-                <div class="stat-value">{{ $stats['in_transit'] ?? 0 }}</div>
-                <div class="stat-label">In Transit</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=customs_clearance" class="text-decoration-none">
-            <div class="stat-card stat-warning text-center">
-                <div class="stat-value">{{ $stats['customs'] ?? 0 }}</div>
-                <div class="stat-label">Customs</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=karachi_warehouse" class="text-decoration-none">
-            <div class="stat-card stat-success text-center">
-                <div class="stat-value">{{ $stats['karachi_warehouse'] ?? 0 }}</div>
-                <div class="stat-label">Karachi WH</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=payments" class="text-decoration-none">
-            <div class="stat-card stat-warning text-center">
-                <div class="stat-value">{{ $stats['payments'] ?? 0 }}</div>
-                <div class="stat-label">💰 Payment</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=last_mile_delivery" class="text-decoration-none">
-            <div class="stat-card stat-primary text-center">
-                <div class="stat-value">{{ $stats['last_mile'] ?? 0 }}</div>
-                <div class="stat-label">Last Mile</div>
-            </div>
-        </a>
-    </div>
-    <div class="col-6 col-md">
-        <a href="{{ route('orders.index') }}?status=delivered" class="text-decoration-none">
-            <div class="stat-card stat-success text-center">
-                <div class="stat-value">{{ $stats['delivered'] ?? 0 }}</div>
-                <div class="stat-label">Delivered</div>
-            </div>
-        </a>
-    </div>
+    @endforeach
 </div>
 
 {{-- Filters --}}
@@ -101,41 +75,48 @@
         <form method="GET" class="row g-2 align-items-end">
             <div class="col-md-3">
                 <div class="input-group">
-                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control border-start-0 ps-0"
-                           placeholder="Order #, customer, tracking..." value="{{ request('search') }}">
+                    <span class="input-group-text border-end-0"><i class="bi bi-search" style="font-size:.78rem;color:#94a3b8;"></i></span>
+                    <input type="text" name="search" class="form-control border-start-0" placeholder="Order #, customer, tracking..." value="{{ request('search') }}" style="height:36px;">
                 </div>
             </div>
             <div class="col-md-2">
-                <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}" placeholder="Date From">
+                <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}" style="height:36px;">
             </div>
             <div class="col-md-2">
-                <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" placeholder="Date To">
+                <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" style="height:36px;">
             </div>
             <div class="col-md-2">
-                <select name="status" class="form-select">
+                <select name="status" class="form-select" style="height:36px;">
                     <option value="">All Status</option>
                     <option value="pending" {{ request('status')==='pending'?'selected':'' }}>Pending</option>
-                    <option value="china_warehouse" {{ request('status')==='china_warehouse'?'selected':'' }}>China WH</option>
-                    <option value="tracking_generated" {{ request('status')==='tracking_generated'?'selected':'' }}>Tracking Generated</option>
-                    <option value="in_transit" {{ request('status')==='in_transit'?'selected':'' }}>In Transit</option>
-                    <option value="customs_clearance" {{ request('status')==='customs_clearance'?'selected':'' }}>Customs</option>
-                    <option value="karachi_warehouse" {{ request('status')==='karachi_warehouse'?'selected':'' }}>Karachi WH</option>
-                    <option value="payments" {{ request('status')==='payments'?'selected':'' }}>💰 Payments</option>
-                    <option value="last_mile_delivery" {{ request('status')==='last_mile_delivery'?'selected':'' }}>Last Mile</option>
+                    <option value="shipment_inbound" {{ request('status')==='shipment_inbound'?'selected':'' }}>Shipment Inbound</option>
+                    <option value="clearance_in_process" {{ request('status')==='clearance_in_process'?'selected':'' }}>Clearance</option>
+                    <option value="delivery_to_airport" {{ request('status')==='delivery_to_airport'?'selected':'' }}>To Airport</option>
+                    <option value="flight_departed" {{ request('status')==='flight_departed'?'selected':'' }}>Flight Departed</option>
+                    <option value="customs" {{ request('status')==='customs'?'selected':'' }}>Customs</option>
+                    <option value="khi_warehouse" {{ request('status')==='khi_warehouse'?'selected':'' }}>KHI Warehouse</option>
+                    <option value="payment_received" {{ request('status')==='payment_received'?'selected':'' }}>Payment Received</option>
+                    <option value="departed_for_tcs" {{ request('status')==='departed_for_tcs'?'selected':'' }}>Departed for TCS</option>
                     <option value="delivered" {{ request('status')==='delivered'?'selected':'' }}>Delivered</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <select name="shipment_type" class="form-select">
-                    <option value="">All Types</option>
-                    <option value="air" {{ request('shipment_type')==='air'?'selected':'' }}>Air</option>
-                    <option value="sea" {{ request('shipment_type')==='sea'?'selected':'' }}>Sea</option>
-                </select>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-crm flex-fill" style="height:36px;">Filter</button>
+                <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary" style="height:36px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
             </div>
-            <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-crm flex-fill">Filter</button>
-                <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary">Reset</a>
+            {{-- Quick date --}}
+            <div class="col-12 d-flex gap-2 flex-wrap">
+                <span style="font-size:.7rem;color:#94a3b8;font-weight:600;align-self:center;">Quick:</span>
+                @foreach([
+                    ['Today', now()->format('Y-m-d'), now()->format('Y-m-d')],
+                    ['This Week', now()->startOfWeek()->format('Y-m-d'), now()->format('Y-m-d')],
+                    ['This Month', now()->startOfMonth()->format('Y-m-d'), now()->format('Y-m-d')],
+                    ['Last Month', now()->subMonth()->startOfMonth()->format('Y-m-d'), now()->subMonth()->endOfMonth()->format('Y-m-d')],
+                ] as [$lbl,$from,$to])
+                <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}"
+                   class="btn btn-sm {{ request('date_from')===$from && request('date_to')===$to ? 'btn-primary' : 'btn-outline-secondary' }}"
+                   style="font-size:.7rem;padding:3px 10px;border-radius:20px;">{{ $lbl }}</a>
+                @endforeach
             </div>
         </form>
     </div>
@@ -146,15 +127,15 @@
     <div class="table-responsive">
         <table class="table table-hover mb-0" style="font-size:.82rem;">
             <thead>
-                <tr style="background:#f8fafc;">
-                    <th class="px-3 py-3">Order #</th>
-                    <th class="py-3">Customer</th>
-                    <th class="py-3">CN Tracking</th>
-                    <th class="py-3">Speedaf / TCS</th>
-                    <th class="py-3">Amount</th>
-                    <th class="py-3">Status</th>
-                    <th class="py-3">Next Step</th>
-                    <th class="py-3">Actions</th>
+                <tr>
+                    <th class="px-4">Order</th>
+                    <th>Customer</th>
+                    <th>Goods / Tracking</th>
+                    <th>Weight / Rate</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Next Step</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -162,12 +143,19 @@
             @php
                 $firstItem   = $order->items->first();
                 $cnTracking  = $firstItem->china_tracking_number ?? null;
-                $spdTracking = $firstItem->speedaf_tracking_number ?? null;
+                $spdTracking = $order->speedaf_tracking_number ?? $firstItem?->speedaf_tracking_number;
                 $firstItemId = $firstItem->id ?? null;
                 $totalItems  = $order->items->count();
                 $nextStatus  = $order->next_status;
                 $nextLabel   = $order->next_status_label;
-                $showLastMile = $order->status === 'last_mile_delivery';
+                $btnColor = match($nextStatus) {
+                    'payment_received' => '#f59e0b',
+                    'departed_for_tcs' => '#8b5cf6',
+                    'delivered'        => '#10b981',
+                    'khi_warehouse'    => '#10b981',
+                    'shipment_inbound' => '#2563eb',
+                    default            => '#2563eb',
+                };
             @endphp
             <tr id="row-{{ $order->id }}"
                 data-order-id="{{ $order->id }}"
@@ -175,14 +163,13 @@
                 data-first-item-id="{{ $firstItemId }}"
                 data-ship-type="{{ $order->shipment_type }}">
 
-                {{-- Order # --}}
-                <td class="px-3 py-3">
-                    <div class="fw-600" style="color:#0f172a;">{{ $order->order_number }}</div>
+                {{-- Order --}}
+                <td class="px-4 py-3">
+                    <div class="fw-700" style="color:#0f172a;">{{ $order->order_number }}</div>
                     <div style="font-size:.7rem;color:#94a3b8;">{{ $order->created_at->format('d M Y') }}</div>
-                    @if($totalItems > 1)
-                    <span style="font-size:.68rem;color:#3b82f6;">{{ $totalItems }} items</span>
-                    @endif
-                    <div style="font-size:.68rem;color:#94a3b8;">{{ $order->type_icon }} {{ ucfirst($order->shipment_type) }}</div>
+                    <span style="font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:4px;background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#2563eb':'#0ea5e9' }};">
+                        {{ strtoupper($order->shipment_type) }}
+                    </span>
                 </td>
 
                 {{-- Customer --}}
@@ -191,110 +178,80 @@
                     <div style="font-size:.72rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
                 </td>
 
-                {{-- CN Tracking --}}
+                {{-- Goods / Tracking --}}
                 <td class="py-3">
-                    @if($cnTracking)
-                    <code style="background:#f1f5f9;padding:2px 7px;border-radius:4px;font-size:.75rem;color:#334155;">{{ $cnTracking }}</code>
-                    @if($totalItems > 1)
-                    <div style="font-size:.68rem;color:#94a3b8;">+{{ $totalItems - 1 }} more</div>
+                    @if($totalItems > 0)
+                    <div style="font-size:.78rem;color:#475569;">{{ $order->items->pluck('product_name')->take(2)->implode(', ') }}</div>
+                    @if($totalItems > 2)<div style="font-size:.68rem;color:#94a3b8;">+{{ $totalItems-2 }} more</div>@endif
                     @endif
-                    @else
-                    <span style="color:#cbd5e1;">—</span>
+                    @if($cnTracking)
+                    <code style="font-size:.72rem;">CN: {{ $cnTracking }}</code>
+                    @endif
+                    @if($spdTracking)
+                    <div><code style="font-size:.72rem;background:rgba(37,99,235,.08);color:#2563eb;">SPD: {{ $spdTracking }}</code></div>
+                    @endif
+                    @if($order->tcs_tracking_number)
+                    <div><code style="font-size:.72rem;background:rgba(16,185,129,.08);color:#10b981;">TCS: {{ $order->tcs_tracking_number }}</code></div>
                     @endif
                 </td>
 
-                {{-- Speedaf / TCS --}}
+                {{-- Weight / Rate --}}
                 <td class="py-3">
-                    {{-- Speedaf tracking --}}
-                    @if($spdTracking)
-                    <div>
-                        <span style="font-size:.68rem;color:#94a3b8;">SPD:</span>
-                        <code style="background:#eff6ff;color:#1a56db;padding:2px 6px;border-radius:4px;font-size:.75rem;">{{ $spdTracking }}</code>
-                    </div>
-                    @elseif(in_array($order->status, ['china_warehouse','tracking_generated']))
-                    <div class="d-flex gap-1">
-                        <input type="text" id="spd-{{ $order->id }}"
-                               class="form-control form-control-sm"
-                               placeholder="SPD tracking" style="height:26px;font-size:.72rem;width:120px;"
-                               oninput="markSpdChanged({{ $order->id }})">
-                        <button onclick="addToSave({{ $order->id }}, 'tracking')"
-                                class="btn btn-sm btn-outline-primary py-0 px-1"
-                                style="font-size:.7rem;height:26px;">Set</button>
-                        <button onclick="autoSpd({{ $order->id }})"
-                                class="btn btn-sm btn-primary py-0 px-1"
-                                style="font-size:.7rem;height:26px;">AUTO</button>
-                    </div>
+                    @if($order->total_weight_kg > 0)
+                    <div class="fw-600" style="font-size:.82rem;">{{ number_format($order->total_weight_kg,2) }} kg</div>
+                    @if($order->rate_per_kg > 0)
+                    <div style="font-size:.7rem;color:#94a3b8;">@ PKR {{ number_format($order->rate_per_kg) }}/kg</div>
                     @endif
-
-                    {{-- TCS tracking for Last Mile --}}
-                    @if($order->tcs_tracking_number)
-                    <div class="mt-1">
-                        <span style="font-size:.68rem;color:#94a3b8;">TCS:</span>
-                        <code style="background:#f0fdf4;color:#10b981;padding:2px 6px;border-radius:4px;font-size:.75rem;">{{ $order->tcs_tracking_number }}</code>
-                    </div>
+                    @else
+                    <span style="color:#cbd5e1;font-size:.78rem;">Not set</span>
                     @endif
                 </td>
 
                 {{-- Amount --}}
                 <td class="py-3">
-                    <div class="fw-600" style="color:#1a56db;">PKR {{ number_format($order->total_amount) }}</div>
-                    <div style="font-size:.7rem;color:#94a3b8;">{{ number_format($order->total_weight_kg,1) }} kg</div>
+                    @if($order->total_amount > 0)
+                    <div class="fw-700" style="color:#2563eb;font-size:.85rem;">PKR {{ number_format($order->total_amount) }}</div>
+                    @else
+                    <span style="color:#cbd5e1;">—</span>
+                    @endif
                     @if($order->payment_received)
-                    <span style="font-size:.68rem;color:#10b981;font-weight:600;">✓ Paid</span>
+                    <div style="font-size:.68rem;color:#10b981;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Paid</div>
                     @endif
                 </td>
 
-                {{-- Current Status --}}
+                {{-- Status --}}
                 <td class="py-3">
                     <span class="badge bg-{{ $order->status_color }}">{{ $order->status_label }}</span>
+                    @if($order->invoice_id)
+                    <div class="mt-1"><a href="{{ route('invoices.show', $order->invoice_id) }}" style="font-size:.68rem;color:#10b981;text-decoration:none;"><i class="bi bi-receipt me-1"></i>Invoice</a></div>
+                    @endif
                 </td>
 
-                {{-- Next Step Button --}}
+                {{-- Next Step --}}
                 <td class="py-3">
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
-                    @php
-                        $btnColor = match($nextStatus) {
-                            'payments'           => '#f59e0b',
-                            'last_mile_delivery' => '#8b5cf6',
-                            'delivered'          => '#10b981',
-                            'karachi_warehouse'  => '#10b981',
-                            default              => '#1a56db',
-                        };
-                    @endphp
-                    <button onclick="triggerNextStatus({{ $order->id }}, '{{ $nextStatus }}')"
-                            class="next-status-btn"
-                            style="background:{{ $btnColor }}20;color:{{ $btnColor }};border:1px solid {{ $btnColor }}40;"
-                            id="nextBtn-{{ $order->id }}">
+                    <button onclick="triggerNext({{ $order->id }}, '{{ $nextStatus }}')"
+                            class="next-btn"
+                            id="nextBtn-{{ $order->id }}"
+                            style="background:{{ $btnColor }}18;color:{{ $btnColor }};border:1.5px solid {{ $btnColor }}40;">
                         {{ $nextLabel }}
                     </button>
+                    @elseif($order->status === 'delivered')
+                    <span style="font-size:.75rem;color:#10b981;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Complete</span>
                     @else
-                    <span style="font-size:.75rem;color:#cbd5e1;">—</span>
+                    <span style="color:#cbd5e1;">—</span>
                     @endif
                 </td>
 
                 {{-- Actions --}}
                 <td class="py-3">
                     <div class="d-flex gap-1">
-                        <a href="{{ route('orders.show', $order) }}" class="btn btn-sm btn-outline-primary py-1 px-2">
-                            <i class="bi bi-eye" style="font-size:.8rem;"></i>
-                        </a>
-                        <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-1 px-2">
-                            <i class="bi bi-pencil" style="font-size:.8rem;"></i>
-                        </a>
-                        <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')"
-                                class="btn btn-sm btn-outline-danger py-1 px-2" title="Delete">
-                            <i class="bi bi-trash3" style="font-size:.8rem;"></i>
-                        </button>
+                        <a href="{{ route('orders.show', $order) }}" class="btn btn-sm btn-outline-primary py-1 px-2"><i class="bi bi-eye" style="font-size:.8rem;"></i></a>
+                        <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-1 px-2"><i class="bi bi-pencil" style="font-size:.8rem;"></i></a>
                         @if($order->canGenerateInvoice())
-                        <a href="{{ route('orders.invoice', $order) }}" class="btn btn-sm btn-outline-success py-1 px-2"
-                           onclick="return confirm('Generate invoice?')" title="Generate Invoice">
-                            <i class="bi bi-file-earmark-plus" style="font-size:.8rem;"></i>
-                        </a>
-                        @elseif($order->invoice_id)
-                        <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-sm btn-outline-success py-1 px-2">
-                            <i class="bi bi-receipt" style="font-size:.8rem;"></i>
-                        </a>
+                        <a href="{{ route('orders.invoice', $order) }}" class="btn btn-sm btn-outline-success py-1 px-2" onclick="return confirm('Generate invoice?')"><i class="bi bi-file-earmark-plus" style="font-size:.8rem;"></i></a>
                         @endif
+                        <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')" class="del-btn"><i class="bi bi-trash3"></i></button>
                     </div>
                 </td>
             </tr>
@@ -302,7 +259,7 @@
             <tr>
                 <td colspan="8" class="text-center py-5" style="color:#94a3b8;">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;display:block;margin-bottom:10px;color:#e2e8f0;"></i>
-                    No orders yet
+                    No orders found
                     <div class="mt-2"><a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">Create First Order</a></div>
                 </td>
             </tr>
@@ -311,102 +268,138 @@
         </table>
     </div>
     @if($orders->hasPages())
-    <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center px-4 py-3">
-        <div style="font-size:.82rem;color:#94a3b8;">{{ $orders->total() }} orders</div>
+    <div class="card-footer d-flex justify-content-between align-items-center px-4 py-3">
+        <div style="font-size:.78rem;color:#94a3b8;">{{ $orders->total() }} orders total</div>
         {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
     </div>
     @endif
 </div>
 
-{{-- Fixed Save Bar --}}
+{{-- Save Bar --}}
 <div class="save-bar" id="saveBar">
-    <div>
-        <div style="font-weight:700;" id="saveBarText">Changes pending...</div>
-        <div style="font-size:.75rem;opacity:.8;">Click Save to apply all changes</div>
-    </div>
+    <div><div style="font-weight:700;" id="saveBarText">Tracking numbers pending...</div><div style="font-size:.75rem;opacity:.7;">Click Save to apply all at once</div></div>
     <div class="d-flex gap-2">
-        <button onclick="discardAll()" class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);">
-            Discard
-        </button>
-        <button onclick="saveAllChanges()" class="btn btn-sm btn-light fw-600" id="saveBtn" style="color:#1a56db;">
-            <i class="bi bi-check-circle-fill me-1"></i>Save All
-        </button>
+        <button onclick="location.reload()" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.2);">Discard</button>
+        <button onclick="saveAllChanges()" class="btn btn-sm btn-light fw-700" id="saveBtn" style="color:#1e293b;"><i class="bi bi-check-circle-fill me-1"></i>Save All</button>
     </div>
 </div>
 
-{{-- Payment Modal --}}
-<div class="modal fade" id="paymentModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
-        <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
-            <div class="modal-header border-0 px-4 pt-4 pb-0" style="background:#fef3c7;border-radius:16px 16px 0 0;">
-                <h6 class="modal-title fw-600">💰 Mark Payment Received</h6>
+{{-- Inbound Modal (Weight + Rate + Speedaf Tracking) --}}
+<div class="modal fade" id="inboundModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:460px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(37,99,235,.06);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Shipment Inbound — Enter Details</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body px-4 py-4">
-                <p style="font-size:.85rem;color:#475569;">Confirm payment received for this order? It will move to <strong>Payment</strong> status.</p>
-                <div class="p-3 rounded-3" style="background:#f0fdf4;border:1px solid #bbf7d0;" id="paymentOrderInfo"></div>
-                <div class="mt-3">
-                    <label class="form-label fw-600" style="font-size:.82rem;">Payment Notes (optional)</label>
-                    <textarea id="paymentNotes" class="form-control" rows="2" placeholder="e.g. Received via JazzCash..."></textarea>
+            <div class="modal-body px-4 py-3">
+                <div class="p-3 rounded-3 mb-3" style="background:#f0f9ff;border:1px solid #bae6fd;font-size:.8rem;color:#0c4a6e;" id="inboundOrderInfo"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Total Weight (kg) *</label>
+                        <input type="number" id="inboundWeight" class="form-control" placeholder="0.00" step="0.01" oninput="calcInbound()">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Rate per KG (PKR) *</label>
+                        <input type="number" id="inboundRate" class="form-control" placeholder="0" step="0.01" oninput="calcInbound()">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Additional Charges</label>
+                        <input type="number" id="inboundExtra" class="form-control" placeholder="0" step="0.01" oninput="calcInbound()">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Total Fee (PKR)</label>
+                        <input type="number" id="inboundTotal" class="form-control" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Speedaf Tracking Number *</label>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="inboundSpeedaf" class="form-control" placeholder="SPD-AIR-2024-0001">
+                            <button type="button" onclick="autoInboundTracking()" class="btn btn-primary btn-sm px-3" style="white-space:nowrap;">Auto Generate</button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
-                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-warning fw-600" onclick="confirmPayment()">
-                    <i class="bi bi-cash-coin me-1"></i>Confirm Payment
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary btn-sm fw-600" onclick="confirmInbound()">
+                    <i class="bi bi-check-circle me-1"></i>Mark Inbound
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-{{-- Last Mile Modal --}}
-<div class="modal fade" id="lastMileModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
-        <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
-            <div class="modal-header border-0 px-4 pt-4 pb-0" style="background:#f5f3ff;border-radius:16px 16px 0 0;">
-                <h6 class="modal-title fw-600">🚚 Send for Last Mile Delivery</h6>
+{{-- Payment Collected Modal --}}
+<div class="modal fade" id="payModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(245,158,11,.06);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Payment Collected</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body px-4 py-4">
-                <div class="p-3 rounded-3 mb-3" style="background:#eff6ff;border:1px solid #bfdbfe;" id="lastMileOrderInfo"></div>
+            <div class="modal-body px-4 py-3">
+                <div class="p-3 rounded-3 mb-3" style="background:#fef3c7;border:1px solid #fcd34d;" id="payOrderInfo"></div>
+                <div>
+                    <label class="form-label fw-600" style="font-size:.82rem;">Payment Notes (optional)</label>
+                    <textarea id="payNotes" class="form-control" rows="2" placeholder="e.g. Cash received, JazzCash..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-warning btn-sm fw-600" onclick="confirmPayment()">
+                    <i class="bi bi-cash-coin me-1"></i>Confirm Collection
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- TCS Modal --}}
+<div class="modal fade" id="tcsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(139,92,246,.06);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Dispatch via TCS</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="p-3 rounded-3 mb-3" style="background:rgba(139,92,246,.06);border:1px solid rgba(139,92,246,.2);" id="tcsOrderInfo"></div>
                 <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.82rem;">Courier <span class="text-danger">*</span></label>
-                    <select id="lmCourier" class="form-select">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Courier Service</label>
+                    <select id="tcsCourier" class="form-select">
                         <option value="TCS">TCS Courier</option>
-                        <option value="Leopards">Leopards Courier</option>
+                        <option value="Leopards">Leopards</option>
                         <option value="Trax">Trax</option>
                         <option value="Rider">Rider</option>
                         <option value="Swyft">Swyft</option>
-                        <option value="Other">Other</option>
                     </select>
                 </div>
                 <div>
-                    <label class="form-label fw-600" style="font-size:.82rem;">Courier Tracking # <span class="text-danger">*</span></label>
-                    <input type="text" id="lmTracking" class="form-control" placeholder="Enter tracking number">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Tracking Number *</label>
+                    <input type="text" id="tcsTracking" class="form-control" placeholder="Enter courier tracking number">
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
-                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn fw-600" style="background:#8b5cf6;color:#fff;" onclick="confirmLastMile()">
-                    <i class="bi bi-truck me-1"></i>Dispatch Order
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm fw-600" style="background:#8b5cf6;color:#fff;" onclick="confirmTCS()">
+                    <i class="bi bi-truck me-1"></i>Dispatch
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-
 {{-- Delete Modal --}}
 <div class="modal fade" id="deleteModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
-        <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:360px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
             <div class="modal-body px-4 py-4 text-center">
-                <div style="width:52px;height:52px;border-radius:14px;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
-                    <i class="bi bi-trash3-fill" style="font-size:1.3rem;color:#ef4444;"></i>
+                <div style="width:50px;height:50px;border-radius:13px;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                    <i class="bi bi-trash3-fill" style="font-size:1.2rem;color:#ef4444;"></i>
                 </div>
-                <h6 class="fw-700 mb-2">Delete Order?</h6>
-                <p style="font-size:.83rem;color:#64748b;">Are you sure you want to delete <strong id="delOrderNum"></strong>? This cannot be undone.</p>
+                <h6 class="fw-700 mb-1">Delete Order?</h6>
+                <p style="font-size:.83rem;color:#64748b;" id="delOrderNum"></p>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0 justify-content-center gap-2">
                 <button class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Cancel</button>
@@ -416,243 +409,160 @@
     </div>
 </div>
 
-@push('scripts')
-<script>
-let delOrderId = null;
-
-function confirmDelete(id, num) {
-    delOrderId = id;
-    document.getElementById('delOrderNum').textContent = num;
-    new bootstrap.Modal(document.getElementById('deleteModal')).show();
-}
-
-document.getElementById('doDeleteBtn').onclick = function() {
-    const btn = document.getElementById('doDeleteBtn');
-    const modalEl = document.getElementById('deleteModal');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
-    $.ajax({
-        url: '/orders/' + delOrderId,
-        method: 'DELETE',
-        complete: function() {
-            btn.disabled = false;
-            btn.innerHTML = 'Delete';
-        },
-        success: function() {
-            // Hide modal completely
-            bootstrap.Modal.getInstance(modalEl)?.hide();
-            modalEl.classList.remove('show');
-            modalEl.style.display = 'none';
-            document.querySelector('.modal-backdrop')?.remove();
-            document.body.classList.remove('modal-open');
-            document.body.style.removeProperty('overflow');
-            document.body.style.removeProperty('padding-right');
-
-            // Remove row
-            const row = document.getElementById('row-' + delOrderId);
-            if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),300); }
-            delOrderId = null;
-        },
-        error: function(xhr) {
-            alert(xhr.responseJSON?.message || 'Cannot delete!');
-        }
-    });
-};
-</script>
-@endpush
 @endsection
 
 @push('scripts')
 <script>
-let pendingChanges = {};
-let activeOrderId  = null;
-let activeOrderNum = '';
+let activeOrderId   = null;
+let activeShipType  = 'air';
+let pendingChanges  = {};
 
 // ── Trigger Next Status ────────────────────────────
-function triggerNextStatus(orderId, nextStatus) {
-    const row = document.getElementById('row-' + orderId);
+function triggerNext(orderId, nextStatus) {
     activeOrderId  = orderId;
-    activeOrderNum = row?.querySelector('.fw-600')?.textContent?.trim() || 'Order #' + orderId;
+    const row = document.getElementById('row-' + orderId);
+    activeShipType = row?.dataset.shipType || 'air';
+    const orderNum = row?.querySelector('.fw-700')?.textContent?.trim() || '';
 
-    if (nextStatus === 'payments') {
-        // Show payment modal
-        document.getElementById('paymentOrderInfo').innerHTML =
-            '<strong>' + activeOrderNum + '</strong> — Confirm payment received?';
-        new bootstrap.Modal(document.getElementById('paymentModal')).show();
+    if (nextStatus === 'shipment_inbound') {
+        document.getElementById('inboundOrderInfo').textContent = orderNum;
+        document.getElementById('inboundWeight').value  = '';
+        document.getElementById('inboundRate').value    = '';
+        document.getElementById('inboundExtra').value   = '0';
+        document.getElementById('inboundTotal').value   = '';
+        document.getElementById('inboundSpeedaf').value = '';
+        new bootstrap.Modal(document.getElementById('inboundModal')).show();
 
-    } else if (nextStatus === 'last_mile_delivery') {
-        // Show last mile modal
-        document.getElementById('lastMileOrderInfo').innerHTML =
-            '<strong>' + activeOrderNum + '</strong>';
-        document.getElementById('lmTracking').value = '';
-        document.getElementById('lmCourier').value  = 'TCS';
-        new bootstrap.Modal(document.getElementById('lastMileModal')).show();
+    } else if (nextStatus === 'payment_received') {
+        document.getElementById('payOrderInfo').textContent = orderNum;
+        document.getElementById('payNotes').value = '';
+        new bootstrap.Modal(document.getElementById('payModal')).show();
+
+    } else if (nextStatus === 'departed_for_tcs') {
+        document.getElementById('tcsOrderInfo').textContent = orderNum;
+        document.getElementById('tcsTracking').value = '';
+        new bootstrap.Modal(document.getElementById('tcsModal')).show();
 
     } else {
-        // Direct status change (no extra input needed)
+        // Direct status change
         const btn = document.getElementById('nextBtn-' + orderId);
         if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+        doStatusUpdate(orderId, nextStatus, {}, btn);
+    }
+}
 
-        $.ajax({
-            url: '/orders/' + orderId + '/status',
-            method: 'PATCH',
-            data: { status: nextStatus, notes: 'Status updated from orders list' },
-            success: function(res) {
-                if (res.success) {
-                    const row = document.getElementById('row-' + orderId);
-                    row.style.background = '#f0fdf4';
-                    setTimeout(() => location.reload(), 500);
-                } else {
-                    alert(res.error || 'Failed!');
-                    if (btn) { btn.disabled = false; }
-                }
-            },
-            error: function(xhr) {
-                alert(xhr.responseJSON?.error || 'Failed!');
+// ── Inbound Modal ──────────────────────────────────
+function calcInbound() {
+    const w = parseFloat(document.getElementById('inboundWeight').value) || 0;
+    const r = parseFloat(document.getElementById('inboundRate').value)   || 0;
+    const e = parseFloat(document.getElementById('inboundExtra').value)  || 0;
+    document.getElementById('inboundTotal').value = ((w * r) + e).toFixed(2);
+}
+
+function autoInboundTracking() {
+    const prefix = activeShipType === 'air' ? 'SPD-AIR' : 'SPD-SEA';
+    const num    = String(Math.floor(Math.random()*9000)+1000);
+    document.getElementById('inboundSpeedaf').value = prefix + '-' + new Date().getFullYear() + '-' + num;
+}
+
+function confirmInbound() {
+    const weight   = document.getElementById('inboundWeight').value;
+    const rate     = document.getElementById('inboundRate').value;
+    const speedaf  = document.getElementById('inboundSpeedaf').value.trim();
+    const extra    = document.getElementById('inboundExtra').value || 0;
+
+    if (!weight || weight <= 0) { alert('Please enter weight!'); return; }
+    if (!rate   || rate   <= 0) { alert('Please enter rate per kg!'); return; }
+    if (!speedaf)               { alert('Please enter or generate Speedaf tracking number!'); return; }
+
+    bootstrap.Modal.getInstance(document.getElementById('inboundModal'))?.hide();
+
+    doStatusUpdate(activeOrderId, 'shipment_inbound', {
+        total_weight_kg:         weight,
+        rate_per_kg:             rate,
+        additional_charges:      extra,
+        speedaf_tracking_number: speedaf,
+        notes: 'Shipment inbound. Weight: ' + weight + 'kg @ PKR ' + rate + '/kg. SPD: ' + speedaf,
+    });
+}
+
+function confirmPayment() {
+    bootstrap.Modal.getInstance(document.getElementById('payModal'))?.hide();
+    doStatusUpdate(activeOrderId, 'payment_received', {
+        notes: 'Payment collected. ' + (document.getElementById('payNotes').value || '')
+    });
+}
+
+function confirmTCS() {
+    const tracking = document.getElementById('tcsTracking').value.trim();
+    const courier  = document.getElementById('tcsCourier').value;
+    if (!tracking) { document.getElementById('tcsTracking').style.borderColor='#ef4444'; return; }
+    bootstrap.Modal.getInstance(document.getElementById('tcsModal'))?.hide();
+    doStatusUpdate(activeOrderId, 'departed_for_tcs', {
+        tcs_tracking_number: tracking,
+        local_courier:       courier,
+        notes: courier + ' tracking: ' + tracking,
+    });
+}
+
+// ── Do Status Update ───────────────────────────────
+function doStatusUpdate(orderId, status, extra, btn) {
+    $.ajax({
+        url: '/orders/' + orderId + '/status',
+        method: 'PATCH',
+        data: Object.assign({ status: status }, extra),
+        success: function(res) {
+            if (res.success) {
+                document.getElementById('row-' + orderId).style.background = 'rgba(16,185,129,.08)';
+                setTimeout(() => location.reload(), 500);
+            } else {
+                alert(res.error || 'Failed!');
                 if (btn) { btn.disabled = false; }
             }
-        });
-    }
-}
-
-// ── Confirm Payment ────────────────────────────────
-function confirmPayment() {
-    const notes = document.getElementById('paymentNotes').value;
-    const modal = bootstrap.Modal.getInstance(document.getElementById('paymentModal'));
-
-    $.ajax({
-        url: '/orders/' + activeOrderId + '/status',
-        method: 'PATCH',
-        data: { status: 'payments', notes: 'Payment received. ' + notes },
-        success: function(res) {
-            modal.hide();
-            if (res.success) {
-                document.getElementById('row-' + activeOrderId).style.background = '#f0fdf4';
-                setTimeout(() => location.reload(), 500);
-            } else {
-                alert(res.error || 'Failed!');
-            }
         },
-        error: (xhr) => { modal.hide(); alert(xhr.responseJSON?.error || 'Failed!'); }
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Failed to update!');
+            if (btn) { btn.disabled = false; }
+        }
     });
 }
 
-// ── Confirm Last Mile ──────────────────────────────
-function confirmLastMile() {
-    const tracking = document.getElementById('lmTracking').value.trim();
-    const courier  = document.getElementById('lmCourier').value;
-    const modal    = bootstrap.Modal.getInstance(document.getElementById('lastMileModal'));
-
-    if (!tracking) {
-        document.getElementById('lmTracking').focus();
-        document.getElementById('lmTracking').style.borderColor = '#ef4444';
-        return;
-    }
-
+// ── Delete ─────────────────────────────────────────
+let delOrderId = null;
+function confirmDelete(id, num) {
+    delOrderId = id;
+    document.getElementById('delOrderNum').textContent = 'Delete order ' + num + '? This cannot be undone.';
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+document.getElementById('doDeleteBtn').onclick = function() {
+    const btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>';
     $.ajax({
-        url: '/orders/' + activeOrderId + '/status',
-        method: 'PATCH',
-        data: {
-            status:               'last_mile_delivery',
-            tcs_tracking_number:  tracking,
-            local_courier:        courier,
-            notes:                courier + ' tracking: ' + tracking,
+        url: '/orders/' + delOrderId,
+        method: 'DELETE',
+        success: function() {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+            modal?.hide();
+            document.querySelector('.modal-backdrop')?.remove();
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+            const row = document.getElementById('row-' + delOrderId);
+            if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),300); }
+            btn.disabled = false;
+            btn.innerHTML = 'Delete';
         },
-        success: function(res) {
-            modal.hide();
-            if (res.success) {
-                document.getElementById('row-' + activeOrderId).style.background = '#f5f3ff';
-                setTimeout(() => location.reload(), 500);
-            } else {
-                alert(res.error || 'Failed!');
-            }
-        },
-        error: (xhr) => { modal.hide(); alert(xhr.responseJSON?.error || 'Failed!'); }
+        error: function(xhr) {
+            alert(xhr.responseJSON?.message || 'Cannot delete!');
+            btn.disabled = false;
+            btn.innerHTML = 'Delete';
+        }
     });
-}
-
-// ── SPD Tracking ───────────────────────────────────
-let spdPending = {};
-
-function markSpdChanged(orderId) {
-    spdPending[orderId] = true;
-    showSaveBar();
-}
-
-function addToSave(orderId, type) {
-    if (!pendingChanges[orderId]) pendingChanges[orderId] = {};
-    if (type === 'tracking') {
-        pendingChanges[orderId].tracking = document.getElementById('spd-' + orderId)?.value?.trim();
-    }
-    showSaveBar();
-}
-
-function autoSpd(orderId) {
-    const row      = document.getElementById('row-' + orderId);
-    const shipType = row?.dataset.shipType || 'air';
-    const prefix   = shipType === 'air' ? 'SPD-AIR' : 'SPD-SEA';
-    const year     = new Date().getFullYear();
-    const num      = String(Math.floor(Math.random()*9000)+1000);
-    const tracking = prefix + '-' + year + '-' + num;
-
-    const input = document.getElementById('spd-' + orderId);
-    if (input) input.value = tracking;
-
-    if (!pendingChanges[orderId]) pendingChanges[orderId] = {};
-    pendingChanges[orderId].tracking = tracking;
-    showSaveBar();
-}
-
-// ── Save Bar ───────────────────────────────────────
-function showSaveBar() {
-    const total = Object.keys(pendingChanges).filter(id =>
-        pendingChanges[id].tracking
-    ).length;
-
-    if (total > 0) {
-        document.getElementById('saveBar').classList.add('show');
-        document.getElementById('saveAllBtn').classList.remove('d-none');
-        document.getElementById('changeCount').textContent = total;
-        document.getElementById('saveBarText').textContent = total + ' tracking number' + (total > 1 ? 's' : '') + ' to save';
-    }
-}
+};
 
 async function saveAllChanges() {
-    const btn = document.getElementById('saveBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
-
-    let saved = 0;
-    for (const orderId of Object.keys(pendingChanges)) {
-        const changes    = pendingChanges[orderId];
-        const row        = document.getElementById('row-' + orderId);
-        const firstItemId = row?.dataset.firstItemId;
-
-        if (changes.tracking && firstItemId && firstItemId !== 'null') {
-            try {
-                const res = await $.ajax({
-                    url: '/orders/' + orderId + '/items/' + firstItemId + '/tracking',
-                    method: 'PATCH',
-                    data: { speedaf_tracking_number: changes.tracking }
-                });
-                if (res.success) saved++;
-            } catch(e) {}
-        }
-    }
-
-    if (saved > 0) {
-        document.querySelectorAll('tr[id^="row-"]').forEach(r => {
-            if (pendingChanges[r.dataset.orderId]) r.style.background = '#dcfce7';
-        });
-        setTimeout(() => location.reload(), 600);
-    } else {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Save All';
-    }
-}
-
-function discardAll() {
-    if (confirm('Discard all pending changes?')) location.reload();
+    location.reload();
 }
 </script>
 @endpush

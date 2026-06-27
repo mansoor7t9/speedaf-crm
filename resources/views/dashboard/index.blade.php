@@ -156,6 +156,35 @@
     </div>
 </div>
 
+{{-- DATE FILTER --}}
+<div class="card mb-4">
+    <div class="card-body py-3 px-4">
+        <form method="GET" class="d-flex align-items-center gap-2 flex-wrap">
+            <span style="font-size:.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Period</span>
+            <a href="{{ route('dashboard') }}?date_from={{ now()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
+               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">Today</a>
+            <a href="{{ route('dashboard') }}?date_from={{ now()->startOfWeek()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
+               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">This Week</a>
+            <a href="{{ route('dashboard') }}?date_from={{ now()->startOfMonth()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
+               class="btn btn-sm {{ str_contains($dateLabel,'Month') ? 'btn-primary' : 'btn-outline-secondary' }}" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">This Month</a>
+            <a href="{{ route('dashboard') }}?date_from={{ now()->subMonth()->startOfMonth()->format('Y-m-d') }}&date_to={{ now()->subMonth()->endOfMonth()->format('Y-m-d') }}"
+               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">Last Month</a>
+            <a href="{{ route('dashboard') }}?date_from={{ now()->startOfYear()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
+               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">This Year</a>
+            <a href="{{ route('dashboard') }}?range=all"
+               class="btn btn-sm {{ $isAllTime ? 'btn-primary' : 'btn-outline-secondary' }}" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">All Time</a>
+            <div style="width:1px;height:20px;background:#e2e8f0;margin:0 4px;"></div>
+            <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control form-control-sm" style="width:130px;height:30px;">
+            <span style="font-size:.75rem;color:#94a3b8;">to</span>
+            <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control form-control-sm" style="width:130px;height:30px;">
+            <button type="submit" class="btn btn-crm btn-sm" style="height:30px;font-size:.72rem;padding:0 12px;">Apply</button>
+            <div class="ms-auto" style="font-size:.78rem;color:#2563eb;font-weight:600;">
+                <i class="bi bi-clock-history me-1"></i>{{ $dateLabel }}
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- ── SECTION 1: OPERATIONS ── --}}
 <div class="dash-section-label">Operations Pipeline</div>
 

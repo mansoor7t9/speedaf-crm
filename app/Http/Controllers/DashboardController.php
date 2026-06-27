@@ -46,19 +46,19 @@ class DashboardController extends Controller
         $opsStats = [
             'total_orders'      => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),
             'pending'           => (clone $baseOrders)->where('status','pending')->when($dateFrom, $dateFilter)->count(),
-            'china_warehouse'   => (clone $baseOrders)->where('status','china_warehouse')->count(),
-            'in_transit'        => (clone $baseOrders)->whereIn('status',['tracking_generated','in_transit'])->count(),
-            'customs'           => (clone $baseOrders)->where('status','customs_clearance')->count(),
-            'karachi_warehouse' => (clone $baseOrders)->where('status','karachi_warehouse')->count(),
-            'payments'          => (clone $baseOrders)->where('status','payments')->count(),
-            'last_mile'         => (clone $baseOrders)->where('status','last_mile_delivery')->count(),
+            'shipment_inbound'   => (clone $baseOrders)->where('status','shipment_inbound')->count(),
+            'flight_departed'        => (clone $baseOrders)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
+            'customs'           => (clone $baseOrders)->where('status','customs')->count(),
+            'khi_warehouse' => (clone $baseOrders)->where('status','khi_warehouse')->count(),
+            'payments'          => (clone $baseOrders)->where('status','payment_received')->count(),
+            'last_mile'         => (clone $baseOrders)->where('status','departed_for_tcs')->count(),
             'delivered'         => (clone $baseOrders)->where('status','delivered')->when($dateFrom, $dateFilter)->count(),
         ];
 
         // Urgent orders
         $urgentOrders = Order::with('customer')
             ->when(!$isAdmin, $userFilter)
-            ->whereIn('status', ['karachi_warehouse','last_mile_delivery'])
+            ->whereIn('status', ['khi_warehouse','departed_for_tcs'])
             ->where('payment_received', 0)
             ->latest()->limit(5)->get();
 

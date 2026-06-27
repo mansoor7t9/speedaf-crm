@@ -42,12 +42,16 @@ class OrderController extends Controller
         $query->orderBy('created_at', $sort);
 
         $stats = [
-            'total'             => Order::count(),
-            'china_warehouse'   => Order::where('status', 'china_warehouse')->count(),
-            'in_transit'        => Order::whereIn('status', ['tracking_generated', 'in_transit'])->count(),
-            'customs'           => Order::where('status', 'customs_clearance')->count(),
-            'karachi_warehouse' => Order::where('status', 'karachi_warehouse')->count(),
-            'last_mile' => Order::where('status','last_mile_delivery')->count(),
+            'total'                => Order::count(),
+            'shipment_inbound'     => Order::where('status','shipment_inbound')->count(),
+            'clearance_in_process' => Order::where('status','clearance_in_process')->count(),
+            'delivery_to_airport'  => Order::where('status','delivery_to_airport')->count(),
+            'flight_departed'      => Order::where('status','flight_departed')->count(),
+            'customs'              => Order::where('status','customs')->count(),
+            'khi_warehouse'        => Order::where('status','khi_warehouse')->count(),
+            'payment_received'     => Order::where('status','payment_received')->count(),
+            'departed_for_tcs'     => Order::where('status','departed_for_tcs')->count(),
+            'delivered'            => Order::where('status','delivered')->count(),
             'payments'  => Order::where('status','payments')->count(),
             'delivered'         => Order::where('status', 'delivered')->count(),
         ];

@@ -200,11 +200,11 @@
     <div class="card-header py-3 px-4" style="background:#f8fafc;"><h6 class="mb-0 fw-600">Rates and Charges</h6></div>
     <div class="card-body px-4 py-4">
         <div class="mb-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Selling Price / KG (PKR) <span style="font-size:.7rem;color:#10b981;">Customer se charge</span></label>
+            <label class="form-label fw-600" style="font-size:.82rem;">Selling Price / KG (PKR) <span style="font-size:.7rem;color:#10b981;"></span></label>
             <input type="number" name="selling_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
         </div>
         <div class="mb-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Cost Price / KG (PKR) <span style="font-size:.7rem;color:#ef4444;">Hamara cost</span></label>
+            <label class="form-label fw-600" style="font-size:.82rem;">Cost Price / KG (PKR) <span style="font-size:.7rem;color:#ef4444;"></span></label>
             <input type="number" name="cost_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
         </div>
         <div class="mb-3">

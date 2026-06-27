@@ -72,7 +72,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        $customer->load(['inquiries.assignedTo', 'quotations', 'shipments', 'assignedTo']);
+        $customer->load(['inquiries.assignedTo', 'quotations', 'shipments', 'assignedTo', 'orders.items']);
         return view('customers.show', compact('customer'));
     }
 

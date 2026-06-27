@@ -300,8 +300,15 @@
                         <input type="number" id="inboundWeight" class="form-control" placeholder="0.00" step="0.01" oninput="calcInbound()">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">Rate per KG (PKR) *</label>
+                        <label class="form-label fw-600" style="font-size:.82rem;">Selling Price/KG (PKR) * <span style="font-size:.68rem;color:#10b981;">Customer charge</span></label>
                         <input type="number" id="inboundRate" class="form-control" placeholder="0" step="0.01" oninput="calcInbound()">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Cost Price/KG (PKR) <span style="font-size:.68rem;color:#ef4444;">Our cost</span></label>
+                        <input type="number" id="inboundCost" class="form-control" placeholder="0" step="0.01" oninput="calcInbound()">
+                    </div>
+                    <div class="col-md-6" id="inboundProfitBox" style="display:none;">
+                        <div class="p-2 rounded-3" id="inboundProfitDisplay" style="font-size:.8rem;font-weight:700;text-align:center;"></div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-600" style="font-size:.82rem;">Additional Charges</label>
@@ -453,10 +460,25 @@ function triggerNext(orderId, nextStatus) {
 
 // ── Inbound Modal ──────────────────────────────────
 function calcInbound() {
-    const w = parseFloat(document.getElementById('inboundWeight').value) || 0;
-    const r = parseFloat(document.getElementById('inboundRate').value)   || 0;
-    const e = parseFloat(document.getElementById('inboundExtra').value)  || 0;
-    document.getElementById('inboundTotal').value = ((w * r) + e).toFixed(2);
+    const w    = parseFloat(document.getElementById('inboundWeight').value) || 0;
+    const sell = parseFloat(document.getElementById('inboundRate').value)   || 0;
+    const cost = parseFloat(document.getElementById('inboundCost')?.value)  || 0;
+    const e    = parseFloat(document.getElementById('inboundExtra').value)  || 0;
+    const total = (w * sell) + e;
+    document.getElementById('inboundTotal').value = total.toFixed(2);
+    // Profit display
+    if (sell > 0 && cost > 0) {
+        const profitPerKg = sell - cost;
+        const totalProfit = (profitPerKg * w);
+        const box = document.getElementById('inboundProfitBox');
+        const disp = document.getElementById('inboundProfitDisplay');
+        if (box && disp) {
+            box.style.display = 'block';
+            disp.style.background = totalProfit >= 0 ? 'rgba(16,185,129,.1)' : 'rgba(239,68,68,.1)';
+            disp.style.color = totalProfit >= 0 ? '#10b981' : '#ef4444';
+            disp.textContent = (totalProfit >= 0 ? 'Profit: ' : 'Loss: ') + 'PKR ' + Math.abs(totalProfit).toLocaleString();
+        }
+    }
 }
 
 function autoInboundTracking() {
@@ -477,11 +499,19 @@ function confirmInbound() {
 
     bootstrap.Modal.getInstance(document.getElementById('inboundModal'))?.hide();
 
+    const costPrice = parseFloat(document.getElementById('inboundCost')?.value) || 0;
+    const profitPerKg = parseFloat(document.getElementById('inboundRate').value) - costPrice;
+    const totalWeight = parseFloat(document.getElementById('inboundWeight').value);
+    const totalProfit = profitPerKg * totalWeight;
     doStatusUpdate(activeOrderId, 'shipment_inbound', {
         total_weight_kg:         weight,
         rate_per_kg:             rate,
         additional_charges:      extra,
         speedaf_tracking_number: speedaf,
+        cost_price_per_kg: costPrice,
+        selling_price_per_kg: document.getElementById('inboundRate').value,
+        profit_amount: totalProfit > 0 ? totalProfit.toFixed(2) : 0,
+        loss_amount:   totalProfit < 0 ? Math.abs(totalProfit).toFixed(2) : 0,
         notes: 'Shipment inbound. Weight: ' + weight + 'kg @ PKR ' + rate + '/kg. SPD: ' + speedaf,
     });
 }

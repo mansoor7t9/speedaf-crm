@@ -9,7 +9,7 @@ class Order extends Model {
     protected $fillable = [
         'order_number','customer_id','shipment_type',
         'origin_city','destination_city','cargo_description','special_instructions',
-        'rate_per_kg','rate_per_cbm',
+        'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
         'additional_charges','additional_charges_note',
         'customs_charges','handling_charges','delivery_charges',
         'total_weight_kg','total_chargeable_weight','total_cbm','total_pieces',
@@ -134,6 +134,18 @@ class Order extends Model {
 
     public function getTypeIconAttribute(): string {
         return $this->shipment_type==='air' ? 'Air' : 'Sea';
+    }
+
+    public function getProfitLossAttribute(): array {
+        $profit = floatval($this->profit_amount ?? 0);
+        $loss   = floatval($this->loss_amount ?? 0);
+        $net    = $profit - $loss;
+        return [
+            'profit'     => $profit,
+            'loss'       => $loss,
+            'net'        => $net,
+            'is_profit'  => $net >= 0,
+        ];
     }
 
     public function canGenerateInvoice(): bool {

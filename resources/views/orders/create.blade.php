@@ -199,9 +199,22 @@
 <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
     <div class="card-header py-3 px-4" style="background:#f8fafc;"><h6 class="mb-0 fw-600">Rates and Charges</h6></div>
     <div class="card-body px-4 py-4">
-        <div id="airRateSection" class="mb-3">
-            <label class="form-label fw-600" style="font-size:.82rem;">Rate per KG (PKR)</label>
-            <input type="number" name="rate_per_kg" class="form-control" value="0" step="0.01" oninput="calcTotal()">
+        <div id="airRateSection">
+            <div class="mb-3">
+                <label class="form-label fw-600" style="font-size:.82rem;">Selling Price / KG (PKR) <span style="font-size:.7rem;color:#10b981;">(Customer ko charge)</span></label>
+                <input type="number" name="selling_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-600" style="font-size:.82rem;">Cost Price / KG (PKR) <span style="font-size:.7rem;color:#ef4444;">(Hamara cost)</span></label>
+                <input type="number" name="cost_price_per_kg" class="form-control" value="0" step="0.01" oninput="calcProfitLoss()">
+            </div>
+            <div class="mb-3 p-3 rounded-3" id="profitBox" style="background:#f8fafc;border:1px solid #e2e8f0;display:none;">
+                <div class="d-flex justify-content-between" style="font-size:.8rem;">
+                    <span style="color:#64748b;">Profit per KG</span>
+                    <span class="fw-700" id="profitPerKg">PKR 0</span>
+                </div>
+            </div>
+            <input type="hidden" name="rate_per_kg" id="rate_per_kg_hidden" value="0">
         </div>
         <div id="seaRateSection" class="mb-3 d-none">
             <label class="form-label fw-600" style="font-size:.82rem;">Rate per CBM (PKR)</label>
@@ -348,10 +361,32 @@ function removeItem(btn) {
     calcTotal();
 }
 
+function calcProfitLoss() {
+    const selling = parseFloat(document.querySelector('[name="selling_price_per_kg"]')?.value) || 0;
+    const cost    = parseFloat(document.querySelector('[name="cost_price_per_kg"]')?.value)    || 0;
+    const profit  = selling - cost;
+    // Set rate_per_kg as selling price
+    const rateHidden = document.getElementById('rate_per_kg_hidden');
+    if (rateHidden) rateHidden.value = selling;
+    // Show profit box
+    const box = document.getElementById('profitBox');
+    if (box && (selling > 0 || cost > 0)) {
+        box.style.display = 'block';
+        box.style.background  = profit >= 0 ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)';
+        box.style.borderColor = profit >= 0 ? 'rgba(16,185,129,.3)' : 'rgba(239,68,68,.3)';
+        const el = document.getElementById('profitPerKg');
+        if (el) {
+            el.textContent = 'PKR ' + Math.abs(profit).toLocaleString() + (profit >= 0 ? ' profit' : ' loss');
+            el.style.color = profit >= 0 ? '#10b981' : '#ef4444';
+        }
+    }
+    calcTotal();
+}
+
 function calcTotal() {
     const totalWt = Array.from(document.querySelectorAll('.weight-inp')).reduce((s,el) => s+(parseFloat(el.value)||0), 0);
     const type    = document.querySelector('[name="shipment_type"]:checked') ? document.querySelector('[name="shipment_type"]:checked').value : 'air';
-    const rateKg  = parseFloat(document.querySelector('[name="rate_per_kg"]') ? document.querySelector('[name="rate_per_kg"]').value : 0) || 0;
+    const rateKg  = parseFloat(document.getElementById('rate_per_kg_hidden')?.value) || parseFloat(document.querySelector('[name="selling_price_per_kg"]')?.value) || 0;
     const freight = type === 'air' ? totalWt * rateKg : 0;
     const extra   = Array.from(document.querySelectorAll('.extra-charge')).reduce((s,el) => s+(parseFloat(el.value)||0), 0);
     document.getElementById('totalWeight').textContent = totalWt.toFixed(2) + ' kg';

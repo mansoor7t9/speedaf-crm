@@ -128,10 +128,12 @@
         <table class="table table-hover mb-0" style="font-size:.82rem;">
             <thead>
                 <tr>
-                    <th class="px-4">Order</th>
+                    <th class="px-4">Order #</th>
+                    <th>Goods</th>
                     <th>Customer</th>
-                    <th>Goods / Tracking</th>
-                    <th>Weight / Rate</th>
+                    <th>CN Tracking</th>
+                    <th>Weight</th>
+                    <th>Rate/KG</th>
                     <th>Amount</th>
                     <th>Status</th>
                     <th>Next Step</th>
@@ -163,59 +165,66 @@
                 data-first-item-id="{{ $firstItemId }}"
                 data-ship-type="{{ $order->shipment_type }}">
 
-                {{-- Order --}}
+                {{-- Order # --}}
                 <td class="px-4 py-3">
-                    <div class="fw-700" style="color:#0f172a;">{{ $order->order_number }}</div>
-                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->created_at->format('d M Y') }}</div>
-                    <span style="font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:4px;background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#2563eb':'#0ea5e9' }};">
-                        {{ strtoupper($order->shipment_type) }}
-                    </span>
+                    <div class="fw-700" style="color:#0f172a;font-size:.83rem;">{{ $order->order_number }}</div>
+                    <div style="font-size:.68rem;color:#94a3b8;">{{ $order->created_at->format('d M Y') }}</div>
+                    <span style="font-size:.65rem;font-weight:700;padding:1px 5px;border-radius:4px;background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#2563eb':'#0ea5e9' }};">{{ strtoupper($order->shipment_type) }}</span>
+                </td>
+
+                {{-- Goods --}}
+                <td class="py-3">
+                    @if($totalItems > 0)
+                    <div style="font-size:.8rem;color:#0f172a;font-weight:600;">{{ $order->items->pluck('product_name')->take(2)->implode(', ') }}</div>
+                    @if($totalItems > 2)<div style="font-size:.68rem;color:#94a3b8;">+{{ $totalItems-2 }} more</div>@endif
+                    @else
+                    <span style="color:#cbd5e1;font-size:.78rem;">—</span>
+                    @endif
                 </td>
 
                 {{-- Customer --}}
                 <td class="py-3">
-                    <div class="fw-600">{{ $order->customer->name }}</div>
-                    <div style="font-size:.72rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
+                    <div class="fw-600" style="font-size:.82rem;">{{ $order->customer->name }}</div>
+                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
                 </td>
 
-                {{-- Goods / Tracking --}}
+                {{-- CN Tracking --}}
                 <td class="py-3">
-                    @if($totalItems > 0)
-                    <div style="font-size:.78rem;color:#475569;">{{ $order->items->pluck('product_name')->take(2)->implode(', ') }}</div>
-                    @if($totalItems > 2)<div style="font-size:.68rem;color:#94a3b8;">+{{ $totalItems-2 }} more</div>@endif
-                    @endif
                     @if($cnTracking)
-                    <code style="font-size:.72rem;">CN: {{ $cnTracking }}</code>
-                    @endif
-                    @if($spdTracking)
-                    <div><code style="font-size:.72rem;background:rgba(37,99,235,.08);color:#2563eb;">SPD: {{ $spdTracking }}</code></div>
-                    @endif
-                    @if($order->tcs_tracking_number)
-                    <div><code style="font-size:.72rem;background:rgba(16,185,129,.08);color:#10b981;">TCS: {{ $order->tcs_tracking_number }}</code></div>
+                    <code style="font-size:.75rem;background:#f1f5f9;color:#334155;padding:2px 6px;border-radius:4px;">{{ $cnTracking }}</code>
+                    @if($totalItems > 1)<div style="font-size:.68rem;color:#94a3b8;">+{{ $totalItems-1 }} more</div>@endif
+                    @else
+                    <span style="color:#cbd5e1;">—</span>
                     @endif
                 </td>
 
-                {{-- Weight / Rate --}}
+                {{-- Weight --}}
                 <td class="py-3">
                     @if($order->total_weight_kg > 0)
                     <div class="fw-600" style="font-size:.82rem;">{{ number_format($order->total_weight_kg,2) }} kg</div>
-                    @if($order->rate_per_kg > 0)
-                    <div style="font-size:.7rem;color:#94a3b8;">@ PKR {{ number_format($order->rate_per_kg) }}/kg</div>
-                    @endif
                     @else
-                    <span style="color:#cbd5e1;font-size:.78rem;">Not set</span>
+                    <span style="color:#cbd5e1;font-size:.78rem;">—</span>
+                    @endif
+                </td>
+
+                {{-- Rate/KG --}}
+                <td class="py-3">
+                    @if($order->rate_per_kg > 0)
+                    <div class="fw-600" style="font-size:.82rem;">PKR {{ number_format($order->rate_per_kg) }}</div>
+                    @else
+                    <span style="color:#cbd5e1;">—</span>
                     @endif
                 </td>
 
                 {{-- Amount --}}
                 <td class="py-3">
                     @if($order->total_amount > 0)
-                    <div class="fw-700" style="color:#2563eb;font-size:.85rem;">PKR {{ number_format($order->total_amount) }}</div>
+                    <div class="fw-700" style="color:#2563eb;font-size:.83rem;">PKR {{ number_format($order->total_amount) }}</div>
                     @else
                     <span style="color:#cbd5e1;">—</span>
                     @endif
                     @if($order->payment_received)
-                    <div style="font-size:.68rem;color:#10b981;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Paid</div>
+                    <div style="font-size:.65rem;color:#10b981;font-weight:600;"><i class="bi bi-check-circle-fill me-1"></i>Paid</div>
                     @endif
                 </td>
 

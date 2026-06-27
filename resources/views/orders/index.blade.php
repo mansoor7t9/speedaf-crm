@@ -281,6 +281,10 @@
                         <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-1 px-2">
                             <i class="bi bi-pencil" style="font-size:.8rem;"></i>
                         </a>
+                        <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')"
+                                class="btn btn-sm btn-outline-danger py-1 px-2" title="Delete">
+                            <i class="bi bi-trash3" style="font-size:.8rem;"></i>
+                        </button>
                         @if($order->canGenerateInvoice())
                         <a href="{{ route('orders.invoice', $order) }}" class="btn btn-sm btn-outline-success py-1 px-2"
                            onclick="return confirm('Generate invoice?')" title="Generate Invoice">

@@ -99,12 +99,18 @@
 <div class="card mb-4">
     <div class="card-body py-3 px-4">
         <form method="GET" class="row g-2 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
                     <input type="text" name="search" class="form-control border-start-0 ps-0"
                            placeholder="Order #, customer, tracking..." value="{{ request('search') }}">
                 </div>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}" placeholder="Date From">
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" placeholder="Date To">
             </div>
             <div class="col-md-2">
                 <select name="status" class="form-select">
@@ -386,6 +392,56 @@
     </div>
 </div>
 
+
+{{-- Delete Modal --}}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
+            <div class="modal-body px-4 py-4 text-center">
+                <div style="width:52px;height:52px;border-radius:14px;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                    <i class="bi bi-trash3-fill" style="font-size:1.3rem;color:#ef4444;"></i>
+                </div>
+                <h6 class="fw-700 mb-2">Delete Order?</h6>
+                <p style="font-size:.83rem;color:#64748b;">Are you sure you want to delete <strong id="delOrderNum"></strong>? This cannot be undone.</p>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 justify-content-center gap-2">
+                <button class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger btn-sm px-4 fw-600" id="doDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+let delOrderId = null;
+
+function confirmDelete(id, num) {
+    delOrderId = id;
+    document.getElementById('delOrderNum').textContent = num;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+document.getElementById('doDeleteBtn').addEventListener('click', function() {
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deleting...';
+    $.ajax({
+        url: '/orders/' + delOrderId,
+        method: 'DELETE',
+        success: function() {
+            bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+            const row = document.querySelector('[data-order-id="' + delOrderId + '"]') || document.getElementById('row-' + delOrderId);
+            if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),300); }
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.message || 'Cannot delete!');
+            document.getElementById('doDeleteBtn').disabled = false;
+            document.getElementById('doDeleteBtn').innerHTML = 'Delete';
+        }
+    });
+});
+</script>
+@endpush
 @endsection
 
 @push('scripts')

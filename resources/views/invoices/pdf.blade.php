@@ -131,9 +131,7 @@ table.items tbody tr:nth-child(even) { background:#fafafa; }
         <div class="detail-row"><div class="detail-label">Date:</div><div class="detail-value">{{ $invoice->invoice_date->format('d M Y') }}</div></div>
         <div class="detail-row"><div class="detail-label">Due Date:</div><div class="detail-value">{{ $invoice->due_date?->format('d M Y') ?? 'N/A' }}</div></div>
         <div class="detail-row"><div class="detail-label">Currency:</div><div class="detail-value">{{ $invoice->currency }}</div></div>
-        @if($invoice->shipment)
-        <div class="detail-row"><div class="detail-label">Tracking:</div><div class="detail-value">{{ $invoice->shipment->tracking_number }}</div></div>
-        @endif
+
     </div>
 </div>
 
@@ -245,7 +243,7 @@ table.items tbody tr:nth-child(even) { background:#fafafa; }
 
 <!-- FOOTER -->
 <div class="inv-footer">
-    {{ $settings->invoice_footer ?? $settings->company_name . ' | ' . $settings->company_email }} •
+    {{ $settings->invoice_footer ?? ($settings->company_name . ' | ' . $settings->company_email) }} •
     Generated on {{ now()->format('d M Y, H:i') }} • Invoice {{ $invoice->invoice_number }}
 </div>
 

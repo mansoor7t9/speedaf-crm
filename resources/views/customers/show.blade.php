@@ -166,24 +166,69 @@
 
                 {{-- Shipments --}}
                 <div class="tab-pane fade p-0" id="tab-shipments">
-                    @forelse($customer->shipments as $ship)
-                    <a href="{{ route('shipments.show', $ship) }}" class="d-flex align-items-center gap-3 px-4 py-3 border-bottom text-decoration-none"
-                       onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
-                        <div style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.9rem;
-                            background:{{ $ship->shipment_type === 'air' ? 'rgba(26,86,219,.08)' : 'rgba(14,165,233,.08)' }};
-                            color:{{ $ship->shipment_type === 'air' ? 'var(--crm-primary)' : 'var(--crm-secondary)' }};">
-                            <i class="bi bi-{{ $ship->shipment_type === 'air' ? 'airplane' : 'water' }}"></i>
+                    @forelse($customer->orders()->with('items')->latest()->get() as $order)
+                    <a href="{{ route('orders.show', $order) }}" class="d-flex align-items-start gap-3 px-4 py-3 border-bottom text-decoration-none"
+                       style="transition:background .15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+
+                        {{-- Icon --}}
+                        <div style="width:36px;height:36px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;margin-top:2px;
+                            background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.1)':'rgba(16,185,129,.1)' }};
+                            color:{{ $order->shipment_type==='air'?'#2563eb':'#10b981' }};">
+                            <i class="bi bi-{{ $order->shipment_type==='air'?'airplane':'water' }}"></i>
                         </div>
-                        <div class="flex-grow-1">
-                            <div class="fw-600" style="font-size:.85rem;color:var(--crm-text);">{{ $ship->tracking_number }}</div>
-                            <div style="font-size:.75rem;color:var(--crm-muted);">{{ $ship->origin_city }} → {{ $ship->destination_city }} • PKR {{ number_format($ship->total_cost) }}</div>
+
+                        {{-- Main Info --}}
+                        <div style="flex:1;min-width:0;">
+                            {{-- Row 1: Order # + Status --}}
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="fw-700" style="font-size:.83rem;color:#0f172a;">{{ $order->order_number }}</span>
+                                <span class="badge bg-{{ $order->status_color }}" style="font-size:.62rem;">{{ $order->status_label }}</span>
+                                <span style="font-size:.68rem;color:#94a3b8;margin-left:auto;">{{ $order->created_at->format('d M Y') }}</span>
+                            </div>
+
+                            {{-- Row 2: Items / Goods --}}
+                            @php $items = $order->items; @endphp
+                            @if($items->count() > 0)
+                            <div style="font-size:.75rem;color:#475569;margin-bottom:4px;">
+                                <i class="bi bi-box-seam me-1" style="color:#94a3b8;"></i>
+                                {{ $items->pluck('product_name')->take(2)->implode(', ') }}
+                                @if($items->count() > 2)
+                                <span style="color:#94a3b8;">+{{ $items->count()-2 }} more</span>
+                                @endif
+                            </div>
+                            @endif
+
+                            {{-- Row 3: Tracking numbers --}}
+                            <div class="d-flex flex-wrap gap-2" style="font-size:.7rem;">
+                                @php $firstItem = $items->first(); @endphp
+                                @if($firstItem?->china_tracking_number)
+                                <span style="background:#f1f5f9;color:#475569;padding:1px 7px;border-radius:4px;font-family:monospace;">
+                                    CN: {{ $firstItem->china_tracking_number }}
+                                </span>
+                                @endif
+                                @if($firstItem?->speedaf_tracking_number)
+                                <span style="background:rgba(37,99,235,.08);color:#2563eb;padding:1px 7px;border-radius:4px;font-family:monospace;">
+                                    SPD: {{ $firstItem->speedaf_tracking_number }}
+                                </span>
+                                @endif
+                                @if($order->tcs_tracking_number)
+                                <span style="background:rgba(16,185,129,.08);color:#10b981;padding:1px 7px;border-radius:4px;font-family:monospace;">
+                                    {{ $order->local_courier ?? 'TCS' }}: {{ $order->tcs_tracking_number }}
+                                </span>
+                                @endif
+                            </div>
                         </div>
-                        <span class="badge bg-{{ $ship->status_color }}">{{ $ship->status_label }}</span>
+
+                        {{-- Amount + Weight --}}
+                        <div style="text-align:right;flex-shrink:0;">
+                            <div class="fw-700" style="font-size:.83rem;color:#2563eb;">PKR {{ number_format($order->total_amount) }}</div>
+                            <div style="font-size:.7rem;color:#94a3b8;">{{ number_format($order->total_weight_kg,1) }} kg</div>
+                        </div>
                     </a>
                     @empty
-                    <div class="text-center py-5" style="color:var(--crm-muted);">
-                        <i class="bi bi-truck" style="font-size:2rem;display:block;margin-bottom:10px;"></i>
-                        No shipments yet.
+                    <div class="text-center py-5" style="color:#94a3b8;">
+                        <i class="bi bi-box-seam" style="font-size:2rem;display:block;margin-bottom:10px;color:#e2e8f0;"></i>
+                        No orders yet
                     </div>
                     @endforelse
                 </div>

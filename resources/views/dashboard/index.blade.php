@@ -195,13 +195,13 @@
         <div class="d-flex align-items-center mb-4" style="overflow-x:auto;gap:0;">
             @php
             $pipeline = [
-                ['⏳', 'Pending',    $opsStats['pending'],           '#94a3b8', 'pending'],
-                ['🏭', 'Inbound',   $opsStats['shipment_inbound'],   '#3b82f6', 'shipment_inbound'],
-                ['✈️', 'In Transit', $opsStats['in_transit'] ?? $opsStats['flight_departed'] ?? 0,        '#0ea5e9', 'in_transit'],
-                ['🛃', 'Customs',    $opsStats['customs'],           '#f59e0b', 'customs'],
-                ['🏢', 'KHI WH', $opsStats['khi_warehouse'], '#10b981', 'khi_warehouse'],
-                ['🚚', 'TCS',  $opsStats['departed_for_tcs'],         '#8b5cf6', 'departed_for_tcs'],
-                ['✅', 'Delivered',  $opsStats['delivered'],         '#10b981', 'delivered'],
+                ['⏳', 'Pending',    $opsStats['pending'] ?? 0,           '#94a3b8', 'pending'],
+                ['🏭', 'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#3b82f6', 'shipment_inbound'],
+                ['✈️', 'In Transit', $opsStats['in_transit'] ?? $opsStats['flight_departed'] ?? 0 ?? 0,        '#0ea5e9', 'in_transit'],
+                ['🛃', 'Customs',    $opsStats['customs'] ?? 0,           '#f59e0b', 'customs'],
+                ['🏢', 'KHI WH', $opsStats['khi_warehouse'] ?? 0, '#10b981', 'khi_warehouse'],
+                ['🚚', 'TCS',  $opsStats['last_mile'] ?? 0,         '#8b5cf6', 'departed_for_tcs'],
+                ['✅', 'Delivered',  $opsStats['delivered'] ?? 0,         '#10b981', 'delivered'],
             ];
             @endphp
 
@@ -224,7 +224,7 @@
                     <div class="metric-icon" style="background:#eff6ff;color:#1a56db;">
                         <i class="bi bi-box-seam-fill"></i>
                     </div>
-                    <div class="metric-value">{{ $opsStats['total_orders'] }}</div>
+                    <div class="metric-value">{{ $opsStats['total_orders'] ?? 0 }}</div>
                     <div class="metric-label">Total Orders</div>
                 </div>
             </div>

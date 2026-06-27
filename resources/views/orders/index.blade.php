@@ -560,7 +560,9 @@ function doStatusUpdate(orderId, status, extra, btn) {
             }
         },
         error: function(xhr) {
-            alert(xhr.responseJSON?.error || 'Failed to update!');
+            const msg = xhr.responseJSON?.error || xhr.responseJSON?.message || JSON.stringify(xhr.responseJSON) || 'Failed! Status: ' + xhr.status;
+            alert('Error: ' + msg);
+            console.error('Status update error:', xhr.responseJSON, xhr.status, xhr.responseText);
             if (btn) { btn.disabled = false; }
         }
     });

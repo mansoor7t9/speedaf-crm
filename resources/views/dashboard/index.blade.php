@@ -253,7 +253,7 @@
                     <div class="metric-icon" style="background:#f5f3ff;color:#8b5cf6;">
                         <i class="bi bi-calendar-month"></i>
                     </div>
-                    <div class="metric-value" style="font-size:1.2rem;">{{ number_format($revenueStats['this_month']/1000,0) }}K</div>
+                    <div class="metric-value" style="font-size:1.2rem;">{{ number_format($revenueStats['period_orders']/1000,0) }}K</div>
                     <div class="metric-label">This Month</div>
                     <div class="metric-sub">{{ now()->format('F') }}</div>
                 </div>

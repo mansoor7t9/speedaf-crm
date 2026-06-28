@@ -172,65 +172,85 @@
 {{-- Sidebar --}}
 <div class="col-lg-4">
 
-    {{-- Customer --}}
-    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
-        <div class="section-title"><i class="bi bi-person-fill"></i>Customer</div>
-        <div style="padding:14px 20px;">
-            <div style="font-weight:800;font-size:.95rem;color:#0f172a;margin-bottom:6px;">{{ $order->customer->name }}</div>
-            <div style="font-size:.82rem;color:#64748b;">
-                <div class="mb-1"><i class="bi bi-phone me-2" style="color:#ff8300;"></i>{{ $order->customer->mobile }}</div>
-                @if($order->customer->whatsapp)<div class="mb-1"><i class="bi bi-whatsapp me-2" style="color:#25d366;"></i>{{ $order->customer->whatsapp }}</div>@endif
-                @if($order->customer->city)<div><i class="bi bi-geo-alt me-2" style="color:#ff8300;"></i>{{ $order->customer->city }}</div>@endif
-            </div>
-        </div>
-    </div>
-
-    {{-- Tracking --}}
-    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
-        <div class="section-title"><i class="bi bi-upc-scan"></i>Tracking Info</div>
-        <div style="padding:4px 0;">
-            @foreach([
-                ['Sales Person', $order->assignedTo?->name ?? '—'],
-                ['Speedaf #',    $order->speedaf_tracking_number ?? '—'],
-                ['TCS / Courier',($order->local_courier ?? '').($order->tcs_tracking_number ? ': '.$order->tcs_tracking_number : '') ?: '—'],
-                ['Inbound Date', $order->inbound_date?->format('d M Y') ?? $order->china_received_date?->format('d M Y') ?? '—'],
-            ] as [$l,$v])
-            <div class="info-row px-4">
-                <span style="color:#94a3b8;">{{ $l }}</span>
-                <span style="font-weight:600;color:#0f172a;text-align:right;max-width:60%;">{{ $v }}</span>
-            </div>
-            @endforeach
-        </div>
-    </div>
-
-    {{-- Financials --}}
     <div class="card" style="border-radius:14px;overflow:hidden;">
-        <div class="section-title"><i class="bi bi-cash-coin"></i>Financials</div>
-        <div style="padding:4px 0;">
-            @foreach([
-                ['Weight',      number_format($order->total_weight_kg,2).' kg'],
-                ['Selling/kg',  'PKR '.number_format($order->selling_price_per_kg ?? $order->rate_per_kg)],
-                ['Cost/kg',     'PKR '.number_format($order->cost_price_per_kg ?? 0)],
-                ['Freight',     'PKR '.number_format($order->freight_amount)],
-                ['Extra',       'PKR '.number_format($order->additional_charges ?? 0)],
-            ] as [$l,$v])
-            <div class="info-row px-4">
-                <span style="color:#94a3b8;">{{ $l }}</span>
-                <span style="font-weight:600;color:#0f172a;">{{ $v }}</span>
+
+        {{-- Customer --}}
+        <div style="padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff7ed,#fff);">
+            <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <span style="font-weight:800;color:#fff;font-size:.9rem;">{{ strtoupper(substr($order->customer->name,0,2)) }}</span>
             </div>
-            @endforeach
-            <div style="padding:12px 20px;background:#fff7ed;border-top:2px solid #fed7aa;display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-weight:700;">Total</span>
-                <span style="font-weight:800;font-size:1.15rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</span>
+            <div style="flex:1;min-width:0;">
+                <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ $order->customer->name }}</div>
+                <div style="font-size:.75rem;color:#94a3b8;margin-top:1px;">
+                    <i class="bi bi-phone me-1" style="color:#ff8300;"></i>{{ $order->customer->mobile }}
+                    @if($order->customer->city) &nbsp;·&nbsp; <i class="bi bi-geo-alt me-1" style="color:#ff8300;"></i>{{ $order->customer->city }}@endif
+                </div>
             </div>
-            @php $net = floatval($order->profit_amount??0) - floatval($order->loss_amount??0); @endphp
-            @if($order->profit_amount > 0 || $order->loss_amount > 0)
-            <div style="padding:10px 20px;background:{{ $net>=0?'rgba(16,185,129,.06)':'rgba(239,68,68,.06)' }};text-align:center;">
-                <div style="font-size:.68rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">{{ $net>=0?'Profit':'Loss' }}</div>
-                <div style="font-weight:800;font-size:1rem;color:{{ $net>=0?'#10b981':'#ef4444' }};">PKR {{ number_format(abs($net)) }}</div>
-            </div>
-            @endif
         </div>
+
+        {{-- Sales Person --}}
+        <div style="padding:10px 16px;border-bottom:1px solid #f8fafc;display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:.72rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.3px;">Sales Person</span>
+            <span style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->assignedTo?->name ?? '—' }}</span>
+        </div>
+
+        {{-- Separator --}}
+        <div style="padding:6px 16px 2px;background:#fafafa;">
+            <span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;"><i class="bi bi-upc-scan me-1" style="color:#ff8300;"></i>Tracking</span>
+        </div>
+
+        @if($order->speedaf_tracking_number)
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:.72rem;color:#94a3b8;">Speedaf #</span>
+            <code style="font-size:.78rem;background:#fff7ed;color:#ff8300;padding:2px 8px;border-radius:4px;font-weight:700;">{{ $order->speedaf_tracking_number }}</code>
+        </div>
+        @endif
+
+        @if($order->tcs_tracking_number)
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:.72rem;color:#94a3b8;">{{ $order->local_courier ?? 'Courier' }} #</span>
+            <code style="font-size:.78rem;background:rgba(16,185,129,.08);color:#10b981;padding:2px 8px;border-radius:4px;font-weight:700;">{{ $order->tcs_tracking_number }}</code>
+        </div>
+        @endif
+
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
+            <span style="font-size:.72rem;color:#94a3b8;">Inbound Date</span>
+            <span style="font-weight:600;font-size:.82rem;color:#0f172a;">{{ $order->inbound_date?->format('d M Y') ?? $order->china_received_date?->format('d M Y') ?? '—' }}</span>
+        </div>
+
+        {{-- Separator --}}
+        <div style="padding:6px 16px 2px;background:#fafafa;">
+            <span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;"><i class="bi bi-cash-coin me-1" style="color:#ff8300;"></i>Financials</span>
+        </div>
+
+        @foreach([
+            ['Weight',     number_format($order->total_weight_kg,2).' kg'],
+            ['Sell/kg',    'PKR '.number_format($order->selling_price_per_kg ?? $order->rate_per_kg)],
+            ['Cost/kg',    'PKR '.number_format($order->cost_price_per_kg ?? 0)],
+            ['Freight',    'PKR '.number_format($order->freight_amount)],
+            ['Extra',      'PKR '.number_format($order->additional_charges ?? 0)],
+        ] as [$l,$v])
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
+            <span style="font-size:.72rem;color:#94a3b8;">{{ $l }}</span>
+            <span style="font-weight:600;font-size:.82rem;color:#0f172a;">{{ $v }}</span>
+        </div>
+        @endforeach
+
+        {{-- Total --}}
+        <div style="padding:12px 16px;background:#fff7ed;border-top:2px solid #fed7aa;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:700;font-size:.88rem;">Total Amount</span>
+            <span style="font-weight:800;font-size:1.1rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</span>
+        </div>
+
+        {{-- Profit/Loss --}}
+        @php $net = floatval($order->profit_amount??0) - floatval($order->loss_amount??0); @endphp
+        @if($order->profit_amount > 0 || $order->loss_amount > 0)
+        <div style="padding:10px 16px;background:{{ $net>=0?'rgba(16,185,129,.06)':'rgba(239,68,68,.06)' }};display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:.72rem;font-weight:700;color:{{ $net>=0?'#10b981':'#ef4444' }};text-transform:uppercase;letter-spacing:.5px;">{{ $net>=0?'Profit':'Loss' }}</span>
+            <span style="font-weight:800;font-size:.95rem;color:{{ $net>=0?'#10b981':'#ef4444' }};">PKR {{ number_format(abs($net)) }}</span>
+        </div>
+        @endif
+
     </div>
 
 </div>

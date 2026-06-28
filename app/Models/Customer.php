@@ -13,9 +13,10 @@ class Customer extends Model {
     public function quotations() { return $this->hasMany(Quotation::class); }
     public function shipments()  { return $this->hasMany(Shipment::class); }
     public static function generateCode(): string {
-        $last = self::withTrashed()->latest()->first();
-        $num  = $last ? (intval(substr($last->customer_code,-4))+1) : 1;
-        return 'CUST-'.str_pad($num,4,'0',STR_PAD_LEFT);
+        do {
+            $code = 'CUST-' . strtoupper(substr(md5(uniqid(rand(), true)), 0, 6));
+        } while (self::where('customer_code', $code)->exists());
+        return $code;
     }
     public function getServiceTypeLabelAttribute(): string {
         return match($this->service_type){'air_cargo'=>'Air Cargo','sea_cargo'=>'Sea Cargo','both'=>'Air & Sea',default=>ucfirst($this->service_type)};

@@ -244,7 +244,10 @@ input[type=number] { -moz-appearance: textfield; }
 
                 {{-- Next Step --}}
                 <td class="py-3">
-                    @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
+                    @php
+                        $canChangeStatus = auth()->user()->isOperationsRole() || auth()->user()->isSuperAdmin() || ($nextStatus === 'shipment_inbound' && auth()->user()->isSales());
+                    @endphp
+                    @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled' && $canChangeStatus)
                     <button onclick="triggerNext({{ $order->id }}, '{{ $nextStatus }}')"
                             class="next-btn"
                             id="nextBtn-{{ $order->id }}"

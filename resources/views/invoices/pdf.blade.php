@@ -204,7 +204,7 @@ table.items tbody tr:nth-child(even) { background:#fafafa; }
             <div class="balance-value">{{ $invoice->currency_symbol }} {{ number_format($invoice->balance_due, 2) }}</div>
         </div>
         @else
-        <div class="paid-box"><div class="paid-text">✅ FULLY PAID</div></div>
+        <div class="paid-box"><div class="paid-text">FULLY PAID</div></div>
         @endif
     </div>
 </div>

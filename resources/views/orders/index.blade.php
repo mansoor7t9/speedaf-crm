@@ -321,11 +321,12 @@
                         <thead style="background:#f8fafc;">
                             <tr>
                                 <th style="font-size:.65rem;color:#94a3b8;">CN Tracking / Item</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:90px;">Weight (kg)</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:90px;">Sell/kg</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:90px;">Cost/kg</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:90px;">Freight</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:80px;">Profit</th>
+                                <th style="font-size:.65rem;color:#94a3b8;width:80px;">Weight</th>
+                                <th style="font-size:.65rem;color:#94a3b8;width:75px;">Sell/kg</th>
+                                <th style="font-size:.65rem;color:#94a3b8;width:75px;">Cost/kg</th>
+                                <th style="font-size:.65rem;color:#94a3b8;width:80px;">Freight</th>
+                                <th style="font-size:.65rem;color:#94a3b8;width:75px;">Profit</th>
+                                <th style="font-size:.65rem;color:#94a3b8;width:110px;">SPD Tracking</th>
                             </tr>
                         </thead>
                         <tbody id="inboundItemsTable">
@@ -354,11 +355,12 @@
                         <input type="number" id="inboundGrandTotal" class="form-control form-control-sm" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;">
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-600" style="font-size:.78rem;">Speedaf Tracking Number *</label>
+                        <label class="form-label fw-600" style="font-size:.78rem;">Global Speedaf Tracking (optional — ya per item upar daalo)</label>
                         <div class="d-flex gap-2">
-                            <input type="text" id="inboundSpeedaf" class="form-control form-control-sm" placeholder="SPD-AIR-2024-0001">
+                            <input type="text" id="inboundSpeedaf" class="form-control form-control-sm" placeholder="SPD-AIR-2024-0001 (single tracking)">
                             <button type="button" onclick="autoInboundTracking()" class="btn btn-primary btn-sm px-3" style="white-space:nowrap;font-size:.75rem;">Auto</button>
                         </div>
+                        <div style="font-size:.68rem;color:#94a3b8;margin-top:3px;">Agar sab items ki aik hi tracking hai tu yahan daalo, warna upar per-item daalo</div>
                     </div>
                 </div>
             </div>
@@ -535,13 +537,29 @@ function buildInboundTable(orderId) {
                 '<div style="font-weight:600;">' + name + '</div>' +
                 (cn ? '<code style="font-size:.7rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">' + cn + '</code>' : '') +
             '</td>' +
-            '<td><input type="number" class="form-control form-control-sm item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:28px;font-size:.75rem;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-sell" data-idx="' + idx + '" placeholder="0" step="0.01" style="height:28px;font-size:.75rem;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-cost" data-idx="' + idx + '" placeholder="0" step="0.01" style="height:28px;font-size:.75rem;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-freight" data-idx="' + idx + '" readonly style="height:28px;font-size:.75rem;background:#f0fff4;color:#10b981;font-weight:600;"></td>' +
-            '<td><div class="item-profit fw-600" data-idx="' + idx + '" style="font-size:.72rem;color:#10b981;padding-top:6px;">—</div></td>' +
+            '<td><input type="number" class="form-control form-control-sm item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:28px;font-size:.72rem;" oninput="calcInboundTotals()"></td>' +
+            '<td><input type="number" class="form-control form-control-sm item-sell" data-idx="' + idx + '" placeholder="0" step="0.01" style="height:28px;font-size:.72rem;" oninput="calcInboundTotals()"></td>' +
+            '<td><input type="number" class="form-control form-control-sm item-cost" data-idx="' + idx + '" placeholder="0" step="0.01" style="height:28px;font-size:.72rem;" oninput="calcInboundTotals()"></td>' +
+            '<td><input type="number" class="form-control form-control-sm item-freight" data-idx="' + idx + '" readonly style="height:28px;font-size:.72rem;background:#f0fff4;color:#10b981;font-weight:600;"></td>' +
+            '<td><div class="item-profit fw-600" data-idx="' + idx + '" style="font-size:.7rem;color:#10b981;padding-top:4px;">—</div></td>' +
+            '<td>' +
+                '<div class="d-flex gap-1">' +
+                    '<input type="text" class="form-control form-control-sm item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:28px;font-size:.68rem;width:80px;">' +
+                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-sm btn-primary py-0 px-1" style="font-size:.65rem;height:28px;white-space:nowrap;">Auto</button>' +
+                '</div>' +
+            '</td>' +
         '</tr>';
     }
+}
+
+function autoItemSpd(idx) {
+    const row = document.getElementById('row-' + activeOrderId);
+    const type = row?.dataset.shipType || 'air';
+    const prefix = type === 'air' ? 'SPD-AIR' : 'SPD-SEA';
+    const num = String(Math.floor(Math.random()*9000)+1000);
+    const tracking = prefix + '-' + new Date().getFullYear() + '-' + num;
+    const inputs = document.querySelectorAll('.item-spd');
+    if (inputs[idx]) inputs[idx].value = tracking;
 }
 
 function calcInboundTotals() {
@@ -588,7 +606,9 @@ function autoInboundTracking() {
 
 function confirmInbound() {
     const speedaf = document.getElementById('inboundSpeedaf').value.trim();
-    if (!speedaf) { alert('Please enter or generate Speedaf tracking number!'); return; }
+    // Check if at least one SPD tracking exists (global or per-item)
+    const anyItemSpd = Array.from(document.querySelectorAll('.item-spd')).some(el => el.value.trim());
+    if (!speedaf && !anyItemSpd) { alert('Please enter at least one Speedaf tracking number!'); return; }
 
     // Calculate totals from all items
     let totalWeight = 0, totalFreight = 0, totalProfit = 0, totalLoss = 0;
@@ -617,17 +637,27 @@ function confirmInbound() {
 
     bootstrap.Modal.getInstance(document.getElementById('inboundModal'))?.hide();
 
-    doStatusUpdate(activeOrderId, 'shipment_inbound', {
+    // Collect per-item SPD trackings
+    const itemSpdInputs = document.querySelectorAll('.item-spd');
+    let itemSpdData = {};
+    itemSpdInputs.forEach((el, i) => {
+        if (el.value.trim()) itemSpdData['item_spd_' + i] = el.value.trim();
+    });
+
+    // Use global speedaf if no per-item ones set
+    const firstSpd = Object.values(itemSpdData)[0] || speedaf;
+
+    doStatusUpdate(activeOrderId, 'shipment_inbound', Object.assign({
         total_weight_kg:         totalWeight.toFixed(2),
         rate_per_kg:             rate.toFixed(2),
         selling_price_per_kg:    rate.toFixed(2),
         cost_price_per_kg:       cost.toFixed(2),
         additional_charges:      extra,
-        speedaf_tracking_number: speedaf,
+        speedaf_tracking_number: firstSpd,
         profit_amount:           totalProfit.toFixed(2),
         loss_amount:             totalLoss.toFixed(2),
-        notes: 'Inbound: ' + totalWeight.toFixed(2) + 'kg, Freight: PKR ' + totalFreight.toFixed(0) + ', SPD: ' + speedaf,
-    });
+        notes: 'Inbound: ' + totalWeight.toFixed(2) + 'kg, Freight: PKR ' + totalFreight.toFixed(0) + ', SPD: ' + firstSpd,
+    }, itemSpdData));
 }
 
 function confirmPayment() {

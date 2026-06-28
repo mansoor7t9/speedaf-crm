@@ -28,6 +28,16 @@
         <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="03001234567">
       </div>
       <div class="mb-3">
+        <label class="form-label fw-600">Role <span class="text-danger">*</span></label>
+        <select name="role" class="form-select" required>
+            <option value="sales" {{ old('role')==='sales'?'selected':'' }}>Sales</option>
+            <option value="operations" {{ old('role')==='operations'?'selected':'' }}>Operations</option>
+            <option value="finance" {{ old('role')==='finance'?'selected':'' }}>Finance</option>
+            <option value="admin" {{ old('role')==='admin'?'selected':'' }}>Admin</option>
+            <option value="viewer" {{ old('role')==='viewer'?'selected':'' }}>Viewer</option>
+        </select>
+      </div>
+      <div class="mb-3">
         <label class="form-label fw-600">Password <span class="text-danger">*</span></label>
         <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" required minlength="8">
         @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror

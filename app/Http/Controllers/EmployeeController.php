@@ -5,11 +5,11 @@ use Illuminate\Http\Request; use Illuminate\Support\Facades\Hash;
 
 class EmployeeController extends Controller
 {
-    public function index() { $employees = User::where('role','employee')->latest()->paginate(20); return view('employees.index', compact('employees')); }
+    public function index() { $employees = User::whereNotIn('role',['super_admin'])->latest()->paginate(20); return view('employees.index', compact('employees')); }
     public function create() { return view('employees.create'); }
     public function store(Request $request) {
         $data = $request->validate(['name'=>'required|string|max:100','email'=>'required|email|unique:users','phone'=>'nullable|string|max:20','password'=>'required|min:8|confirmed']);
-        $employee = User::create(['name'=>$data['name'],'email'=>$data['email'],'phone'=>$data['phone']??null,'password'=>Hash::make($data['password']),'role'=>'employee','status'=>'active']);
+        $employee = User::create(['name'=>$data['name'],'email'=>$data['email'],'phone'=>$data['phone']??null,'password'=>Hash::make($data['password']),'role'=>$data['role']??'sales','status'=>'active']);
         AuditLog::log('employee_created',$employee);
         return redirect()->route('employees.index')->with('success','Employee account created.');
     }

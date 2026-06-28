@@ -24,6 +24,16 @@
         <label class="form-label fw-600">Phone</label>
         <input type="text" name="phone" class="form-control" value="{{ old('phone',$employee->phone) }}">
       </div>
+      <div class="mb-3">
+        <label class="form-label fw-600">Role</label>
+        <select name="role" class="form-select">
+            <option value="sales" {{ $employee->role==='sales'?'selected':'' }}>Sales</option>
+            <option value="operations" {{ $employee->role==='operations'?'selected':'' }}>Operations</option>
+            <option value="finance" {{ $employee->role==='finance'?'selected':'' }}>Finance</option>
+            <option value="admin" {{ $employee->role==='admin'?'selected':'' }}>Admin</option>
+            <option value="viewer" {{ $employee->role==='viewer'?'selected':'' }}>Viewer</option>
+        </select>
+      </div>
       <div class="mb-4">
         <label class="form-label fw-600">Status</label>
         <select name="status" class="form-select" required>

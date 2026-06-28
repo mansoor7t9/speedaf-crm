@@ -180,7 +180,7 @@
                 ['Sales Person',     $order->assignedTo?->name ?? '—'],
                 ['Speedaf Tracking', $order->speedaf_tracking_number ?? '—'],
                 ['TCS / Courier',    ($order->local_courier ?? '').($order->tcs_tracking_number ? ': '.$order->tcs_tracking_number : '') ?: '—'],
-                ['Inbound Date',     $order->inbound_date?->format('d M Y') ?? '—'],
+                ['Inbound Date', $order->inbound_date ? $order->inbound_date->format('d M Y') : ($order->china_received_date ? $order->china_received_date->format('d M Y') : '—')],
             ] as [$l,$v])
             <div class="d-flex justify-content-between py-2 border-bottom" style="font-size:.82rem;border-color:#f8fafc!important;">
                 <span style="color:#64748b;">{{ $l }}</span>

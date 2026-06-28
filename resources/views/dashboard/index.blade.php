@@ -138,11 +138,11 @@
 }
 </style>
 
-{{-- ── GREETING ── --}}
-<div class="dash-greeting d-flex justify-content-between align-items-start">
+{{-- ── TOP BAR ── --}}
+<div class="d-flex justify-content-between align-items-center mb-3">
     <div>
-        <h1>{{ now()->hour < 12 ? 'Good morning' : (now()->hour < 17 ? 'Good afternoon' : 'Good evening') }}, {{ explode(' ', auth()->user()->name)[0] }}</h1>
-        <p>{{ now()->format('l, d F Y') }} &nbsp;·&nbsp; {{ auth()->user()->role_label ?? 'Staff' }}</p>
+        <h1 class="page-title mb-0">Dashboard</h1>
+        <p class="page-subtitle">{{ now()->format('l, d F Y') }} &nbsp;·&nbsp; {{ auth()->user()->name }}</p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm px-3">
@@ -157,30 +157,32 @@
 </div>
 
 {{-- DATE FILTER --}}
-<div class="card mb-4">
-    <div class="card-body py-3 px-4">
+<div class="card mb-3">
+    <div class="card-body py-2 px-3">
         <form method="GET" class="d-flex align-items-center gap-2 flex-wrap">
-            <span style="font-size:.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Period</span>
-            <a href="{{ route('dashboard') }}?date_from={{ now()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
-               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">Today</a>
-            <a href="{{ route('dashboard') }}?date_from={{ now()->startOfWeek()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
-               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">This Week</a>
-            <a href="{{ route('dashboard') }}?date_from={{ now()->startOfMonth()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
-               class="btn btn-sm {{ str_contains($dateLabel,'Month') ? 'btn-primary' : 'btn-outline-secondary' }}" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">This Month</a>
-            <a href="{{ route('dashboard') }}?date_from={{ now()->subMonth()->startOfMonth()->format('Y-m-d') }}&date_to={{ now()->subMonth()->endOfMonth()->format('Y-m-d') }}"
-               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">Last Month</a>
-            <a href="{{ route('dashboard') }}?date_from={{ now()->startOfYear()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}"
-               class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">This Year</a>
+            @foreach([
+                ['Today',      now()->format('Y-m-d'),                    now()->format('Y-m-d')],
+                ['Week',       now()->startOfWeek()->format('Y-m-d'),     now()->format('Y-m-d')],
+                ['Month',      now()->startOfMonth()->format('Y-m-d'),    now()->format('Y-m-d')],
+                ['Last Month', now()->subMonth()->startOfMonth()->format('Y-m-d'), now()->subMonth()->endOfMonth()->format('Y-m-d')],
+                ['This Year',  now()->startOfYear()->format('Y-m-d'),     now()->format('Y-m-d')],
+            ] as [$lbl,$from,$to])
+            @php $act = request('date_from')===$from && request('date_to')===$to; @endphp
+            <a href="{{ route('dashboard') }}?date_from={{ $from }}&date_to={{ $to }}"
+               style="font-size:.7rem;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:600;
+               background:{{ $act?'#ff8300':'#fff' }};color:{{ $act?'#fff':'#64748b' }};
+               border:1.5px solid {{ $act?'#ff8300':'#e2e8f0' }};">{{ $lbl }}</a>
+            @endforeach
             <a href="{{ route('dashboard') }}?range=all"
-               class="btn btn-sm {{ $isAllTime ? 'btn-primary' : 'btn-outline-secondary' }}" style="font-size:.72rem;padding:3px 10px;border-radius:20px;">All Time</a>
-            <div style="width:1px;height:20px;background:#e2e8f0;margin:0 4px;"></div>
-            <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control form-control-sm" style="width:130px;height:30px;">
-            <span style="font-size:.75rem;color:#94a3b8;">to</span>
-            <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control form-control-sm" style="width:130px;height:30px;">
+               style="font-size:.7rem;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:600;
+               background:{{ $isAllTime?'#ff8300':'#fff' }};color:{{ $isAllTime?'#fff':'#64748b' }};
+               border:1.5px solid {{ $isAllTime?'#ff8300':'#e2e8f0' }};">All Time</a>
+            <div style="width:1px;height:20px;background:#e2e8f0;margin:0 2px;"></div>
+            <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control form-control-sm" style="width:120px;height:30px;font-size:.75rem;">
+            <span style="font-size:.72rem;color:#94a3b8;">to</span>
+            <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control form-control-sm" style="width:120px;height:30px;font-size:.75rem;">
             <button type="submit" class="btn btn-crm btn-sm" style="height:30px;font-size:.72rem;padding:0 12px;">Apply</button>
-            <div class="ms-auto" style="font-size:.78rem;color:#2563eb;font-weight:600;">
-                <i class="bi bi-clock-history me-1"></i>{{ $dateLabel }}
-            </div>
+            <span class="ms-auto" style="font-size:.75rem;color:#ff8300;font-weight:700;"><i class="bi bi-clock-history me-1"></i>{{ $dateLabel }}</span>
         </form>
     </div>
 </div>
@@ -196,13 +198,13 @@
             @php
             $pipeline = [
                 ['bi-clock',         'Pending',   $opsStats['pending'] ?? 0,            '#64748b', '#f1f5f9', 'pending'],
-                ['bi-box-seam',      'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#fff',    '#3b82f6', 'shipment_inbound'],
-                ['bi-airplane',      'Departed',  $opsStats['flight_departed'] ?? 0,    '#fff',    '#6366f1', 'flight_departed'],
-                ['bi-shield-check',  'Customs',   $opsStats['customs'] ?? 0,            '#fff',    '#f59e0b', 'customs'],
-                ['bi-building',      'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#fff',    '#10b981', 'khi_warehouse'],
-                ['bi-cash-coin',     'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#fff', '#f97316', 'payment_received'],
-                ['bi-truck',         'TCS',       $opsStats['last_mile'] ?? 0,          '#fff',    '#8b5cf6', 'departed_for_tcs'],
-                ['bi-check-circle',  'Delivered', $opsStats['delivered'] ?? 0,          '#fff',    '#059669', 'delivered'],
+                ['bi-box-seam',      'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#fff',    '#60a5fa', 'shipment_inbound'],
+                ['bi-airplane',      'Departed',  $opsStats['flight_departed'] ?? 0,    '#fff',    '#818cf8', 'flight_departed'],
+                ['bi-shield-check',  'Customs',   $opsStats['customs'] ?? 0,            '#fff',    '#fbbf24', 'customs'],
+                ['bi-building',      'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#fff',    '#34d399', 'khi_warehouse'],
+                ['bi-cash-coin',     'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#fff', '#fb923c', 'payment_received'],
+                ['bi-truck',         'TCS',       $opsStats['last_mile'] ?? 0,          '#fff',    '#a78bfa', 'departed_for_tcs'],
+                ['bi-check-circle',  'Delivered', $opsStats['delivered'] ?? 0,          '#fff',    '#10b981', 'delivered'],
             ];
             @endphp
 
@@ -366,37 +368,34 @@
         </div>
     </div>
 
-    {{-- Follow-ups --}}
+    {{-- Recent Orders --}}
     <div class="col-lg-5">
-        <div class="card h-100" style="border:1px solid #f1f5f9;border-radius:16px;">
-            <div class="card-body p-0">
-                <div class="px-4 py-3 border-bottom" style="border-color:#f1f5f9!important;">
-                    <div style="font-size:.75rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Today's Follow-ups</div>
-                </div>
-                @forelse($todayFollowUps as $inq)
-                <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom" style="border-color:#f8fafc!important;">
-                    <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#1a56db,#0ea5e9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;flex-shrink:0;">
-                        {{ strtoupper(substr($inq->customer->name ?? '?',0,2)) }}
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <div style="font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $inq->customer->name ?? 'N/A' }}</div>
-                        <div style="font-size:.7rem;color:#94a3b8;">{{ ucfirst($inq->status) }}</div>
-                    </div>
-                    <i class="bi bi-chevron-right" style="color:#cbd5e1;font-size:.75rem;"></i>
-                </div>
-                @empty
-                <div class="d-flex flex-column align-items-center justify-content-center py-5" style="color:#94a3b8;">
-                    <i class="bi bi-calendar-check" style="font-size:2rem;color:#d1fae5;margin-bottom:8px;"></i>
-                    <div style="font-size:.8rem;font-weight:600;color:#10b981;">All caught up!</div>
-                    <div style="font-size:.72rem;color:#94a3b8;">No follow-ups today</div>
-                </div>
-                @endforelse
-                <div class="px-4 py-3">
-                    <a href="{{ route('inquiries.index') }}" style="font-size:.75rem;color:#1a56db;font-weight:600;text-decoration:none;">
-                        View all inquiries <i class="bi bi-arrow-right ms-1"></i>
-                    </a>
-                </div>
+        <div class="card h-100" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
+            <div style="padding:10px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:.72rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">Recent Orders</span>
+                <a href="{{ route('orders.index') }}" style="font-size:.72rem;color:#ff8300;font-weight:600;text-decoration:none;">View All</a>
             </div>
+            @forelse($recentOrders->take(5) as $order)
+            @php
+            $sc=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981'];
+            $col=$sc[$order->status]??'#94a3b8';
+            @endphp
+            <a href="{{ route('orders.show', $order) }}" style="display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #f8fafc;text-decoration:none;transition:background .1s;" onmouseover="this.style.background='#fafafa'" onmouseout="this.style.background='transparent'">
+                <div style="width:4px;height:36px;border-radius:4px;background:{{ $col }};flex-shrink:0;"></div>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-weight:700;font-size:.78rem;color:#0f172a;">{{ $order->order_number }}</div>
+                    <div style="font-size:.7rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $order->customer->name }}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                    <span style="font-size:.65rem;font-weight:700;padding:2px 6px;border-radius:4px;background:{{ $col }};color:#fff;">{{ $order->status_label }}</span>
+                    @if($order->total_amount > 0)
+                    <div style="font-size:.7rem;color:#ff8300;font-weight:700;margin-top:2px;">PKR {{ number_format($order->total_amount) }}</div>
+                    @endif
+                </div>
+            </a>
+            @empty
+            <div style="padding:24px;text-align:center;color:#94a3b8;font-size:.8rem;">No recent orders</div>
+            @endforelse
         </div>
     </div>
 </div>

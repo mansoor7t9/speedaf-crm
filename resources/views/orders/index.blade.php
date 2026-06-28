@@ -332,7 +332,8 @@ input[type=number] { -moz-appearance: textfield; }
                                 <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:110px;">Cost/kg (PKR)</th>
                                 <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:110px;">Freight (PKR)</th>
                                 <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:90px;">Profit</th>
-                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:150px;">Speedaf Tracking</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:130px;">Speedaf Tracking</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:120px;">Inbound Date</th>
                             </tr>
                         </thead>
                         <tbody id="inboundItemsTable">
@@ -346,6 +347,7 @@ input[type=number] { -moz-appearance: textfield; }
                                 <td></td>
                                 <td class="fw-700" id="inboundTotalFreight" style="padding:10px 12px;font-size:.85rem;color:#2563eb;">PKR 0</td>
                                 <td class="fw-700" id="inboundTotalProfit" style="padding:10px 12px;font-size:.85rem;color:#10b981;">PKR 0</td>
+                                <td></td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -532,9 +534,12 @@ function buildInboundTable(orderId) {
             '<td style="padding:8px 12px;"><div class="item-profit fw-700" data-idx="' + idx + '" style="font-size:.85rem;color:#10b981;padding-top:10px;">—</div></td>' +
             '<td style="padding:8px 12px;">' +
                 '<div class="d-flex gap-1">' +
-                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:38px;font-size:.78rem;">' +
-                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary" style="font-size:.75rem;height:38px;white-space:nowrap;padding:0 10px;">Auto</button>' +
+                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:38px;font-size:.75rem;width:90px;min-width:0;">' +
+                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary" style="font-size:.72rem;height:38px;white-space:nowrap;padding:0 8px;">Auto</button>' +
                 '</div>' +
+            '</td>' +
+            '<td style="padding:8px 12px;">' +
+                '<input type="date" class="form-control item-inbound-date" data-idx="' + idx + '" style="height:38px;font-size:.78rem;" value="' + new Date().toISOString().split("T")[0] + '">' +
             '</td>' +
         '</tr>';
         });
@@ -572,9 +577,12 @@ function buildInboundTable(orderId) {
             '<td style="padding:8px 12px;"><div class="item-profit fw-700" data-idx="' + idx + '" style="font-size:.85rem;color:#10b981;padding-top:10px;">—</div></td>' +
             '<td style="padding:8px 12px;">' +
                 '<div class="d-flex gap-1">' +
-                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:38px;font-size:.78rem;">' +
-                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary" style="font-size:.75rem;height:38px;white-space:nowrap;padding:0 10px;">Auto</button>' +
+                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:38px;font-size:.75rem;width:90px;min-width:0;">' +
+                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary" style="font-size:.72rem;height:38px;white-space:nowrap;padding:0 8px;">Auto</button>' +
                 '</div>' +
+            '</td>' +
+            '<td style="padding:8px 12px;">' +
+                '<input type="date" class="form-control item-inbound-date" data-idx="' + idx + '" style="height:38px;font-size:.78rem;" value="' + new Date().toISOString().split("T")[0] + '">' +
             '</td>' +
             '</tr>';
         }
@@ -666,12 +674,19 @@ function confirmInbound() {
 
     bootstrap.Modal.getInstance(document.getElementById('inboundModal'))?.hide();
 
-    // Collect per-item SPD trackings
+    // Collect per-item SPD trackings and dates
     const itemSpdInputs = document.querySelectorAll('.item-spd');
+    const itemDateInputs = document.querySelectorAll('.item-inbound-date');
     let itemSpdData = {};
     itemSpdInputs.forEach((el, i) => {
         if (el.value.trim()) itemSpdData['item_spd_' + i] = el.value.trim();
     });
+    itemDateInputs.forEach((el, i) => {
+        if (el.value) itemSpdData['item_date_' + i] = el.value;
+    });
+    // Use first date as inbound_date
+    const firstDate = itemDateInputs[0]?.value || new Date().toISOString().split('T')[0];
+    itemSpdData['inbound_date'] = firstDate;
 
     // Use global speedaf if no per-item ones set
     const firstSpd = Object.values(itemSpdData)[0] || speedaf;

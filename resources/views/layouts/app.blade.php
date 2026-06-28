@@ -451,25 +451,42 @@ body {
             <div class="topbar-title">@yield('title','Dashboard')</div>
         </div>
         <div class="topbar-actions">
-            {{-- Quick search --}}
+            {{-- Search --}}
             <div class="input-group" style="width:200px;">
                 <span class="input-group-text border-end-0 py-1" style="background:rgba(255,255,255,0.5);"><i class="bi bi-search" style="font-size:.78rem;color:#94a3b8;"></i></span>
                 <input type="text" class="form-control border-start-0 py-1" placeholder="Search..." style="font-size:.78rem;height:34px;background:rgba(255,255,255,0.5);">
             </div>
-            {{-- New order quick --}}
-            <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm py-1" style="font-size:.78rem;height:34px;display:flex;align-items:center;">
-                <i class="bi bi-plus me-1"></i>Order
-            </a>
-            {{-- Profile --}}
+
+            {{-- Pakistan Flag --}}
+            <div style="font-size:1.4rem;" title="Pakistan">🇵🇰</div>
+
+            {{-- Profile Dropdown --}}
             <div class="dropdown">
-                <button class="btn btn-sm dropdown-toggle" style="background:rgba(255,255,255,0.6);border:1px solid rgba(203,213,225,0.5);border-radius:9px;height:34px;font-size:.78rem;font-weight:600;">
-                    {{ explode(' ',auth()->user()->name)[0] }}
+                <button class="dropdown-toggle d-flex align-items-center gap-2"
+                        data-bs-toggle="dropdown"
+                        style="background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;height:36px;padding:0 12px;cursor:pointer;font-size:.78rem;font-weight:600;color:#0f172a;">
+                    <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
+                        {{ strtoupper(substr(auth()->user()->name,0,2)) }}
+                    </div>
+                    <div style="line-height:1;text-align:left;">
+                        <div style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ explode(' ',auth()->user()->name)[0] }}</div>
+                        <div style="font-size:.62rem;color:#94a3b8;font-weight:500;text-transform:capitalize;">{{ auth()->user()->role }}</div>
+                    </div>
+                    <i class="bi bi-chevron-down" style="font-size:.65rem;color:#94a3b8;margin-left:2px;"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end" style="font-size:.82rem;border-radius:12px;border:1px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.92);backdrop-filter:blur(16px);box-shadow:0 16px 48px rgba(15,23,42,.12);">
-                    <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="bi bi-person me-2"></i>Profile</a></li>
-                    <li><hr class="dropdown-divider" style="border-color:rgba(203,213,225,0.4);"></li>
+                <ul class="dropdown-menu dropdown-menu-end mt-1" style="font-size:.82rem;border-radius:12px;border:1px solid #f1f5f9;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.1);min-width:180px;padding:6px;">
+                    <li>
+                        <div style="padding:10px 14px 8px;border-bottom:1px solid #f8fafc;margin-bottom:4px;">
+                            <div style="font-weight:700;font-size:.83rem;color:#0f172a;">{{ auth()->user()->name }}</div>
+                            <div style="font-size:.72rem;color:#94a3b8;">{{ auth()->user()->email }}</div>
+                        </div>
+                    </li>
+                    <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff8300;"></i>Profile Settings</a></li>
+                    <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff8300;"></i>App Settings</a></li>
+                    <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>
                     <li>
                         <a class="dropdown-item text-danger" href="{{ route('logout') }}"
+                           style="border-radius:8px;padding:7px 12px;"
                            onclick="event.preventDefault();document.getElementById('lf').submit();">
                             <i class="bi bi-box-arrow-right me-2"></i>Logout
                         </a>

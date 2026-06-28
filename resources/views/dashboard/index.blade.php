@@ -145,9 +145,6 @@
         <p class="page-subtitle">{{ now()->format('l, d F Y') }} &nbsp;·&nbsp; {{ auth()->user()->name }}</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm px-3">
-            <i class="bi bi-plus me-1"></i>New Order
-        </a>
         @if($openTickets > 0)
         <a href="{{ route('crm-tickets.index') }}" class="btn btn-sm px-3" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">
             <i class="bi bi-ticket-perforated me-1"></i>{{ $openTickets }} Ticket{{ $openTickets > 1 ? 's' : '' }}

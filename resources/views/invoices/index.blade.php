@@ -68,6 +68,16 @@
                     @endforeach
                 </select>
             </div>
+            @if(auth()->user()->canViewAllData())
+            <div class="col-md-2">
+                <select name="employee_id" class="form-select">
+                    <option value="">All Employees</option>
+                    @foreach(\App\Models\User::where('status','active')->whereNotIn('role',['super_admin'])->get() as $emp)
+                    <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endif
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-crm flex-fill">Filter</button>
                 <a href="{{ route('invoices.index') }}" class="btn btn-outline-secondary">Reset</a>

@@ -128,9 +128,13 @@ input[type=number] { -moz-appearance:textfield; }
                 ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
                 ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
             ] as [$lbl,$from,$to])
+            @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
             <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}"
-               class="btn {{ request('date_from')===$from && request('date_to')===$to ? 'btn-primary' : 'btn-outline-secondary' }}"
-               style="font-size:.7rem;padding:4px 10px;border-radius:20px;">{{ $lbl }}</a>
+               style="font-size:.72rem;padding:5px 14px;border-radius:7px;text-decoration:none;font-weight:700;
+               background:{{ $isActive ? '#ff8300' : '#fff' }};
+               color:{{ $isActive ? '#fff' : '#64748b' }};
+               border:1.5px solid {{ $isActive ? '#ff8300' : '#e2e8f0' }};
+               transition:all .15s;">{{ $lbl }}</a>
             @endforeach
         </div>
     </form>
@@ -172,7 +176,7 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                 <div style="flex:1;min-width:0;">
                     <div style="display:flex;align-items:center;gap-8px;flex-wrap:wrap;gap:6px;">
                         <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
-                        <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;background:{{ $sColor }}15;color:{{ $sColor }};">
+                        <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:6px;background:{{ $sColor }};color:#fff;letter-spacing:.2px;">
                             {{ $order->status_label }}
                         </span>
                         <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;background:{{ $order->shipment_type==='air'?'rgba(255,131,0,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#ff8300':'#0ea5e9' }};">
@@ -193,8 +197,8 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                     <button onclick="triggerNext({{ $order->id }}, '{{ $nextStatus }}')"
                             id="nextBtn-{{ $order->id }}"
                             class="next-btn"
-                            style="background:{{ $btnColor }}15;color:{{ $btnColor }};border:1.5px solid {{ $btnColor }}40;">
-                        {{ $nextLabel }}
+                            style="background:{{ $btnColor }};color:#fff;border:1.5px solid {{ $btnColor }};box-shadow:0 2px 6px {{ $btnColor }}40;padding:5px 14px;">
+                        <i class="bi bi-arrow-right-circle me-1"></i>{{ $nextLabel }}
                     </button>
                     @endif
                     @endif

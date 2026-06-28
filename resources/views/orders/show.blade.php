@@ -2,17 +2,39 @@
 @section('title', $order->order_number)
 @section('content')
 
+<style>
+.info-row { display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:.83rem; }
+.info-row:last-child { border-bottom:none; }
+.tl-dot { width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:3px; }
+.section-title {
+    font-size:.65rem;font-weight:700;color:#94a3b8;
+    text-transform:uppercase;letter-spacing:1px;
+    padding:12px 20px 8px;border-bottom:1px solid #f8fafc;
+    display:flex;align-items:center;gap:6px;
+}
+.section-title i { color:#ff8300; }
+</style>
+
+{{-- Header --}}
 <div class="page-header">
     <div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
             <h1 class="page-title mb-0">{{ $order->order_number }}</h1>
-            <span class="badge bg-{{ $order->status_color }}">{{ $order->status_label }}</span>
-            <span class="badge" style="background:rgba(37,99,235,.1);color:#2563eb;">{{ strtoupper($order->shipment_type) }}</span>
-            @if($order->payment_received)<span class="badge bg-success">Payment Received</span>@endif
+            @php
+            $sColors=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6','flight_departed'=>'#6366f1','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444'];
+            $sc = $sColors[$order->status] ?? '#94a3b8';
+            @endphp
+            <span style="background:{{ $sc }};color:#fff;padding:4px 12px;border-radius:6px;font-size:.78rem;font-weight:700;">{{ $order->status_label }}</span>
+            <span style="background:{{ $order->shipment_type==='air'?'rgba(255,131,0,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#ff8300':'#0ea5e9' }};padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;">
+                <i class="bi bi-{{ $order->shipment_type==='air'?'airplane':'water' }} me-1"></i>{{ strtoupper($order->shipment_type) }}
+            </span>
+            @if($order->payment_received)
+            <span style="background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>
+            @endif
         </div>
         <p class="page-subtitle">{{ $order->customer->name }} &nbsp;·&nbsp; {{ $order->created_at->format('d M Y') }}</p>
     </div>
-    <div class="d-flex gap-2 flex-wrap">
+    <div class="d-flex gap-2">
         @if($order->invoice_id)
         <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-receipt me-1"></i>Invoice</a>
         @endif
@@ -21,200 +43,191 @@
     </div>
 </div>
 
-{{-- PIPELINE --}}
-<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;">
-    <div class="card-body px-4 py-4">
-        @php
-        $steps = [
-            ['pending','Pending'],
-            ['shipment_inbound','Inbound'],
-            ['clearance_in_process','Clearance'],
-            ['delivery_to_airport','To Airport'],
-            ['flight_departed','Departed'],
-            ['customs','Customs'],
-            ['khi_warehouse','KHI WH'],
-            ['payment_received','Payment'],
-            ['departed_for_tcs','TCS'],
-            ['delivered','Delivered'],
-        ];
-        $currentStep = $order->status_step;
-        @endphp
-        <div style="display:flex;align-items:flex-start;overflow-x:auto;padding-bottom:8px;">
-        @foreach($steps as $i => [$key,$label])
-        @php
-            $stepNum = $i + 1;
-            $done    = $stepNum < $currentStep;
-            $active  = $stepNum === $currentStep;
-            $leftDone  = $stepNum <= $currentStep;
-            $rightDone = $stepNum < $currentStep;
-        @endphp
-        <div style="flex:1;min-width:70px;text-align:center;position:relative;">
-            @if($i > 0)
-            <div style="position:absolute;top:13px;left:0;right:50%;height:3px;background:{{ $leftDone ? '#2563eb' : '#e2e8f0' }};z-index:0;"></div>
-            @endif
-            @if($i < count($steps)-1)
-            <div style="position:absolute;top:13px;left:50%;right:0;height:3px;background:{{ $rightDone ? '#2563eb' : '#e2e8f0' }};z-index:0;"></div>
-            @endif
-            <div style="width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
-                border:2px solid {{ $done ? '#2563eb' : ($active ? '#2563eb' : '#e2e8f0') }};
-                background:{{ $done ? '#2563eb' : ($active ? '#eff6ff' : '#fff') }};">
-                @if($done)
-                <i class="bi bi-check-lg" style="color:#fff;font-size:.75rem;font-weight:900;"></i>
-                @elseif($active)
-                <div style="width:10px;height:10px;border-radius:50%;background:#2563eb;"></div>
-                @else
-                <div style="width:8px;height:8px;border-radius:50%;background:#e2e8f0;"></div>
-                @endif
-            </div>
-            <div style="font-size:.62rem;font-weight:{{ $active ? 700 : 500 }};color:{{ $active ? '#2563eb' : ($done ? '#334155' : '#94a3b8') }};margin-top:2px;">{{ $label }}</div>
+{{-- Pipeline --}}
+<div class="card mb-4" style="border-radius:14px;overflow:hidden;">
+    <div class="section-title"><i class="bi bi-geo-alt-fill"></i>Shipment Progress</div>
+    <div style="padding:20px 20px 16px;">
+    @php
+    $steps=[['pending','Pending'],['shipment_inbound','Inbound'],['clearance_in_process','Clearance'],['delivery_to_airport','Airport'],['flight_departed','Departed'],['customs','Customs'],['khi_warehouse','KHI WH'],['payment_received','Payment'],['departed_for_tcs','TCS'],['delivered','Delivered']];
+    $cur=$order->status_step;
+    @endphp
+    <div style="display:flex;overflow-x:auto;padding-bottom:8px;">
+    @foreach($steps as $i=>[$k,$l])
+    @php $done=$i+1<$cur; $active=$i+1===$cur; @endphp
+    <div style="flex:1;min-width:72px;text-align:center;position:relative;">
+        @if($i>0)<div style="position:absolute;top:14px;left:0;right:50%;height:3px;background:{{ $done?'#ff8300':'#f1f5f9' }};"></div>@endif
+        @if($i<9)<div style="position:absolute;top:14px;left:50%;right:0;height:3px;background:{{ $done?'#ff8300':'#f1f5f9' }};"></div>@endif
+        <div style="width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+            border:2.5px solid {{ $done?'#ff8300':($active?'#ff8300':'#e2e8f0') }};
+            background:{{ $done?'#ff8300':($active?'#fff7ed':'#fff') }};
+            {{ $active?'box-shadow:0 0 0 4px rgba(255,131,0,.15);':'' }}">
+            @if($done)<i class="bi bi-check" style="color:#fff;font-size:.7rem;font-weight:900;"></i>
+            @elseif($active)<div style="width:10px;height:10px;border-radius:50%;background:#ff8300;"></div>
+            @else<div style="width:8px;height:8px;border-radius:50%;background:#e2e8f0;"></div>@endif
         </div>
-        @endforeach
-        </div>
+        <div style="font-size:.6rem;font-weight:{{ $active?800:($done?600:400) }};color:{{ $active?'#ff8300':($done?'#334155':'#cbd5e1') }};">{{ $l }}</div>
+    </div>
+    @endforeach
+    </div>
     </div>
 </div>
 
-<div class="row g-4">
+<div class="row g-3">
 <div class="col-lg-8">
 
-{{-- ITEMS TABLE --}}
-<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
-    <div class="card-header py-3 px-4" style="background:#f8fafc;">
-        <h6 class="mb-0 fw-600">Items & Tracking</h6>
-    </div>
-    <div class="table-responsive">
-        <table class="table mb-0" style="font-size:.82rem;">
-            <thead>
-                <tr style="background:#f8fafc;">
-                    <th class="px-4 py-3">Product / Goods</th>
-                    <th class="py-3">CN Tracking</th>
-                    <th class="py-3">Speedaf Tracking</th>
-                    <th class="py-3">Weight (kg)</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach($order->items as $item)
-            @php $spd = $item->speedaf_tracking_number ?? $order->speedaf_tracking_number ?? null; @endphp
-            <tr>
-                <td class="px-4 py-3 fw-600">{{ $item->product_name }}</td>
-                <td class="py-3">
-                    @if($item->china_tracking_number)
-                    <code style="background:#f1f5f9;color:#334155;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $item->china_tracking_number }}</code>
-                    @else <span style="color:#cbd5e1;">—</span> @endif
-                </td>
-                <td class="py-3">
-                    @if($spd)
-                    <code style="background:#eff6ff;color:#2563eb;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $spd }}</code>
-                    @else <span style="color:#cbd5e1;">—</span> @endif
-                </td>
-                <td class="py-3 fw-600">
-                    {{ $item->weight_kg > 0 ? number_format($item->weight_kg,2).' kg' : '—' }}
-                </td>
-            </tr>
-            @endforeach
-            </tbody>
-            <tfoot style="background:#f0f9ff;">
+    {{-- Items --}}
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+        <div class="section-title"><i class="bi bi-box-seam-fill"></i>Items & Tracking</div>
+        <div class="table-responsive">
+            <table class="table mb-0" style="font-size:.82rem;">
+                <thead>
+                    <tr style="background:#fafafa;">
+                        <th class="px-4 py-2">Product</th>
+                        <th class="py-2">CN Tracking</th>
+                        <th class="py-2">Speedaf #</th>
+                        <th class="py-2">Inbound</th>
+                        <th class="py-2">Weight</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach($order->items as $item)
+                @php
+                $spd = $item->speedaf_tracking_number ?? $order->speedaf_tracking_number;
+                $wt  = $item->weight_kg > 0 ? $item->weight_kg : ($order->items->count()>0 && $order->total_weight_kg>0 ? round($order->total_weight_kg/$order->items->count(),3) : 0);
+                $inDt= $order->inbound_date ?? $order->china_received_date;
+                @endphp
                 <tr>
-                    <td class="px-4 py-2 fw-700" colspan="3">Total Weight</td>
-                    <td class="py-2 fw-700" style="color:#2563eb;">{{ number_format($order->total_weight_kg,2) }} kg</td>
+                    <td class="px-4 py-2 fw-700">{{ $item->product_name }}</td>
+                    <td class="py-2">
+                        @if($item->china_tracking_number)
+                        <code style="background:#f1f5f9;color:#334155;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $item->china_tracking_number }}</code>
+                        @else<span style="color:#cbd5e1;">—</span>@endif
+                    </td>
+                    <td class="py-2">
+                        @if($spd)
+                        <code style="background:#fff7ed;color:#ff8300;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $spd }}</code>
+                        @else<span style="color:#cbd5e1;">—</span>@endif
+                    </td>
+                    <td class="py-2" style="color:#475569;font-size:.78rem;">{{ $inDt ? \Carbon\Carbon::parse($inDt)->format('d M Y') : '—' }}</td>
+                    <td class="py-2 fw-700" style="color:#ff8300;">{{ $wt>0 ? number_format($wt,2).' kg' : '—' }}</td>
                 </tr>
-            </tfoot>
-        </table>
+                @endforeach
+                </tbody>
+                @if($order->total_weight_kg>0)
+                <tfoot style="background:#fff7ed;">
+                    <tr>
+                        <td class="px-4 py-2 fw-700" colspan="4">Total Weight</td>
+                        <td class="py-2 fw-700" style="color:#ff8300;">{{ number_format($order->total_weight_kg,2) }} kg</td>
+                    </tr>
+                </tfoot>
+                @endif
+            </table>
+        </div>
     </div>
-</div>
 
-{{-- TIMELINE --}}
-<div class="card" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
-    <div class="card-header py-3 px-4" style="background:#f8fafc;">
-        <h6 class="mb-0 fw-600">Shipment Timeline</h6>
-    </div>
-    <div class="card-body px-4 py-3">
+    {{-- Timeline --}}
+    <div class="card" style="border-radius:14px;overflow:hidden;">
+        <div class="section-title"><i class="bi bi-clock-history"></i>Shipment Timeline</div>
+        <div style="padding:16px 20px;">
         @forelse($order->history as $h)
-        <div class="d-flex gap-3 mb-3">
-            <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:center;">
-                <div style="width:10px;height:10px;border-radius:50%;background:{{ $h->new_status==='delivered'?'#10b981':($h->new_status==='cancelled'?'#ef4444':'#2563eb') }};margin-top:4px;"></div>
-                @if(!$loop->last)<div style="width:2px;flex:1;background:#f1f5f9;margin:3px 0;min-height:18px;"></div>@endif
+        @php $isCurrent = $loop->first; @endphp
+        <div style="display:flex;gap:14px;{{ !$loop->last?'margin-bottom:16px;':'' }}">
+            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                <div style="width:{{ $isCurrent?'14px':'10px' }};height:{{ $isCurrent?'14px':'10px' }};border-radius:50%;
+                    background:{{ $isCurrent?'#ff8300':($h->new_status==='delivered'?'#10b981':'#cbd5e1') }};
+                    {{ $isCurrent?'box-shadow:0 0 0 3px rgba(255,131,0,.2);margin-top:1px;':'margin-top:3px;' }}
+                    flex-shrink:0;"></div>
+                @if(!$loop->last)<div style="width:2px;flex:1;background:#f1f5f9;margin:4px 0;min-height:16px;"></div>@endif
             </div>
             <div style="flex:1;">
-                <div class="fw-600" style="font-size:.83rem;color:#0f172a;">
-                    {{ ucwords(str_replace('_',' ', $h->new_status ?? '')) }}
-                    @if($h->old_status && $h->old_status !== $h->new_status)
-                    <span style="font-size:.72rem;color:#94a3b8;font-weight:400;">from {{ ucwords(str_replace('_',' ',$h->old_status)) }}</span>
-                    @endif
+                @if($isCurrent)
+                <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:10px;padding:10px 14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                        <div>
+                            <div style="font-weight:800;font-size:.85rem;color:#ff8300;">{{ ucwords(str_replace('_',' ',$h->new_status??'')) }}</div>
+                            @if($h->notes)<div style="font-size:.75rem;color:#ea580c;margin-top:2px;">{{ $h->notes }}</div>@endif
+                        </div>
+                        <span style="background:#ff8300;color:#fff;font-size:.6rem;font-weight:700;padding:2px 8px;border-radius:20px;flex-shrink:0;margin-left:8px;">Current</span>
+                    </div>
+                    <div style="font-size:.68rem;color:#fb923c;margin-top:5px;"><i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}{{ $h->changedBy ? ' · '.$h->changedBy->name : '' }}</div>
                 </div>
-                @if($h->notes)<div style="font-size:.78rem;color:#64748b;margin-top:2px;">{{ $h->notes }}</div>@endif
-                @if($h->tracking_number)<code style="font-size:.75rem;background:#eff6ff;color:#2563eb;padding:1px 6px;border-radius:4px;">{{ $h->tracking_number }}</code>@endif
-                <div style="font-size:.7rem;color:#94a3b8;margin-top:3px;">
-                    {{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}
-                    @if($h->changedBy) · {{ $h->changedBy->name }} @endif
+                @else
+                <div>
+                    <div style="font-weight:600;font-size:.8rem;color:#475569;">{{ ucwords(str_replace('_',' ',$h->new_status??'')) }}</div>
+                    @if($h->notes)<div style="font-size:.72rem;color:#94a3b8;margin-top:1px;">{{ $h->notes }}</div>@endif
+                    @if($h->tracking_number)<code style="font-size:.72rem;background:#f1f5f9;color:#334155;padding:1px 6px;border-radius:3px;">{{ $h->tracking_number }}</code>@endif
+                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}{{ $h->changedBy ? ' · '.$h->changedBy->name : '' }}</div>
                 </div>
+                @endif
             </div>
         </div>
         @empty
-        <div class="text-center py-3" style="color:#94a3b8;font-size:.83rem;">No history yet</div>
+        <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No history yet</div>
         @endforelse
+        </div>
     </div>
-</div>
 
 </div>
 
-{{-- SIDEBAR --}}
+{{-- Sidebar --}}
 <div class="col-lg-4">
 
     {{-- Customer --}}
-    <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;">
-        <div class="card-header py-3 px-4" style="background:#f8fafc;"><h6 class="mb-0 fw-600">Customer</h6></div>
-        <div class="card-body px-4 py-3">
-            <div class="fw-700" style="font-size:.9rem;">{{ $order->customer->name }}</div>
-            <div style="font-size:.82rem;color:#64748b;margin-top:4px;">
-                <i class="bi bi-phone me-1"></i>{{ $order->customer->mobile }}<br>
-                @if($order->customer->city)<i class="bi bi-geo-alt me-1"></i>{{ $order->customer->city }}@endif
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+        <div class="section-title"><i class="bi bi-person-fill"></i>Customer</div>
+        <div style="padding:14px 20px;">
+            <div style="font-weight:800;font-size:.95rem;color:#0f172a;margin-bottom:6px;">{{ $order->customer->name }}</div>
+            <div style="font-size:.82rem;color:#64748b;">
+                <div class="mb-1"><i class="bi bi-phone me-2" style="color:#ff8300;"></i>{{ $order->customer->mobile }}</div>
+                @if($order->customer->whatsapp)<div class="mb-1"><i class="bi bi-whatsapp me-2" style="color:#25d366;"></i>{{ $order->customer->whatsapp }}</div>@endif
+                @if($order->customer->city)<div><i class="bi bi-geo-alt me-2" style="color:#ff8300;"></i>{{ $order->customer->city }}</div>@endif
             </div>
         </div>
     </div>
 
-    {{-- Tracking Info --}}
-    <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;">
-        <div class="card-header py-3 px-4" style="background:#f8fafc;"><h6 class="mb-0 fw-600">Tracking & Info</h6></div>
-        <div class="card-body px-4 py-3">
+    {{-- Tracking --}}
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+        <div class="section-title"><i class="bi bi-upc-scan"></i>Tracking Info</div>
+        <div style="padding:4px 0;">
             @foreach([
-                ['Sales Person',     $order->assignedTo?->name ?? '—'],
-                ['Speedaf Tracking', $order->speedaf_tracking_number ?? '—'],
-                ['TCS / Courier',    ($order->local_courier ?? '').($order->tcs_tracking_number ? ': '.$order->tcs_tracking_number : '') ?: '—'],
-                ['Inbound Date', $order->inbound_date ? $order->inbound_date->format('d M Y') : ($order->china_received_date ? $order->china_received_date->format('d M Y') : '—')],
+                ['Sales Person', $order->assignedTo?->name ?? '—'],
+                ['Speedaf #',    $order->speedaf_tracking_number ?? '—'],
+                ['TCS / Courier',($order->local_courier ?? '').($order->tcs_tracking_number ? ': '.$order->tcs_tracking_number : '') ?: '—'],
+                ['Inbound Date', $order->inbound_date?->format('d M Y') ?? $order->china_received_date?->format('d M Y') ?? '—'],
             ] as [$l,$v])
-            <div class="d-flex justify-content-between py-2 border-bottom" style="font-size:.82rem;border-color:#f8fafc!important;">
-                <span style="color:#64748b;">{{ $l }}</span>
-                <span class="fw-600 text-end" style="max-width:60%;">{{ $v }}</span>
+            <div class="info-row px-4">
+                <span style="color:#94a3b8;">{{ $l }}</span>
+                <span style="font-weight:600;color:#0f172a;text-align:right;max-width:60%;">{{ $v }}</span>
             </div>
             @endforeach
         </div>
     </div>
 
     {{-- Financials --}}
-    <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;">
-        <div class="card-header py-3 px-4" style="background:#f8fafc;"><h6 class="mb-0 fw-600">Financials</h6></div>
-        <div class="card-body px-4 py-3">
+    <div class="card" style="border-radius:14px;overflow:hidden;">
+        <div class="section-title"><i class="bi bi-cash-coin"></i>Financials</div>
+        <div style="padding:4px 0;">
             @foreach([
-                ['Weight',          number_format($order->total_weight_kg,2).' kg'],
-                ['Selling Price/kg','PKR '.number_format($order->selling_price_per_kg ?? $order->rate_per_kg)],
-                ['Cost Price/kg',   'PKR '.number_format($order->cost_price_per_kg ?? 0)],
-                ['Freight',         'PKR '.number_format($order->freight_amount)],
-                ['Extra Charges',   'PKR '.number_format($order->additional_charges ?? 0)],
+                ['Weight',      number_format($order->total_weight_kg,2).' kg'],
+                ['Selling/kg',  'PKR '.number_format($order->selling_price_per_kg ?? $order->rate_per_kg)],
+                ['Cost/kg',     'PKR '.number_format($order->cost_price_per_kg ?? 0)],
+                ['Freight',     'PKR '.number_format($order->freight_amount)],
+                ['Extra',       'PKR '.number_format($order->additional_charges ?? 0)],
             ] as [$l,$v])
-            <div class="d-flex justify-content-between py-2 border-bottom" style="font-size:.82rem;border-color:#f8fafc!important;">
-                <span style="color:#64748b;">{{ $l }}</span>
-                <span class="fw-600">{{ $v }}</span>
+            <div class="info-row px-4">
+                <span style="color:#94a3b8;">{{ $l }}</span>
+                <span style="font-weight:600;color:#0f172a;">{{ $v }}</span>
             </div>
             @endforeach
-            <div class="d-flex justify-content-between pt-3">
-                <span class="fw-700">Total</span>
-                <span class="fw-800" style="font-size:1.1rem;color:#2563eb;">PKR {{ number_format($order->total_amount) }}</span>
+            <div style="padding:12px 20px;background:#fff7ed;border-top:2px solid #fed7aa;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:700;">Total</span>
+                <span style="font-weight:800;font-size:1.15rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</span>
             </div>
             @php $net = floatval($order->profit_amount??0) - floatval($order->loss_amount??0); @endphp
             @if($order->profit_amount > 0 || $order->loss_amount > 0)
-            <div class="p-2 rounded-3 text-center mt-2" style="background:{{ $net>=0?'rgba(16,185,129,.08)':'rgba(239,68,68,.08)' }};border:1px solid {{ $net>=0?'rgba(16,185,129,.3)':'rgba(239,68,68,.3)' }};">
-                <div style="font-size:.7rem;color:#64748b;">{{ $net>=0?'Profit':'Loss' }}</div>
-                <div class="fw-700" style="color:{{ $net>=0?'#10b981':'#ef4444' }};">PKR {{ number_format(abs($net)) }}</div>
+            <div style="padding:10px 20px;background:{{ $net>=0?'rgba(16,185,129,.06)':'rgba(239,68,68,.06)' }};text-align:center;">
+                <div style="font-size:.68rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">{{ $net>=0?'Profit':'Loss' }}</div>
+                <div style="font-weight:800;font-size:1rem;color:{{ $net>=0?'#10b981':'#ef4444' }};">PKR {{ number_format(abs($net)) }}</div>
             </div>
             @endif
         </div>
@@ -222,4 +235,5 @@
 
 </div>
 </div>
+
 @endsection

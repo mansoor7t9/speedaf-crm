@@ -41,16 +41,32 @@
         @endphp
         <div style="display:flex;align-items:flex-start;overflow-x:auto;padding-bottom:8px;">
         @foreach($steps as $i => [$key,$label])
-        @php $stepNum=$i+1; $done=$stepNum<$currentStep; $active=$stepNum===$currentStep; @endphp
+        @php
+            $stepNum = $i + 1;
+            $done    = $stepNum < $currentStep;
+            $active  = $stepNum === $currentStep;
+            $leftDone  = $stepNum <= $currentStep;
+            $rightDone = $stepNum < $currentStep;
+        @endphp
         <div style="flex:1;min-width:70px;text-align:center;position:relative;">
-            @if($i>0)<div style="position:absolute;top:13px;left:0;right:50%;height:2px;background:{{ $done?'#2563eb':'#e2e8f0' }};z-index:0;"></div>@endif
-            @if($i<count($steps)-1)<div style="position:absolute;top:13px;left:50%;right:0;height:2px;background:{{ $done?'#2563eb':'#e2e8f0' }};z-index:0;"></div>@endif
-            <div style="width:26px;height:26px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;border:2px solid {{ $done?'#2563eb':($active?'#2563eb':'#e2e8f0') }};background:{{ $done?'#2563eb':($active?'#eff6ff':'#fff') }};">
-                @if($done)<i class="bi bi-check" style="color:#fff;font-size:.7rem;"></i>
-                @elseif($active)<div style="width:8px;height:8px;border-radius:50%;background:#2563eb;"></div>
-                @else<div style="width:6px;height:6px;border-radius:50%;background:#e2e8f0;"></div>@endif
+            @if($i > 0)
+            <div style="position:absolute;top:13px;left:0;right:50%;height:3px;background:{{ $leftDone ? '#2563eb' : '#e2e8f0' }};z-index:0;"></div>
+            @endif
+            @if($i < count($steps)-1)
+            <div style="position:absolute;top:13px;left:50%;right:0;height:3px;background:{{ $rightDone ? '#2563eb' : '#e2e8f0' }};z-index:0;"></div>
+            @endif
+            <div style="width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+                border:2px solid {{ $done ? '#2563eb' : ($active ? '#2563eb' : '#e2e8f0') }};
+                background:{{ $done ? '#2563eb' : ($active ? '#eff6ff' : '#fff') }};">
+                @if($done)
+                <i class="bi bi-check-lg" style="color:#fff;font-size:.75rem;font-weight:900;"></i>
+                @elseif($active)
+                <div style="width:10px;height:10px;border-radius:50%;background:#2563eb;"></div>
+                @else
+                <div style="width:8px;height:8px;border-radius:50%;background:#e2e8f0;"></div>
+                @endif
             </div>
-            <div style="font-size:.6rem;font-weight:{{ $active?700:500 }};color:{{ $active?'#2563eb':($done?'#475569':'#94a3b8') }};">{{ $label }}</div>
+            <div style="font-size:.62rem;font-weight:{{ $active ? 700 : 500 }};color:{{ $active ? '#2563eb' : ($done ? '#334155' : '#94a3b8') }};margin-top:2px;">{{ $label }}</div>
         </div>
         @endforeach
         </div>

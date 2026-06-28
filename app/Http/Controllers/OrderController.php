@@ -261,14 +261,6 @@ public function show(Order $order)
         // Inbound - weight, rate, speedaf tracking
         if ($newStatus === 'shipment_inbound') {
             if ($request->total_weight_kg) {
-                // Distribute weight equally among items
-                $itemCount = $order->items()->count();
-                if ($itemCount > 0) {
-                    $wPerItem = round(floatval($request->total_weight_kg) / $itemCount, 3);
-                    $order->items()->update(['weight_kg' => $wPerItem]);
-                }
-            }
-            if ($request->total_weight_kg) {
                 $freight = floatval($request->total_weight_kg) * floatval($request->rate_per_kg ?? 0);
                 $extra   = floatval($request->additional_charges ?? 0);
                 $updateData['total_weight_kg']       = $request->total_weight_kg;
@@ -285,6 +277,22 @@ public function show(Order $order)
             }
             if ($request->speedaf_tracking_number) {
                 $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
+            }
+            // Save inbound date
+            if ($request->inbound_date) {
+                $updateData['inbound_date'] = $request->inbound_date;
+            } else {
+                $updateData['inbound_date'] = now()->toDateString();
+            }
+            // Distribute weight equally among items
+            if ($request->total_weight_kg) {
+                $order->update($updateData);
+                $itemCount = $order->items()->count();
+                if ($itemCount > 0) {
+                    $wPerItem = round(floatval($request->total_weight_kg) / $itemCount, 3);
+                    $order->items()->update(['weight_kg' => $wPerItem, 'status' => 'shipment_inbound']);
+                }
+                $updateData = [];
             }
         }
 

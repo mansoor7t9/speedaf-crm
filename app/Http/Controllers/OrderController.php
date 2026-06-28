@@ -67,7 +67,10 @@ class OrderController extends Controller
 
     public function create()
     {
-        $customers = Customer::where('status', 'active')->get();
+        $user      = auth()->user();
+        $customers = Customer::where('status', 'active')
+            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
+            ->get();
         $employees = User::where('status', 'active')->get();
         return view('orders.create', compact('customers', 'employees'));
     }

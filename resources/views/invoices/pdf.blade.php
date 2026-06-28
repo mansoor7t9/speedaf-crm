@@ -243,8 +243,8 @@ table.items tbody tr:nth-child(even) { background:#fafafa; }
 
 <!-- FOOTER -->
 <div class="inv-footer">
-    {{ $settings->invoice_footer ?? ($settings->company_name . ' | ' . $settings->company_email) }} •
-    Generated on {{ now()->format('d M Y, H:i') }} • Invoice {{ $invoice->invoice_number }}
+    {{ $settings->invoice_footer ?? ($settings->company_name . ' | ' . $settings->company_email) }} |
+    Generated on {{ now()->format('d M Y, H:i') }} | Invoice {{ $invoice->invoice_number }}
 </div>
 
 </div>

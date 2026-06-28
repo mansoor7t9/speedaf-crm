@@ -471,68 +471,6 @@
 </div>
 @endif
 
-{{-- ── SECTION 4: RECENT ORDERS ── --}}
-<div class="d-flex align-items-center justify-content-between mb-3">
-    <div class="dash-section-label mb-0">Recent Orders</div>
-    <a href="{{ route('orders.index') }}" style="font-size:.75rem;color:#1a56db;font-weight:600;text-decoration:none;">
-        View all <i class="bi bi-arrow-right ms-1"></i>
-    </a>
-</div>
 
-<div class="card" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
-    <div class="table-responsive">
-        <table class="table mb-0" style="font-size:.82rem;">
-            <thead>
-                <tr style="background:#f8fafc;">
-                    <th class="px-4 py-3" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Order</th>
-                    <th class="py-3" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Customer</th>
-                    <th class="py-3 d-none d-md-table-cell" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Type</th>
-                    <th class="py-3" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Status</th>
-                    <th class="py-3 text-end d-none d-md-table-cell" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Amount</th>
-                    <th class="py-3 d-none d-md-table-cell" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;border:none;">Date</th>
-                    <th class="py-3 pe-4" style="border:none;"></th>
-                </tr>
-            </thead>
-            <tbody>
-            @forelse($recentOrders as $order)
-            <tr style="border-color:#f8fafc;">
-                <td class="px-4 py-3" style="border-color:#f8fafc;">
-                    <span style="font-weight:700;color:#0f172a;">{{ $order->order_number }}</span>
-                </td>
-                <td class="py-3" style="border-color:#f8fafc;">
-                    <div style="font-weight:600;">{{ $order->customer->name }}</div>
-                </td>
-                <td class="py-3 d-none d-md-table-cell" style="border-color:#f8fafc;color:#64748b;">
-                    {{ $order->type_icon }} {{ ucfirst($order->shipment_type) }}
-                </td>
-                <td class="py-3" style="border-color:#f8fafc;">
-                    <span class="badge bg-{{ $order->status_color }}" style="font-size:.7rem;">{{ $order->status_label }}</span>
-                </td>
-                <td class="py-3 text-end d-none d-md-table-cell" style="border-color:#f8fafc;font-weight:700;color:#1a56db;">
-                    PKR {{ number_format($order->total_amount) }}
-                </td>
-                <td class="py-3 d-none d-md-table-cell" style="border-color:#f8fafc;color:#94a3b8;font-size:.75rem;">
-                    {{ $order->created_at->format('d M') }}
-                </td>
-                <td class="py-3 pe-4" style="border-color:#f8fafc;">
-                    <a href="{{ route('orders.show',$order) }}"
-                       style="font-size:.72rem;color:#1a56db;font-weight:600;text-decoration:none;white-space:nowrap;">
-                        View <i class="bi bi-arrow-right ms-1" style="font-size:.65rem;"></i>
-                    </a>
-                </td>
-            </tr>
-            @empty
-            <tr>
-                <td colspan="7" class="text-center py-5" style="color:#94a3b8;border:none;">
-                    <i class="bi bi-box-seam" style="font-size:2rem;display:block;margin-bottom:8px;color:#e2e8f0;"></i>
-                    No orders yet &nbsp;·&nbsp;
-                    <a href="{{ route('orders.create') }}" style="color:#1a56db;font-weight:600;">Create first order</a>
-                </td>
-            </tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
 
 @endsection

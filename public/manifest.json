@@ -1,0 +1,22 @@
+{
+    "name": "Speedaf CRM",
+    "short_name": "Speedaf",
+    "description": "Speedaf Logistics CRM",
+    "start_url": "/mobile",
+    "display": "standalone",
+    "background_color": "#1e40af",
+    "theme_color": "#1e40af",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "/pwa/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/pwa/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e40af">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>@yield('title','Speedaf') — Speedaf CRM</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root {
+    --primary: #1e40af;
+    --primary-light: #3b82f6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg: #f0f4ff;
+    --card: #fff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --radius: 14px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+
+/* Top bar */
+.topbar {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    padding: 48px 20px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+.topbar-inner { display:flex; align-items:center; justify-content:space-between; }
+.topbar-title { font-size:1.1rem; font-weight:700; }
+.topbar-sub { font-size:.72rem; opacity:.8; margin-top:2px; }
+.topbar-avatar {
+    width:36px; height:36px; border-radius:10px;
+    background:rgba(255,255,255,.2);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:.85rem;
+}
+
+/* Content */
+.content { padding:16px; padding-bottom:90px; }
+
+/* Cards */
+.card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    overflow: hidden;
+    margin-bottom: 14px;
+}
+.card-title {
+    font-size:.65rem; font-weight:700; color:var(--muted);
+    text-transform:uppercase; letter-spacing:1px;
+    padding:14px 16px 8px;
+    border-bottom:1px solid #f1f5f9;
+}
+
+/* Stat grid */
+.stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+.stat-item {
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:14px 10px;
+    text-align:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.05);
+}
+.stat-num { font-size:1.6rem; font-weight:800; line-height:1; }
+.stat-lbl { font-size:.62rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.3px; margin-top:3px; }
+
+/* Forms */
+.form-group { margin-bottom:14px; }
+.form-label { font-size:.78rem; font-weight:600; color:var(--text); display:block; margin-bottom:6px; }
+.form-control, .form-select {
+    width:100%; padding:12px 14px;
+    border:1.5px solid #e2e8f0; border-radius:10px;
+    font-size:.88rem; font-family:'Inter',sans-serif;
+    background:#fff; color:var(--text);
+    appearance:none; -webkit-appearance:none;
+    outline:none; transition:border-color .15s;
+}
+.form-control:focus, .form-select:focus { border-color:var(--primary); }
+
+/* Buttons */
+.btn {
+    display:block; width:100%; padding:14px;
+    border-radius:12px; border:none;
+    font-size:.92rem; font-weight:700;
+    font-family:'Inter',sans-serif;
+    cursor:pointer; transition:all .15s;
+    text-align:center; text-decoration:none;
+}
+.btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 14px rgba(30,64,175,.3); }
+.btn-primary:active { transform:scale(.98); }
+.btn-outline { background:#fff; color:var(--primary); border:2px solid var(--primary); }
+
+/* Bottom nav */
+.bottom-nav {
+    position:fixed; bottom:0; left:0; right:0;
+    background:#fff;
+    border-top:1px solid #f1f5f9;
+    display:flex;
+    box-shadow:0 -4px 20px rgba(0,0,0,.08);
+    z-index:200;
+    padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-item {
+    flex:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    padding:10px 0;
+    font-size:.62rem; font-weight:600; color:var(--muted);
+    text-decoration:none; transition:color .15s;
+}
+.nav-item i { font-size:1.3rem; display:block; margin-bottom:3px; }
+.nav-item.active { color:var(--primary); }
+.nav-item.active i { color:var(--primary); }
+
+/* Order list item */
+.order-item {
+    display:flex; align-items:center; gap:12px;
+    padding:14px 16px;
+    border-bottom:1px solid #f8fafc;
+    text-decoration:none; color:inherit;
+}
+.order-item:last-child { border-bottom:none; }
+.order-icon {
+    width:38px; height:38px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:.85rem; font-weight:700;
+}
+.order-num { font-weight:700; font-size:.85rem; color:var(--text); }
+.order-cust { font-size:.72rem; color:var(--muted); }
+.badge {
+    display:inline-block; padding:3px 8px;
+    border-radius:20px; font-size:.62rem; font-weight:700;
+    background:rgba(30,64,175,.1); color:var(--primary);
+}
+.badge-success { background:rgba(16,185,129,.1); color:#10b981; }
+.badge-warning { background:rgba(245,158,11,.1); color:#d97706; }
+.badge-info    { background:rgba(14,165,233,.1); color:#0284c7; }
+.badge-secondary{ background:#f1f5f9; color:#64748b; }
+
+/* Track result */
+.track-step { display:flex; gap:12px; margin-bottom:16px; }
+.track-dot { width:12px; height:12px; border-radius:50%; background:var(--primary); flex-shrink:0; margin-top:3px; }
+.track-line { width:2px; background:#f1f5f9; margin:3px auto; min-height:20px; }
+
+/* Alert */
+.alert { padding:12px 16px; border-radius:10px; margin-bottom:14px; font-size:.83rem; }
+.alert-danger { background:rgba(239,68,68,.1); color:#dc2626; border:1px solid rgba(239,68,68,.2); }
+.alert-success { background:rgba(16,185,129,.1); color:#065f46; border:1px solid rgba(16,185,129,.2); }
+
+/* Input search */
+.search-wrap { position:relative; }
+.search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:1rem; }
+.search-input { padding-left:40px !important; }
+</style>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+}
+</script>
+</head>
+<body>
+
+{{-- Top bar --}}
+<div class="topbar">
+    <div class="topbar-inner">
+        <div>
+            <div class="topbar-title">@yield('topbar-title','Speedaf CRM')</div>
+            <div class="topbar-sub">@yield('topbar-sub', auth()->user()->name ?? '')</div>
+        </div>
+        <div class="topbar-avatar">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,2)) }}</div>
+    </div>
+    @yield('topbar-extra')
+</div>
+
+{{-- Content --}}
+<div class="content">
+    @if(session('success'))
+    <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+    <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
+    @yield('content')
+</div>
+
+{{-- Bottom Nav --}}
+<nav class="bottom-nav">
+    <a href="{{ route('mobile.dashboard') }}" class="nav-item {{ request()->routeIs('mobile.dashboard') ? 'active' : '' }}">
+        <i class="bi bi-grid-1x2-fill"></i>Dashboard
+    </a>
+    <a href="{{ route('mobile.new-order') }}" class="nav-item {{ request()->routeIs('mobile.new-order') ? 'active' : '' }}">
+        <i class="bi bi-plus-circle-fill"></i>New Order
+    </a>
+    <a href="{{ route('mobile.track') }}" class="nav-item {{ request()->routeIs('mobile.track') ? 'active' : '' }}">
+        <i class="bi bi-geo-alt-fill"></i>Track
+    </a>
+    <a href="{{ route('orders.index') }}" class="nav-item">
+        <i class="bi bi-box-seam"></i>All Orders
+    </a>
+</nav>
+
+</body>
+</html>

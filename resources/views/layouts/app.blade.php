@@ -55,7 +55,7 @@ body {
     position: fixed;
     top: 0; left: 0; bottom: 0;
     width: var(--sidebar-w);
-    background: #1a1a2e;
+    background: #1c1008;
     border-right: none;
     z-index: 100;
     display: flex;

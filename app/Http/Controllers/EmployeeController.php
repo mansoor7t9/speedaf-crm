@@ -19,7 +19,7 @@ class EmployeeController extends Controller
     }
     public function edit(User $employee) { return view('employees.edit', compact('employee')); }
     public function update(Request $request, User $employee) {
-        $data = $request->validate(['name'=>'required|string|max:100','email'=>'required|email|unique:users,email,'.$employee->id,'phone'=>'nullable|string|max:20','status'=>'required|in:active,inactive,suspended']);
+        $data = $request->validate(['name'=>'required|string|max:100','email'=>'required|email|unique:users,email,'.$employee->id,'phone'=>'nullable|string|max:20','role'=>'nullable|string','status'=>'required|in:active,inactive,suspended']);
         $old = $employee->toArray(); $employee->update($data); AuditLog::log('employee_updated',$employee,$old,$data);
         return redirect()->route('employees.index')->with('success','Employee updated.');
     }

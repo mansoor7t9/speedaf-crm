@@ -50,5 +50,32 @@
     </div>
   </div>
 </div>
+
+{{-- Password Reset Card --}}
+<div class="col-lg-6 mt-4 mt-lg-0" style="max-width:600px;margin:16px auto 0;">
+  <div class="card" style="border:2px solid rgba(239,68,68,.2);border-radius:12px;">
+    <div class="card-header py-3 px-4" style="background:rgba(239,68,68,.05);">
+        <h6 class="mb-0 fw-600" style="color:#dc2626;"><i class="bi bi-key-fill me-2"></i>Reset Password</h6>
+    </div>
+    <div class="card-body px-4 py-4">
+      <form action="{{ route('employees.reset-password', $employee) }}" method="POST">
+      @csrf
+      <div class="mb-3">
+        <label class="form-label fw-600" style="font-size:.82rem;">New Password *</label>
+        <input type="password" name="password" class="form-control" placeholder="Min 8 characters" required minlength="8">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-600" style="font-size:.82rem;">Confirm Password *</label>
+        <input type="password" name="password_confirmation" class="form-control" placeholder="Repeat password" required>
+      </div>
+      <button type="submit" class="btn btn-danger w-100 fw-600"
+              onclick="return confirm('Reset password for {{ $employee->name }}?')">
+          <i class="bi bi-key me-2"></i>Reset Password
+      </button>
+      </form>
+    </div>
+  </div>
+</div>
+
 </div>
 @endsection

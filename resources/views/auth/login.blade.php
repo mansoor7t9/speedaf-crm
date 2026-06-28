@@ -1,238 +1,297 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In — Speedaf CRM</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
-        :root { --primary: #1a56db; --primary-d: #1246c0; }
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Inter', sans-serif;
-            min-height: 100vh; margin: 0;
-            display: flex;
-            background: #f1f5f9;
-        }
-        .login-split {
-            display: flex; width: 100%; min-height: 100vh;
-        }
-        /* Left panel */
-        .login-left {
-            flex: 0 0 480px;
-            background: #fff;
-            display: flex; flex-direction: column;
-            justify-content: center; padding: 48px 52px;
-            position: relative; z-index: 1;
-            box-shadow: 4px 0 30px rgba(0,0,0,.06);
-        }
-        .login-brand {
-            display: flex; align-items: center; gap: 12px; margin-bottom: 40px;
-        }
-        .brand-icon {
-            width: 44px; height: 44px; border-radius: 11px;
-            background: linear-gradient(135deg, #1a56db, #0ea5e9);
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 1.3rem;
-        }
-        .brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.1rem; font-weight: 800; color: #0f172a; }
-        .brand-sub  { font-size: .72rem; color: #64748b; letter-spacing: .5px; text-transform: uppercase; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Speedaf CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    background: #ff8300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
 
-        h1 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.75rem; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
-        .login-sub { color: #64748b; font-size: .9rem; margin-bottom: 32px; }
+/* Animated bubbles */
+.bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    animation: float linear infinite;
+}
+.bubble:nth-child(1)  { width:80px;  height:80px;  left:10%; bottom:-80px;  animation-duration:8s;  animation-delay:0s;   }
+.bubble:nth-child(2)  { width:120px; height:120px; left:20%; bottom:-120px; animation-duration:12s; animation-delay:2s;   }
+.bubble:nth-child(3)  { width:50px;  height:50px;  left:35%; bottom:-50px;  animation-duration:7s;  animation-delay:4s;   }
+.bubble:nth-child(4)  { width:90px;  height:90px;  left:50%; bottom:-90px;  animation-duration:10s; animation-delay:1s;   }
+.bubble:nth-child(5)  { width:60px;  height:60px;  left:65%; bottom:-60px;  animation-duration:9s;  animation-delay:3s;   }
+.bubble:nth-child(6)  { width:140px; height:140px; left:75%; bottom:-140px; animation-duration:14s; animation-delay:0.5s; }
+.bubble:nth-child(7)  { width:70px;  height:70px;  left:85%; bottom:-70px;  animation-duration:11s; animation-delay:2.5s; }
+.bubble:nth-child(8)  { width:100px; height:100px; left:5%;  bottom:-100px; animation-duration:13s; animation-delay:1.5s; }
+.bubble:nth-child(9)  { width:45px;  height:45px;  left:90%; bottom:-45px;  animation-duration:6s;  animation-delay:3.5s; }
+.bubble:nth-child(10) { width:160px; height:160px; left:45%; bottom:-160px; animation-duration:15s; animation-delay:1s;   }
 
-        .form-label { font-weight: 600; font-size: .82rem; color: #374151; margin-bottom: 6px; }
-        .form-control {
-            border: 1.5px solid #e2e8f0; border-radius: 9px;
-            padding: 11px 14px; font-size: .9rem;
-            transition: all .15s;
-        }
-        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,.12); }
-        .input-group .form-control { border-right: none; border-radius: 9px 0 0 9px; }
-        .input-group .btn-outline-secondary {
-            border: 1.5px solid #e2e8f0; border-left: none;
-            border-radius: 0 9px 9px 0; background: #f8fafc; color: #64748b;
-        }
+/* Large decorative circles */
+.deco-circle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,.06);
+}
+.deco-1 { width:400px; height:400px; top:-150px; right:-100px; }
+.deco-2 { width:300px; height:300px; bottom:-100px; left:-80px; }
+.deco-3 { width:200px; height:200px; top:40%; left:-60px; background:rgba(255,255,255,.04); }
 
-        .btn-login {
-            background: var(--primary); color: #fff; border: none;
-            border-radius: 9px; padding: 13px; font-size: .95rem;
-            font-weight: 600; width: 100%; transition: all .15s;
-            letter-spacing: .3px;
-        }
-        .btn-login:hover { background: var(--primary-d); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,86,219,.3); }
+@keyframes float {
+    0%   { transform: translateY(0) rotate(0deg);   opacity:.08; }
+    50%  { opacity:.15; }
+    100% { transform: translateY(-100vh) rotate(720deg); opacity:0; }
+}
 
-        .login-hint {
-            background: #f0f7ff; border: 1px solid #bfdbfe;
-            border-radius: 8px; padding: 12px 14px; font-size: .8rem;
-            color: #1e40af; margin-top: 20px;
-        }
+/* Card */
+.login-card {
+    background: rgba(255,255,255,.95);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+    z-index: 10;
+    box-shadow: 0 24px 64px rgba(0,0,0,.15), 0 0 0 1px rgba(255,255,255,.5);
+}
 
-        /* Right panel */
-        .login-right {
-            flex: 1;
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0c4a6e 100%);
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            padding: 48px; position: relative; overflow: hidden;
-        }
-        .login-right::before {
-            content: '';
-            position: absolute; inset: 0;
-            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-        }
-        .right-content { position: relative; text-align: center; max-width: 380px; }
-        .right-badge {
-            display: inline-flex; align-items: center; gap: 8px;
-            background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15);
-            border-radius: 20px; padding: 6px 16px; margin-bottom: 32px;
-            font-size: .78rem; font-weight: 600; color: #93c5fd; letter-spacing: .5px;
-        }
-        .right-headline {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 2.3rem; font-weight: 800; color: #fff;
-            line-height: 1.2; margin-bottom: 20px;
-        }
-        .right-sub { color: #94a3b8; font-size: .95rem; line-height: 1.7; margin-bottom: 40px; }
+/* Logo area */
+.logo-area {
+    text-align: center;
+    margin-bottom: 28px;
+}
+.logo-img {
+    height: 50px;
+    width: auto;
+    object-fit: contain;
+    margin-bottom: 10px;
+}
+.logo-placeholder {
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, #ff8300, #ffb347);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 10px;
+    box-shadow: 0 8px 24px rgba(255,131,0,.3);
+}
+.logo-placeholder i { font-size: 1.6rem; color: #fff; }
+.tagline {
+    font-size: .72rem;
+    color: #94a3b8;
+    font-weight: 500;
+    letter-spacing: .5px;
+}
 
-        .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 40px; }
-        .feature-item {
-            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08);
-            border-radius: 12px; padding: 16px; text-align: left;
-        }
-        .feature-icon { font-size: 1.4rem; margin-bottom: 8px; }
-        .feature-name { font-size: .82rem; font-weight: 600; color: #e2e8f0; margin-bottom: 3px; }
-        .feature-desc { font-size: .72rem; color: #64748b; }
+/* Heading */
+.welcome-text {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+    text-align: center;
+}
+.welcome-sub {
+    font-size: .82rem;
+    color: #94a3b8;
+    text-align: center;
+    margin-bottom: 28px;
+}
 
-        .route-badge {
-            display: flex; gap: 12px; justify-content: center;
-        }
-        .route-pill {
-            background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
-            border-radius: 20px; padding: 8px 18px; font-size: .8rem;
-            display: flex; align-items: center; gap: 6px; color: #e2e8f0;
-        }
-        .route-arrow { color: #60a5fa; font-size: .9rem; }
+/* Divider */
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #e2e8f0, transparent);
+    margin-bottom: 24px;
+}
 
-        @media (max-width: 900px) {
-            .login-right { display: none; }
-            .login-left { flex: 1; padding: 32px 24px; }
-        }
-    </style>
+/* Form */
+.form-group { margin-bottom: 16px; }
+.form-label {
+    font-size: .78rem;
+    font-weight: 600;
+    color: #475569;
+    display: block;
+    margin-bottom: 6px;
+}
+.form-control {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: .88rem;
+    font-family: 'Inter', sans-serif;
+    color: #0f172a;
+    outline: none;
+    transition: all .15s;
+    background: #fafafa;
+}
+.form-control:focus {
+    border-color: #ff8300;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(255,131,0,.12);
+}
+.input-wrap { position: relative; }
+.input-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: .9rem;
+}
+.input-wrap .form-control { padding-left: 40px; }
+
+/* Checkbox */
+.remember-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+.remember-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: #ff8300;
+    cursor: pointer;
+}
+.remember-row label {
+    font-size: .78rem;
+    color: #64748b;
+    cursor: pointer;
+}
+
+/* Submit button */
+.btn-login {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, #ff8300, #e67600);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: .92rem;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 4px 14px rgba(255,131,0,.4);
+    letter-spacing: .3px;
+}
+.btn-login:hover {
+    background: linear-gradient(135deg, #e67600, #cc5e00);
+    box-shadow: 0 6px 20px rgba(255,131,0,.5);
+    transform: translateY(-1px);
+}
+.btn-login:active { transform: translateY(0); }
+
+/* Error */
+.error-msg {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: .8rem;
+    color: #dc2626;
+    margin-bottom: 16px;
+}
+.error-msg i { margin-right: 6px; }
+
+@media (max-width: 480px) {
+    .login-card { padding: 32px 24px; margin: 16px; }
+    body { align-items: flex-start; padding-top: 40px; }
+}
+</style>
 </head>
 <body>
-<div class="login-split">
 
-    <!-- Left: Login Form -->
-    <div class="login-left">
-        <div class="login-brand">
-            <div class="brand-icon"><i class="bi bi-box-seam-fill"></i></div>
-            <div>
-                <div class="brand-name">Speedaf CRM</div>
-                <div class="brand-sub">China ↔ Pakistan Logistics</div>
-            </div>
-        </div>
+{{-- Bubbles --}}
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
+<div class="bubble"></div>
 
-        <h1>Welcome back</h1>
-        <p class="login-sub">Sign in to your CRM account to continue</p>
+{{-- Deco circles --}}
+<div class="deco-circle deco-1"></div>
+<div class="deco-circle deco-2"></div>
+<div class="deco-circle deco-3"></div>
 
-        @if($errors->any())
-        <div class="alert alert-danger d-flex align-items-center mb-3" style="border-radius:9px; font-size:.85rem;">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            {{ $errors->first() }}
+{{-- Login Card --}}
+<div class="login-card">
+
+    {{-- Logo --}}
+    <div class="logo-area">
+        @php $appSettings = \App\Models\InvoiceSetting::getSettings(); @endphp
+        @if($appSettings->logo_path)
+        <img src="{{ asset('storage/'.$appSettings->logo_path) }}" class="logo-img" alt="Speedaf Logo">
+        @else
+        <div class="logo-placeholder">
+            <i class="bi bi-box-seam-fill"></i>
         </div>
         @endif
-
-        <form action="{{ route('login.post') }}" method="POST">
-            @csrf
-            <div class="mb-3">
-                <label class="form-label">Email Address</label>
-                <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                    placeholder="you@speedaf.pk" value="{{ old('email') }}" required autofocus>
-            </div>
-            <div class="mb-4">
-                <label class="form-label">Password</label>
-                <div class="input-group">
-                    <input type="password" name="password" id="pwInput" class="form-control" placeholder="Enter password" required>
-                    <button type="button" class="btn btn-outline-secondary" onclick="togglePw()">
-                        <i class="bi bi-eye" id="pwIcon"></i>
-                    </button>
-                </div>
-            </div>
-            <div class="d-flex align-items-center justify-content-between mb-4">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="remember" id="remember">
-                    <label class="form-check-label" for="remember" style="font-size:.85rem;">Remember me</label>
-                </div>
-            </div>
-            <button type="submit" class="btn btn-login">
-                <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
-            </button>
-        </form>
-
-        <div class="login-hint">
-            <i class="bi bi-info-circle-fill me-1"></i>
-            <strong>Demo credentials:</strong> admin@speedaf.pk / password
-        </div>
+        <div class="tagline">Enjoy The Speed</div>
     </div>
 
-    <!-- Right: Showcase -->
-    <div class="login-right">
-        <div class="right-content">
-            <div class="right-badge">
-                <i class="bi bi-lightning-charge-fill"></i> Logistics CRM Platform
-            </div>
-            <h2 class="right-headline">Manage China–Pakistan<br>Imports Effortlessly</h2>
-            <p class="right-sub">Track customers, inquiries, quotations, and shipments from a single powerful dashboard.</p>
+    <div class="divider"></div>
 
-            <div class="feature-grid">
-                <div class="feature-item">
-                    <div class="feature-icon">✈️</div>
-                    <div class="feature-name">Air Cargo</div>
-                    <div class="feature-desc">Fast DDP delivery, 3–7 days</div>
-                </div>
-                <div class="feature-item">
-                    <div class="feature-icon">🚢</div>
-                    <div class="feature-name">Sea Cargo</div>
-                    <div class="feature-desc">Cost-effective bulk shipping</div>
-                </div>
-                <div class="feature-item">
-                    <div class="feature-icon">📦</div>
-                    <div class="feature-name">Real-time Tracking</div>
-                    <div class="feature-desc">Step-by-step shipment status</div>
-                </div>
-                <div class="feature-item">
-                    <div class="feature-icon">📊</div>
-                    <div class="feature-name">Smart Reports</div>
-                    <div class="feature-desc">Daily, weekly, monthly insights</div>
-                </div>
-            </div>
+    <div class="welcome-text">Welcome Back</div>
+    <div class="welcome-sub">Sign in to your account to continue</div>
 
-            <div class="route-badge">
-                <div class="route-pill">🇨🇳 China</div>
-                <div class="route-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
-                <div class="route-pill">🇵🇰 Pakistan</div>
+    {{-- Errors --}}
+    @if($errors->any())
+    <div class="error-msg">
+        <i class="bi bi-exclamation-circle-fill"></i>{{ $errors->first() }}
+    </div>
+    @endif
+
+    {{-- Form --}}
+    <form method="POST" action="{{ route('login') }}">
+        @csrf
+
+        <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <div class="input-wrap">
+                <i class="bi bi-envelope input-icon"></i>
+                <input type="email" name="email" class="form-control"
+                       placeholder="your@email.com"
+                       value="{{ old('email') }}" required autofocus>
             </div>
         </div>
-    </div>
+
+        <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrap">
+                <i class="bi bi-lock input-icon"></i>
+                <input type="password" name="password" class="form-control"
+                       placeholder="••••••••" required>
+            </div>
+        </div>
+
+        <div class="remember-row">
+            <input type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
+            <label for="remember">Keep me signed in</label>
+        </div>
+
+        <button type="submit" class="btn-login">
+            Sign In &nbsp; <i class="bi bi-arrow-right-circle"></i>
+        </button>
+
+    </form>
 
 </div>
 
-<script>
-function togglePw() {
-    const input = document.getElementById('pwInput');
-    const icon  = document.getElementById('pwIcon');
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.className = 'bi bi-eye-slash';
-    } else {
-        input.type = 'password';
-        icon.className = 'bi bi-eye';
-    }
-}
-</script>
 </body>
 </html>

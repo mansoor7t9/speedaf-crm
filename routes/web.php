@@ -121,6 +121,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 // CRM Tickets
     Route::get('/mobile', [\App\Http\Controllers\MobileController::class, 'dashboard'])->name('mobile.dashboard');
     Route::get('/mobile/new-order', [\App\Http\Controllers\MobileController::class, 'newOrder'])->name('mobile.new-order');
+    Route::get('/mobile/orders', [\App\Http\Controllers\MobileController::class, 'orders'])->name('mobile.orders');
     Route::get('/mobile/track', [\App\Http\Controllers\MobileController::class, 'track'])->name('mobile.track');
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');

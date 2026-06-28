@@ -207,8 +207,8 @@ if ('serviceWorker' in navigator) {
     <a href="{{ route('mobile.track') }}" class="nav-item {{ request()->routeIs('mobile.track') ? 'active' : '' }}">
         <i class="bi bi-geo-alt-fill"></i>Track
     </a>
-    <a href="{{ route('orders.index') }}" class="nav-item">
-        <i class="bi bi-box-seam"></i>All Orders
+    <a href="{{ route('mobile.orders') }}" class="nav-item {{ request()->routeIs('mobile.orders') ? 'active' : '' }}">
+        <i class="bi bi-box-seam"></i>Orders
     </a>
 </nav>
 

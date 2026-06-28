@@ -45,6 +45,36 @@ class MobileController extends Controller
         return view('mobile.new_order', compact('customers','employees','user'));
     }
 
+    public function orders(Request $request)
+    {
+        $user  = auth()->user();
+        $query = \App\Models\Order::with(['customer','items'])
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id))
+            );
+
+        if ($s = $request->get('search')) {
+            $query->where(fn($q) =>
+                $q->where('order_number','LIKE',"%$s%")
+                  ->orWhereHas('customer', fn($q2) => $q2->where('name','LIKE',"%$s%"))
+                  ->orWhere('speedaf_tracking_number','LIKE',"%$s%")
+            );
+        }
+        if ($f = $request->get('status')) $query->where('status',$f);
+
+        $orders = $query->latest()->paginate(10);
+
+        $stats = [
+            'total'           => (clone $query->getQuery())->count(),
+            'pending'         => \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','pending')->count(),
+            'shipment_inbound'=> \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','shipment_inbound')->count(),
+            'khi_warehouse'   => \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','khi_warehouse')->count(),
+            'delivered'       => \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','delivered')->count(),
+        ];
+
+        return view('mobile.orders', compact('orders','stats'));
+    }
+
     public function track(Request $request)
     {
         $q     = trim($request->get('q',''));

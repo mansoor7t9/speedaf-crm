@@ -24,7 +24,7 @@
         <td>
           <span class="badge {{ $emp->status==='active' ? 'bg-success' : ($emp->status==='inactive' ? 'bg-secondary' : 'bg-danger') }}">{{ ucfirst($emp->status) }}</span>
         </td>
-        <td style="font-size:.78rem;color:var(--crm-muted);">{{ $emp->last_login_at ? $emp->last_login_at->diffForHumans() : 'Never' }}</td>
+        <td style="font-size:.78rem;color:var(--crm-muted);">{{ $emp->last_login_at ? \Carbon\Carbon::parse($emp->last_login_at)->diffForHumans() : 'Never' }}</td>
         <td>
           <div class="d-flex gap-1">
             <a href="{{ route('employees.show', $emp) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>

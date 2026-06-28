@@ -195,46 +195,43 @@
         <div class="d-flex align-items-center mb-4" style="overflow-x:auto;gap:0;">
             @php
             $pipeline = [
-                ['bi-clock',         'Pending',   $opsStats['pending'] ?? 0,            '#94a3b8', 'pending'],
-                ['bi-box-seam',      'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#ff8300', 'shipment_inbound'],
-                ['bi-airplane',      'Departed',  $opsStats['flight_departed'] ?? 0,    '#6366f1', 'flight_departed'],
-                ['bi-shield-check',  'Customs',   $opsStats['customs'] ?? 0,            '#f59e0b', 'customs'],
-                ['bi-building',      'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#10b981', 'khi_warehouse'],
-                ['bi-cash-coin',     'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#f59e0b', 'payment_received'],
-                ['bi-truck',         'TCS',       $opsStats['last_mile'] ?? 0,          '#8b5cf6', 'departed_for_tcs'],
-                ['bi-check-circle',  'Delivered', $opsStats['delivered'] ?? 0,          '#10b981', 'delivered'],
+                ['bi-clock',         'Pending',   $opsStats['pending'] ?? 0,            '#64748b', '#f1f5f9', 'pending'],
+                ['bi-box-seam',      'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#fff',    '#3b82f6', 'shipment_inbound'],
+                ['bi-airplane',      'Departed',  $opsStats['flight_departed'] ?? 0,    '#fff',    '#6366f1', 'flight_departed'],
+                ['bi-shield-check',  'Customs',   $opsStats['customs'] ?? 0,            '#fff',    '#f59e0b', 'customs'],
+                ['bi-building',      'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#fff',    '#10b981', 'khi_warehouse'],
+                ['bi-cash-coin',     'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#fff', '#f97316', 'payment_received'],
+                ['bi-truck',         'TCS',       $opsStats['last_mile'] ?? 0,          '#fff',    '#8b5cf6', 'departed_for_tcs'],
+                ['bi-check-circle',  'Delivered', $opsStats['delivered'] ?? 0,          '#fff',    '#059669', 'delivered'],
             ];
             @endphp
 
-            @foreach($pipeline as $i => [$icon, $label, $count, $color, $status])
+            @foreach($pipeline as $i => [$icon, $label, $count, $textColor, $bgColor, $status])
             <a href="{{ route('orders.index') }}?status={{ $status }}" class="pipeline-step text-decoration-none" style="min-width:80px;">
                 {{-- Gradient card --}}
                 <div style="
-                    background:{{ $count > 0 ? 'rgba(0,0,0,.15)' : 'rgba(0,0,0,.08)' }};
-                    border:1.5px solid {{ $count > 0 ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.06)' }};
+                    background:{{ $count > 0 ? $bgColor : 'rgba(255,255,255,.1)' }};
+                    border:none;
                     border-radius:12px;
                     padding:12px 6px 10px;
                     transition:all .2s;
                     position:relative;
                     overflow:hidden;
+                    box-shadow:{{ $count > 0 ? '0 4px 12px rgba(0,0,0,.15)' : 'none' }};
                 ">
-                    {{-- Top accent bar --}}
-                    @if($count > 0)
-                    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.6);border-radius:12px 12px 0 0;"></div>
-                    @endif
                     {{-- Icon --}}
                     <div style="
                         width:32px;height:32px;border-radius:8px;
-                        background:{{ $count > 0 ? 'rgba(0,0,0,.2)' : 'rgba(0,0,0,.1)' }};
+                        background:rgba(255,255,255,.2);
                         display:flex;align-items:center;justify-content:center;
                         margin:0 auto 8px;
                     ">
-                        <i class="bi {{ $icon }}" style="font-size:.85rem;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.3)' }};"></i>
+                        <i class="bi {{ $icon }}" style="font-size:.85rem;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.4)' }};"></i>
                     </div>
                     {{-- Count --}}
                     <div style="font-size:1.4rem;font-weight:800;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.3)' }};line-height:1;">{{ $count }}</div>
                     {{-- Label --}}
-                    <div style="font-size:.6rem;color:rgba(255,255,255,.75);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:.6rem;color:{{ $count > 0 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.4)' }};font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
                 </div>
             </a>
             @if($i < count($pipeline)-1)

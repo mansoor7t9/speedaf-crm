@@ -210,8 +210,8 @@
             <a href="{{ route('orders.index') }}?status={{ $status }}" class="pipeline-step text-decoration-none" style="min-width:80px;">
                 {{-- Gradient card --}}
                 <div style="
-                    background:{{ $count > 0 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)' }};
-                    border:1.5px solid {{ $count > 0 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.1)' }};
+                    background:{{ $count > 0 ? 'rgba(0,0,0,.15)' : 'rgba(0,0,0,.08)' }};
+                    border:1.5px solid {{ $count > 0 ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.06)' }};
                     border-radius:12px;
                     padding:12px 6px 10px;
                     transition:all .2s;
@@ -225,7 +225,7 @@
                     {{-- Icon --}}
                     <div style="
                         width:32px;height:32px;border-radius:8px;
-                        background:{{ $count > 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.06)' }};
+                        background:{{ $count > 0 ? 'rgba(0,0,0,.2)' : 'rgba(0,0,0,.1)' }};
                         display:flex;align-items:center;justify-content:center;
                         margin:0 auto 8px;
                     ">

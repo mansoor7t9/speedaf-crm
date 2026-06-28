@@ -55,7 +55,7 @@ body {
     position: fixed;
     top: 0; left: 0; bottom: 0;
     width: var(--sidebar-w);
-    background: #1c1008;
+    background: linear-gradient(160deg, #ff8300 0%, #e67600 40%, #cc5e00 100%);
     border-right: none;
     z-index: 100;
     display: flex;
@@ -103,7 +103,7 @@ body {
     gap: 10px;
     padding: 8px 12px;
     margin: 1px 8px;
-    color: rgba(255,255,255,.55);
+    color: rgba(255,255,255,.8);
     text-decoration: none;
     font-size: .82rem;
     font-weight: 500;
@@ -113,22 +113,22 @@ body {
 }
 .sidebar-link i { font-size: .9rem; width: 18px; text-align: center; color: rgba(255,255,255,.35); transition: color .15s; }
 .sidebar-link:hover {
-    color: rgba(255,255,255,.9);
-    background: rgba(255,255,255,.07);
+    color: #fff;
+    background: rgba(0,0,0,.15);
 }
-.sidebar-link:hover i { color: var(--primary); }
+.sidebar-link:hover i { color: #fff; }
 .sidebar-link.active {
     color: #fff;
-    background: rgba(255,131,0,.2);
-    font-weight: 600;
+    background: rgba(0,0,0,.2);
+    font-weight: 700;
 }
-.sidebar-link.active i { color: var(--primary); }
+.sidebar-link.active i { color: #fff; }
 .sidebar-link.active::before {
     content: '';
     position: absolute;
     left: -8px; top: 4px; bottom: 4px;
     width: 3px;
-    background: var(--primary);
+    background: #fff;
     border-radius: 0 3px 3px 0;
 }
 
@@ -136,7 +136,7 @@ body {
 .sidebar-user {
     margin-top: auto;
     padding: 14px 16px;
-    border-top: 1px solid rgba(255,255,255,.06);
+    border-top: 1px solid rgba(0,0,0,.15);
     background: rgba(0,0,0,.15);
 }
 .sidebar-user-name { font-size: .8rem; font-weight: 600; color: #fff; }

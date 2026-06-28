@@ -32,7 +32,8 @@ class InvoiceController extends Controller
             );
         }
 
-        if ($f = $request->get('status')) $query->where('status', $f);
+        if ($f = $request->get('status'))      $query->where('status', $f);
+        if ($f = $request->get('employee_id')) $query->where('created_by', $f);
 
         // Stats
         $stats = [

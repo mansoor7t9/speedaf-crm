@@ -105,7 +105,17 @@ input[type=number] { -moz-appearance: textfield; }
                     <option value="delivered" {{ request('status')==='delivered'?'selected':'' }}>Delivered</option>
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            @if(auth()->user()->canViewAllData())
+            <div class="col-md-2">
+                <select name="employee_id" class="form-select" style="height:36px;">
+                    <option value="">All Employees</option>
+                    @foreach(\App\Models\User::where('status','active')->whereNotIn('role',['super_admin'])->get() as $emp)
+                    <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endif
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-crm flex-fill" style="height:36px;">Filter</button>
                 <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary" style="height:36px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
             </div>

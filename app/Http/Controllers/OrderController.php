@@ -39,6 +39,7 @@ class OrderController extends Controller
         if ($f = $request->get('shipment_type')) $query->where('shipment_type', $f);
         if ($f = $request->get('date_from'))     $query->whereDate('created_at', '>=', $f);
         if ($f = $request->get('date_to'))       $query->whereDate('created_at', '<=', $f);
+        if ($f = $request->get('employee_id'))   $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
         $sort = $request->get('sort', 'desc');
         $query->orderBy('created_at', $sort);
 

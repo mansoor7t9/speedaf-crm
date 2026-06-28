@@ -15,7 +15,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user    = auth()->user();
-        $isAdmin = $user->isAdmin() || $user->isFinance();
+        $isAdmin = $user->isAdmin() || $user->isFinance() || $user->isOperationsRole();
 
         // ── Date Range ─────────────────────────────────
         $dateFrom = $request->get('date_from', now()->startOfMonth()->format('Y-m-d'));

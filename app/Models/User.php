@@ -38,6 +38,26 @@ class User extends Authenticatable
         return $this->role === 'super_admin';
     }
 
+    public function isFinance(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin', 'finance']);
+    }
+
+    public function isSales(): bool
+    {
+        return $this->role === 'sales';
+    }
+
+    public function isOperationsRole(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin', 'operations']);
+    }
+
+    public function canViewAllData(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin', 'finance', 'operations']);
+    }
+
     public function isAdmin(): bool
     {
         return in_array($this->role, ['super_admin', 'admin']);

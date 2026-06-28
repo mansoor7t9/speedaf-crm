@@ -17,8 +17,16 @@ class TrackingController extends Controller
         $q = trim($request->get('q', ''));
         if (!$q) return back()->with('error', 'Please enter a tracking number or order number.');
 
+        $user = auth()->user();
+
         // Search in orders
         $order = Order::with(['customer','items','history.changedBy','assignedTo','invoice'])
+            ->when($user->isSales(), function($q) use ($user) {
+                $q->where(function($q2) use ($user) {
+                    $q2->where('created_by', $user->id)
+                       ->orWhere('assigned_to', $user->id);
+                });
+            })
             ->where(function($query) use ($q) {
                 $query->where('order_number', 'LIKE', "%$q%")
                       ->orWhere('speedaf_tracking_number', 'LIKE', "%$q%")

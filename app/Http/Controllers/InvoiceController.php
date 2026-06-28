@@ -20,7 +20,8 @@ class InvoiceController extends Controller
         $user  = auth()->user();
         $query = Invoice::with(['customer', 'createdBy']);
 
-        if (!$user->isAdmin()) {
+        // Sales: only own invoices, Finance/Admin: all
+        if ($user->isSales()) {
             $query->where('created_by', $user->id);
         }
 

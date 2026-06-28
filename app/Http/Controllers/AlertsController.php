@@ -29,7 +29,7 @@ class AlertsController extends Controller
 
         $stuckOrders = Order::with(['customer','assignedTo','history'])
             ->whereIn('status', $activeStatuses)
-            ->when(!$isAdmin, function($q) use ($user) {
+            ->when($user->isSales(), function($q) use ($user) {
                 $q->where(function($q2) use ($user) {
                     $q2->where('created_by', $user->id)
                        ->orWhere('assigned_to', $user->id);

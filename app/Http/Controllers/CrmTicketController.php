@@ -17,7 +17,7 @@ class CrmTicketController extends Controller
         $query = CrmTicket::with(['createdBy', 'assignedTo', 'order']);
 
         // Role-based visibility
-        if (!$user->isAdmin()) {
+        if ($user->isSales()) {
             $query->where('created_by', $user->id);
         }
 

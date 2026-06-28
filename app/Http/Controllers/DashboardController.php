@@ -15,7 +15,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user    = auth()->user();
-        $isAdmin = $user->isAdmin();
+        $isAdmin = $user->isAdmin() || $user->isFinance();
 
         // ── Date Range ─────────────────────────────────
         $dateFrom = $request->get('date_from', now()->startOfMonth()->format('Y-m-d'));
@@ -91,7 +91,7 @@ class DashboardController extends Controller
 
         // ── LEADERBOARD ───────────────────────────────
         $leaderboard = [];
-        if ($isAdmin) {
+        if ($isAdmin || $user->isFinance()) {
             $leaderboard = User::where('status','active')
                 ->whereNotIn('role',['super_admin'])
                 ->withCount([

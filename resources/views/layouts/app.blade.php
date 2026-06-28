@@ -581,8 +581,8 @@ code {
     </a>
 
     {{-- Admin --}}
-    @if(auth()->user()->isAdmin())
-    <div class="sidebar-section-label" style="margin-top:8px;">Admin</div>
+    @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+    <div class="sidebar-section-label" style="margin-top:8px;">Management</div>
 
     <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
         <i class="bi bi-bar-chart-line-fill"></i> Sales Performance

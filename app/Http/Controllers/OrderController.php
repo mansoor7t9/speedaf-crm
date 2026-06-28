@@ -19,7 +19,8 @@ class OrderController extends Controller
         $user  = auth()->user();
         $query = Order::with(['customer', 'items']);
 
-        if (!$user->isAdmin()) {
+        // Sales: only own orders
+        if ($user->isSales()) {
             $query->where(function($q) use ($user) {
                 $q->where('assigned_to', $user->id)->orWhere('created_by', $user->id);
             });

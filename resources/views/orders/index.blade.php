@@ -308,7 +308,7 @@ input[type=number] { -moz-appearance: textfield; }
 
 {{-- Inbound Modal - Per Item Entry --}}
 <div class="modal fade" id="inboundModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:780px;">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:960px;">
         <div class="modal-content" style="border-radius:16px;border:none;">
             <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(37,99,235,.06);border-radius:16px 16px 0 0;">
                 <div>
@@ -325,47 +325,47 @@ input[type=number] { -moz-appearance: textfield; }
                     <table class="table table-sm mb-0" style="font-size:.78rem;">
                         <thead style="background:#f8fafc;">
                             <tr>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;">CN Tracking / Item</th>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Weight (kg)</th>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Sell/kg</th>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Cost/kg</th>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Freight</th>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:85px;">Profit</th>
-                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:130px;">SPD Tracking</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;">CN Tracking / Item</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:110px;">Weight (kg)</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:110px;">Sell/kg (PKR)</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:110px;">Cost/kg (PKR)</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:110px;">Freight (PKR)</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:90px;">Profit</th>
+                                <th style="font-size:.78rem;color:#0f172a;font-weight:700;padding:10px 12px;width:150px;">Speedaf Tracking</th>
                             </tr>
                         </thead>
                         <tbody id="inboundItemsTable">
                             {{-- Filled by JS --}}
                         </tbody>
-                        <tfoot style="background:#f0fdf4;">
+                        <tfoot style="background:#f0fdf4;border-top:2px solid #bbf7d0;">
                             <tr>
-                                <td class="fw-700">TOTAL</td>
-                                <td class="fw-700" id="inboundTotalWeight">0 kg</td>
+                                <td class="fw-700" style="padding:10px 12px;font-size:.85rem;">TOTAL</td>
+                                <td class="fw-700" id="inboundTotalWeight" style="padding:10px 12px;font-size:.85rem;color:#2563eb;">0 kg</td>
                                 <td></td>
                                 <td></td>
-                                <td class="fw-700" id="inboundTotalFreight" style="color:#2563eb;">PKR 0</td>
-                                <td class="fw-700" id="inboundTotalProfit" style="color:#10b981;">PKR 0</td>
+                                <td class="fw-700" id="inboundTotalFreight" style="padding:10px 12px;font-size:.85rem;color:#2563eb;">PKR 0</td>
+                                <td class="fw-700" id="inboundTotalProfit" style="padding:10px 12px;font-size:.85rem;color:#10b981;">PKR 0</td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
 
                 <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.78rem;">Additional Charges (PKR)</label>
-                        <input type="number" id="inboundExtra" class="form-control form-control-sm" placeholder="0" value="0" step="0.01" oninput="calcInboundTotals()">
+                    <div class="col-md-4">
+                        <label class="form-label fw-600">Additional Charges (PKR)</label>
+                        <input type="number" id="inboundExtra" class="form-control" placeholder="0" value="0" step="1" oninput="calcInboundTotals()">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.78rem;">Grand Total (PKR)</label>
-                        <input type="number" id="inboundGrandTotal" class="form-control form-control-sm" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;">
+                    <div class="col-md-4">
+                        <label class="form-label fw-600">Grand Total (PKR)</label>
+                        <input type="number" id="inboundGrandTotal" class="form-control" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;font-size:1rem;">
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-600" style="font-size:.78rem;">Global Speedaf Tracking (optional — ya per item upar daalo)</label>
+                        <label class="form-label fw-600">Single Speedaf Tracking <span style="font-size:.75rem;color:#94a3b8;font-weight:400;">(agar sab items ki ek hi tracking ho)</span></label>
                         <div class="d-flex gap-2">
-                            <input type="text" id="inboundSpeedaf" class="form-control form-control-sm" placeholder="SPD-AIR-2024-0001 (single tracking)">
-                            <button type="button" onclick="autoInboundTracking()" class="btn btn-primary btn-sm px-3" style="white-space:nowrap;font-size:.75rem;">Auto</button>
+                            <input type="text" id="inboundSpeedaf" class="form-control" placeholder="SPD-AIR-2024-0001">
+                            <button type="button" onclick="autoInboundTracking()" class="btn btn-primary px-4" style="white-space:nowrap;">Auto Generate</button>
                         </div>
-                        <div style="font-size:.68rem;color:#94a3b8;margin-top:3px;">Agar sab items ki aik hi tracking hai tu yahan daalo, warna upar per-item daalo</div>
                     </div>
                 </div>
             </div>
@@ -538,19 +538,19 @@ function buildInboundTable(orderId) {
         inboundOrderItems.push({ cn, name });
 
         tbody.innerHTML += '<tr>' +
-            '<td style="font-size:.78rem;">' +
-                '<div style="font-weight:600;color:#0f172a;">' + name + '</div>' +
-                (cn ? '<code style="font-size:.72rem;background:#f1f5f9;padding:2px 6px;border-radius:4px;color:#334155;">' + cn + '</code>' : '<span style="font-size:.7rem;color:#cbd5e1;">No CN</span>') +
+            '<td style="font-size:.85rem;padding:10px 12px;">' +
+                '<div style="font-weight:700;color:#0f172a;font-size:.88rem;">' + name + '</div>' +
+                (cn ? '<code style="font-size:.75rem;background:#f1f5f9;padding:2px 8px;border-radius:4px;color:#334155;">' + cn + '</code>' : '<span style="font-size:.75rem;color:#cbd5e1;">No CN</span>') +
             '</td>' +
-            '<td><input type="number" class="form-control item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:34px;font-size:.82rem;-moz-appearance:textfield;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control item-sell" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;font-size:.82rem;-moz-appearance:textfield;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control item-cost" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;font-size:.82rem;-moz-appearance:textfield;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control item-freight" data-idx="' + idx + '" readonly style="height:34px;font-size:.82rem;background:#f0fdf4;color:#10b981;font-weight:700;border-color:#bbf7d0;-moz-appearance:textfield;"></td>' +
-            '<td><div class="item-profit fw-700" data-idx="' + idx + '" style="font-size:.8rem;color:#10b981;padding-top:8px;">—</div></td>' +
-            '<td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:38px;font-size:.88rem;" oninput="calcInboundTotals()"></td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-sell" data-idx="' + idx + '" placeholder="0" step="1" style="height:38px;font-size:.88rem;" oninput="calcInboundTotals()"></td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-cost" data-idx="' + idx + '" placeholder="0" step="1" style="height:38px;font-size:.88rem;" oninput="calcInboundTotals()"></td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-freight" data-idx="' + idx + '" readonly style="height:38px;font-size:.88rem;background:#f0fdf4;color:#10b981;font-weight:700;border-color:#bbf7d0;"></td>' +
+            '<td style="padding:8px 12px;"><div class="item-profit fw-700" data-idx="' + idx + '" style="font-size:.85rem;color:#10b981;padding-top:10px;">—</div></td>' +
+            '<td style="padding:8px 12px;">' +
                 '<div class="d-flex gap-1">' +
-                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:34px;font-size:.75rem;">' +
-                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary py-0 px-2" style="font-size:.72rem;height:34px;white-space:nowrap;">Auto</button>' +
+                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:38px;font-size:.78rem;">' +
+                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary" style="font-size:.75rem;height:38px;white-space:nowrap;padding:0 10px;">Auto</button>' +
                 '</div>' +
             '</td>' +
         '</tr>';

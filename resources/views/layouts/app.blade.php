@@ -558,6 +558,9 @@ code {
     {{-- Support --}}
     <div class="sidebar-section-label" style="margin-top:8px;">Support</div>
 
+    <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
+        <i class="bi bi-geo-alt-fill"></i> Track Shipment
+    </a>
     <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
         <i class="bi bi-headset"></i> Support Tickets
         @php try { $openT = \App\Models\CrmTicket::where('created_by',auth()->id())->whereIn('status',['open','in_progress'])->count(); } catch(\Exception $e) { $openT = 0; } @endphp

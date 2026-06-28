@@ -113,7 +113,7 @@ $firstItem = $order->items->first();
             @if($order->total_amount > 0) PKR {{ number_format($order->total_amount) }} @else <span style="color:#cbd5e1;font-weight:400;font-size:.78rem;">No amount</span> @endif
         </div>
         <div style="display:flex;gap:6px;">
-            <a href="{{ route('tracking.search') }}?q={{ $order->order_number }}"
+            <a href="{{ route('mobile.track') }}?q={{ $order->order_number }}"
                style="background:#eff6ff;color:#1e40af;border:none;border-radius:8px;padding:6px 12px;font-size:.72rem;font-weight:700;text-decoration:none;">
                 <i class="bi bi-geo-alt me-1"></i>Track
             </a>

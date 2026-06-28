@@ -223,6 +223,16 @@ public function show(Order $order)
             // Delete related records first
             $order->items()->delete();
             try { $order->history()->delete(); } catch(\Exception $e) {}
+            // Delete associated invoice
+            if ($order->invoice_id) {
+                try {
+                    $invoice = \App\Models\Invoice::find($order->invoice_id);
+                    if ($invoice) {
+                        $invoice->items()->delete();
+                        $invoice->delete();
+                    }
+                } catch(\Exception $e) {}
+            }
             $order->delete();
         } catch(\Exception $e) {
             if (request()->ajax()) {

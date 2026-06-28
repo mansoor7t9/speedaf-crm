@@ -95,8 +95,8 @@ table.items tbody tr:nth-child(even) { background:#fafafa; }
         <div class="company-sub">{{ $settings->company_tagline }}</div>
         <div class="company-info">
             {{ $settings->company_address }}, {{ $settings->company_city }}, {{ $settings->company_country }}<br>
-            📞 {{ $settings->company_phone }} | ✉ {{ $settings->company_email }}
-            @if($settings->company_website) | 🌐 {{ $settings->company_website }} @endif
+             {{ $settings->company_phone }} |  {{ $settings->company_email }}
+            @if($settings->company_website) |  {{ $settings->company_website }} @endif
             @if($settings->company_ntn) | NTN: {{ $settings->company_ntn }} @endif
         </div>
     </div>

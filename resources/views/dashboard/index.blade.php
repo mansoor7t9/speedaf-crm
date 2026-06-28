@@ -186,9 +186,9 @@
 </div>
 
 {{-- ── SECTION 1: OPERATIONS ── --}}
-<div class="dash-section-label">Operations Pipeline</div>
+<div class="dash-section-label" style="color:#ff8300;font-weight:700;">Operations Pipeline</div>
 
-<div class="card mb-4" style="border:none;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#1a0800 0%,#2d1200 40%,#1c1008 100%);box-shadow:0 8px 32px rgba(255,131,0,.15);">
+<div class="card mb-4" style="border:none;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#ff8300 0%,#ff9d33 50%,#e67600 100%);box-shadow:0 8px 32px rgba(255,131,0,.25);">
     <div class="card-body px-4 py-4">
 
         {{-- Pipeline flow --}}
@@ -210,8 +210,8 @@
             <a href="{{ route('orders.index') }}?status={{ $status }}" class="pipeline-step text-decoration-none" style="min-width:80px;">
                 {{-- Gradient card --}}
                 <div style="
-                    background:{{ $count > 0 ? 'linear-gradient(135deg,'.$color.'18,'.$color.'08)' : '#f8fafc' }};
-                    border:1.5px solid {{ $count > 0 ? $color.'30' : '#f1f5f9' }};
+                    background:{{ $count > 0 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)' }};
+                    border:1.5px solid {{ $count > 0 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.1)' }};
                     border-radius:12px;
                     padding:12px 6px 10px;
                     transition:all .2s;
@@ -220,27 +220,27 @@
                 ">
                     {{-- Top accent bar --}}
                     @if($count > 0)
-                    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,{{ $color }},{{ $color }}88);border-radius:12px 12px 0 0;"></div>
+                    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.6);border-radius:12px 12px 0 0;"></div>
                     @endif
                     {{-- Icon --}}
                     <div style="
                         width:32px;height:32px;border-radius:8px;
-                        background:{{ $count > 0 ? $color.'20' : '#f1f5f9' }};
+                        background:{{ $count > 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.06)' }};
                         display:flex;align-items:center;justify-content:center;
                         margin:0 auto 8px;
                     ">
-                        <i class="bi {{ $icon }}" style="font-size:.85rem;color:{{ $count > 0 ? $color : '#cbd5e1' }};"></i>
+                        <i class="bi {{ $icon }}" style="font-size:.85rem;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.3)' }};"></i>
                     </div>
                     {{-- Count --}}
-                    <div style="font-size:1.4rem;font-weight:800;color:{{ $count > 0 ? $color : '#cbd5e1' }};line-height:1;">{{ $count }}</div>
+                    <div style="font-size:1.4rem;font-weight:800;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.3)' }};line-height:1;">{{ $count }}</div>
                     {{-- Label --}}
-                    <div style="font-size:.6rem;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:.6rem;color:rgba(255,255,255,.75);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
                 </div>
             </a>
             @if($i < count($pipeline)-1)
             <div style="display:flex;align-items:center;flex-shrink:0;margin-bottom:10px;">
-                <div style="width:14px;height:1.5px;background:linear-gradient(90deg,#e2e8f0,#ff830040);"></div>
-                <i class="bi bi-chevron-right" style="font-size:.5rem;color:#e2e8f0;"></i>
+                <div style="width:14px;height:1.5px;background:rgba(255,255,255,.2);"></div>
+                <i class="bi bi-chevron-right" style="font-size:.5rem;color:rgba(255,255,255,.3);"></i>
             </div>
             @endif
             @endforeach

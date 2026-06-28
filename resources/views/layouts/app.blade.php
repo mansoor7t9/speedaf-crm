@@ -558,6 +558,17 @@ code {
     {{-- Support --}}
     <div class="sidebar-section-label" style="margin-top:8px;">Support</div>
 
+    <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
+        <i class="bi bi-bell-fill"></i> Alerts
+        @php
+        try {
+            $alertCount = \App\Models\Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])->where('updated_at','<',now()->subDays(2))->count();
+        } catch(\Exception $e) { $alertCount = 0; }
+        @endphp
+        @if($alertCount > 0)
+        <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $alertCount }}</span>
+        @endif
+    </a>
     <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
         <i class="bi bi-geo-alt-fill"></i> Track Shipment
     </a>

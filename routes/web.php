@@ -118,6 +118,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveForm'])->name('orders.china.form');
     Route::post('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveConfirm'])->name('orders.china.confirm');
 // CRM Tickets
+    Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
+    Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');
     Route::get('/tracking/search', [\App\Http\Controllers\TrackingController::class, 'search'])->name('tracking.search');
     Route::get('/sales-performance', [\App\Http\Controllers\SalesReportController::class, 'index'])->name('sales.performance');

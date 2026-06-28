@@ -505,39 +505,21 @@ let inboundOrderItems = [];
 
 function buildInboundTable(orderId) {
     const row = document.getElementById('row-' + orderId);
-    // Get items from data attributes or fetch
     const tbody = document.getElementById('inboundItemsTable');
-
-    // Read items from the row's goods column
-    const goodsCell = row.querySelectorAll('td')[1];
-    const items = [];
-
-    // Check for CN trackings shown in row
-    const codes = row.querySelectorAll('code');
-    let cnTrackings = [];
-    codes.forEach(code => {
-        if (code.textContent.startsWith('CN:')) {
-            cnTrackings.push(code.textContent.replace('CN:', '').trim());
-        }
-    });
-
-    // Get product names
-    const goodsDiv = goodsCell?.querySelector('div');
-    const goodsText = goodsDiv?.textContent?.trim() || 'Item';
-    const goodsList = goodsText.split(',').map(g => g.trim()).filter(g => g);
-
-    // Build rows - one per CN tracking or per item
-    const count = Math.max(cnTrackings.length, goodsList.length, 1);
     tbody.innerHTML = '';
     inboundOrderItems = [];
 
-    for (let i = 0; i < count; i++) {
-        const cn   = cnTrackings[i] || '';
-        const name = goodsList[i] || 'Item ' + (i+1);
-        const idx  = i;
-        inboundOrderItems.push({ cn, name });
+    // Read items from data attribute
+    const itemsData = row.dataset.items ? JSON.parse(row.dataset.items) : null;
 
-        tbody.innerHTML += '<tr>' +
+    if (itemsData && itemsData.length > 0) {
+        // Use server-provided items data
+        itemsData.forEach((item, idx) => {
+            const cn   = item.cn || '';
+            const name = item.name || 'Item ' + (idx+1);
+            inboundOrderItems.push({ cn, name });
+
+            tbody.innerHTML += '<tr>' +
             '<td style="font-size:.85rem;padding:10px 12px;">' +
                 '<div style="font-weight:700;color:#0f172a;font-size:.88rem;">' + name + '</div>' +
                 (cn ? '<code style="font-size:.75rem;background:#f1f5f9;padding:2px 8px;border-radius:4px;color:#334155;">' + cn + '</code>' : '<span style="font-size:.75rem;color:#cbd5e1;">No CN</span>') +
@@ -554,6 +536,47 @@ function buildInboundTable(orderId) {
                 '</div>' +
             '</td>' +
         '</tr>';
+        });
+    } else {
+        // Fallback - read from DOM
+        const goodsCell = row.querySelectorAll('td')[1];
+        const codes = row.querySelectorAll('code');
+        let cnTrackings = [];
+        codes.forEach(code => {
+            const txt = code.textContent.trim();
+            if (!txt.startsWith('SPD:') && !txt.startsWith('TCS:')) {
+                cnTrackings.push(txt.replace('CN:', '').trim());
+            }
+        });
+        const goodsDiv = goodsCell?.querySelector('div');
+        const goodsText = goodsDiv?.textContent?.trim() || 'Item';
+        const goodsList = goodsText.split(',').map(g => g.trim()).filter(g => g);
+        const count = Math.max(cnTrackings.length, goodsList.length, 1);
+
+        for (let i = 0; i < count; i++) {
+            const cn   = cnTrackings[i] || '';
+            const name = goodsList[i] || 'Item ' + (i+1);
+            const idx  = i;
+            inboundOrderItems.push({ cn, name });
+
+            tbody.innerHTML += '<tr>' +
+            '<td style="font-size:.85rem;padding:10px 12px;">' +
+                '<div style="font-weight:700;color:#0f172a;font-size:.88rem;">' + name + '</div>' +
+                (cn ? '<code style="font-size:.75rem;background:#f1f5f9;padding:2px 8px;border-radius:4px;color:#334155;">' + cn + '</code>' : '') +
+            '</td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:38px;font-size:.88rem;" oninput="calcInboundTotals()"></td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-sell" data-idx="' + idx + '" placeholder="0" step="1" style="height:38px;font-size:.88rem;" oninput="calcInboundTotals()"></td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-cost" data-idx="' + idx + '" placeholder="0" step="1" style="height:38px;font-size:.88rem;" oninput="calcInboundTotals()"></td>' +
+            '<td style="padding:8px 12px;"><input type="number" class="form-control item-freight" data-idx="' + idx + '" readonly style="height:38px;font-size:.88rem;background:#f0fdf4;color:#10b981;font-weight:700;border-color:#bbf7d0;"></td>' +
+            '<td style="padding:8px 12px;"><div class="item-profit fw-700" data-idx="' + idx + '" style="font-size:.85rem;color:#10b981;padding-top:10px;">—</div></td>' +
+            '<td style="padding:8px 12px;">' +
+                '<div class="d-flex gap-1">' +
+                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:38px;font-size:.78rem;">' +
+                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary" style="font-size:.75rem;height:38px;white-space:nowrap;padding:0 10px;">Auto</button>' +
+                '</div>' +
+            '</td>' +
+            '</tr>';
+        }
     }
 }
 

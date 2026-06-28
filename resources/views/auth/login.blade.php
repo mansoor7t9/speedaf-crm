@@ -76,6 +76,30 @@ body {
 .btn-login { width:100%;padding:13px;background:linear-gradient(135deg,#ff8300,#e67600);color:#fff;border:none;border-radius:10px;font-size:.92rem;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(255,131,0,.45); }
 .btn-login:hover { transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,131,0,.55); }
 .err { background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:9px 13px;font-size:.8rem;color:#dc2626;margin-bottom:13px; }
+
+/* ── Mobile Optimized ── */
+@media (max-width: 480px) {
+    .login-card {
+        padding: 32px 22px;
+        margin: 12px;
+        border-radius: 20px;
+        max-width: 100%;
+    }
+    body {
+        align-items: flex-start;
+        padding-top: 30px;
+        min-height: 100vh;
+    }
+    .welcome { font-size: 1.3rem; }
+    .logo-ph { width:54px;height:54px; }
+    .logo-ph i { font-size:1.4rem; }
+    /* Fewer icons on mobile for performance */
+    .fi:nth-child(n+51) { display: none; }
+}
+@media (max-width: 360px) {
+    .login-card { padding: 28px 18px; margin: 8px; }
+    .fi:nth-child(n+31) { display: none; }
+}
 </style>
 </head>
 <body>

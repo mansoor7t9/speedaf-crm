@@ -451,16 +451,9 @@ body {
             <div class="topbar-title">@yield('title','Dashboard')</div>
         </div>
         <div class="topbar-actions">
-            {{-- Search --}}
-            <div class="input-group" style="width:200px;">
-                <span class="input-group-text border-end-0 py-1" style="background:rgba(255,255,255,0.5);"><i class="bi bi-search" style="font-size:.78rem;color:#94a3b8;"></i></span>
-                <input type="text" class="form-control border-start-0 py-1" placeholder="Search..." style="font-size:.78rem;height:34px;background:rgba(255,255,255,0.5);">
-            </div>
-
-            {{-- Profile + Flag together --}}
+            {{-- Flag + Profile --}}
             <div class="d-flex align-items-center gap-2">
-            {{-- Pakistan Flag --}}
-            <span style="font-size:1.4rem;line-height:1;" title="Pakistan">🇵🇰</span>
+            <span style="font-size:1.3rem;line-height:1;" title="Pakistan">🇵🇰</span>
 
             {{-- Profile Dropdown --}}
             <div class="dropdown">

@@ -511,9 +511,16 @@ code {
     {{-- Logo --}}
     <div class="sidebar-logo">
         <div class="d-flex align-items-center gap-2">
-            <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;">
+            @php $appSettings = \App\Models\InvoiceSetting::getSettings(); @endphp
+            @if($appSettings->logo_path)
+            <img src="{{ asset('storage/'.$appSettings->logo_path) }}"
+                 style="height:36px;width:auto;object-fit:contain;border-radius:6px;"
+                 alt="Speedaf Logo">
+            @else
+            <div style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;">
                 <i class="bi bi-box-seam-fill" style="color:#fff;font-size:.9rem;"></i>
             </div>
+            @endif
             <div>
                 <div class="sidebar-logo-text">Speedaf</div>
                 <div class="sidebar-logo-sub">CRM System</div>

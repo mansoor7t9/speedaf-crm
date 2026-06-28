@@ -457,8 +457,10 @@ body {
                 <input type="text" class="form-control border-start-0 py-1" placeholder="Search..." style="font-size:.78rem;height:34px;background:rgba(255,255,255,0.5);">
             </div>
 
+            {{-- Profile + Flag together --}}
+            <div class="d-flex align-items-center gap-2">
             {{-- Pakistan Flag --}}
-            <div style="font-size:1.4rem;" title="Pakistan">🇵🇰</div>
+            <span style="font-size:1.4rem;line-height:1;" title="Pakistan">🇵🇰</span>
 
             {{-- Profile Dropdown --}}
             <div class="dropdown">
@@ -493,6 +495,7 @@ body {
                     </li>
                 </ul>
             </div>
+            </div>{{-- end flag+profile --}}
         </div>
     </div>
 

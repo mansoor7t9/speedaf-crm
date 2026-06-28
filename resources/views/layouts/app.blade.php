@@ -15,10 +15,10 @@
    ============================================================ */
 
 :root {
-    --primary:      #2563eb;
-    --primary-dark: #1d4ed8;
-    --primary-light:#eff6ff;
-    --secondary:    #0ea5e9;
+    --primary:      #ff8300;
+    --primary-dark: #e67600;
+    --primary-light:#fff7ed;
+    --secondary:    #ff9d33;
     --success:      #10b981;
     --warning:      #f59e0b;
     --danger:       #ef4444;
@@ -43,11 +43,11 @@ html { font-size: 14px; }
 
 body {
     font-family: var(--font);
-    background: #eef2ff;
+    background: #fff8f0;
     background-image:
-        radial-gradient(ellipse at 20% 20%, rgba(37,99,235,0.12) 0%, transparent 60%),
-        radial-gradient(ellipse at 80% 80%, rgba(14,165,233,0.10) 0%, transparent 60%),
-        radial-gradient(ellipse at 60% 10%, rgba(139,92,246,0.08) 0%, transparent 50%);
+        radial-gradient(ellipse at 20% 20%, rgba(255,131,0,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(255,157,51,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse at 60% 10%, rgba(255,131,0,0.05) 0%, transparent 50%);
     background-attachment: fixed;
     color: var(--text);
     min-height: 100vh;
@@ -122,7 +122,7 @@ body {
 }
 .sidebar-link.active {
     color: #fff;
-    background: rgba(37,99,235,0.35);
+    background: rgba(255,131,0,0.35);
     font-weight: 600;
 }
 .sidebar-link.active::before {
@@ -271,12 +271,12 @@ body {
     padding: 8px 18px !important;
     font-size: .82rem !important;
     transition: all .2s !important;
-    box-shadow: 0 4px 14px rgba(37,99,235,.25) !important;
+    box-shadow: 0 4px 14px rgba(255,131,0,.25) !important;
 }
 .btn-primary:hover, .btn-crm:hover {
     background: var(--primary-dark) !important;
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(37,99,235,.35) !important;
+    box-shadow: 0 6px 20px rgba(255,131,0,.35) !important;
 }
 
 .btn-outline-primary {
@@ -332,7 +332,7 @@ body {
 .form-control:focus, .form-select:focus {
     background: rgba(255,255,255,0.9) !important;
     border-color: var(--primary) !important;
-    box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important;
+    box-shadow: 0 0 0 3px rgba(255,131,0,.12) !important;
     outline: none !important;
 }
 .form-label {
@@ -439,7 +439,7 @@ body {
 .alert-success { background: rgba(16,185,129,.12) !important; border-color: rgba(16,185,129,.25) !important; color: #065f46 !important; }
 .alert-danger  { background: rgba(239,68,68,.10)  !important; border-color: rgba(239,68,68,.25)  !important; color: #991b1b !important; }
 .alert-warning { background: rgba(245,158,11,.12) !important; border-color: rgba(245,158,11,.25) !important; color: #92400e !important; }
-.alert-info    { background: rgba(14,165,233,.10)  !important; border-color: rgba(14,165,233,.25) !important; color: #0c4a6e !important; }
+.alert-info    { background: rgba(255,157,51,.10)  !important; border-color: rgba(255,157,51,.25) !important; color: #0c4a6e !important; }
 
 /* ── Modals ──────────────────────────────────────────────── */
 .modal-content {

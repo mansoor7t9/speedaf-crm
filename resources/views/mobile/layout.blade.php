@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#1e40af">
+<meta name="theme-color" content="#ff8300">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -14,8 +14,8 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 :root {
-    --primary: #1e40af;
-    --primary-light: #3b82f6;
+    --primary: #ff8300;
+    --primary-light: #ff9d33;
     --success: #10b981;
     --warning: #f59e0b;
     --danger: #ef4444;
@@ -31,7 +31,7 @@ html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); 
 
 /* Top bar */
 .topbar {
-    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    background: linear-gradient(135deg, #ff8300, #ff9d33);
     color: #fff;
     padding: 48px 20px 20px;
     position: sticky;
@@ -100,7 +100,7 @@ html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); 
     cursor:pointer; transition:all .15s;
     text-align:center; text-decoration:none;
 }
-.btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 14px rgba(30,64,175,.3); }
+.btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 14px rgba(255,131,0,.3); }
 .btn-primary:active { transform:scale(.98); }
 .btn-outline { background:#fff; color:var(--primary); border:2px solid var(--primary); }
 
@@ -143,7 +143,7 @@ html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); 
 .badge {
     display:inline-block; padding:3px 8px;
     border-radius:20px; font-size:.62rem; font-weight:700;
-    background:rgba(30,64,175,.1); color:var(--primary);
+    background:rgba(255,131,0,.1); color:var(--primary);
 }
 .badge-success { background:rgba(16,185,129,.1); color:#10b981; }
 .badge-warning { background:rgba(245,158,11,.1); color:#d97706; }

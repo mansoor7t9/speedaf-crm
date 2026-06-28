@@ -286,10 +286,25 @@ public function show(Order $order)
             $updateData['payment_received_at']  = now();
         }
 
-        // Payment received
+        // Payment received - also mark invoice as paid
         if ($newStatus === 'payment_received') {
             $updateData['payment_received']    = true;
             $updateData['payment_received_at'] = now();
+
+            // Mark invoice as paid
+            if ($order->invoice_id) {
+                try {
+                    $invoice = \App\Models\Invoice::find($order->invoice_id);
+                    if ($invoice) {
+                        $invoice->update([
+                            'status'     => 'paid',
+                            'paid_amount'=> $invoice->total_amount,
+                            'balance_due'=> 0,
+                            'paid_at'    => now(),
+                        ]);
+                    }
+                } catch (\Exception $e) {}
+            }
         }
 
         $order->update($updateData);

@@ -16,6 +16,10 @@ class MobileController extends Controller
             $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id))
         );
 
+        $baseInvoices = \App\Models\Invoice::when($user->isSales(), fn($q) =>
+            $q->where('created_by',$user->id)
+        );
+
         $stats = [
             'total'    => (clone $baseOrders)->count(),
             'pending'  => (clone $baseOrders)->where('status','pending')->count(),
@@ -28,11 +32,20 @@ class MobileController extends Controller
             'delivered'=> (clone $baseOrders)->where('status','delivered')->count(),
         ];
 
+        // KPI stats
+        $kpi = [
+            'total_orders'    => (clone $baseOrders)->count(),
+            'total_invoiced'  => (clone $baseInvoices)->sum('total_amount'),
+            'outstanding'     => (clone $baseInvoices)->whereIn('status',['created','unpaid'])->sum('balance_due'),
+            'collected'       => (clone $baseInvoices)->where('status','paid')->sum('total_amount'),
+            'active_orders'   => (clone $baseOrders)->whereNotIn('status',['delivered','cancelled','pending'])->count(),
+        ];
+
         $recentOrders = (clone $baseOrders)
             ->with('customer')
             ->latest()->limit(5)->get();
 
-        return view('mobile.dashboard', compact('stats', 'recentOrders', 'user'));
+        return view('mobile.dashboard', compact('stats', 'recentOrders', 'user', 'kpi'));
     }
 
     public function newOrder()

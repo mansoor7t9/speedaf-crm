@@ -255,6 +255,14 @@ public function show(Order $order)
 
         // Inbound - weight, rate, speedaf tracking
         if ($newStatus === 'shipment_inbound') {
+            // Update all items weight proportionally
+            if ($request->total_weight_kg) {
+                $itemCount = $order->items()->count();
+                if ($itemCount > 0) {
+                    $weightPerItem = floatval($request->total_weight_kg) / $itemCount;
+                    $order->items()->update(['weight_kg' => round($weightPerItem, 3)]);
+                }
+            }
             if ($request->total_weight_kg) {
                 $freight = floatval($request->total_weight_kg) * floatval($request->rate_per_kg ?? 0);
                 $extra   = floatval($request->additional_charges ?? 0);

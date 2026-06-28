@@ -168,7 +168,8 @@ input[type=number] { -moz-appearance: textfield; }
                 data-order-id="{{ $order->id }}"
                 data-status="{{ $order->status }}"
                 data-first-item-id="{{ $firstItemId }}"
-                data-ship-type="{{ $order->shipment_type }}">
+                data-ship-type="{{ $order->shipment_type }}"
+                data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
 
                 {{-- Order # --}}
                 <td class="px-4 py-3">

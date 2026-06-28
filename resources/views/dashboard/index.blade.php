@@ -188,7 +188,7 @@
 {{-- ── SECTION 1: OPERATIONS ── --}}
 <div class="dash-section-label">Operations Pipeline</div>
 
-<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;">
+<div class="card mb-4" style="border:none;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#1a0800 0%,#2d1200 40%,#1c1008 100%);box-shadow:0 8px 32px rgba(255,131,0,.15);">
     <div class="card-body px-4 py-4">
 
         {{-- Pipeline flow --}}

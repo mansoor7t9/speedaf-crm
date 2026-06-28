@@ -212,5 +212,6 @@ if ('serviceWorker' in navigator) {
     </a>
 </nav>
 
+@stack('scripts')
 </body>
 </html>

@@ -61,7 +61,7 @@
                    placeholder="Name, mobile..." autocomplete="off"
                    oninput="searchCustomers(this.value)">
         </div>
-        <div id="customerDropdown" style="display:none;border:1.5px solid #e2e8f0;border-radius:10px;background:#fff;max-height:200px;overflow-y:auto;"></div>
+        <div id="customerDropdown" style="display:none;border:1.5px solid #e2e8f0;border-radius:10px;background:#fff;max-height:220px;overflow-y:auto;position:relative;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.12);"></div>
         <div id="selectedCard" style="display:none;background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:12px 14px;align-items:center;gap:10px;">
             <div id="selAvatar" style="width:36px;height:36px;border-radius:9px;background:#1e40af;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.85rem;">?</div>
             <div style="flex:1;">

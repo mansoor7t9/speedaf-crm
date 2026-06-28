@@ -102,6 +102,22 @@ class Order extends Model {
     }
 
     // ── Next Status (SEQUENTIAL ONLY) ──────────────
+    public function getStatusStepAttribute(): int {
+        return match($this->status) {
+            'pending'               => 1,
+            'shipment_inbound'      => 2,
+            'clearance_in_process'  => 3,
+            'delivery_to_airport'   => 4,
+            'flight_departed'       => 5,
+            'customs'               => 6,
+            'khi_warehouse'         => 7,
+            'payment_received'      => 8,
+            'departed_for_tcs'      => 9,
+            'delivered'             => 10,
+            default                 => 1,
+        };
+    }
+
     public function getNextStatusAttribute(): ?string {
         return match($this->status) {
             'pending'               => 'shipment_inbound',

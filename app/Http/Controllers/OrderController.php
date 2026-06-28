@@ -241,6 +241,11 @@ public function show(Order $order)
 
         $updateData = ['status' => $newStatus];
 
+        // Save inbound_date from request
+        if ($request->inbound_date) {
+            $updateData['inbound_date'] = $request->inbound_date;
+        }
+
         // Date tracking per status
         $dateMap = [
             'shipment_inbound'      => 'china_received_date',
@@ -255,12 +260,12 @@ public function show(Order $order)
 
         // Inbound - weight, rate, speedaf tracking
         if ($newStatus === 'shipment_inbound') {
-            // Update all items weight proportionally
             if ($request->total_weight_kg) {
+                // Distribute weight equally among items
                 $itemCount = $order->items()->count();
                 if ($itemCount > 0) {
-                    $weightPerItem = floatval($request->total_weight_kg) / $itemCount;
-                    $order->items()->update(['weight_kg' => round($weightPerItem, 3)]);
+                    $wPerItem = round(floatval($request->total_weight_kg) / $itemCount, 3);
+                    $order->items()->update(['weight_kg' => $wPerItem]);
                 }
             }
             if ($request->total_weight_kg) {

@@ -260,39 +260,36 @@ public function show(Order $order)
 
         // Inbound - weight, rate, speedaf tracking
         if ($newStatus === 'shipment_inbound') {
-            if ($request->total_weight_kg) {
-                $freight = floatval($request->total_weight_kg) * floatval($request->rate_per_kg ?? 0);
-                $extra   = floatval($request->additional_charges ?? 0);
-                $updateData['total_weight_kg']       = $request->total_weight_kg;
-                $updateData['rate_per_kg']           = $request->rate_per_kg ?? 0;
-                $updateData['selling_price_per_kg']  = $request->selling_price_per_kg ?? $request->rate_per_kg ?? 0;
-                $updateData['cost_price_per_kg']     = $request->cost_price_per_kg ?? 0;
-                $updateData['freight_amount']        = $freight;
-                $updateData['additional_charges']    = $extra;
-                $updateData['total_amount']          = $freight + $extra;
-                $profitPerKg = floatval($updateData['selling_price_per_kg']) - floatval($updateData['cost_price_per_kg']);
-                $totalProfit = $profitPerKg * floatval($request->total_weight_kg);
-                $updateData['profit_amount'] = $totalProfit > 0 ? $totalProfit : 0;
-                $updateData['loss_amount']   = $totalProfit < 0 ? abs($totalProfit) : 0;
-            }
+            $tw      = floatval($request->total_weight_kg ?? 0);
+            $sellKg  = floatval($request->selling_price_per_kg ?? $request->rate_per_kg ?? 0);
+            $costKg  = floatval($request->cost_price_per_kg ?? 0);
+            $freight = $tw * $sellKg;
+            $extra   = floatval($request->additional_charges ?? 0);
+            $profit  = ($sellKg - $costKg) * $tw;
+
+            $updateData['total_weight_kg']      = $tw;
+            $updateData['rate_per_kg']          = $sellKg;
+            $updateData['selling_price_per_kg'] = $sellKg;
+            $updateData['cost_price_per_kg']    = $costKg;
+            $updateData['freight_amount']       = $freight;
+            $updateData['additional_charges']   = $extra;
+            $updateData['total_amount']         = $freight + $extra;
+            $updateData['profit_amount']        = $profit > 0 ? $profit : 0;
+            $updateData['loss_amount']          = $profit < 0 ? abs($profit) : 0;
+            $updateData['inbound_date']         = $request->inbound_date ?? now()->toDateString();
+            $updateData['china_received_date']  = now()->toDateString();
+
             if ($request->speedaf_tracking_number) {
                 $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
             }
-            // Save inbound date
-            if ($request->inbound_date) {
-                $updateData['inbound_date'] = $request->inbound_date;
-            } else {
-                $updateData['inbound_date'] = now()->toDateString();
-            }
-            // Distribute weight equally among items
-            if ($request->total_weight_kg) {
-                $order->update($updateData);
+
+            // Update items weight equally
+            if ($tw > 0) {
                 $itemCount = $order->items()->count();
                 if ($itemCount > 0) {
-                    $wPerItem = round(floatval($request->total_weight_kg) / $itemCount, 3);
-                    $order->items()->update(['weight_kg' => $wPerItem, 'status' => 'shipment_inbound']);
+                    $wPerItem = round($tw / $itemCount, 3);
+                    $order->items()->update(['weight_kg' => $wPerItem]);
                 }
-                $updateData = [];
             }
         }
 

@@ -191,58 +191,35 @@
 {{-- ── OPERATIONS PIPELINE ── --}}
 <div style="font-size:.62rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;">Operations Pipeline</div>
 
-<div class="card mb-4" style="border:none;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#ff8300 0%,#ff9d33 50%,#e67600 100%);box-shadow:0 8px 32px rgba(255,131,0,.25);">
+<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;background:#fff;">
     <div class="card-body px-4 py-4">
 
-        {{-- Pipeline flow --}}
-        <div class="d-flex align-items-center mb-4" style="overflow-x:auto;gap:0;">
+        {{-- Pipeline Grid --}}
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:10px;padding:8px 0 16px;">
             @php
             $pipeline = [
-                ['bi-clock',         'Pending',   $opsStats['pending'] ?? 0,            '#64748b', '#f1f5f9', 'pending'],
-                ['bi-box-seam',      'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#fff',    '#60a5fa', 'shipment_inbound'],
-                ['bi-airplane',      'Departed',  $opsStats['flight_departed'] ?? 0,    '#fff',    '#818cf8', 'flight_departed'],
-                ['bi-shield-check',  'Customs',   $opsStats['customs'] ?? 0,            '#fff',    '#fbbf24', 'customs'],
-                ['bi-building',      'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#fff',    '#34d399', 'khi_warehouse'],
-                ['bi-cash-coin',     'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#fff', '#fb923c', 'payment_received'],
-                ['bi-truck',         'TCS',       $opsStats['last_mile'] ?? 0,          '#fff',    '#a78bfa', 'departed_for_tcs'],
-                ['bi-check-circle',  'Delivered', $opsStats['delivered'] ?? 0,          '#fff',    '#10b981', 'delivered'],
+                ['bi-clock',        'Pending',   $opsStats['pending'] ?? 0,            '#94a3b8', 'pending'],
+                ['bi-box-seam',     'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#ff8300', 'shipment_inbound'],
+                ['bi-airplane',     'Departed',  $opsStats['flight_departed'] ?? 0,    '#6366f1', 'flight_departed'],
+                ['bi-shield-check', 'Customs',   $opsStats['customs'] ?? 0,            '#f59e0b', 'customs'],
+                ['bi-building',     'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#10b981', 'khi_warehouse'],
+                ['bi-cash-coin',    'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#f97316', 'payment_received'],
+                ['bi-truck',        'TCS',       $opsStats['last_mile'] ?? 0,          '#8b5cf6', 'departed_for_tcs'],
+                ['bi-check-circle', 'Delivered', $opsStats['delivered'] ?? 0,          '#059669', 'delivered'],
             ];
             @endphp
-
-            @foreach($pipeline as $i => [$icon, $label, $count, $textColor, $bgColor, $status])
-            <a href="{{ route('orders.index') }}?status={{ $status }}" class="pipeline-step text-decoration-none" style="min-width:80px;">
-                {{-- Gradient card --}}
-                <div style="
-                    background:{{ $count > 0 ? $bgColor : 'rgba(255,255,255,.1)' }};
-                    border:none;
-                    border-radius:12px;
-                    padding:12px 6px 10px;
-                    transition:all .2s;
-                    position:relative;
-                    overflow:hidden;
-                    box-shadow:{{ $count > 0 ? '0 4px 12px rgba(0,0,0,.15)' : 'none' }};
-                ">
-                    {{-- Icon --}}
-                    <div style="
-                        width:32px;height:32px;border-radius:8px;
-                        background:rgba(255,255,255,.2);
-                        display:flex;align-items:center;justify-content:center;
-                        margin:0 auto 8px;
-                    ">
-                        <i class="bi {{ $icon }}" style="font-size:.85rem;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.4)' }};"></i>
+            @foreach($pipeline as [$icon,$label,$count,$color,$status])
+            <a href="{{ route('orders.index') }}?status={{ $status }}" style="text-decoration:none;">
+                <div style="background:{{ $count>0?$color:'#f8fafc' }};border-radius:12px;padding:14px 6px;text-align:center;box-shadow:{{ $count>0?'0 4px 12px '.$color.'40':'none' }};border:1px solid {{ $count>0?'transparent':'#f1f5f9' }};transition:all .2s;"
+                     onmouseover="this.style.transform='translateY(-2px)'"
+                     onmouseout="this.style.transform='none'">
+                    <div style="width:34px;height:34px;border-radius:9px;background:{{ $count>0?'rgba(255,255,255,.2)':'#f1f5f9' }};display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">
+                        <i class="bi {{ $icon }}" style="font-size:.9rem;color:{{ $count>0?'#fff':'#cbd5e1' }};"></i>
                     </div>
-                    {{-- Count --}}
-                    <div style="font-size:1.4rem;font-weight:800;color:{{ $count > 0 ? '#fff' : 'rgba(255,255,255,.3)' }};line-height:1;">{{ $count }}</div>
-                    {{-- Label --}}
-                    <div style="font-size:.6rem;color:{{ $count > 0 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.4)' }};font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:1.5rem;font-weight:800;color:{{ $count>0?'#fff':'#cbd5e1' }};line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.6rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'#cbd5e1' }};text-transform:uppercase;letter-spacing:.3px;margin-top:5px;">{{ $label }}</div>
                 </div>
             </a>
-            @if($i < count($pipeline)-1)
-            <div style="display:flex;align-items:center;flex-shrink:0;margin-bottom:10px;">
-                <div style="width:14px;height:1.5px;background:rgba(255,255,255,.2);"></div>
-                <i class="bi bi-chevron-right" style="font-size:.5rem;color:rgba(255,255,255,.3);"></i>
-            </div>
-            @endif
             @endforeach
         </div>
 

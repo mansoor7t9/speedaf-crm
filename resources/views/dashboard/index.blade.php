@@ -139,53 +139,57 @@
 </style>
 
 {{-- ── TOP BAR ── --}}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h1 class="page-title mb-0">Dashboard</h1>
-        <p class="page-subtitle">{{ now()->format('l, d F Y') }} &nbsp;·&nbsp; {{ auth()->user()->name }}</p>
-    </div>
-    <div class="d-flex gap-2">
-        @if($openTickets > 0)
-        <a href="{{ route('crm-tickets.index') }}" class="btn btn-sm px-3" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">
-            <i class="bi bi-ticket-perforated me-1"></i>{{ $openTickets }} Ticket{{ $openTickets > 1 ? 's' : '' }}
-        </a>
-        @endif
-    </div>
-</div>
-
-{{-- DATE FILTER --}}
-<div class="card mb-3">
+{{-- ── HEADER + DATE FILTER ── --}}
+<div class="card mb-3" style="border:1px solid #f1f5f9;border-radius:12px;">
     <div class="card-body py-2 px-3">
-        <form method="GET" class="d-flex align-items-center gap-2 flex-wrap">
-            @foreach([
-                ['Today',      now()->format('Y-m-d'),                    now()->format('Y-m-d')],
-                ['Week',       now()->startOfWeek()->format('Y-m-d'),     now()->format('Y-m-d')],
-                ['Month',      now()->startOfMonth()->format('Y-m-d'),    now()->format('Y-m-d')],
-                ['Last Month', now()->subMonth()->startOfMonth()->format('Y-m-d'), now()->subMonth()->endOfMonth()->format('Y-m-d')],
-                ['This Year',  now()->startOfYear()->format('Y-m-d'),     now()->format('Y-m-d')],
-            ] as [$lbl,$from,$to])
-            @php $act = request('date_from')===$from && request('date_to')===$to; @endphp
-            <a href="{{ route('dashboard') }}?date_from={{ $from }}&date_to={{ $to }}"
-               style="font-size:.7rem;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:600;
-               background:{{ $act?'#ff8300':'#fff' }};color:{{ $act?'#fff':'#64748b' }};
-               border:1.5px solid {{ $act?'#ff8300':'#e2e8f0' }};">{{ $lbl }}</a>
-            @endforeach
-            <a href="{{ route('dashboard') }}?range=all"
-               style="font-size:.7rem;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:600;
-               background:{{ $isAllTime?'#ff8300':'#fff' }};color:{{ $isAllTime?'#fff':'#64748b' }};
-               border:1.5px solid {{ $isAllTime?'#ff8300':'#e2e8f0' }};">All Time</a>
-            <div style="width:1px;height:20px;background:#e2e8f0;margin:0 2px;"></div>
-            <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control form-control-sm" style="width:120px;height:30px;font-size:.75rem;">
-            <span style="font-size:.72rem;color:#94a3b8;">to</span>
-            <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control form-control-sm" style="width:120px;height:30px;font-size:.75rem;">
-            <button type="submit" class="btn btn-crm btn-sm" style="height:30px;font-size:.72rem;padding:0 12px;">Apply</button>
-            <span class="ms-auto" style="font-size:.75rem;color:#ff8300;font-weight:700;"><i class="bi bi-clock-history me-1"></i>{{ $dateLabel }}</span>
-        </form>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            {{-- Title --}}
+            <div style="flex-shrink:0;">
+                <div style="font-weight:800;font-size:1rem;color:#0f172a;">Dashboard</div>
+                <div style="font-size:.7rem;color:#94a3b8;">{{ now()->format('d M Y') }}</div>
+            </div>
+            <div style="width:1px;height:28px;background:#e2e8f0;flex-shrink:0;"></div>
+            {{-- Quick filter buttons --}}
+            <form method="GET" class="d-flex align-items-center gap-2 flex-wrap flex-1">
+                @foreach([
+                    ['Today',     now()->format('Y-m-d'),                    now()->format('Y-m-d')],
+                    ['Week',      now()->startOfWeek()->format('Y-m-d'),     now()->format('Y-m-d')],
+                    ['Month',     now()->startOfMonth()->format('Y-m-d'),    now()->format('Y-m-d')],
+                    ['Last Month',now()->subMonth()->startOfMonth()->format('Y-m-d'), now()->subMonth()->endOfMonth()->format('Y-m-d')],
+                    ['This Year', now()->startOfYear()->format('Y-m-d'),     now()->format('Y-m-d')],
+                ] as [$lbl,$from,$to])
+                @php $act = request('date_from')===$from && request('date_to')===$to; @endphp
+                <a href="{{ route('dashboard') }}?date_from={{ $from }}&date_to={{ $to }}"
+                   style="font-size:.7rem;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:600;white-space:nowrap;
+                   background:{{ $act?'#ff8300':'#f8fafc' }};color:{{ $act?'#fff':'#64748b' }};
+                   border:1.5px solid {{ $act?'#ff8300':'#e2e8f0' }};">{{ $lbl }}</a>
+                @endforeach
+                <a href="{{ route('dashboard') }}?range=all"
+                   style="font-size:.7rem;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:600;white-space:nowrap;
+                   background:{{ $isAllTime?'#ff8300':'#f8fafc' }};color:{{ $isAllTime?'#fff':'#64748b' }};
+                   border:1.5px solid {{ $isAllTime?'#ff8300':'#e2e8f0' }};">All</a>
+                <div style="width:1px;height:20px;background:#e2e8f0;flex-shrink:0;"></div>
+                <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control form-control-sm" style="width:115px;height:28px;font-size:.72rem;flex-shrink:0;">
+                <span style="font-size:.7rem;color:#94a3b8;flex-shrink:0;">to</span>
+                <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control form-control-sm" style="width:115px;height:28px;font-size:.72rem;flex-shrink:0;">
+                <button type="submit" class="btn btn-crm btn-sm" style="height:28px;font-size:.7rem;padding:0 10px;flex-shrink:0;">Apply</button>
+                {{-- Active label --}}
+                <span style="font-size:.72rem;color:#ff8300;font-weight:700;flex-shrink:0;">
+                    <i class="bi bi-clock-history me-1"></i>{{ $dateLabel }}
+                </span>
+                {{-- Ticket alert --}}
+                @if($openTickets > 0)
+                <a href="{{ route('crm-tickets.index') }}" class="ms-auto btn btn-sm" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;font-size:.72rem;height:28px;display:flex;align-items:center;flex-shrink:0;">
+                    <i class="bi bi-ticket-perforated me-1"></i>{{ $openTickets }} Ticket{{ $openTickets > 1 ? 's' : '' }}
+                </a>
+                @endif
+            </form>
+        </div>
     </div>
 </div>
 
-{{-- ── SECTION 1: OPERATIONS ── --}}
-<div class="dash-section-label" style="color:#ff8300;font-weight:700;">Operations Pipeline</div>
+{{-- ── OPERATIONS PIPELINE ── --}}
+<div style="font-size:.62rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;">Operations Pipeline</div>
 
 <div class="card mb-4" style="border:none;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#ff8300 0%,#ff9d33 50%,#e67600 100%);box-shadow:0 8px 32px rgba(255,131,0,.25);">
     <div class="card-body px-4 py-4">

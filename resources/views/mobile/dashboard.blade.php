@@ -7,7 +7,7 @@
 {{-- Stats Grid --}}
 <div class="stat-grid">
     <div class="stat-item">
-        <div class="stat-num" style="color:#1e40af;">{{ $stats['total'] }}</div>
+        <div class="stat-num" style="color:#ff8300;">{{ $stats['total'] }}</div>
         <div class="stat-lbl">Total</div>
     </div>
     <div class="stat-item">
@@ -15,7 +15,7 @@
         <div class="stat-lbl">Pending</div>
     </div>
     <div class="stat-item">
-        <div class="stat-num" style="color:#3b82f6;">{{ $stats['inbound'] }}</div>
+        <div class="stat-num" style="color:#ff9d33;">{{ $stats['inbound'] }}</div>
         <div class="stat-lbl">Inbound</div>
     </div>
     <div class="stat-item">
@@ -59,7 +59,7 @@
     <div class="card-title">Recent Orders</div>
     @forelse($recentOrders as $order)
     @php
-        $colors = ['pending'=>'#94a3b8','shipment_inbound'=>'#3b82f6','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981'];
+        $colors = ['pending'=>'#94a3b8','shipment_inbound'=>'#ff9d33','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981'];
         $color  = $colors[$order->status] ?? '#64748b';
     @endphp
     <a href="{{ route('tracking.search') }}?q={{ $order->order_number }}" class="order-item">
@@ -78,7 +78,7 @@
     @empty
     <div style="padding:24px;text-align:center;color:#94a3b8;font-size:.83rem;">No orders yet</div>
     @endforelse
-    <a href="{{ route('orders.index') }}" style="display:block;padding:12px;text-align:center;font-size:.78rem;color:#1e40af;font-weight:600;text-decoration:none;border-top:1px solid #f1f5f9;">
+    <a href="{{ route('orders.index') }}" style="display:block;padding:12px;text-align:center;font-size:.78rem;color:#ff8300;font-weight:600;text-decoration:none;border-top:1px solid #f1f5f9;">
         View All Orders <i class="bi bi-arrow-right ms-1"></i>
     </a>
 </div>

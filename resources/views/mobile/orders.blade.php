@@ -15,7 +15,7 @@
     <a href="{{ route('mobile.orders') }}?status={{ $val }}"
        style="flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:.72rem;font-weight:700;text-decoration:none;white-space:nowrap;
        background:{{ request('status')===$val ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.2)' }};
-       color:{{ request('status')===$val ? '#1e40af' : 'rgba(255,255,255,.85)' }};">
+       color:{{ request('status')===$val ? '#ff8300' : 'rgba(255,255,255,.85)' }};">
         {{ $lbl }} ({{ $cnt }})
     </a>
     @endforeach
@@ -40,7 +40,7 @@
 @php
 $colors = [
     'pending'               => '#94a3b8',
-    'shipment_inbound'      => '#3b82f6',
+    'shipment_inbound'      => '#ff9d33',
     'clearance_in_process'  => '#0ea5e9',
     'delivery_to_airport'   => '#8b5cf6',
     'flight_departed'       => '#6366f1',
@@ -72,7 +72,7 @@ $firstItem = $order->items->first();
 
     {{-- Details --}}
     <div style="padding:0 14px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.08)':'rgba(14,165,233,.08)' }};
+        <span style="background:{{ $order->shipment_type==='air'?'rgba(255,131,0,.08)':'rgba(14,165,233,.08)' }};
                      color:{{ $order->shipment_type==='air'?'#2563eb':'#0ea5e9' }};
                      padding:2px 8px;border-radius:6px;font-size:.68rem;font-weight:700;">
             <i class="bi bi-{{ $order->shipment_type==='air'?'airplane':'water' }} me-1"></i>
@@ -101,7 +101,7 @@ $firstItem = $order->items->first();
         @if($order->speedaf_tracking_number)
         <div style="font-size:.68rem;">
             <span style="color:#94a3b8;">SPD:</span>
-            <code style="background:#eff6ff;color:#2563eb;padding:1px 5px;border-radius:3px;font-size:.68rem;">{{ $order->speedaf_tracking_number }}</code>
+            <code style="background:#fff7ed;color:#2563eb;padding:1px 5px;border-radius:3px;font-size:.68rem;">{{ $order->speedaf_tracking_number }}</code>
         </div>
         @endif
     </div>
@@ -109,12 +109,12 @@ $firstItem = $order->items->first();
 
     {{-- Footer --}}
     <div style="padding:8px 14px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;">
-        <div style="font-weight:800;color:#1e40af;font-size:.88rem;">
+        <div style="font-weight:800;color:#ff8300;font-size:.88rem;">
             @if($order->total_amount > 0) PKR {{ number_format($order->total_amount) }} @else <span style="color:#cbd5e1;font-weight:400;font-size:.78rem;">No amount</span> @endif
         </div>
         <div style="display:flex;gap:6px;">
             <a href="{{ route('mobile.track') }}?q={{ $order->order_number }}"
-               style="background:#eff6ff;color:#1e40af;border:none;border-radius:8px;padding:6px 12px;font-size:.72rem;font-weight:700;text-decoration:none;">
+               style="background:#fff7ed;color:#ff8300;border:none;border-radius:8px;padding:6px 12px;font-size:.72rem;font-weight:700;text-decoration:none;">
                 <i class="bi bi-geo-alt me-1"></i>Track
             </a>
             <a href="{{ route('orders.show', $order) }}"
@@ -142,11 +142,11 @@ $firstItem = $order->items->first();
     @if($orders->onFirstPage())
     <span style="color:#cbd5e1;font-size:.78rem;">Previous</span>
     @else
-    <a href="{{ $orders->previousPageUrl() }}" style="color:#1e40af;font-size:.78rem;font-weight:600;text-decoration:none;">← Previous</a>
+    <a href="{{ $orders->previousPageUrl() }}" style="color:#ff8300;font-size:.78rem;font-weight:600;text-decoration:none;">← Previous</a>
     @endif
     <span style="font-size:.75rem;color:#94a3b8;">Page {{ $orders->currentPage() }} of {{ $orders->lastPage() }}</span>
     @if($orders->hasMorePages())
-    <a href="{{ $orders->nextPageUrl() }}" style="color:#1e40af;font-size:.78rem;font-weight:600;text-decoration:none;">Next →</a>
+    <a href="{{ $orders->nextPageUrl() }}" style="color:#ff8300;font-size:.78rem;font-weight:600;text-decoration:none;">Next →</a>
     @else
     <span style="color:#cbd5e1;font-size:.78rem;">Next</span>
     @endif

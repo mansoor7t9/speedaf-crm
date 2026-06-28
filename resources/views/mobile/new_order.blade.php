@@ -22,7 +22,7 @@
 {{-- STEP 1: SALES PERSON --}}
 <div class="card" style="padding:16px;">
     <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">
-        <i class="bi bi-1-circle-fill me-1" style="color:#1e40af;"></i> Sales Person
+        <i class="bi bi-1-circle-fill me-1" style="color:#ff8300;"></i> Sales Person
     </div>
     <select name="assigned_to" class="form-select" required>
         @foreach($employees as $emp)
@@ -36,14 +36,14 @@
 {{-- STEP 2: CUSTOMER --}}
 <div class="card" style="padding:16px;">
     <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">
-        <i class="bi bi-2-circle-fill me-1" style="color:#1e40af;"></i> Customer
+        <i class="bi bi-2-circle-fill me-1" style="color:#ff8300;"></i> Customer
     </div>
 
     {{-- Toggle --}}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
         <button type="button" id="btn-existing" onclick="setMode('existing')"
-            style="padding:12px;border-radius:10px;border:2px solid #1e40af;background:#eff6ff;font-weight:700;font-size:.82rem;cursor:pointer;">
-            <i class="bi bi-person-check-fill" style="color:#1e40af;display:block;font-size:1.2rem;margin-bottom:4px;"></i>
+            style="padding:12px;border-radius:10px;border:2px solid #ff8300;background:#fff7ed;font-weight:700;font-size:.82rem;cursor:pointer;">
+            <i class="bi bi-person-check-fill" style="color:#ff8300;display:block;font-size:1.2rem;margin-bottom:4px;"></i>
             Existing
         </button>
         <button type="button" id="btn-new" onclick="setMode('new')"
@@ -62,8 +62,8 @@
                    oninput="searchCustomers(this.value)">
         </div>
         <div id="customerDropdown" style="display:none;border:1.5px solid #e2e8f0;border-radius:10px;background:#fff;max-height:220px;overflow-y:auto;position:relative;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.12);"></div>
-        <div id="selectedCard" style="display:none;background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:12px 14px;align-items:center;gap:10px;">
-            <div id="selAvatar" style="width:36px;height:36px;border-radius:9px;background:#1e40af;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.85rem;">?</div>
+        <div id="selectedCard" style="display:none;background:#fff7ed;border:2px solid #fed7aa;border-radius:10px;padding:12px 14px;align-items:center;gap:10px;">
+            <div id="selAvatar" style="width:36px;height:36px;border-radius:9px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.85rem;">?</div>
             <div style="flex:1;">
                 <div id="selName" style="font-weight:700;font-size:.88rem;"></div>
                 <div id="selInfo" style="font-size:.72rem;color:#64748b;"></div>
@@ -105,13 +105,13 @@
 {{-- STEP 3: SHIPMENT TYPE --}}
 <div class="card" style="padding:16px;">
     <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">
-        <i class="bi bi-3-circle-fill me-1" style="color:#1e40af;"></i> Shipment Type
+        <i class="bi bi-3-circle-fill me-1" style="color:#ff8300;"></i> Shipment Type
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <label id="lbl-air" onclick="setShipType('air')"
-            style="padding:16px;border-radius:12px;border:2px solid #1e40af;background:#eff6ff;cursor:pointer;text-align:center;font-weight:700;font-size:.88rem;">
+            style="padding:16px;border-radius:12px;border:2px solid #ff8300;background:#fff7ed;cursor:pointer;text-align:center;font-weight:700;font-size:.88rem;">
             <input type="radio" name="shipment_type" value="air" checked style="display:none;">
-            <i class="bi bi-airplane-fill" style="font-size:1.5rem;color:#1e40af;display:block;margin-bottom:6px;"></i>
+            <i class="bi bi-airplane-fill" style="font-size:1.5rem;color:#ff8300;display:block;margin-bottom:6px;"></i>
             Air Cargo
         </label>
         <label id="lbl-sea" onclick="setShipType('sea')"
@@ -127,10 +127,10 @@
 <div class="card" style="padding:0 0 12px;">
     <div style="padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f1f5f9;">
         <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;">
-            <i class="bi bi-4-circle-fill me-1" style="color:#1e40af;"></i> Goods & CN Tracking
+            <i class="bi bi-4-circle-fill me-1" style="color:#ff8300;"></i> Goods & CN Tracking
         </div>
         <button type="button" onclick="addItem()"
-            style="background:#eff6ff;color:#1e40af;border:none;border-radius:8px;padding:6px 12px;font-size:.78rem;font-weight:700;cursor:pointer;">
+            style="background:#fff7ed;color:#ff8300;border:none;border-radius:8px;padding:6px 12px;font-size:.78rem;font-weight:700;cursor:pointer;">
             <i class="bi bi-plus me-1"></i>Add
         </button>
     </div>
@@ -193,8 +193,8 @@ function setMode(mode) {
 
     const eb = document.getElementById('btn-existing');
     const nb = document.getElementById('btn-new');
-    eb.style.borderColor = mode === 'existing' ? '#1e40af' : '#e2e8f0';
-    eb.style.background  = mode === 'existing' ? '#eff6ff' : '#fff';
+    eb.style.borderColor = mode === 'existing' ? '#ff8300' : '#e2e8f0';
+    eb.style.background  = mode === 'existing' ? '#fff7ed' : '#fff';
     nb.style.borderColor = mode === 'new' ? '#10b981' : '#e2e8f0';
     nb.style.background  = mode === 'new' ? '#f0fdf4' : '#fff';
     if (mode === 'new') clearCustomer();
@@ -239,10 +239,10 @@ document.addEventListener('click', e => {
 
 function setShipType(type) {
     document.getElementById('shipmentTypeInput').value = type;
-    document.getElementById('lbl-air').style.borderColor = type==='air' ? '#1e40af' : '#e2e8f0';
-    document.getElementById('lbl-air').style.background  = type==='air' ? '#eff6ff' : '#fff';
-    document.getElementById('lbl-sea').style.borderColor = type==='sea' ? '#1e40af' : '#e2e8f0';
-    document.getElementById('lbl-sea').style.background  = type==='sea' ? '#eff6ff' : '#fff';
+    document.getElementById('lbl-air').style.borderColor = type==='air' ? '#ff8300' : '#e2e8f0';
+    document.getElementById('lbl-air').style.background  = type==='air' ? '#fff7ed' : '#fff';
+    document.getElementById('lbl-sea').style.borderColor = type==='sea' ? '#ff8300' : '#e2e8f0';
+    document.getElementById('lbl-sea').style.background  = type==='sea' ? '#fff7ed' : '#fff';
     document.getElementById('lbl-air').querySelector('input').checked = type==='air';
     document.getElementById('lbl-sea').querySelector('input').checked = type==='sea';
 }

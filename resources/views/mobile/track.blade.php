@@ -14,7 +14,7 @@
                    placeholder="Order # ya tracking number..."
                    style="width:100%;padding:13px 14px 13px 40px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:.88rem;font-family:inherit;outline:none;background:#fff;">
         </div>
-        <button type="submit" style="background:#1e40af;color:#fff;border:none;border-radius:12px;width:48px;cursor:pointer;flex-shrink:0;">
+        <button type="submit" style="background:#ff8300;color:#fff;border:none;border-radius:12px;width:48px;cursor:pointer;flex-shrink:0;">
             <i class="bi bi-arrow-right" style="font-size:1.1rem;"></i>
         </button>
     </div>
@@ -34,7 +34,7 @@
 @php
 $statusColors = [
     'pending'               => ['bg'=>'#f1f5f9','text'=>'#64748b','dot'=>'#cbd5e1'],
-    'shipment_inbound'      => ['bg'=>'#eff6ff','text'=>'#2563eb','dot'=>'#3b82f6'],
+    'shipment_inbound'      => ['bg'=>'#fff7ed','text'=>'#2563eb','dot'=>'#ff9d33'],
     'clearance_in_process'  => ['bg'=>'#f0f9ff','text'=>'#0284c7','dot'=>'#0ea5e9'],
     'delivery_to_airport'   => ['bg'=>'#faf5ff','text'=>'#7c3aed','dot'=>'#8b5cf6'],
     'flight_departed'       => ['bg'=>'#eef2ff','text'=>'#4338ca','dot'=>'#6366f1'],
@@ -49,7 +49,7 @@ $cur = $order->status_step;
 @endphp
 
 {{-- Hero Card --}}
-<div style="background:linear-gradient(135deg,#1e3a8a 0%,#1d4ed8 100%);border-radius:18px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;">
+<div style="background:linear-gradient(135deg,#1e3a8a 0%,#e67600 100%);border-radius:18px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;">
     {{-- bg decoration --}}
     <div style="position:absolute;right:-20px;top:-20px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.06);"></div>
     <div style="position:absolute;right:30px;bottom:-30px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.04);"></div>
@@ -104,17 +104,17 @@ $cur = $order->status_step;
         @foreach($steps as $i => [$k,$l])
         @php $done=$i+1<$cur; $active=$i+1===$cur; @endphp
         <div style="flex:1;text-align:center;position:relative;">
-            @if($i>0)<div style="position:absolute;top:12px;left:0;right:50%;height:2.5px;background:{{ $done?'linear-gradient(90deg,#1d4ed8,#3b82f6)':'#f1f5f9' }};border-radius:2px;"></div>@endif
-            @if($i<9)<div style="position:absolute;top:12px;left:50%;right:0;height:2.5px;background:{{ $done?'linear-gradient(90deg,#3b82f6,#1d4ed8)':'#f1f5f9' }};border-radius:2px;"></div>@endif
+            @if($i>0)<div style="position:absolute;top:12px;left:0;right:50%;height:2.5px;background:{{ $done?'linear-gradient(90deg,#e67600,#ff9d33)':'#f1f5f9' }};border-radius:2px;"></div>@endif
+            @if($i<9)<div style="position:absolute;top:12px;left:50%;right:0;height:2.5px;background:{{ $done?'linear-gradient(90deg,#ff9d33,#e67600)':'#f1f5f9' }};border-radius:2px;"></div>@endif
 
             @if($active)
             {{-- Active --}}
-            <div style="width:26px;height:26px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;background:#1d4ed8;box-shadow:0 0 0 4px rgba(29,78,216,.15),0 0 0 7px rgba(29,78,216,.06);">
+            <div style="width:26px;height:26px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;background:#e67600;box-shadow:0 0 0 4px rgba(230,118,0,.15),0 0 0 7px rgba(230,118,0,.06);">
                 <div style="width:8px;height:8px;border-radius:50%;background:#fff;"></div>
             </div>
             @elseif($done)
             {{-- Done --}}
-            <div style="width:26px;height:26px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;background:#1d4ed8;">
+            <div style="width:26px;height:26px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;background:#e67600;">
                 <i class="bi bi-check" style="color:#fff;font-size:.7rem;font-weight:900;"></i>
             </div>
             @else
@@ -124,7 +124,7 @@ $cur = $order->status_step;
             </div>
             @endif
 
-            <div style="font-size:.52rem;font-weight:{{ $active?800:($done?600:400) }};color:{{ $active?'#1d4ed8':($done?'#334155':'#cbd5e1') }};line-height:1.2;">{{ $l }}</div>
+            <div style="font-size:.52rem;font-weight:{{ $active?800:($done?600:400) }};color:{{ $active?'#e67600':($done?'#334155':'#cbd5e1') }};line-height:1.2;">{{ $l }}</div>
         </div>
         @endforeach
         </div>
@@ -134,7 +134,7 @@ $cur = $order->status_step;
 {{-- Tracking Numbers --}}
 <div style="background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);">
     <div style="padding:12px 16px;border-bottom:1px solid #f8fafc;display:flex;align-items:center;gap:8px;">
-        <i class="bi bi-upc-scan" style="color:#1d4ed8;"></i>
+        <i class="bi bi-upc-scan" style="color:#e67600;"></i>
         <span style="font-size:.72rem;font-weight:700;color:#0f172a;text-transform:uppercase;letter-spacing:.5px;">Goods & Tracking</span>
     </div>
     @foreach($order->items as $item)
@@ -150,8 +150,8 @@ $cur = $order->status_step;
             @endif
             @if($spd)
             <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-size:.62rem;font-weight:700;color:#1d4ed8;background:#eff6ff;padding:1px 5px;border-radius:4px;flex-shrink:0;">SPD</span>
-                <code style="font-size:.75rem;color:#1d4ed8;background:#eff6ff;padding:2px 8px;border-radius:6px;">{{ $spd }}</code>
+                <span style="font-size:.62rem;font-weight:700;color:#e67600;background:#fff7ed;padding:1px 5px;border-radius:4px;flex-shrink:0;">SPD</span>
+                <code style="font-size:.75rem;color:#e67600;background:#fff7ed;padding:2px 8px;border-radius:6px;">{{ $spd }}</code>
             </div>
             @endif
             @if($item->weight_kg > 0)
@@ -183,7 +183,7 @@ $cur = $order->status_step;
         </div>
         <div>
             <div style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;">Amount</div>
-            <div style="font-size:.9rem;font-weight:800;color:#1d4ed8;">PKR {{ number_format($order->total_amount) }}</div>
+            <div style="font-size:.9rem;font-weight:800;color:#e67600;">PKR {{ number_format($order->total_amount) }}</div>
         </div>
         <div>
             <div style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;">Payment</div>
@@ -206,7 +206,7 @@ $cur = $order->status_step;
 @if($order->history->count() > 0)
 <div style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);">
     <div style="padding:12px 16px;border-bottom:1px solid #f8fafc;display:flex;align-items:center;gap:8px;">
-        <i class="bi bi-clock-history" style="color:#1d4ed8;"></i>
+        <i class="bi bi-clock-history" style="color:#e67600;"></i>
         <span style="font-size:.72rem;font-weight:700;color:#0f172a;text-transform:uppercase;letter-spacing:.5px;">Timeline</span>
     </div>
     <div style="padding:14px 16px;">
@@ -220,8 +220,8 @@ $cur = $order->status_step;
         {{-- Line + Dot --}}
         <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:20px;">
             <div style="width:{{ $isCurrent?'14px':'10px' }};height:{{ $isCurrent?'14px':'10px' }};border-radius:50%;
-                background:{{ $isCurrent?'#1d4ed8':($h->new_status==='delivered'?'#10b981':'#cbd5e1') }};
-                {{ $isCurrent?'box-shadow:0 0 0 3px rgba(29,78,216,.15);margin-top:2px;':'margin-top:4px;' }}
+                background:{{ $isCurrent?'#e67600':($h->new_status==='delivered'?'#10b981':'#cbd5e1') }};
+                {{ $isCurrent?'box-shadow:0 0 0 3px rgba(230,118,0,.15);margin-top:2px;':'margin-top:4px;' }}
                 flex-shrink:0;"></div>
             @if(!$isLast)
             <div style="width:1.5px;flex:1;background:#f1f5f9;margin:4px 0;min-height:16px;"></div>
@@ -231,15 +231,15 @@ $cur = $order->status_step;
         <div style="flex:1;padding-bottom:{{ !$isLast?'0':'0' }};">
             @if($isCurrent)
             {{-- Current highlighted --}}
-            <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:10px 12px;">
+            <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:10px;padding:10px 12px;">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                     <div>
-                        <div style="font-weight:800;font-size:.83rem;color:#1d4ed8;">{{ ucwords(str_replace('_',' ',$h->new_status??'')) }}</div>
-                        @if($h->notes)<div style="font-size:.72rem;color:#3b82f6;margin-top:2px;">{{ $h->notes }}</div>@endif
+                        <div style="font-weight:800;font-size:.83rem;color:#e67600;">{{ ucwords(str_replace('_',' ',$h->new_status??'')) }}</div>
+                        @if($h->notes)<div style="font-size:.72rem;color:#ff9d33;margin-top:2px;">{{ $h->notes }}</div>@endif
                     </div>
-                    <span style="background:#1d4ed8;color:#fff;font-size:.58rem;font-weight:700;padding:2px 8px;border-radius:20px;flex-shrink:0;margin-left:6px;">Current</span>
+                    <span style="background:#e67600;color:#fff;font-size:.58rem;font-weight:700;padding:2px 8px;border-radius:20px;flex-shrink:0;margin-left:6px;">Current</span>
                 </div>
-                <div style="font-size:.65rem;color:#60a5fa;margin-top:5px;">
+                <div style="font-size:.65rem;color:#ffb347;margin-top:5px;">
                     <i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}
                 </div>
             </div>
@@ -263,8 +263,8 @@ $cur = $order->status_step;
 {{-- Empty State --}}
 @if(!$q)
 <div style="background:#fff;border-radius:16px;padding:40px 24px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06);">
-    <div style="width:60px;height:60px;background:#eff6ff;border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
-        <i class="bi bi-geo-alt-fill" style="font-size:1.6rem;color:#1d4ed8;"></i>
+    <div style="width:60px;height:60px;background:#fff7ed;border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+        <i class="bi bi-geo-alt-fill" style="font-size:1.6rem;color:#e67600;"></i>
     </div>
     <div style="font-weight:800;font-size:.95rem;color:#0f172a;margin-bottom:5px;">Shipment Track Karo</div>
     <div style="font-size:.78rem;color:#94a3b8;line-height:1.5;">Order number, Speedaf tracking ya<br>China tracking number daalo</div>

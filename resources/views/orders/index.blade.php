@@ -3,6 +3,11 @@
 @section('content')
 
 <style>
+/* Remove number input spinners */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
 .save-bar {
     position:fixed;bottom:0;left:0;right:0;
     background:rgba(30,41,59,0.95);backdrop-filter:blur(16px);
@@ -303,7 +308,7 @@
 
 {{-- Inbound Modal - Per Item Entry --}}
 <div class="modal fade" id="inboundModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:620px;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:780px;">
         <div class="modal-content" style="border-radius:16px;border:none;">
             <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(37,99,235,.06);border-radius:16px 16px 0 0;">
                 <div>
@@ -320,13 +325,13 @@
                     <table class="table table-sm mb-0" style="font-size:.78rem;">
                         <thead style="background:#f8fafc;">
                             <tr>
-                                <th style="font-size:.65rem;color:#94a3b8;">CN Tracking / Item</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:80px;">Weight</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:75px;">Sell/kg</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:75px;">Cost/kg</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:80px;">Freight</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:75px;">Profit</th>
-                                <th style="font-size:.65rem;color:#94a3b8;width:110px;">SPD Tracking</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;">CN Tracking / Item</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Weight (kg)</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Sell/kg</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Cost/kg</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:100px;">Freight</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:85px;">Profit</th>
+                                <th style="font-size:.72rem;color:#64748b;font-weight:700;width:130px;">SPD Tracking</th>
                             </tr>
                         </thead>
                         <tbody id="inboundItemsTable">
@@ -533,19 +538,19 @@ function buildInboundTable(orderId) {
         inboundOrderItems.push({ cn, name });
 
         tbody.innerHTML += '<tr>' +
-            '<td style="font-size:.75rem;">' +
-                '<div style="font-weight:600;">' + name + '</div>' +
-                (cn ? '<code style="font-size:.7rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">' + cn + '</code>' : '') +
+            '<td style="font-size:.78rem;">' +
+                '<div style="font-weight:600;color:#0f172a;">' + name + '</div>' +
+                (cn ? '<code style="font-size:.72rem;background:#f1f5f9;padding:2px 6px;border-radius:4px;color:#334155;">' + cn + '</code>' : '<span style="font-size:.7rem;color:#cbd5e1;">No CN</span>') +
             '</td>' +
-            '<td><input type="number" class="form-control form-control-sm item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:28px;font-size:.72rem;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-sell" data-idx="' + idx + '" placeholder="0" step="0.01" style="height:28px;font-size:.72rem;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-cost" data-idx="' + idx + '" placeholder="0" step="0.01" style="height:28px;font-size:.72rem;" oninput="calcInboundTotals()"></td>' +
-            '<td><input type="number" class="form-control form-control-sm item-freight" data-idx="' + idx + '" readonly style="height:28px;font-size:.72rem;background:#f0fff4;color:#10b981;font-weight:600;"></td>' +
-            '<td><div class="item-profit fw-600" data-idx="' + idx + '" style="font-size:.7rem;color:#10b981;padding-top:4px;">—</div></td>' +
+            '<td><input type="number" class="form-control item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:34px;font-size:.82rem;-moz-appearance:textfield;" oninput="calcInboundTotals()"></td>' +
+            '<td><input type="number" class="form-control item-sell" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;font-size:.82rem;-moz-appearance:textfield;" oninput="calcInboundTotals()"></td>' +
+            '<td><input type="number" class="form-control item-cost" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;font-size:.82rem;-moz-appearance:textfield;" oninput="calcInboundTotals()"></td>' +
+            '<td><input type="number" class="form-control item-freight" data-idx="' + idx + '" readonly style="height:34px;font-size:.82rem;background:#f0fdf4;color:#10b981;font-weight:700;border-color:#bbf7d0;-moz-appearance:textfield;"></td>' +
+            '<td><div class="item-profit fw-700" data-idx="' + idx + '" style="font-size:.8rem;color:#10b981;padding-top:8px;">—</div></td>' +
             '<td>' +
                 '<div class="d-flex gap-1">' +
-                    '<input type="text" class="form-control form-control-sm item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:28px;font-size:.68rem;width:80px;">' +
-                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-sm btn-primary py-0 px-1" style="font-size:.65rem;height:28px;white-space:nowrap;">Auto</button>' +
+                    '<input type="text" class="form-control item-spd" data-idx="' + idx + '" placeholder="SPD-..." style="height:34px;font-size:.75rem;">' +
+                    '<button type="button" onclick="autoItemSpd(' + idx + ')" class="btn btn-primary py-0 px-2" style="font-size:.72rem;height:34px;white-space:nowrap;">Auto</button>' +
                 '</div>' +
             '</td>' +
         '</tr>';

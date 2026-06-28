@@ -74,10 +74,6 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->can_edit_orders;
     }
 
-    public function canViewAllData(): bool
-    {
-        return $this->isAdmin() || $this->can_view_all_data;
-    }
 
     public function canManageCrmTickets(): bool
     {

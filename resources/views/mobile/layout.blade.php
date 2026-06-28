@@ -180,10 +180,57 @@ if ('serviceWorker' in navigator) {
             <div class="topbar-title">@yield('topbar-title','Speedaf CRM')</div>
             <div class="topbar-sub">@yield('topbar-sub', auth()->user()->name ?? '')</div>
         </div>
-        <div class="topbar-avatar">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,2)) }}</div>
+        {{-- Profile dropdown --}}
+        <div style="position:relative;">
+            <button onclick="toggleProfileMenu()" style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <div style="width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem;color:#fff;">
+                    {{ strtoupper(substr(auth()->user()->name ?? 'U',0,2)) }}
+                </div>
+                <i class="bi bi-chevron-down" style="color:rgba(255,255,255,.8);font-size:.65rem;"></i>
+            </button>
+
+            {{-- Dropdown Menu --}}
+            <div id="profileMenu" style="display:none;position:absolute;right:0;top:calc(100% + 8px);background:#fff;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.15);min-width:200px;z-index:999;border:1px solid #f1f5f9;overflow:hidden;">
+                {{-- User Info --}}
+                <div style="padding:12px 16px;background:#fff7ed;border-bottom:1px solid #fed7aa;">
+                    <div style="font-weight:800;font-size:.85rem;color:#0f172a;">{{ auth()->user()->name }}</div>
+                    <div style="font-size:.72rem;color:#94a3b8;margin-top:1px;">{{ auth()->user()->email }}</div>
+                    <span style="font-size:.65rem;font-weight:700;background:#ff8300;color:#fff;padding:1px 8px;border-radius:20px;margin-top:4px;display:inline-block;text-transform:capitalize;">{{ auth()->user()->role }}</span>
+                </div>
+                {{-- Menu Items --}}
+                <a href="{{ route('dashboard') }}" style="display:flex;align-items:center;gap:10px;padding:11px 16px;color:#475569;text-decoration:none;font-size:.82rem;font-weight:500;border-bottom:1px solid #f8fafc;">
+                    <i class="bi bi-grid-1x2" style="color:#ff8300;width:16px;"></i>Dashboard
+                </a>
+                <a href="{{ route('orders.index') }}" style="display:flex;align-items:center;gap:10px;padding:11px 16px;color:#475569;text-decoration:none;font-size:.82rem;font-weight:500;border-bottom:1px solid #f8fafc;">
+                    <i class="bi bi-box-seam" style="color:#ff8300;width:16px;"></i>All Orders
+                </a>
+                <a href="{{ route('profile') }}" style="display:flex;align-items:center;gap:10px;padding:11px 16px;color:#475569;text-decoration:none;font-size:.82rem;font-weight:500;border-bottom:1px solid #f8fafc;">
+                    <i class="bi bi-person" style="color:#ff8300;width:16px;"></i>Profile Settings
+                </a>
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit" style="display:flex;align-items:center;gap:10px;padding:11px 16px;color:#ef4444;font-size:.82rem;font-weight:600;border:none;background:none;width:100%;cursor:pointer;">
+                        <i class="bi bi-box-arrow-right" style="width:16px;"></i>Logout
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
     @yield('topbar-extra')
 </div>
+
+<script>
+function toggleProfileMenu() {
+    const menu = document.getElementById('profileMenu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('#profileMenu') && !e.target.closest('button[onclick="toggleProfileMenu()"]')) {
+        const menu = document.getElementById('profileMenu');
+        if (menu) menu.style.display = 'none';
+    }
+});
+</script>
 
 {{-- Content --}}
 <div class="content">

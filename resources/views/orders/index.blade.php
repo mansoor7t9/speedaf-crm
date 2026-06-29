@@ -173,14 +173,7 @@ input[type=number] { -moz-appearance:textfield; }
                     <div style="font-size:.88rem;font-weight:800;color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
                 </div>
             </div>
-            <div style="width:1px;height:20px;background:#e2e8f0;"></div>
-            <div style="display:flex;align-items:center;gap:6px;">
-                <i class="bi bi-graph-up-arrow" style="color:#6366f1;font-size:.85rem;"></i>
-                <div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;">Total Profit</div>
-                    <div style="font-size:.88rem;font-weight:800;color:#6366f1;">PKR {{ number_format($totals['profit']) }}</div>
-                </div>
-            </div>
+
         </div>
     </div>
 </div>

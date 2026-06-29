@@ -199,6 +199,9 @@ class SeaOrderController extends Controller
         $newStatus = $request->status;
         $old       = $sea->sea_status;
 
+        // Force update sea_status directly first
+        \DB::table('orders')->where('id', $sea->id)->update(['sea_status' => $newStatus]);
+
         $updateData = ['sea_status' => $newStatus];
 
         // Also update main status for compatibility

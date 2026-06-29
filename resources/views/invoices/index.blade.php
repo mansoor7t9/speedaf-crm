@@ -78,6 +78,17 @@
                 </select>
             </div>
             @endif
+            <div class="col-md-2">
+                <select name="shipment_type" class="form-select">
+                    <option value="">Air + Sea</option>
+                    <option value="air" {{ request('shipment_type')==='air'?'selected':'' }}>
+                        ✈️ By Air
+                    </option>
+                    <option value="sea" {{ request('shipment_type')==='sea'?'selected':'' }}>
+                        🚢 By Sea
+                    </option>
+                </select>
+            </div>
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-crm flex-fill">Filter</button>
                 <a href="{{ route('invoices.index') }}" class="btn btn-outline-secondary">Reset</a>
@@ -109,7 +120,14 @@
                 <td>
                     <div class="fw-600" style="font-size:.85rem;">{{ $inv->invoice_number }}</div>
                     @if($inv->order)
-                    <div style="font-size:.72rem;color:#ff8300;font-weight:600;">{{ $inv->order->order_number }}</div>
+                    <div style="display:flex;align-items:center;gap:5px;margin-top:2px;">
+                        <span style="font-size:.72rem;color:#ff8300;font-weight:600;">{{ $inv->order->order_number }}</span>
+                        @if($inv->order->shipment_type === 'air')
+                        <span style="font-size:.62rem;font-weight:700;padding:1px 5px;border-radius:4px;background:rgba(255,131,0,.1);color:#ff8300;"><i class="bi bi-airplane-fill"></i> AIR</span>
+                        @else
+                        <span style="font-size:.62rem;font-weight:700;padding:1px 5px;border-radius:4px;background:rgba(14,165,233,.1);color:#0ea5e9;"><i class="bi bi-water"></i> SEA</span>
+                        @endif
+                    </div>
                     @endif
                     <div style="font-size:.72rem;color:var(--crm-muted);">{{ $inv->created_at->format('d M Y') }}</div>
                 </td>

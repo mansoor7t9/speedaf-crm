@@ -204,18 +204,11 @@
             </div>
             <div class="modal-body px-4 py-3">
                 <div class="row g-3">
-                    <div class="col-md-4"><label class="form-label fw-600" style="font-size:.78rem;">Total CBM *</label><input type="number" id="ss_cbm" class="form-control" placeholder="0.00" step="0.01"></div>
-                    <div class="col-md-4"><label class="form-label fw-600" style="font-size:.78rem;">Gross Weight (kg)</label><input type="number" id="ss_weight" class="form-control" placeholder="0"></div>
-                    <div class="col-md-4"><label class="form-label fw-600" style="font-size:.78rem;">Total Cartons</label><input type="number" id="ss_cartons" class="form-control" placeholder="0"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Selling Price/CBM *</label><input type="number" id="ss_sell" class="form-control" placeholder="0"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Cost Price/CBM</label><input type="number" id="ss_cost" class="form-control" placeholder="0"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Container #</label><input type="text" id="ss_container" class="form-control" placeholder="ABCD1234567"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">BL Number</label><input type="text" id="ss_bl" class="form-control" placeholder="BL number"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Vessel Name</label><input type="text" id="ss_vessel" class="form-control" placeholder="Vessel name"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Speedaf Tracking</label>
-                        <div class="d-flex gap-1"><input type="text" id="ss_spd" class="form-control" placeholder="SPD-SEA-..."><button type="button" onclick="autoSeaSpd()" class="btn btn-crm btn-sm px-2">Auto</button></div>
-                    </div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">ETA</label><input type="date" id="ss_eta" class="form-control"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Total CBM *</label><input type="number" id="ss_cbm" class="form-control" placeholder="0.00" step="0.01"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Total Cartons</label><input type="number" id="ss_cartons" class="form-control" placeholder="0"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Rate per kg (PKR) *</label><input type="number" id="ss_sell" class="form-control" placeholder="0"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Cost per kg (PKR)</label><input type="number" id="ss_cost" class="form-control" placeholder="0"></div>
+                    <div class="col-12"><label class="form-label fw-600" style="font-size:.82rem;">Inbound Date</label><input type="date" id="ss_inbound" class="form-control" value="{{ now()->format('Y-m-d') }}"></div>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
@@ -270,19 +263,15 @@ function confirmSeaBooking() {
     const cbm  = document.getElementById('ss_cbm').value;
     const sell = document.getElementById('ss_sell').value;
     if (!cbm||cbm<=0)  { alert('CBM daalo!'); return; }
-    if (!sell||sell<=0){ alert('Selling price daalo!'); return; }
+    if (!sell||sell<=0){ alert('Rate per kg daalo!'); return; }
     bootstrap.Modal.getInstance(document.getElementById('seaShowBookingModal'))?.hide();
     doSeaUpdate('booking_confirmed', {
-        total_cbm: cbm,
-        rate_per_cbm: sell,
+        total_cbm:       cbm,
+        rate_per_cbm:    sell,
+        rate_per_kg:     sell,
         cost_price_per_kg: document.getElementById('ss_cost').value||0,
-        total_weight_kg: document.getElementById('ss_weight').value||0,
-        container_number: document.getElementById('ss_container').value,
-        bl_number: document.getElementById('ss_bl').value,
-        vessel_name: document.getElementById('ss_vessel').value,
-        speedaf_tracking_number: document.getElementById('ss_spd').value,
-        eta_date: document.getElementById('ss_eta').value,
-        notes: 'Booking confirmed. CBM:'+cbm+' @ PKR '+sell+'/CBM. Cartons:'+document.getElementById('ss_cartons').value,
+        inbound_date:    document.getElementById('ss_inbound').value,
+        notes: 'Inbound. CBM:'+cbm+', Cartons:'+document.getElementById('ss_cartons').value+', Rate:PKR '+sell+'/kg',
     });
 }
 

@@ -194,14 +194,6 @@ $firstItem = $order->items->first();
                         <label class="form-label fw-600" style="font-size:.82rem;">ETA Karachi</label>
                         <input type="date" id="sea_eta" class="form-control">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">BL Number</label>
-                        <input type="text" id="sea_bl" class="form-control" placeholder="BL number">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">Vessel Name</label>
-                        <input type="text" id="sea_vessel" class="form-control" placeholder="Vessel name">
-                    </div>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">

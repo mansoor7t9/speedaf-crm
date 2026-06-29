@@ -108,6 +108,9 @@
             <tr>
                 <td>
                     <div class="fw-600" style="font-size:.85rem;">{{ $inv->invoice_number }}</div>
+                    @if($inv->order)
+                    <div style="font-size:.72rem;color:#ff8300;font-weight:600;">{{ $inv->order->order_number }}</div>
+                    @endif
                     <div style="font-size:.72rem;color:var(--crm-muted);">{{ $inv->created_at->format('d M Y') }}</div>
                 </td>
                 <td>

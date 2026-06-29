@@ -12,16 +12,11 @@ class CustomerController extends Controller
     public function index(Request $request)
     {
         $user  = auth()->user();
-        $user  = auth()->user();
         $query = Customer::with(['assignedTo', 'createdBy']);
-        // Sales: only own customers, Operations: all customers
+        // Sales: only own customers
+        // Operations, Finance, Admin: ALL customers
         if ($user->isSales()) {
             $query->where('created_by', $user->id);
-        }
-        // Operations, Finance, Admin: all customers (no filter)
-
-        if (!$user->isAdmin()) {
-            $query->where(fn($q) => $q->where('assigned_to', $user->id)->orWhere('created_by', $user->id));
         }
 
         if ($search = $request->get('search')) {

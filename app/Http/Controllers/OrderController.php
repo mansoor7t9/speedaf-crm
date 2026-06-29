@@ -44,19 +44,34 @@ class OrderController extends Controller
         $sort = $request->get('sort', 'desc');
         $query->orderBy('created_at', $sort);
 
+        // Stats use same base query (without status filter)
+        $statsBase = (clone $query);
+        if ($request->get('status')) {
+            // Remove status filter for stats
+            $statsBase = Order::where('shipment_type','air')
+                ->when($user->isSales(), fn($q) =>
+                    $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+                )
+                ->when($request->get('search'), fn($q,$s) =>
+                    $q->where(fn($q2) => $q2->where('order_number','LIKE',"%$s%")
+                        ->orWhereHas('customer', fn($q3) => $q3->where('name','LIKE',"%$s%")))
+                )
+                ->when($request->get('employee_id'), fn($q,$f) =>
+                    $q->where(fn($q2) => $q2->where('assigned_to',$f)->orWhere('created_by',$f))
+                );
+        }
+
         $stats = [
-            'total'                => Order::count(),
-            'shipment_inbound'     => Order::where('status','shipment_inbound')->count(),
-            'clearance_in_process' => Order::where('status','clearance_in_process')->count(),
-            'delivery_to_airport'  => Order::where('status','delivery_to_airport')->count(),
-            'flight_departed'      => Order::where('status','flight_departed')->count(),
-            'customs'              => Order::where('status','customs')->count(),
-            'khi_warehouse'        => Order::where('status','khi_warehouse')->count(),
-            'payment_received'     => Order::where('status','payment_received')->count(),
-            'departed_for_tcs'     => Order::where('status','departed_for_tcs')->count(),
-            'delivered'            => Order::where('status','delivered')->count(),
-            'payments'  => Order::where('status','payments')->count(),
-            'delivered'         => Order::where('status', 'delivered')->count(),
+            'pending'              => (clone $statsBase)->where('status','pending')->count(),
+            'shipment_inbound'     => (clone $statsBase)->where('status','shipment_inbound')->count(),
+            'clearance_in_process' => (clone $statsBase)->where('status','clearance_in_process')->count(),
+            'delivery_to_airport'  => (clone $statsBase)->where('status','delivery_to_airport')->count(),
+            'flight_departed'      => (clone $statsBase)->where('status','flight_departed')->count(),
+            'customs'              => (clone $statsBase)->where('status','customs')->count(),
+            'khi_warehouse'        => (clone $statsBase)->where('status','khi_warehouse')->count(),
+            'payment_received'     => (clone $statsBase)->where('status','payment_received')->count(),
+            'departed_for_tcs'     => (clone $statsBase)->where('status','departed_for_tcs')->count(),
+            'delivered'            => (clone $statsBase)->where('status','delivered')->count(),
         ];
 
         // Grand totals for current filter

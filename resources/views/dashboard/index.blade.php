@@ -193,11 +193,11 @@
     <i class="bi bi-airplane-fill" style="color:#ff8300;"></i> By Air — Operations Pipeline
 </div>
 
-<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;background:#fff;">
-    <div class="card-body px-4 py-4">
+<div class="card mb-3" style="border:1px solid #f1f5f9;border-radius:12px;overflow:hidden;background:#fff;">
+    <div class="card-body px-3 py-3">
 
         {{-- Air Pipeline Grid --}}
-        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:6px 0 12px;">
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:4px 0 10px;">
             @php
             $pipeline = [
                 ['bi-clock',        'Pending',  $opsStats['pending'] ?? 0,           '#94a3b8', 'pending'],
@@ -212,13 +212,13 @@
             @endphp
             @foreach($pipeline as [$icon,$label,$count,$color,$status])
             <a href="{{ route('orders.index') }}?status={{ $status }}" style="text-decoration:none;">
-                <div style="background:{{ $color }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:0 3px 8px {{ $color }}40;transition:all .15s;"
-                     onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
-                    <div style="width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
-                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:#fff;"></i>
+                <div style="background:{{ $color }};border-radius:8px;padding:8px 3px;text-align:center;box-shadow:0 2px 6px {{ $color }}40;transition:all .15s;"
+                     onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='none'">
+                    <div style="width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 4px;">
+                        <i class="bi {{ $icon }}" style="font-size:.65rem;color:#fff;"></i>
                     </div>
-                    <div style="font-size:1.3rem;font-weight:800;color:#fff;line-height:1;">{{ $count }}</div>
-                    <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:1.1rem;font-weight:800;color:#fff;line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.5rem;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.2px;margin-top:3px;">{{ $label }}</div>
                 </div>
             </a>
             @endforeach
@@ -273,10 +273,10 @@
     <i class="bi bi-water" style="color:#0ea5e9;"></i> By Sea — Operations Pipeline
 </div>
 
-<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;background:#fff;">
-    <div class="card-body px-4 py-3">
+<div class="card mb-3" style="border:1px solid #f1f5f9;border-radius:12px;overflow:hidden;background:#fff;">
+    <div class="card-body px-3 py-3">
         {{-- Sea Pipeline Grid --}}
-        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:6px 0 12px;">
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:4px 0 10px;">
             @php
             $seaPipeline = [
                 ['bi-clock',        'Pending',   $seaStats['pending']??0,       '#94a3b8', 'pending'],
@@ -291,13 +291,13 @@
             @endphp
             @foreach($seaPipeline as [$icon,$label,$count,$color,$status])
             <a href="{{ route('sea.index') }}?status={{ $status }}" style="text-decoration:none;">
-                <div style="background:{{ $color }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:0 3px 8px {{ $color }}40;transition:all .15s;"
-                     onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
-                    <div style="width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
-                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:#fff;"></i>
+                <div style="background:{{ $color }};border-radius:8px;padding:8px 3px;text-align:center;box-shadow:0 2px 6px {{ $color }}40;transition:all .15s;"
+                     onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='none'">
+                    <div style="width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 4px;">
+                        <i class="bi {{ $icon }}" style="font-size:.65rem;color:#fff;"></i>
                     </div>
-                    <div style="font-size:1.3rem;font-weight:800;color:#fff;line-height:1;">{{ $count }}</div>
-                    <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:1.1rem;font-weight:800;color:#fff;line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.5rem;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.2px;margin-top:3px;">{{ $label }}</div>
                 </div>
             </a>
             @endforeach

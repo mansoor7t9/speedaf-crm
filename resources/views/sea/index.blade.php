@@ -538,6 +538,7 @@ function seaConfirmLoading() {
     bootstrap.Modal.getInstance(document.getElementById('seaLoadingModal'))?.hide();
     seaDoUpdate(seaActiveId, 'loading', {
         container_number: container,
+        vessel_name:      document.getElementById('sea_vendor').value,
         eta_date:         document.getElementById('sea_eta').value,
         notes: 'Loading. Container: '+container+' | Line: '+document.getElementById('sea_vendor').value+' | ETA: '+document.getElementById('sea_eta').value,
     });

@@ -166,57 +166,79 @@
 
                 {{-- Shipments --}}
                 <div class="tab-pane fade p-0" id="tab-shipments">
-
-                    {{-- Status Filter Pills --}}
                     @php
-                    $customerOrders = $customer->orders()->with('items')->latest()->get();
-                    $orderStats = [
-                        'all'        => $customerOrders->count(),
-                        'pending'    => $customerOrders->where('status','pending')->count(),
-                        'active'     => $customerOrders->whereNotIn('status',['pending','delivered','cancelled'])->count(),
-                        'delivered'  => $customerOrders->where('status','delivered')->count(),
-                        'paid'       => $customerOrders->where('payment_received',true)->count(),
-                    ];
+                    $allOrders       = $customer->orders()->with('items')->latest()->get();
+                    $pendingOrders   = $allOrders->where('status','pending');
+                    $activeOrders    = $allOrders->whereNotIn('status',['pending','delivered','cancelled']);
+                    $deliveredOrders = $allOrders->where('status','delivered');
+                    $paidOrders      = $allOrders->where('payment_received',true);
                     @endphp
+
+                    {{-- Filter Pills --}}
                     <div style="padding:10px 16px;border-bottom:1px solid #f1f5f9;display:flex;gap:6px;flex-wrap:wrap;background:#fafafa;">
-                        <button onclick="filterOrders('all')" id="filter-all"
-                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #ff8300;background:#ff8300;color:#fff;font-weight:700;cursor:pointer;">
-                            All ({{ $orderStats['all'] }})
+                        @foreach([
+                            ['all',       'All',        $allOrders->count(),       '#ff8300'],
+                            ['pending',   'Pending',    $pendingOrders->count(),   '#94a3b8'],
+                            ['active',    'In Transit', $activeOrders->count(),    '#6366f1'],
+                            ['delivered', 'Delivered',  $deliveredOrders->count(), '#10b981'],
+                            ['paid',      'Paid',       $paidOrders->count(),      '#f59e0b'],
+                        ] as [$key,$lbl,$cnt,$col])
+                        <button onclick="switchFilter('{{ $key }}')" id="fbtn-{{ $key }}"
+                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;cursor:pointer;font-weight:700;transition:all .15s;
+                            border:1.5px solid {{ $key==='all'?'#ff8300':'#e2e8f0' }};
+                            background:{{ $key==='all'?'#ff8300':'#fff' }};
+                            color:{{ $key==='all'?'#fff':'#64748b' }};">
+                            {{ $lbl }} ({{ $cnt }})
                         </button>
-                        <button onclick="filterOrders('pending')" id="filter-pending"
-                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
-                            Pending ({{ $orderStats['pending'] }})
-                        </button>
-                        <button onclick="filterOrders('active')" id="filter-active"
-                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
-                            In Transit ({{ $orderStats['active'] }})
-                        </button>
-                        <button onclick="filterOrders('delivered')" id="filter-delivered"
-                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
-                            Delivered ({{ $orderStats['delivered'] }})
-                        </button>
-                        <button onclick="filterOrders('paid')" id="filter-paid"
-                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
-                            Paid ({{ $orderStats['paid'] }})
-                        </button>
+                        @endforeach
                     </div>
 
-                    @forelse($customerOrders as $order)
-                    @php
-                    $isActive = !in_array($order->status, ['pending','delivered','cancelled']);
-                    $filterClass = 'order-row filter-all';
-                    $filterClass .= ' filter-' . ($order->status === 'pending' ? 'pending' : ($order->status === 'delivered' ? 'delivered' : 'active'));
-                    if ($order->payment_received) $filterClass .= ' filter-paid';
-                    @endphp
-                    <a href="{{ route('orders.show', $order) }}" class="d-flex align-items-start gap-3 px-4 py-3 border-bottom text-decoration-none"
-                       style="transition:background .15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
+                    {{-- ALL --}}
+                    <div id="fgroup-all">
+                        @forelse($allOrders as $order)
+                        @include('customers._order_row', ['order'=>$order])
+                        @empty
+                        <div style="padding:32px;text-align:center;color:#94a3b8;font-size:.83rem;">No orders yet</div>
+                        @endforelse
+                    </div>
 
-                        {{-- Icon --}}
-                        <div style="width:36px;height:36px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;margin-top:2px;
-                            background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.1)':'rgba(16,185,129,.1)' }};
-                            color:{{ $order->shipment_type==='air'?'#2563eb':'#10b981' }};">
-                            <i class="bi bi-{{ $order->shipment_type==='air'?'airplane':'water' }}"></i>
-                        </div>
+                    {{-- PENDING --}}
+                    <div id="fgroup-pending" style="display:none;">
+                        @forelse($pendingOrders as $order)
+                        @include('customers._order_row', ['order'=>$order])
+                        @empty
+                        <div style="padding:32px;text-align:center;color:#94a3b8;font-size:.83rem;"><i class="bi bi-inbox" style="display:block;font-size:1.8rem;margin-bottom:8px;color:#e2e8f0;"></i>No pending orders</div>
+                        @endforelse
+                    </div>
+
+                    {{-- ACTIVE --}}
+                    <div id="fgroup-active" style="display:none;">
+                        @forelse($activeOrders as $order)
+                        @include('customers._order_row', ['order'=>$order])
+                        @empty
+                        <div style="padding:32px;text-align:center;color:#94a3b8;font-size:.83rem;"><i class="bi bi-airplane" style="display:block;font-size:1.8rem;margin-bottom:8px;color:#e2e8f0;"></i>No in-transit orders</div>
+                        @endforelse
+                    </div>
+
+                    {{-- DELIVERED --}}
+                    <div id="fgroup-delivered" style="display:none;">
+                        @forelse($deliveredOrders as $order)
+                        @include('customers._order_row', ['order'=>$order])
+                        @empty
+                        <div style="padding:32px;text-align:center;color:#94a3b8;font-size:.83rem;"><i class="bi bi-check-circle" style="display:block;font-size:1.8rem;margin-bottom:8px;color:#e2e8f0;"></i>No delivered orders</div>
+                        @endforelse
+                    </div>
+
+                    {{-- PAID --}}
+                    <div id="fgroup-paid" style="display:none;">
+                        @forelse($paidOrders as $order)
+                        @include('customers._order_row', ['order'=>$order])
+                        @empty
+                        <div style="padding:32px;text-align:center;color:#94a3b8;font-size:.83rem;"><i class="bi bi-cash-coin" style="display:block;font-size:1.8rem;margin-bottom:8px;color:#e2e8f0;"></i>No paid orders</div>
+                        @endforelse
+                    </div>
+
+                </div>
 
                         {{-- Main Info --}}
                         <div style="flex:1;min-width:0;">
@@ -279,29 +301,25 @@
 </div>
 @push('scripts')
 <script>
-function filterOrders(type) {
+function switchFilter(type) {
     // Update buttons
-    document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+    ['all','pending','active','delivered','paid'].forEach(k => {
+        const btn = document.getElementById('fbtn-' + k);
+        if (!btn) return;
         btn.style.background = '#fff';
         btn.style.color = '#64748b';
         btn.style.borderColor = '#e2e8f0';
     });
-    const active = document.getElementById('filter-' + type);
+    const active = document.getElementById('fbtn-' + type);
     if (active) {
         active.style.background = '#ff8300';
         active.style.color = '#fff';
         active.style.borderColor = '#ff8300';
     }
-
-    // Show/hide rows using data attributes
-    document.querySelectorAll('.order-row').forEach(row => {
-        if (type === 'all') {
-            row.style.display = '';
-        } else if (type === 'paid') {
-            row.style.display = row.dataset.paid === 'paid' ? '' : 'none';
-        } else {
-            row.style.display = row.dataset.filter === type ? '' : 'none';
-        }
+    // Show/hide groups
+    ['all','pending','active','delivered','paid'].forEach(k => {
+        const g = document.getElementById('fgroup-' + k);
+        if (g) g.style.display = k === type ? 'block' : 'none';
     });
 }
 </script>

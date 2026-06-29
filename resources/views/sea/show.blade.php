@@ -1,0 +1,308 @@
+@extends('layouts.app')
+@section('title', $sea->order_number)
+@section('content')
+
+<style>
+.info-row { display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:.83rem; }
+.info-row:last-child { border-bottom:none; }
+.sec-title { font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;padding:12px 20px 8px;border-bottom:1px solid #f8fafc;display:flex;align-items:center;gap:6px; }
+.sec-title i { color:#ff8300; }
+</style>
+
+<div class="page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+            <h1 class="page-title mb-0">{{ $sea->order_number }}</h1>
+            @php
+            $seaColors=['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','loading_port'=>'#6366f1','vessel_departed'=>'#8b5cf6','in_transit'=>'#3b82f6','arrived_port'=>'#10b981','customs_clearance'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f97316','delivered'=>'#059669'];
+            $sc = $seaColors[$sea->sea_status ?? 'pending'] ?? '#94a3b8';
+            $currentLabel = $statuses[$sea->sea_status ?? 'pending']['label'] ?? 'Pending';
+            @endphp
+            <span style="background:{{ $sc }};color:#fff;padding:4px 12px;border-radius:6px;font-size:.78rem;font-weight:700;">{{ $currentLabel }}</span>
+            <span style="background:rgba(14,165,233,.1);color:#0ea5e9;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-water me-1"></i>SEA CARGO</span>
+            @if($sea->payment_received)<span style="background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>@endif
+        </div>
+        <p class="page-subtitle">{{ $sea->customer->name }} &nbsp;·&nbsp; {{ $sea->created_at->format('d M Y') }}</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if($nextStatus)
+        @php $nextColor = $seaColors[$nextStatus] ?? '#ff8300'; $nextLabel = $statuses[$nextStatus]['label'] ?? $nextStatus; @endphp
+        <button onclick="triggerSeaNext('{{ $nextStatus }}')" id="seaShowNextBtn"
+                style="background:{{ $nextColor }};color:#fff;border:none;padding:6px 16px;border-radius:8px;font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:0 2px 8px {{ $nextColor }}40;display:flex;align-items:center;gap:6px;">
+            <i class="bi bi-arrow-right-circle-fill"></i>{{ $nextLabel }}
+        </button>
+        @endif
+        <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    </div>
+</div>
+
+{{-- Pipeline --}}
+<div class="card mb-4" style="border-radius:14px;overflow:hidden;">
+    <div class="sec-title"><i class="bi bi-geo-alt-fill"></i>Shipment Progress</div>
+    <div style="padding:20px 20px 16px;">
+        <div style="display:flex;overflow-x:auto;padding-bottom:8px;">
+        @foreach($statuses as $key => $info)
+        @php $done=$info['step']<$currentStep; $active=$info['step']===$currentStep; $color=$seaColors[$key]??'#94a3b8'; @endphp
+        <div style="flex:1;min-width:72px;text-align:center;position:relative;">
+            @if($info['step']>1)<div style="position:absolute;top:14px;left:0;right:50%;height:3px;background:{{ $done?$color:'#f1f5f9' }};"></div>@endif
+            @if($info['step']<count($statuses))<div style="position:absolute;top:14px;left:50%;right:0;height:3px;background:{{ $done?$color:'#f1f5f9' }};"></div>@endif
+            <div style="width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+                border:2.5px solid {{ $done?$color:($active?$color:'#e2e8f0') }};
+                background:{{ $done?$color:($active?'rgba(14,165,233,.1)':'#fff') }};
+                {{ $active?'box-shadow:0 0 0 4px rgba(14,165,233,.15);':'' }}">
+                @if($done)<i class="bi bi-check" style="color:#fff;font-size:.7rem;font-weight:900;"></i>
+                @elseif($active)<div style="width:10px;height:10px;border-radius:50%;background:{{ $color }};"></div>
+                @else<div style="width:8px;height:8px;border-radius:50%;background:#e2e8f0;"></div>@endif
+            </div>
+            <div style="font-size:.58rem;font-weight:{{ $active?800:($done?600:400) }};color:{{ $active?$color:($done?'#334155':'#cbd5e1') }};">{{ $info['label'] }}</div>
+        </div>
+        @endforeach
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+<div class="col-lg-8">
+
+    {{-- Items --}}
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+        <div class="sec-title"><i class="bi bi-box-seam-fill"></i>Items & Tracking</div>
+        <div class="table-responsive">
+            <table class="table mb-0" style="font-size:.82rem;">
+                <thead><tr style="background:#fafafa;">
+                    <th class="px-4 py-2">Product</th>
+                    <th class="py-2">CN Tracking</th>
+                    <th class="py-2">Speedaf #</th>
+                    <th class="py-2">CBM</th>
+                </tr></thead>
+                <tbody>
+                @foreach($sea->items as $item)
+                <tr>
+                    <td class="px-4 py-2 fw-700">{{ $item->product_name }}</td>
+                    <td class="py-2">@if($item->china_tracking_number)<code style="background:#f1f5f9;color:#334155;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $item->china_tracking_number }}</code>@else<span style="color:#cbd5e1;">—</span>@endif</td>
+                    <td class="py-2">@php $spd=$item->speedaf_tracking_number??$sea->speedaf_tracking_number; @endphp @if($spd)<code style="background:#fff7ed;color:#ff8300;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $spd }}</code>@else<span style="color:#cbd5e1;">—</span>@endif</td>
+                    <td class="py-2 fw-600" style="color:#0ea5e9;">{{ $sea->total_cbm > 0 ? number_format($sea->total_cbm,2).' CBM' : '—' }}</td>
+                </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Timeline --}}
+    <div class="card" style="border-radius:14px;overflow:hidden;">
+        <div class="sec-title"><i class="bi bi-clock-history"></i>Shipment Timeline</div>
+        <div style="padding:16px 20px;">
+        @forelse($sea->history as $h)
+        @php $isCurrent=$loop->first; @endphp
+        <div style="display:flex;gap:14px;{{ !$loop->last?'margin-bottom:16px;':'' }}">
+            <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+                <div style="width:{{ $isCurrent?'14px':'10px' }};height:{{ $isCurrent?'14px':'10px' }};border-radius:50%;
+                    background:{{ $isCurrent?'#ff8300':'#cbd5e1' }};
+                    {{ $isCurrent?'box-shadow:0 0 0 3px rgba(255,131,0,.2);margin-top:1px;':'margin-top:3px;' }}
+                    flex-shrink:0;"></div>
+                @if(!$loop->last)<div style="width:2px;flex:1;background:#f1f5f9;margin:4px 0;min-height:16px;"></div>@endif
+            </div>
+            <div style="flex:1;">
+                @if($isCurrent)
+                <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:10px;padding:10px 14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                        <div>
+                            <div style="font-weight:800;font-size:.85rem;color:#ff8300;">{{ ucwords(str_replace('_',' ',$h->new_status??'')) }}</div>
+                            @if($h->notes)<div style="font-size:.75rem;color:#ea580c;margin-top:2px;">{{ $h->notes }}</div>@endif
+                        </div>
+                        <span style="background:#ff8300;color:#fff;font-size:.6rem;font-weight:700;padding:2px 8px;border-radius:20px;flex-shrink:0;margin-left:8px;">Current</span>
+                    </div>
+                    <div style="font-size:.68rem;color:#fb923c;margin-top:5px;"><i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}</div>
+                </div>
+                @else
+                <div>
+                    <div style="font-weight:600;font-size:.8rem;color:#475569;">{{ ucwords(str_replace('_',' ',$h->new_status??'')) }}</div>
+                    @if($h->notes)<div style="font-size:.72rem;color:#94a3b8;margin-top:1px;">{{ $h->notes }}</div>@endif
+                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}</div>
+                </div>
+                @endif
+            </div>
+        </div>
+        @empty
+        <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No history yet</div>
+        @endforelse
+        </div>
+    </div>
+
+</div>
+
+{{-- Sidebar --}}
+<div class="col-lg-4">
+    <div class="card" style="border-radius:14px;overflow:hidden;">
+
+        {{-- Customer --}}
+        <div style="padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff7ed,#fff);">
+            <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <span style="font-weight:800;color:#fff;font-size:.9rem;">{{ strtoupper(substr($sea->customer->name,0,2)) }}</span>
+            </div>
+            <div>
+                <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ $sea->customer->name }}</div>
+                <div style="font-size:.75rem;color:#94a3b8;"><i class="bi bi-phone me-1" style="color:#ff8300;"></i>{{ $sea->customer->mobile }}</div>
+            </div>
+        </div>
+
+        {{-- Sales Person --}}
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
+            <span style="font-size:.72rem;color:#94a3b8;">Sales Person</span>
+            <span style="font-weight:600;font-size:.82rem;">{{ $sea->assignedTo?->name ?? '—' }}</span>
+        </div>
+
+        {{-- Sea Info --}}
+        <div style="padding:6px 16px 2px;background:#fafafa;"><span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;"><i class="bi bi-water me-1" style="color:#0ea5e9;"></i>Sea Info</span></div>
+
+        @foreach([
+            ['Warehouse',    $sea->origin_city ?? '—'],
+            ['Destination',  $sea->destination_city ?? '—'],
+            ['Container #',  $sea->container_number ?? '—'],
+            ['BL Number',    $sea->bl_number ?? '—'],
+            ['Vessel',       $sea->vessel_name ?? '—'],
+            ['ETA',          $sea->eta_date?->format('d M Y') ?? '—'],
+            ['Speedaf #',    $sea->speedaf_tracking_number ?? '—'],
+        ] as [$l,$v])
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
+            <span style="font-size:.72rem;color:#94a3b8;">{{ $l }}</span>
+            <span style="font-weight:600;font-size:.82rem;color:#0f172a;text-align:right;max-width:60%;">{{ $v }}</span>
+        </div>
+        @endforeach
+
+        {{-- Financials --}}
+        <div style="padding:6px 16px 2px;background:#fafafa;"><span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;"><i class="bi bi-cash-coin me-1" style="color:#ff8300;"></i>Financials</span></div>
+
+        @foreach([
+            ['Total CBM',   number_format($sea->total_cbm??0,2).' CBM'],
+            ['Rate/CBM',    'PKR '.number_format($sea->rate_per_cbm??0)],
+            ['Freight',     'PKR '.number_format($sea->freight_amount??0)],
+        ] as [$l,$v])
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
+            <span style="font-size:.72rem;color:#94a3b8;">{{ $l }}</span>
+            <span style="font-weight:600;font-size:.82rem;">{{ $v }}</span>
+        </div>
+        @endforeach
+
+        <div style="padding:12px 16px;background:#fff7ed;border-top:2px solid #fed7aa;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:700;font-size:.88rem;">Total</span>
+            <span style="font-weight:800;font-size:1.1rem;color:#ff8300;">PKR {{ number_format($sea->total_amount??0) }}</span>
+        </div>
+
+    </div>
+</div>
+</div>
+
+{{-- Booking Modal --}}
+<div class="modal fade" id="seaShowBookingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:500px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Booking Confirmed — Enter Details</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label fw-600" style="font-size:.78rem;">Total CBM *</label><input type="number" id="ss_cbm" class="form-control" placeholder="0.00" step="0.01"></div>
+                    <div class="col-md-4"><label class="form-label fw-600" style="font-size:.78rem;">Gross Weight (kg)</label><input type="number" id="ss_weight" class="form-control" placeholder="0"></div>
+                    <div class="col-md-4"><label class="form-label fw-600" style="font-size:.78rem;">Total Cartons</label><input type="number" id="ss_cartons" class="form-control" placeholder="0"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Selling Price/CBM *</label><input type="number" id="ss_sell" class="form-control" placeholder="0"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Cost Price/CBM</label><input type="number" id="ss_cost" class="form-control" placeholder="0"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Container #</label><input type="text" id="ss_container" class="form-control" placeholder="ABCD1234567"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">BL Number</label><input type="text" id="ss_bl" class="form-control" placeholder="BL number"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Vessel Name</label><input type="text" id="ss_vessel" class="form-control" placeholder="Vessel name"></div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">Speedaf Tracking</label>
+                        <div class="d-flex gap-1"><input type="text" id="ss_spd" class="form-control" placeholder="SPD-SEA-..."><button type="button" onclick="autoSeaSpd()" class="btn btn-crm btn-sm px-2">Auto</button></div>
+                    </div>
+                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.78rem;">ETA</label><input type="date" id="ss_eta" class="form-control"></div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-crm btn-sm fw-600" onclick="confirmSeaBooking()"><i class="bi bi-check-circle me-1"></i>Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Payment Modal --}}
+<div class="modal fade" id="seaShowPayModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(245,158,11,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Payment Collected</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <textarea id="ss_pay_notes" class="form-control" rows="2" placeholder="Payment notes..."></textarea>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-warning btn-sm fw-600" onclick="confirmSeaPay()"><i class="bi bi-cash-coin me-1"></i>Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+const seaId = {{ $sea->id }};
+
+function triggerSeaNext(nextStatus) {
+    if (nextStatus === 'booking_confirmed') {
+        autoSeaSpd();
+        new bootstrap.Modal(document.getElementById('seaShowBookingModal')).show();
+    } else if (nextStatus === 'payment_received') {
+        new bootstrap.Modal(document.getElementById('seaShowPayModal')).show();
+    } else {
+        const btn = document.getElementById('seaShowNextBtn');
+        if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
+        doSeaUpdate(nextStatus, {});
+    }
+}
+
+function autoSeaSpd() {
+    document.getElementById('ss_spd').value = 'SPD-SEA-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
+}
+
+function confirmSeaBooking() {
+    const cbm  = document.getElementById('ss_cbm').value;
+    const sell = document.getElementById('ss_sell').value;
+    if (!cbm||cbm<=0)  { alert('CBM daalo!'); return; }
+    if (!sell||sell<=0){ alert('Selling price daalo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('seaShowBookingModal'))?.hide();
+    doSeaUpdate('booking_confirmed', {
+        total_cbm: cbm,
+        rate_per_cbm: sell,
+        cost_price_per_kg: document.getElementById('ss_cost').value||0,
+        total_weight_kg: document.getElementById('ss_weight').value||0,
+        container_number: document.getElementById('ss_container').value,
+        bl_number: document.getElementById('ss_bl').value,
+        vessel_name: document.getElementById('ss_vessel').value,
+        speedaf_tracking_number: document.getElementById('ss_spd').value,
+        eta_date: document.getElementById('ss_eta').value,
+        notes: 'Booking confirmed. CBM:'+cbm+' @ PKR '+sell+'/CBM. Cartons:'+document.getElementById('ss_cartons').value,
+    });
+}
+
+function confirmSeaPay() {
+    bootstrap.Modal.getInstance(document.getElementById('seaShowPayModal'))?.hide();
+    doSeaUpdate('payment_received', { notes: document.getElementById('ss_pay_notes').value });
+}
+
+function doSeaUpdate(status, extra) {
+    $.ajax({
+        url: '/sea/'+seaId+'/status', method: 'PATCH',
+        data: Object.assign({ status: status }, extra),
+        success: function(res) {
+            if (res.success) location.reload();
+            else alert(res.error||'Failed!');
+        },
+        error: function(xhr) { alert(xhr.responseJSON?.error||'Failed!'); }
+    });
+}
+</script>
+@endpush
+
+@endsection

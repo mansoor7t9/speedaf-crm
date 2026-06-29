@@ -203,16 +203,14 @@ class SeaOrderController extends Controller
 
         // Also update main status for compatibility
         $statusMap = [
-            'pending'           => 'pending',
-            'booking_confirmed' => 'shipment_inbound',
-            'loading_port'      => 'clearance_in_process',
-            'vessel_departed'   => 'flight_departed',
-            'in_transit'        => 'flight_departed',
-            'arrived_port'      => 'customs',
-            'customs_clearance' => 'customs',
-            'khi_warehouse'     => 'khi_warehouse',
-            'payment_received'  => 'payment_received',
-            'delivered'         => 'delivered',
+            'pending'      => 'pending',
+            'inbound'      => 'shipment_inbound',
+            'loading'      => 'clearance_in_process',
+            'arrived'      => 'customs',
+            'customs'      => 'customs',
+            'khi_warehouse'=> 'khi_warehouse',
+            'last_mile'    => 'departed_for_tcs',
+            'delivered'    => 'delivered',
         ];
         $updateData['status'] = $statusMap[$newStatus] ?? 'pending';
 
@@ -222,17 +220,21 @@ class SeaOrderController extends Controller
             $updateData['payment_received_at'] = now();
         }
 
-        // Inbound - weight, CBM, container, BL
-        if ($request->total_cbm) {
-            $updateData['total_cbm']         = $request->total_cbm;
-            $updateData['rate_per_cbm']      = $request->rate_per_cbm ?? 0;
-            $updateData['container_number']  = $request->container_number;
-            $updateData['bl_number']         = $request->bl_number;
-            $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
-            $freight = floatval($request->total_cbm) * floatval($request->rate_per_cbm ?? 0);
-            $updateData['freight_amount']    = $freight;
-            $updateData['total_amount']      = $freight + floatval($request->additional_charges ?? 0);
-        }
+        // Save all financial fields if provided
+        if ($request->total_weight_kg) $updateData['total_weight_kg']      = $request->total_weight_kg;
+        if ($request->total_cbm)       $updateData['total_cbm']            = $request->total_cbm;
+        if ($request->rate_per_kg)     $updateData['rate_per_kg']          = $request->rate_per_kg;
+        if ($request->selling_price_per_kg) $updateData['selling_price_per_kg'] = $request->selling_price_per_kg;
+        if ($request->cost_price_per_kg)    $updateData['cost_price_per_kg']    = $request->cost_price_per_kg;
+        if ($request->freight_amount)  $updateData['freight_amount']       = $request->freight_amount;
+        if ($request->total_amount)    $updateData['total_amount']         = $request->total_amount;
+        if ($request->profit_amount)   $updateData['profit_amount']        = $request->profit_amount;
+        if ($request->loss_amount)     $updateData['loss_amount']          = $request->loss_amount;
+        if ($request->inbound_date)    $updateData['inbound_date']         = $request->inbound_date;
+        if ($request->container_number)$updateData['container_number']     = $request->container_number;
+        if ($request->bl_number)       $updateData['bl_number']            = $request->bl_number;
+        if ($request->vessel_name)     $updateData['vessel_name']          = $request->vessel_name;
+        if ($request->eta_date)        $updateData['eta_date']             = $request->eta_date;
 
         $sea->update($updateData);
 

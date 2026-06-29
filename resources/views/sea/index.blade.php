@@ -98,40 +98,35 @@ $firstItem = $order->items->first();
                 </div>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
-                <div style="min-width:120px;">
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:1px;">Customer</div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
+                {{-- Customer --}}
+                <div style="min-width:120px;flex-shrink:0;">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Customer</div>
                     <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name }}</div>
                     <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
                 </div>
-                <div style="min-width:120px;flex:1;">
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:1px;">Goods</div>
-                    <div style="font-size:.78rem;color:#334155;margin-bottom:3px;">{{ $order->items->pluck('product_name')->take(2)->implode(', ') }}@if($order->items->count()>2) +{{ $order->items->count()-2 }}@endif</div>
-                    @if($order->items->first()?->china_tracking_number)
-                    <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 5px;border-radius:3px;">{{ $order->items->first()->china_tracking_number }}</code>
-                    @if($order->items->count()>1 && $order->items->skip(1)->first()?->china_tracking_number)
-                    <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 5px;border-radius:3px;margin-left:2px;">{{ $order->items->skip(1)->first()->china_tracking_number }}</code>
-                    @endif
-                    @endif
+                {{-- Items with CN tracking --}}
+                <div style="flex:1;min-width:180px;">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Shipments & Tracking</div>
+                    @foreach($order->items as $item)
+                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
+                        <span style="font-size:.78rem;font-weight:600;color:#0f172a;">{{ $item->product_name }}</span>
+                        @if($item->china_tracking_number)
+                        <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
+                        @endif
+                    </div>
+                    @endforeach
                 </div>
-                @if($order->container_number || $order->bl_number)
-                <div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:2px;">References</div>
-                    @if($order->container_number)<code style="font-size:.7rem;background:#f0f9ff;color:#0ea5e9;padding:1px 6px;border-radius:3px;display:block;">CNT: {{ $order->container_number }}</code>@endif
-                    @if($order->bl_number)<code style="font-size:.7rem;background:#f0f9ff;color:#0ea5e9;padding:1px 6px;border-radius:3px;">BL: {{ $order->bl_number }}</code>@endif
-                </div>
-                @endif
-                @if($order->total_cbm > 0 || $order->total_weight_kg > 0 || $order->eta_date)
-                <div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:3px;">Details</div>
-                    @if($order->total_cbm>0)<div style="font-size:.75rem;font-weight:600;color:#0ea5e9;">{{ number_format($order->total_cbm,3) }} CBM</div>@endif
-                    @if($order->total_weight_kg>0)<div style="font-size:.75rem;font-weight:600;color:#ff8300;">{{ number_format($order->total_weight_kg,2) }} kg</div>@endif
-                    @if($order->eta_date)<div style="font-size:.7rem;color:#94a3b8;">ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>@endif
-                </div>
-                @endif
+                {{-- ETA + Date --}}
                 <div style="text-align:right;flex-shrink:0;">
-                    @if($order->total_amount>0)<div style="font-weight:800;font-size:.9rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>@endif
-                    <div style="font-size:.68rem;color:#cbd5e1;">{{ $order->created_at->format('d M Y') }}</div>
+                    @if($order->eta_date)
+                    <div style="font-size:.72rem;color:#0ea5e9;font-weight:600;"><i class="bi bi-calendar2 me-1"></i>ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>
+                    @endif
+                    @if($order->origin_city)
+                    <div style="font-size:.7rem;color:#94a3b8;margin-top:2px;"><i class="bi bi-building me-1"></i>{{ $order->origin_city }}</div>
+                    @endif
+                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ $order->created_at->format('d M Y') }}</div>
                 </div>
             </div>
         </div>

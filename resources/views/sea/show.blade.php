@@ -69,25 +69,49 @@
         <div class="sec-title"><i class="bi bi-box-seam-fill"></i>Items & Tracking</div>
         <div class="table-responsive">
             <table class="table mb-0" style="font-size:.82rem;">
-                <thead><tr style="background:#fafafa;">
-                    <th class="px-4 py-2">Product</th>
-                    <th class="py-2">CN Tracking</th>
-                    <th class="py-2">Speedaf #</th>
-                    <th class="py-2">CBM</th>
-                </tr></thead>
+                <thead>
+                    <tr style="background:#fafafa;">
+                        <th style="padding:10px 16px;font-size:.72rem;font-weight:700;color:#64748b;">Product</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#64748b;">CN Tracking</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#0ea5e9;text-align:center;">CBM</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#6366f1;text-align:center;">Cartons</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#ff8300;text-align:center;">Weight (kg)</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#64748b;text-align:right;">Rate/kg</th>
+                        <th style="padding:10px 16px;font-size:.72rem;font-weight:700;color:#64748b;text-align:right;">Freight</th>
+                    </tr>
+                </thead>
                 <tbody>
                 @foreach($sea->items as $item)
-                <tr>
-                    <td class="px-4 py-2 fw-700">{{ $item->product_name }}</td>
-                    <td class="py-2">@if($item->china_tracking_number)<code style="background:#f1f5f9;color:#334155;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $item->china_tracking_number }}</code>@else<span style="color:#cbd5e1;">—</span>@endif</td>
-                    <td class="py-2">@php $spd=$item->speedaf_tracking_number??$sea->speedaf_tracking_number; @endphp @if($spd)<code style="background:#fff7ed;color:#ff8300;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $spd }}</code>@else<span style="color:#cbd5e1;">—</span>@endif</td>
-                    <td class="py-2 fw-600" style="color:#0ea5e9;">{{ $sea->total_cbm > 0 ? number_format($sea->total_cbm,2).' CBM' : '—' }}</td>
+                <tr style="border-bottom:1px solid #f8fafc;">
+                    <td style="padding:10px 16px;font-weight:700;color:#0f172a;">{{ $item->product_name }}</td>
+                    <td style="padding:10px 8px;">
+                        @if($item->china_tracking_number)
+                        <code style="background:#f1f5f9;color:#334155;padding:2px 7px;border-radius:4px;font-size:.75rem;">{{ $item->china_tracking_number }}</code>
+                        @else<span style="color:#cbd5e1;">—</span>@endif
+                    </td>
+                    <td style="padding:10px 8px;text-align:center;font-weight:700;color:#0ea5e9;">{{ $item->cbm > 0 ? number_format($item->cbm,3) : '—' }}</td>
+                    <td style="padding:10px 8px;text-align:center;font-weight:700;color:#6366f1;">{{ $item->cartons > 0 ? $item->cartons : '—' }}</td>
+                    <td style="padding:10px 8px;text-align:center;font-weight:700;color:#ff8300;">{{ $item->weight_kg > 0 ? number_format($item->weight_kg,2) : '—' }}</td>
+                    <td style="padding:10px 8px;text-align:right;color:#475569;">{{ $item->rate_per_kg > 0 ? 'PKR '.number_format($item->rate_per_kg) : '—' }}</td>
+                    <td style="padding:10px 16px;text-align:right;font-weight:700;color:#10b981;">{{ $item->freight_amount > 0 ? 'PKR '.number_format($item->freight_amount) : '—' }}</td>
                 </tr>
                 @endforeach
                 </tbody>
+                <tfoot>
+                    <tr style="background:#fff7ed;border-top:2px solid #fed7aa;">
+                        <td style="padding:10px 16px;font-weight:800;">GRAND TOTAL</td>
+                        <td></td>
+                        <td style="padding:10px 8px;text-align:center;font-weight:800;color:#0ea5e9;">{{ $sea->total_cbm > 0 ? number_format($sea->total_cbm,3).' CBM' : '—' }}</td>
+                        <td style="padding:10px 8px;text-align:center;font-weight:800;color:#6366f1;">{{ $sea->items->sum('cartons') > 0 ? $sea->items->sum('cartons').' Ctns' : '—' }}</td>
+                        <td style="padding:10px 8px;text-align:center;font-weight:800;color:#ff8300;">{{ $sea->total_weight_kg > 0 ? number_format($sea->total_weight_kg,2).' kg' : '—' }}</td>
+                        <td></td>
+                        <td style="padding:10px 16px;text-align:right;font-weight:800;font-size:.95rem;color:#ff8300;">PKR {{ number_format($sea->total_amount??0) }}</td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
+
 
     {{-- Timeline --}}
     <div class="card" style="border-radius:14px;overflow:hidden;">
@@ -284,6 +308,20 @@
 @push('scripts')
 <script>
 const seaId = {{ $sea->id }};
+
+function undoSeaStatus() {
+    if (!confirm('Status revert karein?')) return;
+    const btn = document.getElementById('seaUndoBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm"></span>'; }
+    $.ajax({
+        url: '/sea/'+seaId+'/undo', method: 'PATCH',
+        success: function(res) {
+            if (res.success) location.reload();
+            else { alert(res.error||'Failed!'); if(btn) btn.disabled=false; }
+        },
+        error: function() { alert('Cannot undo!'); if(btn) btn.disabled=false; }
+    });
+}
 
 function triggerSeaNext(nextStatus) {
     if (nextStatus === 'booking_confirmed') {

@@ -132,6 +132,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/{sea}/status', [\App\Http\Controllers\SeaOrderController::class, 'updateStatus'])->name('status');
         Route::get('/{sea}/edit',     [\App\Http\Controllers\SeaOrderController::class, 'edit'])->name('edit');
         Route::put('/{sea}',          [\App\Http\Controllers\SeaOrderController::class, 'update'])->name('update');
+        Route::delete('/{sea}',       [\App\Http\Controllers\SeaOrderController::class, 'destroy'])->name('destroy');
+        Route::patch('/{sea}/undo',   [\App\Http\Controllers\SeaOrderController::class, 'undoStatus'])->name('undo');
     });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');

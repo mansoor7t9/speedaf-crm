@@ -124,10 +124,10 @@ $firstItem = $order->items->first();
                     <div style="font-weight:800;font-size:.92rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
                     @endif
                     @if($order->total_cbm > 0)
-                    <div style="font-size:.75rem;font-weight:700;color:#0ea5e9;margin-top:2px;"><i class="bi bi-box me-1"></i>{{ number_format($order->total_cbm,3) }} CBM</div>
+                    <div style="font-size:.88rem;font-weight:800;color:#0ea5e9;margin-top:3px;">{{ number_format($order->total_cbm,3) }} <span style="font-size:.7rem;font-weight:600;">CBM</span></div>
                     @endif
                     @if($order->total_weight_kg > 0)
-                    <div style="font-size:.75rem;font-weight:700;color:#6366f1;margin-top:2px;"><i class="bi bi-speedometer me-1"></i>{{ number_format($order->total_weight_kg,2) }} kg</div>
+                    <div style="font-size:.88rem;font-weight:800;color:#6366f1;margin-top:2px;">{{ number_format($order->total_weight_kg,2) }} <span style="font-size:.7rem;font-weight:600;">KG</span></div>
                     @endif
                     @if($order->eta_date)
                     <div style="font-size:.68rem;color:#94a3b8;margin-top:2px;">ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>

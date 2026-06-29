@@ -34,9 +34,23 @@
         </div>
         <p class="page-subtitle">{{ $order->customer->name }} &nbsp;·&nbsp; {{ $order->created_at->format('d M Y') }}</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
         @if($order->invoice_id)
         <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-receipt me-1"></i>Invoice</a>
+        @endif
+        @if($order->next_status && $order->status !== 'delivered' && $order->status !== 'cancelled')
+        @php
+            $nextBtnColors = ['payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','shipment_inbound'=>'#ff8300'];
+            $nextBtnColor  = $nextBtnColors[$order->next_status] ?? '#ff8300';
+            $canChange     = auth()->user()->isOperationsRole() || auth()->user()->isSuperAdmin() || ($order->next_status === 'shipment_inbound' && auth()->user()->isSales());
+        @endphp
+        @if($canChange)
+        <button onclick="triggerNextFromShow('{{ $order->id }}','{{ $order->next_status }}')"
+                id="showNextBtn"
+                style="background:{{ $nextBtnColor }};color:#fff;border:none;padding:6px 16px;border-radius:8px;font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:0 2px 8px {{ $nextBtnColor }}40;display:flex;align-items:center;gap:6px;">
+            <i class="bi bi-arrow-right-circle-fill"></i>{{ $order->next_status_label }}
+        </button>
+        @endif
         @endif
         <a href="{{ route('orders.edit', $order) }}" class="btn btn-crm btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
         <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
@@ -256,4 +270,170 @@
 </div>
 </div>
 
+
+{{-- Inbound Modal --}}
+<div class="modal fade" id="showInboundModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:480px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(255,131,0,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Mark Shipment Inbound</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Total Weight (kg) *</label>
+                        <input type="number" id="si_weight" class="form-control" placeholder="0.00" step="0.01">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Selling Price/kg *</label>
+                        <input type="number" id="si_rate" class="form-control" placeholder="0">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Cost Price/kg</label>
+                        <input type="number" id="si_cost" class="form-control" placeholder="0">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Extra Charges</label>
+                        <input type="number" id="si_extra" class="form-control" placeholder="0" value="0">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Speedaf Tracking *</label>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="si_spd" class="form-control" placeholder="SPD-AIR-2026-0001">
+                            <button type="button" onclick="autoSpdShow()" class="btn btn-primary px-3">Auto</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm fw-600" style="background:#ff8300;color:#fff;" onclick="confirmShowInbound()">
+                    <i class="bi bi-check-circle me-1"></i>Mark Inbound
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Payment Modal --}}
+<div class="modal fade" id="showPayModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(245,158,11,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Payment Collected</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <textarea id="si_pay_notes" class="form-control" rows="2" placeholder="Payment notes..."></textarea>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-warning btn-sm fw-600" onclick="confirmShowPayment()"><i class="bi bi-cash-coin me-1"></i>Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- TCS Modal --}}
+<div class="modal fade" id="showTcsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(139,92,246,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Dispatch via Courier</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Courier</label>
+                    <select id="si_courier" class="form-select">
+                        <option>TCS</option><option>Leopards</option><option>Trax</option><option>Rider</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label fw-600" style="font-size:.82rem;">Tracking Number *</label>
+                    <input type="text" id="si_tcs" class="form-control" placeholder="Courier tracking">
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm fw-600" style="background:#8b5cf6;color:#fff;" onclick="confirmShowTcs()"><i class="bi bi-truck me-1"></i>Dispatch</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+const showOrderId   = {{ $order->id }};
+const showShipType  = '{{ $order->shipment_type }}';
+
+function triggerNextFromShow(orderId, nextStatus) {
+    if (nextStatus === 'shipment_inbound') {
+        new bootstrap.Modal(document.getElementById('showInboundModal')).show();
+    } else if (nextStatus === 'payment_received') {
+        new bootstrap.Modal(document.getElementById('showPayModal')).show();
+    } else if (nextStatus === 'departed_for_tcs') {
+        new bootstrap.Modal(document.getElementById('showTcsModal')).show();
+    } else {
+        const btn = document.getElementById('showNextBtn');
+        if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
+        doShowUpdate(orderId, nextStatus, {});
+    }
+}
+
+function autoSpdShow() {
+    const prefix = showShipType === 'air' ? 'SPD-AIR' : 'SPD-SEA';
+    document.getElementById('si_spd').value = prefix + '-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
+}
+
+function confirmShowInbound() {
+    const w = document.getElementById('si_weight').value;
+    const r = document.getElementById('si_rate').value;
+    const s = document.getElementById('si_spd').value.trim();
+    if (!w || w<=0) { alert('Weight daalo!'); return; }
+    if (!r || r<=0) { alert('Rate daalo!'); return; }
+    if (!s)         { alert('Speedaf tracking daalo!'); return; }
+    const c = document.getElementById('si_cost').value || 0;
+    const e = document.getElementById('si_extra').value || 0;
+    const profit = (parseFloat(r)-parseFloat(c)) * parseFloat(w);
+    bootstrap.Modal.getInstance(document.getElementById('showInboundModal'))?.hide();
+    doShowUpdate(showOrderId, 'shipment_inbound', {
+        total_weight_kg: w, rate_per_kg: r,
+        selling_price_per_kg: r, cost_price_per_kg: c,
+        additional_charges: e, speedaf_tracking_number: s,
+        profit_amount: profit>0?profit.toFixed(2):0,
+        loss_amount:   profit<0?Math.abs(profit).toFixed(2):0,
+        inbound_date: new Date().toISOString().split('T')[0],
+    });
+}
+
+function confirmShowPayment() {
+    bootstrap.Modal.getInstance(document.getElementById('showPayModal'))?.hide();
+    doShowUpdate(showOrderId, 'payment_received', { notes: document.getElementById('si_pay_notes').value });
+}
+
+function confirmShowTcs() {
+    const t = document.getElementById('si_tcs').value.trim();
+    if (!t) { alert('Tracking number daalo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('showTcsModal'))?.hide();
+    doShowUpdate(showOrderId, 'departed_for_tcs', { tcs_tracking_number: t, local_courier: document.getElementById('si_courier').value });
+}
+
+function doShowUpdate(id, status, extra) {
+    $.ajax({
+        url: '/orders/' + id + '/status',
+        method: 'PATCH',
+        data: Object.assign({ status: status }, extra),
+        success: function(res) {
+            if (res.success) { location.reload(); }
+            else { alert(res.error || 'Failed!'); }
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Failed!');
+        }
+    });
+}
+</script>
+@endpush
 @endsection

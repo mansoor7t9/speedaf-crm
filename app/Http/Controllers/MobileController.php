@@ -12,40 +12,55 @@ class MobileController extends Controller
     {
         $user = auth()->user();
 
-        $baseOrders = Order::when($user->isSales(), fn($q) =>
+        $base = Order::when($user->isSales(), fn($q) =>
             $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id))
         );
+        $baseAir = (clone $base)->where('shipment_type','air');
+        $baseSea = (clone $base)->where('shipment_type','sea');
+        $baseInv = \App\Models\Invoice::when($user->isSales(), fn($q) => $q->where('created_by',$user->id));
 
-        $baseInvoices = \App\Models\Invoice::when($user->isSales(), fn($q) =>
-            $q->where('created_by',$user->id)
-        );
-
-        $stats = [
-            'total'    => (clone $baseOrders)->count(),
-            'pending'  => (clone $baseOrders)->where('status','pending')->count(),
-            'inbound'  => (clone $baseOrders)->where('status','shipment_inbound')->count(),
-            'transit'  => (clone $baseOrders)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
-            'customs'  => (clone $baseOrders)->where('status','customs')->count(),
-            'khi'      => (clone $baseOrders)->where('status','khi_warehouse')->count(),
-            'payment'  => (clone $baseOrders)->where('status','payment_received')->count(),
-            'tcs'      => (clone $baseOrders)->where('status','departed_for_tcs')->count(),
-            'delivered'=> (clone $baseOrders)->where('status','delivered')->count(),
+        // Air stats
+        $airStats = [
+            'pending'   => (clone $baseAir)->where('status','pending')->count(),
+            'inbound'   => (clone $baseAir)->where('status','shipment_inbound')->count(),
+            'transit'   => (clone $baseAir)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
+            'customs'   => (clone $baseAir)->where('status','customs')->count(),
+            'khi'       => (clone $baseAir)->where('status','khi_warehouse')->count(),
+            'payment'   => (clone $baseAir)->where('status','payment_received')->count(),
+            'tcs'       => (clone $baseAir)->where('status','departed_for_tcs')->count(),
+            'delivered' => (clone $baseAir)->where('status','delivered')->count(),
+            'total'     => (clone $baseAir)->count(),
+            'active'    => (clone $baseAir)->whereNotIn('status',['pending','delivered','cancelled'])->count(),
         ];
 
-        // KPI stats
+        // Sea stats
+        $seaStats = [
+            'pending'      => (clone $baseSea)->where('sea_status','pending')->count(),
+            'inbound'      => (clone $baseSea)->where('sea_status','inbound')->count(),
+            'loading'      => (clone $baseSea)->where('sea_status','loading')->count(),
+            'arrived'      => (clone $baseSea)->where('sea_status','arrived')->count(),
+            'customs'      => (clone $baseSea)->where('sea_status','customs')->count(),
+            'khi_warehouse'=> (clone $baseSea)->where('sea_status','khi_warehouse')->count(),
+            'last_mile'    => (clone $baseSea)->where('sea_status','last_mile')->count(),
+            'delivered'    => (clone $baseSea)->where('sea_status','delivered')->count(),
+            'total'        => (clone $baseSea)->count(),
+            'active'       => (clone $baseSea)->whereNotIn('sea_status',['pending','delivered'])->count(),
+        ];
+
+        // KPIs
         $kpi = [
-            'total_orders'    => (clone $baseOrders)->count(),
-            'total_invoiced'  => (clone $baseInvoices)->sum('total_amount'),
-            'outstanding'     => (clone $baseInvoices)->whereIn('status',['created','unpaid'])->sum('balance_due'),
-            'collected'       => (clone $baseInvoices)->where('status','paid')->sum('total_amount'),
-            'active_orders'   => (clone $baseOrders)->whereNotIn('status',['delivered','cancelled','pending'])->count(),
+            'total_orders'   => (clone $base)->count(),
+            'active_orders'  => (clone $base)->whereNotIn('status',['delivered','cancelled','pending'])->count(),
+            'total_invoiced' => (clone $baseInv)->sum('total_amount'),
+            'outstanding'    => (clone $baseInv)->whereIn('status',['created','unpaid'])->sum('balance_due'),
+            'collected'      => (clone $baseInv)->where('status','paid')->sum('total_amount'),
+            'air_invoiced'   => \App\Models\Invoice::whereHas('order',fn($q)=>$q->where('shipment_type','air'))->sum('total_amount'),
+            'sea_invoiced'   => \App\Models\Invoice::whereHas('order',fn($q)=>$q->where('shipment_type','sea'))->sum('total_amount'),
         ];
 
-        $recentOrders = (clone $baseOrders)
-            ->with('customer')
-            ->latest()->limit(5)->get();
+        $recentOrders = (clone $base)->with('customer')->latest()->limit(5)->get();
 
-        return view('mobile.dashboard', compact('stats', 'recentOrders', 'user', 'kpi'));
+        return view('mobile.dashboard', compact('airStats','seaStats','kpi','recentOrders','user'));
     }
 
     public function newOrder()

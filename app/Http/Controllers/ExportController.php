@@ -3,11 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use Illuminate\Http\Request;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\Border;
+
 
 class ExportController extends Controller
 {
@@ -86,134 +82,80 @@ class ExportController extends Controller
         return $this->makeExcel($orders, 'sea', 'sea-orders-'.now()->format('Y-m-d').'.xlsx');
     }
 
-    // ── EXCEL GENERATOR ──────────────────────────────
+    // ── CSV GENERATOR ──────────────────────────────────────
     private function makeExcel($orders, $type, $filename)
     {
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle($type === 'air' ? 'Air Orders' : 'Sea Orders');
-
-        // Headers
-        if ($type === 'air') {
-            $headers = ['#','Order #','Date','Customer','Company','Mobile','Sales Person','Status','Goods','CN Tracking','SPD Tracking','TCS Tracking','Weight (kg)','Sell/kg','Cost/kg','Freight (PKR)','Total (PKR)','Profit (PKR)','Inbound Date','Payment'];
-        } else {
-            $headers = ['#','Order #','Date','Customer','Company','Mobile','Sales Person','Status','Goods','CN Tracking','Container #','Vessel','CBM','Weight (kg)','Sell/kg','Cost/kg','Freight (PKR)','Total (PKR)','Profit (PKR)','Inbound Date','ETA','Payment'];
-        }
-
-        // Header style
-        $headerStyle = [
-            'font' => ['bold'=>true,'color'=>['argb'=>'FFFFFFFF'],'size'=>10],
-            'fill' => ['fillType'=>Fill::FILL_SOLID,'startColor'=>['argb'=>'FFFF8300']],
-            'alignment' => ['horizontal'=>Alignment::HORIZONTAL_CENTER,'vertical'=>Alignment::VERTICAL_CENTER,'wrapText'=>true],
-            'borders' => ['allBorders'=>['borderStyle'=>Border::BORDER_THIN,'color'=>['argb'=>'FFFFD09B']]],
+        $filename = str_replace('.xlsx', '.csv', $filename);
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ];
 
-        $col = 'A';
-        foreach ($headers as $header) {
-            $sheet->setCellValue($col.'1', $header);
-            $sheet->getStyle($col.'1')->applyFromArray($headerStyle);
-            $sheet->getColumnDimension($col)->setAutoSize(true);
-            $col++;
-        }
-        $sheet->getRowDimension(1)->setRowHeight(30);
-
-        // Data rows
-        $row = 2;
-        foreach ($orders as $i => $order) {
-            $goods    = $order->items->pluck('product_name')->implode(', ');
-            $cn       = $order->items->pluck('china_tracking_number')->filter()->implode(', ');
-            $status   = $type === 'air' ? $order->status_label : ucwords(str_replace('_',' ',$order->sea_status ?? 'pending'));
-            $isPaid   = $order->payment_received ? 'Yes' : 'No';
-            $inbound  = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '';
+        $callback = function() use ($orders, $type) {
+            $file = fopen('php://output', 'w');
+            // BOM for Excel UTF-8
+            fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));
 
             if ($type === 'air') {
-                $data = [
-                    $i+1,
-                    $order->order_number,
-                    $order->created_at->format('d M Y'),
-                    $order->customer->name ?? '',
-                    $order->customer->company_name ?? '',
-                    $order->customer->mobile ?? '',
-                    $order->assignedTo?->name ?? '',
-                    $status,
-                    $goods,
-                    $cn,
-                    $order->speedaf_tracking_number ?? '',
-                    $order->tcs_tracking_number ?? '',
-                    $order->total_weight_kg ?? 0,
-                    $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0,
-                    $order->cost_price_per_kg ?? 0,
-                    $order->freight_amount ?? 0,
-                    $order->total_amount ?? 0,
-                    $order->profit_amount ?? 0,
-                    $inbound,
-                    $isPaid,
-                ];
+                fputcsv($file, ['#','Order #','Date','Customer','Company','Mobile','City','Sales Person','Status','Goods','CN Tracking','SPD Tracking','TCS Tracking','Weight (kg)','Sell/kg','Cost/kg','Freight (PKR)','Total (PKR)','Profit (PKR)','Inbound Date','Paid']);
+                foreach ($orders as $i => $order) {
+                    fputcsv($file, [
+                        $i+1,
+                        $order->order_number,
+                        $order->created_at->format('d M Y'),
+                        $order->customer->name ?? '',
+                        $order->customer->company_name ?? '',
+                        $order->customer->mobile ?? '',
+                        $order->customer->city ?? '',
+                        $order->assignedTo?->name ?? '',
+                        $order->status_label,
+                        $order->items->pluck('product_name')->implode(', '),
+                        $order->items->pluck('china_tracking_number')->filter()->implode(', '),
+                        $order->speedaf_tracking_number ?? '',
+                        $order->tcs_tracking_number ?? '',
+                        $order->total_weight_kg ?? 0,
+                        $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0,
+                        $order->cost_price_per_kg ?? 0,
+                        $order->freight_amount ?? 0,
+                        $order->total_amount ?? 0,
+                        $order->profit_amount ?? 0,
+                        $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '',
+                        $order->payment_received ? 'Yes' : 'No',
+                    ]);
+                }
             } else {
-                $eta = $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '';
-                $data = [
-                    $i+1,
-                    $order->order_number,
-                    $order->created_at->format('d M Y'),
-                    $order->customer->name ?? '',
-                    $order->customer->company_name ?? '',
-                    $order->customer->mobile ?? '',
-                    $order->assignedTo?->name ?? '',
-                    $status,
-                    $goods,
-                    $cn,
-                    $order->container_number ?? '',
-                    $order->vessel_name ?? '',
-                    $order->total_cbm ?? 0,
-                    $order->total_weight_kg ?? 0,
-                    $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0,
-                    $order->cost_price_per_kg ?? 0,
-                    $order->freight_amount ?? 0,
-                    $order->total_amount ?? 0,
-                    $order->profit_amount ?? 0,
-                    $inbound,
-                    $eta,
-                    $isPaid,
-                ];
+                fputcsv($file, ['#','Order #','Date','Customer','Company','Mobile','City','Sales Person','Status','Goods','CN Tracking','Container #','Vessel','CBM','Weight (kg)','Sell/kg','Cost/kg','Freight (PKR)','Total (PKR)','Profit (PKR)','Inbound Date','ETA','Paid']);
+                foreach ($orders as $i => $order) {
+                    fputcsv($file, [
+                        $i+1,
+                        $order->order_number,
+                        $order->created_at->format('d M Y'),
+                        $order->customer->name ?? '',
+                        $order->customer->company_name ?? '',
+                        $order->customer->mobile ?? '',
+                        $order->customer->city ?? '',
+                        $order->assignedTo?->name ?? '',
+                        ucwords(str_replace('_',' ',$order->sea_status ?? 'pending')),
+                        $order->items->pluck('product_name')->implode(', '),
+                        $order->items->pluck('china_tracking_number')->filter()->implode(', '),
+                        $order->container_number ?? '',
+                        $order->vessel_name ?? '',
+                        $order->total_cbm ?? 0,
+                        $order->total_weight_kg ?? 0,
+                        $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0,
+                        $order->cost_price_per_kg ?? 0,
+                        $order->freight_amount ?? 0,
+                        $order->total_amount ?? 0,
+                        $order->profit_amount ?? 0,
+                        $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '',
+                        $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '',
+                        $order->payment_received ? 'Yes' : 'No',
+                    ]);
+                }
             }
+            fclose($file);
+        };
 
-            $col = 'A';
-            foreach ($data as $value) {
-                $sheet->setCellValue($col.$row, $value);
-                $col++;
-            }
-
-            // Alternate row color
-            $bgColor = $row % 2 === 0 ? 'FFFFF7ED' : 'FFFFFFFF';
-            $lastCol = chr(ord('A') + count($data) - 1);
-            $sheet->getStyle('A'.$row.':'.$lastCol.$row)->applyFromArray([
-                'fill' => ['fillType'=>Fill::FILL_SOLID,'startColor'=>['argb'=>$bgColor]],
-                'borders' => ['allBorders'=>['borderStyle'=>Border::BORDER_THIN,'color'=>['argb'=>'FFE2E8F0']]],
-                'alignment' => ['vertical'=>Alignment::VERTICAL_CENTER],
-            ]);
-
-            $row++;
-        }
-
-        // Auto size all columns
-        foreach (range('A', chr(ord('A') + count($headers) - 1)) as $col) {
-            $sheet->getColumnDimension($col)->setAutoSize(true);
-        }
-
-        // Total row
-        $sheet->setCellValue('A'.$row, 'TOTAL');
-        $sheet->getStyle('A'.$row)->applyFromArray([
-            'font' => ['bold'=>true],
-            'fill' => ['fillType'=>Fill::FILL_SOLID,'startColor'=>['argb'=>'FFFF8300']],
-            'font' => ['bold'=>true,'color'=>['argb'=>'FFFFFFFF']],
-        ]);
-
-        $writer = new Xlsx($spreadsheet);
-        $tmpFile = tempnam(sys_get_temp_dir(), 'export');
-        $writer->save($tmpFile);
-
-        return response()->download($tmpFile, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return response()->stream($callback, 200, $headers);
     }
 }

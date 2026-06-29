@@ -124,6 +124,13 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/mobile/new-order', [\App\Http\Controllers\MobileController::class, 'newOrder'])->name('mobile.new-order');
     Route::get('/mobile/orders', [\App\Http\Controllers\MobileController::class, 'orders'])->name('mobile.orders');
     Route::get('/mobile/track', [\App\Http\Controllers\MobileController::class, 'track'])->name('mobile.track');
+    Route::prefix('sea')->name('sea.')->group(function() {
+        Route::get('/',        [\App\Http\Controllers\SeaOrderController::class, 'index'])->name('index');
+        Route::get('/create',  [\App\Http\Controllers\SeaOrderController::class, 'create'])->name('create');
+        Route::post('/',       [\App\Http\Controllers\SeaOrderController::class, 'store'])->name('store');
+        Route::get('/{sea}',   [\App\Http\Controllers\SeaOrderController::class, 'show'])->name('show');
+        Route::patch('/{sea}/status', [\App\Http\Controllers\SeaOrderController::class, 'updateStatus'])->name('status');
+    });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');

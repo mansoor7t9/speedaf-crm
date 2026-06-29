@@ -17,7 +17,7 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $user  = auth()->user();
-        $query = Order::with(['customer', 'items']);
+        $query = Order::with(['customer', 'items'])->where('shipment_type','air');
 
         // Sales: only orders assigned to them OR created by them
         if ($user->isSales()) {

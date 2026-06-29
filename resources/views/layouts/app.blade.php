@@ -360,7 +360,7 @@ body {
     {{-- Operations --}}
     <div class="sidebar-section-label" style="margin-top:8px;">Operations</div>
 
-    <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') ? 'active' : '' }}">
+    <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea*') ? 'active' : '' }}">
         <i class="bi bi-box-seam-fill"></i> Orders
     </a>
 
@@ -385,6 +385,9 @@ body {
         @if($alertCount > 0)
         <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $alertCount }}</span>
         @endif
+    </a>
+    <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea*') ? 'active' : '' }}">
+        <i class="bi bi-water"></i> By Sea Orders
     </a>
     <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
         <i class="bi bi-geo-alt-fill"></i> Track Shipment

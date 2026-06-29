@@ -1,0 +1,221 @@
+<?php
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\Customer;
+use App\Models\User;
+use Illuminate\Http\Request;
+
+class SeaOrderController extends Controller
+{
+    public static $seaStatuses = [
+        'pending'            => ['label'=>'Pending',           'color'=>'secondary', 'step'=>1],
+        'booking_confirmed'  => ['label'=>'Booking Confirmed', 'color'=>'primary',   'step'=>2],
+        'loading_port'       => ['label'=>'Loading at Port',   'color'=>'info',      'step'=>3],
+        'vessel_departed'    => ['label'=>'Vessel Departed',   'color'=>'primary',   'step'=>4],
+        'in_transit'         => ['label'=>'In Transit',        'color'=>'info',      'step'=>5],
+        'arrived_port'       => ['label'=>'Arrived at Port',   'color'=>'success',   'step'=>6],
+        'customs_clearance'  => ['label'=>'Customs Clearance', 'color'=>'warning',   'step'=>7],
+        'khi_warehouse'      => ['label'=>'KHI Warehouse',     'color'=>'success',   'step'=>8],
+        'payment_received'   => ['label'=>'Payment Received',  'color'=>'warning',   'step'=>9],
+        'delivered'          => ['label'=>'Delivered',         'color'=>'success',   'step'=>10],
+    ];
+
+    public static function nextSeaStatus(string $current): ?string
+    {
+        $flow = [
+            'pending'           => 'booking_confirmed',
+            'booking_confirmed' => 'loading_port',
+            'loading_port'      => 'vessel_departed',
+            'vessel_departed'   => 'in_transit',
+            'in_transit'        => 'arrived_port',
+            'arrived_port'      => 'customs_clearance',
+            'customs_clearance' => 'khi_warehouse',
+            'khi_warehouse'     => 'payment_received',
+            'payment_received'  => 'delivered',
+        ];
+        return $flow[$current] ?? null;
+    }
+
+    public function index(Request $request)
+    {
+        $user  = auth()->user();
+        $query = Order::with(['customer','items'])
+            ->where('shipment_type','sea')
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+            );
+
+        if ($s = $request->get('search')) {
+            $query->where(fn($q) =>
+                $q->where('order_number','LIKE',"%$s%")
+                  ->orWhereHas('customer', fn($q2) => $q2->where('name','LIKE',"%$s%"))
+                  ->orWhere('speedaf_tracking_number','LIKE',"%$s%")
+                  ->orWhere('container_number','LIKE',"%$s%")
+                  ->orWhere('bl_number','LIKE',"%$s%")
+            );
+        }
+        if ($f = $request->get('status')) $query->where('sea_status',$f);
+        if ($f = $request->get('employee_id')) {
+            $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
+        }
+
+        $orders = $query->latest()->paginate(20);
+
+        // Stats
+        $base = Order::where('shipment_type','sea')
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+            );
+        $stats = [];
+        foreach (self::$seaStatuses as $k => $v) {
+            $stats[$k] = (clone $base)->where('sea_status',$k)->count();
+        }
+        $stats['total'] = (clone $base)->count();
+
+        $statuses   = self::$seaStatuses;
+        $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();
+
+        return view('sea.index', compact('orders','stats','statuses','employees'));
+    }
+
+    public function create()
+    {
+        $user      = auth()->user();
+        $customers = Customer::where('status','active')
+            ->when($user->isSales(), fn($q) => $q->where('created_by',$user->id))
+            ->get();
+        $employees = User::where('status','active')->get();
+        return view('sea.create', compact('customers','employees'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'customer_id'  => 'required_without:new_customer|nullable',
+            'assigned_to'  => 'required',
+        ]);
+
+        // Handle new customer
+        $customerId = $request->customer_id;
+        if ($request->is_new_customer == '1' && $request->new_customer) {
+            $nc = $request->new_customer;
+            $customer = Customer::create([
+                'name'         => $nc['name'],
+                'mobile'       => $nc['mobile'],
+                'whatsapp'     => $nc['whatsapp'] ?? $nc['mobile'],
+                'city'         => $nc['city'] ?? null,
+                'address'      => $nc['address'] ?? null,
+                'company_name' => $nc['company_name'] ?? null,
+                'email'        => $nc['email'] ?? null,
+                'status'       => 'active',
+                'source'       => 'other',
+                'customer_code'=> Customer::generateCode(),
+                'created_by'   => auth()->id(),
+            ]);
+            $customerId = $customer->id;
+        }
+
+        $order = Order::create([
+            'order_number'   => Order::generateNumber(),
+            'customer_id'    => $customerId,
+            'shipment_type'  => 'sea',
+            'sea_status'     => 'pending',
+            'status'         => 'pending',
+            'origin_city'    => $request->origin_city ?? 'China',
+            'destination_city'=> $request->destination_city ?? 'Karachi',
+            'cargo_description'=> $request->cargo_description,
+            'vessel_name'    => $request->vessel_name,
+            'etd_date'       => $request->etd_date,
+            'eta_date'       => $request->eta_date,
+            'total_cbm'      => $request->total_cbm ?? 0,
+            'rate_per_cbm'   => $request->rate_per_cbm ?? 0,
+            'assigned_to'    => $request->assigned_to ?? auth()->id(),
+            'created_by'     => auth()->id(),
+            'order_date'     => now()->toDateString(),
+        ]);
+
+        // Add items
+        if ($request->items) {
+            foreach ($request->items as $item) {
+                if (!empty($item['product_name'])) {
+                    $order->items()->create([
+                        'product_name'         => $item['product_name'],
+                        'china_tracking_number'=> $item['china_tracking_number'] ?? null,
+                        'quantity'             => $item['quantity'] ?? 1,
+                        'weight_kg'            => $item['weight_kg'] ?? 0,
+                        'cbm'                  => $item['cbm'] ?? 0,
+                    ]);
+                }
+            }
+        }
+
+        return redirect()->route('sea.index')->with('success','Sea order '.$order->order_number.' created!');
+    }
+
+    public function show(Order $sea)
+    {
+        $sea->load(['customer','items','history.changedBy','assignedTo','invoice']);
+        $statuses    = self::$seaStatuses;
+        $nextStatus  = self::nextSeaStatus($sea->sea_status ?? 'pending');
+        $currentStep = self::$seaStatuses[$sea->sea_status ?? 'pending']['step'] ?? 1;
+        return view('sea.show', compact('sea','statuses','nextStatus','currentStep'));
+    }
+
+    public function updateStatus(Request $request, Order $sea)
+    {
+        $request->validate(['status' => 'required|string']);
+        $newStatus = $request->status;
+        $old       = $sea->sea_status;
+
+        $updateData = ['sea_status' => $newStatus];
+
+        // Also update main status for compatibility
+        $statusMap = [
+            'pending'           => 'pending',
+            'booking_confirmed' => 'shipment_inbound',
+            'loading_port'      => 'clearance_in_process',
+            'vessel_departed'   => 'flight_departed',
+            'in_transit'        => 'flight_departed',
+            'arrived_port'      => 'customs',
+            'customs_clearance' => 'customs',
+            'khi_warehouse'     => 'khi_warehouse',
+            'payment_received'  => 'payment_received',
+            'delivered'         => 'delivered',
+        ];
+        $updateData['status'] = $statusMap[$newStatus] ?? 'pending';
+
+        // Payment
+        if ($newStatus === 'payment_received') {
+            $updateData['payment_received']    = true;
+            $updateData['payment_received_at'] = now();
+        }
+
+        // Inbound - weight, CBM, container, BL
+        if ($request->total_cbm) {
+            $updateData['total_cbm']         = $request->total_cbm;
+            $updateData['rate_per_cbm']      = $request->rate_per_cbm ?? 0;
+            $updateData['container_number']  = $request->container_number;
+            $updateData['bl_number']         = $request->bl_number;
+            $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
+            $freight = floatval($request->total_cbm) * floatval($request->rate_per_cbm ?? 0);
+            $updateData['freight_amount']    = $freight;
+            $updateData['total_amount']      = $freight + floatval($request->additional_charges ?? 0);
+        }
+
+        $sea->update($updateData);
+
+        // Log history
+        try {
+            \App\Models\OrderHistory::create([
+                'order_id'   => $sea->id,
+                'old_status' => $old,
+                'new_status' => $newStatus,
+                'notes'      => $request->notes ?? 'Sea status updated',
+                'changed_by' => auth()->id(),
+            ]);
+        } catch (\Exception $e) {}
+
+        return response()->json(['success' => true]);
+    }
+}

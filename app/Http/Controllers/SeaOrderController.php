@@ -237,7 +237,9 @@ class SeaOrderController extends Controller
         if ($request->eta_date)        $updateData['eta_date']             = $request->eta_date;
 
         try {
-            $sea->update($updateData);
+            // Force direct DB update for sea_status
+            \DB::table('orders')->where('id', $sea->id)->update($updateData);
+            $sea->refresh();
         } catch (\Exception $e) {
             return response()->json(['success'=>false,'error'=>$e->getMessage()], 500);
         }

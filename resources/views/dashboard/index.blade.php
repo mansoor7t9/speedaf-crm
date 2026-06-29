@@ -212,13 +212,13 @@
             @endphp
             @foreach($pipeline as [$icon,$label,$count,$color,$status])
             <a href="{{ route('orders.index') }}?status={{ $status }}" style="text-decoration:none;">
-                <div style="background:{{ $count>0?$color:'#f8fafc' }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:{{ $count>0?'0 3px 8px '.$color.'40':'none' }};border:1px solid {{ $count>0?'transparent':'#f1f5f9' }};transition:all .15s;"
+                <div style="background:{{ $color }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:0 3px 8px {{ $color }}40;transition:all .15s;"
                      onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
-                    <div style="width:26px;height:26px;border-radius:7px;background:{{ $count>0?'rgba(255,255,255,.2)':'#f1f5f9' }};display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
-                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:{{ $count>0?'#fff':'#cbd5e1' }};"></i>
+                    <div style="width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
+                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:#fff;"></i>
                     </div>
-                    <div style="font-size:1.3rem;font-weight:800;color:{{ $count>0?'#fff':'#cbd5e1' }};line-height:1;">{{ $count }}</div>
-                    <div style="font-size:.55rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'#cbd5e1' }};text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:1.3rem;font-weight:800;color:#fff;line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
                 </div>
             </a>
             @endforeach
@@ -291,13 +291,13 @@
             @endphp
             @foreach($seaPipeline as [$icon,$label,$count,$color,$status])
             <a href="{{ route('sea.index') }}?status={{ $status }}" style="text-decoration:none;">
-                <div style="background:{{ $count>0?$color:'#f8fafc' }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:{{ $count>0?'0 3px 8px '.$color.'40':'none' }};border:1px solid {{ $count>0?'transparent':'#f1f5f9' }};transition:all .15s;"
+                <div style="background:{{ $color }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:0 3px 8px {{ $color }}40;transition:all .15s;"
                      onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
-                    <div style="width:26px;height:26px;border-radius:7px;background:{{ $count>0?'rgba(255,255,255,.2)':'#f1f5f9' }};display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
-                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:{{ $count>0?'#fff':'#cbd5e1' }};"></i>
+                    <div style="width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
+                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:#fff;"></i>
                     </div>
-                    <div style="font-size:1.3rem;font-weight:800;color:{{ $count>0?'#fff':'#cbd5e1' }};line-height:1;">{{ $count }}</div>
-                    <div style="font-size:.55rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'#cbd5e1' }};text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
+                    <div style="font-size:1.3rem;font-weight:800;color:#fff;line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.55rem;font-weight:700;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
                 </div>
             </a>
             @endforeach

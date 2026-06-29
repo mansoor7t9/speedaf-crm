@@ -9,6 +9,7 @@ class Invoice extends Model {
     public function customer()  { return $this->belongsTo(Customer::class); }
     public function shipment()  { return $this->belongsTo(Shipment::class); }
     public function createdBy() { return $this->belongsTo(User::class,'created_by'); }
+    public function order()     { return $this->belongsTo(\App\Models\Order::class,'order_id'); }
     public function items()     { return $this->hasMany(InvoiceItem::class)->orderBy('sort_order'); }
     public function payments()  { return $this->hasMany(InvoicePayment::class)->latest(); }
     public static function generateNumber(): string {

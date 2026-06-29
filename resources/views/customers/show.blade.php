@@ -293,12 +293,14 @@ function filterOrders(type) {
         active.style.borderColor = '#ff8300';
     }
 
-    // Show/hide rows
+    // Show/hide rows using data attributes
     document.querySelectorAll('.order-row').forEach(row => {
         if (type === 'all') {
             row.style.display = '';
+        } else if (type === 'paid') {
+            row.style.display = row.dataset.paid === 'paid' ? '' : 'none';
         } else {
-            row.style.display = row.classList.contains('filter-' + type) ? '' : 'none';
+            row.style.display = row.dataset.filter === type ? '' : 'none';
         }
     });
 }

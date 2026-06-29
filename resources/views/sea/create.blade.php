@@ -11,25 +11,10 @@
 @csrf
 <input type="hidden" name="customer_id" id="selectedCustomerId">
 <input type="hidden" name="is_new_customer" id="isNewCustomer" value="0">
+<input type="hidden" name="assigned_to" id="assignedToInput" value="{{ auth()->id() }}">
 
 <div class="row g-3">
 <div class="col-lg-8">
-
-{{-- Sales Person --}}
-<div class="card mb-3" style="border:2px solid #0ea5e9;border-radius:12px;overflow:hidden;">
-    <div class="card-header py-2 px-4" style="background:#0ea5e9;">
-        <h6 class="mb-0 fw-700 text-white" style="font-size:.82rem;"><i class="bi bi-person-badge-fill me-2"></i>Sales Person</h6>
-    </div>
-    <div class="card-body px-4 py-3">
-        <select name="assigned_to" class="form-select form-select-sm" required>
-            @foreach($employees as $emp)
-            <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>
-                {{ $emp->name }}{{ $emp->id === auth()->id() ? ' (me)' : '' }} — {{ ucfirst($emp->role ?? 'staff') }}
-            </option>
-            @endforeach
-        </select>
-    </div>
-</div>
 
 {{-- Customer --}}
 <div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
@@ -39,8 +24,8 @@
     <div class="card-body px-4 py-3">
         <div class="d-flex gap-2 mb-3">
             <button type="button" id="btn-existing" onclick="setMode('existing')"
-                style="flex:1;padding:8px;border-radius:8px;border:2px solid #0ea5e9;background:#f0f9ff;cursor:pointer;font-weight:600;font-size:.78rem;">
-                <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1rem;color:#0ea5e9;"></i>Existing
+                style="flex:1;padding:8px;border-radius:8px;border:2px solid #ff8300;background:#fff7ed;cursor:pointer;font-weight:600;font-size:.78rem;">
+                <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1rem;color:#ff8300;"></i>Existing
             </button>
             <button type="button" id="btn-new" onclick="setMode('new')"
                 style="flex:1;padding:8px;border-radius:8px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;font-weight:600;font-size:.78rem;">
@@ -53,8 +38,8 @@
                 <input type="text" id="customerSearch" class="form-control border-start-0" placeholder="Name, mobile..." oninput="searchCustomers(this.value)">
             </div>
             <div id="customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.1);max-height:200px;overflow-y:auto;z-index:100;position:relative;"></div>
-            <div id="selectedCard" style="display:none;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:8px;padding:10px 14px;margin-top:6px;align-items:center;gap:10px;">
-                <div id="selAvatar" style="width:32px;height:32px;border-radius:8px;background:#0ea5e9;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;">?</div>
+            <div id="selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:8px;padding:10px 14px;margin-top:6px;align-items:center;gap:10px;">
+                <div id="selAvatar" style="width:32px;height:32px;border-radius:8px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;">?</div>
                 <div style="flex:1;"><div id="selName" class="fw-600" style="font-size:.83rem;"></div><div id="selInfo" style="font-size:.72rem;color:#64748b;"></div></div>
                 <button type="button" onclick="clearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.1rem;">x</button>
             </div>
@@ -80,20 +65,26 @@
     <div class="card-body px-4 py-3">
         <div class="row g-3">
             <div class="col-md-6">
-                <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Origin Port</label>
+                <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">China Warehouse</label>
                 <select name="origin_city" class="form-select form-select-sm">
-                    <option>Shanghai</option><option>Guangzhou</option><option>Shenzhen</option><option>Ningbo</option><option>Tianjin</option><option>Qingdao</option><option>Yiwu</option>
+                    <option>Yiwu</option>
+                    <option>Foshan</option>
+                    <option>Guangzhou</option>
+                    <option>Shenzhen</option>
+                    <option>Shanghai</option>
+                    <option>Ningbo</option>
+                    <option>Tianjin</option>
+                    <option>Qingdao</option>
+                    <option>Dongguan</option>
+                    <option>Hangzhou</option>
                 </select>
             </div>
             <div class="col-md-6">
                 <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Destination Port</label>
                 <select name="destination_city" class="form-select form-select-sm">
-                    <option>Karachi</option><option>Port Qasim</option>
+                    <option>Karachi</option>
+                    <option>Port Qasim</option>
                 </select>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">ETD (Est. Departure)</label>
-                <input type="date" name="etd_date" class="form-control form-control-sm">
             </div>
             <div class="col-md-6">
                 <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">ETA (Est. Arrival)</label>
@@ -128,6 +119,14 @@
                 <div style="width:28px;"><button type="button" onclick="removeItem(this)" style="width:26px;height:26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;"><i class="bi bi-x" style="font-size:.8rem;"></i></button></div>
             </div>
         </div>
+        <div class="px-4 py-2" style="background:#fafafa;border-top:1px solid #f1f5f9;">
+            <div class="d-flex flex-wrap gap-1">
+                <span style="font-size:.68rem;color:#94a3b8;font-weight:600;">Quick:</span>
+                @foreach(['Garments','Electronics','Machinery','Cosmetics','Textiles','Toys','Furniture'] as $item)
+                <button type="button" onclick="addItem('{{ $item }}')" style="font-size:.68rem;padding:2px 8px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ {{ $item }}</button>
+                @endforeach
+            </div>
+        </div>
     </div>
 </div>
 
@@ -135,15 +134,35 @@
 
 {{-- Sidebar --}}
 <div class="col-lg-4">
-    <div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;background:rgba(14,165,233,.03);">
-        <div class="card-body px-4 py-4 text-center">
-            <i class="bi bi-water" style="font-size:1.8rem;color:#0ea5e9;display:block;margin-bottom:8px;"></i>
-            <div style="font-size:.82rem;font-weight:600;color:#0f172a;margin-bottom:6px;">CBM & Rates Later</div>
+    {{-- Sales Person Card --}}
+    <div class="card mb-3" style="border:2px solid #ff8300;border-radius:12px;overflow:hidden;">
+        <div class="card-header py-2 px-4" style="background:#ff8300;">
+            <h6 class="mb-0 fw-700 text-white" style="font-size:.82rem;"><i class="bi bi-person-badge-fill me-2"></i>Sales Person</h6>
+        </div>
+        <div class="card-body px-4 py-3" id="salesPersonDisplay">
+            <div class="d-flex align-items-center gap-3">
+                <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.85rem;flex-shrink:0;">
+                    {{ strtoupper(substr(auth()->user()->name,0,2)) }}
+                </div>
+                <div style="flex:1;">
+                    <div style="font-weight:700;font-size:.85rem;color:#0f172a;" id="spName">{{ auth()->user()->name }} (me)</div>
+                    <div style="font-size:.72rem;color:#94a3b8;" id="spRole">{{ ucfirst(auth()->user()->role) }}</div>
+                </div>
+                <button type="button" onclick="openSalesPersonModal()" style="background:#fff7ed;border:1px solid #fed7aa;color:#ff8300;border-radius:8px;padding:4px 10px;font-size:.72rem;font-weight:600;cursor:pointer;">Change</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;background:#fff7ed;">
+        <div class="card-body px-4 py-3 text-center">
+            <i class="bi bi-info-circle" style="font-size:1.2rem;color:#ff8300;display:block;margin-bottom:6px;"></i>
             <div style="font-size:.75rem;color:#64748b;line-height:1.6;">CBM, rates, container number aur BL number booking confirm hone pe enter honge.</div>
         </div>
     </div>
+
     <div class="d-grid gap-2">
-        <button type="submit" class="btn btn-sm fw-600" id="submitBtn" style="background:#0ea5e9;color:#fff;padding:12px;border:none;border-radius:8px;">
+        <button type="submit" class="btn fw-600" id="submitBtn"
+            style="background:linear-gradient(135deg,#ff8300,#e67600);color:#fff;padding:12px;border:none;border-radius:8px;font-size:.92rem;box-shadow:0 4px 14px rgba(255,131,0,.35);">
             <i class="bi bi-check-circle-fill me-2"></i>Create Sea Order
         </button>
         <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
@@ -151,6 +170,36 @@
 </div>
 </div>
 </form>
+
+{{-- Sales Person Modal --}}
+<div class="modal fade" id="salesPersonModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Select Sales Person</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                @foreach($employees as $emp)
+                <div onclick="selectSalesPerson({{ $emp->id }},'{{ $emp->name }}','{{ ucfirst($emp->role) }}')"
+                     style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;border:2px solid #f1f5f9;margin-bottom:8px;transition:all .15s;"
+                     class="sp-option"
+                     id="sp-{{ $emp->id }}"
+                     onmouseover="this.style.borderColor='#ff8300';this.style.background='#fff7ed'"
+                     onmouseout="this.style.borderColor='#f1f5f9';this.style.background='#fff'">
+                    <div style="width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;">
+                        {{ strtoupper(substr($emp->name,0,2)) }}
+                    </div>
+                    <div>
+                        <div style="font-weight:700;font-size:.85rem;color:#0f172a;">{{ $emp->name }} {{ $emp->id === auth()->id() ? '(me)' : '' }}</div>
+                        <div style="font-size:.72rem;color:#94a3b8;">{{ ucfirst($emp->role) }}</div>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+</div>
 
 @endsection
 
@@ -165,13 +214,24 @@ $customerJson = $customers->map(function($c) {
 @endphp
 const allCustomers = {!! $customerJson !!};
 
+function openSalesPersonModal() {
+    new bootstrap.Modal(document.getElementById('salesPersonModal')).show();
+}
+
+function selectSalesPerson(id, name, role) {
+    document.getElementById('assignedToInput').value = id;
+    document.getElementById('spName').textContent = name + (id == {{ auth()->id() }} ? ' (me)' : '');
+    document.getElementById('spRole').textContent = role;
+    bootstrap.Modal.getInstance(document.getElementById('salesPersonModal'))?.hide();
+}
+
 function setMode(mode) {
     currentMode = mode;
     document.getElementById('existingSection').style.display = mode==='existing'?'block':'none';
     document.getElementById('newSection').style.display      = mode==='new'?'block':'none';
     document.getElementById('isNewCustomer').value = mode==='new'?'1':'0';
-    document.getElementById('btn-existing').style.borderColor = mode==='existing'?'#0ea5e9':'#e2e8f0';
-    document.getElementById('btn-existing').style.background  = mode==='existing'?'#f0f9ff':'#fff';
+    document.getElementById('btn-existing').style.borderColor = mode==='existing'?'#ff8300':'#e2e8f0';
+    document.getElementById('btn-existing').style.background  = mode==='existing'?'#fff7ed':'#fff';
     document.getElementById('btn-new').style.borderColor = mode==='new'?'#10b981':'#e2e8f0';
     document.getElementById('btn-new').style.background  = mode==='new'?'#f0fdf4':'#fff';
     if (mode==='new') clearCustomer();
@@ -227,8 +287,8 @@ function removeItem(btn) {
 }
 
 document.getElementById('seaForm').addEventListener('submit',function(e){
-    if (currentMode==='existing'&&!document.getElementById('selectedCustomerId').value) { e.preventDefault();alert('Select a customer!');return; }
-    if (currentMode==='new'&&(!document.getElementById('nc_name').value.trim()||!document.getElementById('nc_mobile').value.trim())) { e.preventDefault();alert('Enter customer name and mobile!');return; }
+    if (currentMode==='existing'&&!document.getElementById('selectedCustomerId').value) { e.preventDefault();alert('Please select a customer!');return; }
+    if (currentMode==='new'&&(!document.getElementById('nc_name').value.trim()||!document.getElementById('nc_mobile').value.trim())) { e.preventDefault();alert('Please enter customer name and mobile!');return; }
     const btn=document.getElementById('submitBtn'); btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Creating...';
 });
 </script>

@@ -94,21 +94,30 @@ class DashboardController extends Controller
         if ($isAdmin || $user->isFinance()) {
             $leaderboard = User::where('status','active')
                 ->whereNotIn('role',['super_admin'])
-                ->withCount([
-                    'createdOrders as total_orders',
-                    'createdOrders as period_orders' => function($q) use ($dateFrom, $dateTo) {
-                        if ($dateFrom) $q->whereDate('created_at','>=',$dateFrom);
-                        if ($dateTo)   $q->whereDate('created_at','<=',$dateTo);
-                    },
-                    'createdOrders as delivered_orders' => fn($q) => $q->where('status','delivered'),
-                ])
-                ->withSum('createdOrders as total_revenue', 'total_amount')
-                ->withSum(['createdOrders as period_revenue' => function($q) use ($dateFrom, $dateTo) {
-                    if ($dateFrom) $q->whereDate('created_at','>=',$dateFrom);
-                    if ($dateTo)   $q->whereDate('created_at','<=',$dateTo);
-                }], 'total_amount')
-                ->orderByDesc('period_revenue')
-                ->limit(10)->get();
+                ->get()
+                ->map(function($emp) use ($dateFrom, $dateTo) {
+                    // Count orders where assigned_to OR created_by = emp id
+                    $base = \App\Models\Order::where(function($q) use ($emp) {
+                        $q->where('assigned_to', $emp->id)
+                          ->orWhere('created_by', $emp->id);
+                    });
+                    $period = \App\Models\Order::where(function($q) use ($emp) {
+                        $q->where('assigned_to', $emp->id)
+                          ->orWhere('created_by', $emp->id);
+                    });
+                    if ($dateFrom) $period->whereDate('created_at','>=',$dateFrom);
+                    if ($dateTo)   $period->whereDate('created_at','<=',$dateTo);
+
+                    $emp->total_orders     = (clone $base)->count();
+                    $emp->period_orders    = (clone $period)->count();
+                    $emp->delivered_orders = (clone $base)->where('status','delivered')->count();
+                    $emp->total_revenue    = (clone $base)->sum('total_amount');
+                    $emp->period_revenue   = (clone $period)->sum('total_amount');
+                    return $emp;
+                })
+                ->sortByDesc('period_revenue')
+                ->take(10)
+                ->values();
         }
 
         // ── TODAY FOLLOW UPS ──────────────────────────

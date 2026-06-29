@@ -85,16 +85,17 @@ $firstItem = $order->items->first();
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.1);color:#0ea5e9;"><i class="bi bi-water me-1"></i>SEA</span>
                 @if($order->payment_received)<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>@endif
 
-                <div style="margin-left:auto;display:flex;gap:5px;">
+                <div style="margin-left:auto;display:flex;gap:5px;align-items:center;">
                     @if($nextSt && $seaStatus !== 'delivered')
                     <button onclick="seaTriggerNext({{ $order->id }},'{{ $nextSt }}')"
                             id="seaNextBtn-{{ $order->id }}"
-                            class="next-btn"
-                            style="background:{{ $sc }};color:#fff;box-shadow:0 2px 6px {{ $sc }}40;">
-                        <i class="bi bi-arrow-right-circle me-1"></i>{{ $nextLabel }}
+                            style="background:#ff8300;color:#fff;border:none;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(255,131,0,.35);display:flex;align-items:center;gap:5px;">
+                        <i class="bi bi-arrow-right-circle-fill"></i>{{ $nextLabel }}
                     </button>
                     @endif
-                    <a href="{{ route('sea.show', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-eye"></i></a>
+                    <a href="{{ route('sea.show', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="View"><i class="bi bi-eye"></i></a>
+                    <a href="{{ route('sea.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Edit"><i class="bi bi-pencil"></i></a>
+                    <button onclick="seaDelete({{ $order->id }},'{{ $order->order_number }}')" style="width:26px;height:26px;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;" title="Delete"><i class="bi bi-trash3"></i></button>
                 </div>
             </div>
 
@@ -300,6 +301,25 @@ $firstItem = $order->items->first();
     </div>
 </div>
 
+{{-- Delete Modal --}}
+<div class="modal fade" id="seaDeleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:360px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-body px-4 py-4 text-center">
+                <div style="width:48px;height:48px;border-radius:12px;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                    <i class="bi bi-trash3-fill" style="font-size:1.1rem;color:#ef4444;"></i>
+                </div>
+                <h6 class="fw-700 mb-1">Delete Sea Order?</h6>
+                <p style="font-size:.83rem;color:#64748b;" id="seaDelNum"></p>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 justify-content-center gap-2">
+                <button class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger btn-sm px-4 fw-600" id="seaDoDelBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
@@ -436,6 +456,29 @@ function seaConfirmLastMile() {
         notes: 'Last mile dispatch via '+document.getElementById('sea_courier').value+': '+document.getElementById('sea_courier_tracking').value,
     });
 }
+
+let seaDelId = null;
+function seaDelete(id, num) {
+    seaDelId = id;
+    document.getElementById('seaDelNum').textContent = 'Delete order ' + num + '? This cannot be undone.';
+    new bootstrap.Modal(document.getElementById('seaDeleteModal')).show();
+}
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('seaDoDelBtn').onclick = function() {
+        const btn = this; btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm"></span>';
+        $.ajax({
+            url: '/orders/' + seaDelId,
+            method: 'DELETE',
+            success: function() {
+                bootstrap.Modal.getInstance(document.getElementById('seaDeleteModal'))?.hide();
+                const row = document.getElementById('sea-row-' + seaDelId);
+                if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),300); }
+                btn.disabled=false; btn.innerHTML='Delete';
+            },
+            error: function(xhr) { alert(xhr.responseJSON?.message||'Cannot delete!'); btn.disabled=false; btn.innerHTML='Delete'; }
+        });
+    };
+});
 
 function seaDoUpdate(orderId, status, extra) {
     $.ajax({

@@ -166,9 +166,22 @@ html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); 
 .search-input { padding-left:40px !important; }
 </style>
 <script>
+// Register service worker
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js');
+    navigator.serviceWorker.register('/sw.js').then(reg => {
+        console.log('SW registered');
+    });
 }
+
+// Auto redirect mobile users to /mobile if on desktop routes
+if (window.location.pathname === '/' || window.location.pathname === '/dashboard') {
+    window.location.replace('/mobile');
+}
+
+// Hide address bar on PWA
+window.addEventListener('load', () => {
+    setTimeout(() => window.scrollTo(0, 1), 100);
+});
 </script>
 </head>
 <body>

@@ -204,11 +204,22 @@
             </div>
             <div class="modal-body px-4 py-3">
                 <div class="row g-3">
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Total CBM *</label><input type="number" id="ss_cbm" class="form-control" placeholder="0.00" step="0.01"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Total Cartons</label><input type="number" id="ss_cartons" class="form-control" placeholder="0"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Rate per kg (PKR) *</label><input type="number" id="ss_sell" class="form-control" placeholder="0"></div>
-                    <div class="col-md-6"><label class="form-label fw-600" style="font-size:.82rem;">Cost per kg (PKR)</label><input type="number" id="ss_cost" class="form-control" placeholder="0"></div>
-                    <div class="col-12"><label class="form-label fw-600" style="font-size:.82rem;">Inbound Date</label><input type="date" id="ss_inbound" class="form-control" value="{{ now()->format('Y-m-d') }}"></div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Total CBM *</label>
+                        <input type="number" id="ss_cbm" class="form-control" placeholder="0.00" step="0.01">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Total Gross Weight (kg)</label>
+                        <input type="number" id="ss_weight" class="form-control" placeholder="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Total Cartons</label>
+                        <input type="number" id="ss_cartons" class="form-control" placeholder="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Inbound Date</label>
+                        <input type="date" id="ss_inbound" class="form-control" value="{{ now()->format('Y-m-d') }}">
+                    </div>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
@@ -260,18 +271,14 @@ function autoSeaSpd() {
 }
 
 function confirmSeaBooking() {
-    const cbm  = document.getElementById('ss_cbm').value;
-    const sell = document.getElementById('ss_sell').value;
-    if (!cbm||cbm<=0)  { alert('CBM daalo!'); return; }
-    if (!sell||sell<=0){ alert('Rate per kg daalo!'); return; }
+    const cbm = document.getElementById('ss_cbm').value;
+    if (!cbm || cbm <= 0) { alert('Please enter Total CBM!'); return; }
     bootstrap.Modal.getInstance(document.getElementById('seaShowBookingModal'))?.hide();
     doSeaUpdate('booking_confirmed', {
-        total_cbm:       cbm,
-        rate_per_cbm:    sell,
-        rate_per_kg:     sell,
-        cost_price_per_kg: document.getElementById('ss_cost').value||0,
-        inbound_date:    document.getElementById('ss_inbound').value,
-        notes: 'Inbound. CBM:'+cbm+', Cartons:'+document.getElementById('ss_cartons').value+', Rate:PKR '+sell+'/kg',
+        total_cbm:     cbm,
+        total_weight_kg: document.getElementById('ss_weight').value || 0,
+        inbound_date:  document.getElementById('ss_inbound').value,
+        notes: 'Shipment Inbound. CBM: '+cbm+' | Weight: '+document.getElementById('ss_weight').value+'kg | Cartons: '+document.getElementById('ss_cartons').value,
     });
 }
 

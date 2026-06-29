@@ -19,16 +19,7 @@
 
 {{-- Pipeline Stats --}}
 <div class="d-flex gap-2 mb-4 overflow-auto pb-1">
-    @php
-    $allCount = array_sum($stats);
-    $isAll = !request('status');
-    @endphp
-    <a href="{{ route('sea.index') }}"
-       style="display:inline-flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:10px;text-decoration:none;min-width:70px;flex:1;
-       background:{{ $isAll ? '#0f172a' : '#f8fafc' }};border:1.5px solid {{ $isAll ? '#0f172a' : 'transparent' }};">
-        <span style="font-size:1.3rem;font-weight:800;color:{{ $isAll ? '#fff' : '#0f172a' }};line-height:1;">{{ $allCount }}</span>
-        <span style="font-size:.6rem;font-weight:700;color:{{ $isAll ? 'rgba(255,255,255,.7)' : '#94a3b8' }};text-transform:uppercase;margin-top:2px;">All</span>
-    </a>
+    @php $isAll = !request('status'); @endphp
     @php
     $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','loading_port'=>'#6366f1','vessel_departed'=>'#8b5cf6','in_transit'=>'#3b82f6','arrived_port'=>'#10b981','customs_clearance'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f97316','delivered'=>'#059669'];
     $seaLabels = ['pending'=>'Pending','booking_confirmed'=>'Booked','loading_port'=>'Loading','vessel_departed'=>'Departed','in_transit'=>'Transit','arrived_port'=>'Arrived','customs_clearance'=>'Customs','khi_warehouse'=>'KHI WH','payment_received'=>'Payment','delivered'=>'Delivered'];

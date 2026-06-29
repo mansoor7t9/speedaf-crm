@@ -64,6 +64,7 @@ class SeaOrderController extends Controller
             );
         }
         if ($f = $request->get('status')) $query->where('sea_status',$f);
+        if ($f = $request->get('container_number')) $query->where('container_number', $f);
         if ($f = $request->get('employee_id')) {
             $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
         }
@@ -89,10 +90,19 @@ class SeaOrderController extends Controller
             'count'  => (clone $query)->count(),
         ];
 
+        // Distinct container numbers
+        $containerNumbers = Order::where('shipment_type','sea')
+            ->whereNotNull('container_number')
+            ->where('container_number','!=','')
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+            )
+            ->distinct()->pluck('container_number')->sort()->values();
+
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();
 
-        return view('sea.index', compact('orders','stats','statuses','employees','totals'));
+        return view('sea.index', compact('orders','stats','statuses','employees','totals','containerNumbers'));
     }
 
     public function create()

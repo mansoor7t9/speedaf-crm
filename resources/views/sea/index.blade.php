@@ -58,6 +58,17 @@
             @endforeach
         </select>
         @endif
+        {{-- Container Number Filter --}}
+        @if($containerNumbers->count() > 0)
+        <select name="container_number" class="form-select" style="width:160px;height:34px;font-size:.78rem;flex-shrink:0;">
+            <option value="">All Containers</option>
+            @foreach($containerNumbers as $cn)
+            <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>
+                {{ $cn }}
+            </option>
+            @endforeach
+        </select>
+        @endif
         <button type="submit" class="btn btn-crm" style="height:34px;font-size:.78rem;">Filter</button>
         <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary" style="height:34px;font-size:.78rem;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
     </form>

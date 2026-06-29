@@ -110,24 +110,20 @@ $firstItem = $order->items->first();
                 <div style="flex:1;min-width:200px;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Shipments & Tracking</div>
                     @foreach($order->items as $item)
-                    <div style="margin-bottom:6px;padding:5px 8px;background:#f8fafc;border-radius:7px;border-left:3px solid #0ea5e9;">
-                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
-                            <span style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ $item->product_name }}</span>
-                            @if($item->china_tracking_number)
-                            <code style="font-size:.68rem;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
-                            @endif
-                        </div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-                            <span style="font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:4px;background:#fff7ed;color:#ff8300;">
-                                {{ $item->weight_kg > 0 ? number_format($item->weight_kg,2).' kg' : '— kg' }}
-                            </span>
-                            <span style="font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:4px;background:#e0f2fe;color:#0ea5e9;">
-                                {{ $item->cbm > 0 ? number_format($item->cbm,3).' CBM' : '— CBM' }}
-                            </span>
-                            <span style="font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:4px;background:#ede9fe;color:#6366f1;">
-                                {{ $item->cartons > 0 ? $item->cartons.' Ctns' : '— Ctns' }}
-                            </span>
-                        </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;padding:4px 8px;background:#f8fafc;border-radius:7px;border-left:3px solid #0ea5e9;">
+                        <span style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ $item->product_name }}</span>
+                        @if($item->china_tracking_number)
+                        <code style="font-size:.68rem;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
+                        @endif
+                        @if($item->weight_kg > 0)
+                        <span style="font-size:.68rem;font-weight:600;color:#ff8300;">{{ number_format($item->weight_kg,2) }}kg</span>
+                        @endif
+                        @if($item->cbm > 0)
+                        <span style="font-size:.68rem;font-weight:600;color:#0ea5e9;">{{ number_format($item->cbm,3) }}CBM</span>
+                        @endif
+                        @if($item->cartons > 0)
+                        <span style="font-size:.68rem;font-weight:600;color:#6366f1;">{{ $item->cartons }}Ctns</span>
+                        @endif
                     </div>
                     @endforeach
                 </div>

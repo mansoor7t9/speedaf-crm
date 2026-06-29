@@ -5,6 +5,7 @@ use App\Models\Order;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SeaOrderController extends Controller
 {

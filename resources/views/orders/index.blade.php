@@ -268,14 +268,20 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                         @if($item->china_tracking_number)
                         <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
                         @endif
-                        @if($item->speedaf_tracking_number ?? $order->speedaf_tracking_number)
-                        <code style="font-size:.68rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $item->speedaf_tracking_number ?? $order->speedaf_tracking_number }}</code>
+                        @if($item->speedaf_tracking_number)
+                        <code style="font-size:.68rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $item->speedaf_tracking_number }}</code>
                         @endif
                         @if($item->weight_kg > 0)
                         <span style="font-size:.68rem;font-weight:600;color:#ff8300;">{{ number_format($item->weight_kg,2) }}kg</span>
                         @endif
                     </div>
                     @endforeach
+                    {{-- Order level tracking --}}
+                    @if($order->speedaf_tracking_number && !$order->items->filter(fn($i) => $i->speedaf_tracking_number)->count())
+                    <div style="margin-bottom:3px;">
+                        <code style="font-size:.68rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $order->speedaf_tracking_number }}</code>
+                    </div>
+                    @endif
                     @if($order->tcs_tracking_number)
                     <div style="margin-top:3px;">
                         <code style="font-size:.68rem;background:rgba(16,185,129,.08);color:#10b981;padding:1px 6px;border-radius:4px;">{{ $order->local_courier ?? 'TCS' }}: {{ $order->tcs_tracking_number }}</code>

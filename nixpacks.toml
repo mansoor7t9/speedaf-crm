@@ -1,8 +1,8 @@
 [phases.setup]
-nixPkgs = ["php83", "php83Extensions.pdo", "php83Extensions.pdo_mysql", "php83Extensions.mbstring", "php83Extensions.xml", "php83Extensions.curl", "composer"]
+nixPkgs = ["php83", "php83Extensions.pdo", "php83Extensions.pdo_mysql", "php83Extensions.mbstring", "php83Extensions.xml", "php83Extensions.curl", "php83Extensions.zip", "php83Extensions.gd", "composer"]
 
 [phases.install]
-cmds = ["composer update --no-dev --no-scripts --no-interaction --ignore-platform-reqs"]
+cmds = ["composer install --no-dev --no-scripts --no-interaction --ignore-platform-reqs --optimize-autoloader"]
 
 [phases.build]
 cmds = ["php artisan config:cache || true"]

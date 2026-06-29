@@ -55,24 +55,34 @@ input[type=number] { -moz-appearance:textfield; }
 {{-- Pipeline Stats --}}
 <div class="d-flex gap-2 mb-4 overflow-auto pb-1">
     @php
+    $allCount = array_sum(array_values($stats));
     $pipes = [
-        ['shipment_inbound',    'Inbound',   $stats['shipment_inbound']??0,    '#ff8300'],
-        ['clearance_in_process','Clearance', $stats['clearance_in_process']??0,'#0ea5e9'],
-        ['delivery_to_airport', 'Airport',   $stats['delivery_to_airport']??0, '#8b5cf6'],
-        ['flight_departed',     'Departed',  $stats['flight_departed']??0,     '#6366f1'],
-        ['customs',             'Customs',   $stats['customs']??0,             '#f59e0b'],
-        ['khi_warehouse',       'KHI WH',   $stats['khi_warehouse']??0,       '#10b981'],
-        ['payment_received',    'Payment',  $stats['payment_received']??0,     '#f59e0b'],
-        ['departed_for_tcs',    'TCS',      $stats['departed_for_tcs']??0,     '#8b5cf6'],
-        ['delivered',           'Delivered',$stats['delivered']??0,            '#10b981'],
+        [null,                  'All',       $allCount,                         '#0f172a'],
+        ['pending',             'Pending',   $stats['pending']??0,              '#94a3b8'],
+        ['shipment_inbound',    'Inbound',   $stats['shipment_inbound']??0,     '#ff8300'],
+        ['clearance_in_process','Clearance', $stats['clearance_in_process']??0, '#0ea5e9'],
+        ['delivery_to_airport', 'Airport',   $stats['delivery_to_airport']??0,  '#8b5cf6'],
+        ['flight_departed',     'Departed',  $stats['flight_departed']??0,      '#6366f1'],
+        ['customs',             'Customs',   $stats['customs']??0,              '#f59e0b'],
+        ['khi_warehouse',       'KHI WH',   $stats['khi_warehouse']??0,        '#10b981'],
+        ['payment_received',    'Payment',  $stats['payment_received']??0,      '#f59e0b'],
+        ['departed_for_tcs',    'TCS',      $stats['departed_for_tcs']??0,      '#8b5cf6'],
+        ['delivered',           'Delivered',$stats['delivered']??0,             '#10b981'],
     ];
+    $activeStatus = request('status');
     @endphp
     @foreach($pipes as [$status,$label,$count,$color])
-    <a href="{{ route('orders.index') }}?status={{ $status }}"
-       class="pipe-pill {{ request('status')===$status ? 'ring' : '' }}"
-       style="background:{{ $count>0 ? $color.'12' : '#f8fafc' }};border:1.5px solid {{ request('status')===$status ? $color : 'transparent' }};">
-        <span style="font-size:1.3rem;font-weight:800;color:{{ $count>0 ? $color : '#cbd5e1' }};line-height:1;">{{ $count }}</span>
-        <span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">{{ $label }}</span>
+    @php
+        $isActive = $status === null ? !$activeStatus : $activeStatus === $status;
+        $url      = $status ? route('orders.index').'?status='.$status : route('orders.index');
+    @endphp
+    <a href="{{ $url }}"
+       class="pipe-pill"
+       style="background:{{ $isActive ? $color : ($count>0 ? $color.'12' : '#f8fafc') }};
+              border:1.5px solid {{ $isActive ? $color : 'transparent' }};
+              box-shadow:{{ $isActive ? '0 3px 10px '.$color.'40' : 'none' }};">
+        <span style="font-size:1.3rem;font-weight:800;color:{{ $isActive ? '#fff' : ($count>0 ? $color : '#cbd5e1') }};line-height:1;">{{ $count }}</span>
+        <span style="font-size:.6rem;font-weight:700;color:{{ $isActive ? 'rgba(255,255,255,.85)' : '#94a3b8' }};text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">{{ $label }}</span>
     </a>
     @endforeach
 </div>

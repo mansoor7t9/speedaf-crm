@@ -94,6 +94,9 @@ $firstItem = $order->items->first();
                     @endif
                     <a href="{{ route('sea.show', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="View"><i class="bi bi-eye"></i></a>
                     <a href="{{ route('sea.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Edit"><i class="bi bi-pencil"></i></a>
+                    @if($order->invoice_id)
+                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Invoice"><i class="bi bi-receipt"></i></a>
+                    @endif
                     <button onclick="seaDelete({{ $order->id }},'{{ $order->order_number }}')" style="width:26px;height:26px;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;" title="Delete"><i class="bi bi-trash3"></i></button>
                 </div>
             </div>

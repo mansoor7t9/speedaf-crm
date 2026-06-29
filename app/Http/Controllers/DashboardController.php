@@ -41,18 +41,50 @@ class DashboardController extends Controller
         };
 
         // ── OPERATIONS STATS ──────────────────────────
-        $baseOrders = Order::when(!$isAdmin, $userFilter);
+        $baseOrders    = Order::when(!$isAdmin, $userFilter);
+        $baseAirOrders = Order::where('shipment_type','air')->when(!$isAdmin, $userFilter);
+        $baseSeaOrders = Order::where('shipment_type','sea')->when(!$isAdmin, $userFilter);
 
         $opsStats = [
-            'total_orders'      => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),
-            'pending'           => (clone $baseOrders)->where('status','pending')->when($dateFrom, $dateFilter)->count(),
-            'shipment_inbound'   => (clone $baseOrders)->where('status','shipment_inbound')->count(),
-            'flight_departed'        => (clone $baseOrders)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
-            'customs'           => (clone $baseOrders)->where('status','customs')->count(),
-            'khi_warehouse' => (clone $baseOrders)->where('status','khi_warehouse')->count(),
-            'payments'          => (clone $baseOrders)->where('status','payment_received')->count(),
-            'last_mile'         => (clone $baseOrders)->where('status','departed_for_tcs')->count(),
-            'delivered'         => (clone $baseOrders)->where('status','delivered')->when($dateFrom, $dateFilter)->count(),
+            'total_orders'    => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),
+            'pending'         => (clone $baseAirOrders)->where('status','pending')->count(),
+            'shipment_inbound'=> (clone $baseAirOrders)->where('status','shipment_inbound')->count(),
+            'flight_departed' => (clone $baseAirOrders)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
+            'customs'         => (clone $baseAirOrders)->where('status','customs')->count(),
+            'khi_warehouse'   => (clone $baseAirOrders)->where('status','khi_warehouse')->count(),
+            'payments'        => (clone $baseAirOrders)->where('status','payment_received')->count(),
+            'last_mile'       => (clone $baseAirOrders)->where('status','departed_for_tcs')->count(),
+            'delivered'       => (clone $baseAirOrders)->where('status','delivered')->when($dateFrom, $dateFilter)->count(),
+        ];
+
+        // Air KPIs
+        $airStats = [
+            'total'       => (clone $baseAirOrders)->when($dateFrom, $dateFilter)->count(),
+            'active'      => (clone $baseAirOrders)->whereNotIn('status',['pending','delivered','cancelled'])->count(),
+            'invoiced'    => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->sum('total_amount'),
+            'outstanding' => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereIn('status',['created','unpaid'])->sum('balance_due'),
+            'profit'      => (clone $baseAirOrders)->sum('profit_amount'),
+        ];
+
+        // Sea pipeline stats
+        $seaStats = [
+            'pending'         => (clone $baseSeaOrders)->where('sea_status','pending')->count(),
+            'inbound'         => (clone $baseSeaOrders)->where('sea_status','inbound')->count(),
+            'loading'         => (clone $baseSeaOrders)->where('sea_status','loading')->count(),
+            'arrived'         => (clone $baseSeaOrders)->where('sea_status','arrived')->count(),
+            'customs'         => (clone $baseSeaOrders)->where('sea_status','customs')->count(),
+            'khi_warehouse'   => (clone $baseSeaOrders)->where('sea_status','khi_warehouse')->count(),
+            'last_mile'       => (clone $baseSeaOrders)->where('sea_status','last_mile')->count(),
+            'delivered'       => (clone $baseSeaOrders)->where('sea_status','delivered')->count(),
+        ];
+
+        // Sea KPIs
+        $seaKpis = [
+            'total'       => (clone $baseSeaOrders)->when($dateFrom, $dateFilter)->count(),
+            'active'      => (clone $baseSeaOrders)->whereNotIn('sea_status',['pending','delivered'])->count(),
+            'invoiced'    => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->sum('total_amount'),
+            'outstanding' => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereIn('status',['created','unpaid'])->sum('balance_due'),
+            'profit'      => (clone $baseSeaOrders)->sum('profit_amount'),
         ];
 
         // Urgent orders
@@ -153,7 +185,7 @@ class DashboardController extends Controller
         }
 
         return view('dashboard.index', compact(
-            'opsStats','crmStats','revenueStats',
+            'opsStats','crmStats','revenueStats','airStats','seaStats','seaKpis',
             'leaderboard','todayFollowUps','recentOrders',
             'urgentOrders','openTickets','isAdmin',
             'dateFrom','dateTo','dateLabel','isAllTime'

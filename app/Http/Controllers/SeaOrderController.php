@@ -236,7 +236,11 @@ class SeaOrderController extends Controller
         if ($request->vessel_name)     $updateData['vessel_name']          = $request->vessel_name;
         if ($request->eta_date)        $updateData['eta_date']             = $request->eta_date;
 
-        $sea->update($updateData);
+        try {
+            $sea->update($updateData);
+        } catch (\Exception $e) {
+            return response()->json(['success'=>false,'error'=>$e->getMessage()], 500);
+        }
 
         // Log history
         try {

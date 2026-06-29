@@ -7,7 +7,8 @@ class Order extends Model {
     use SoftDeletes;
 
     protected $fillable = [
-        'order_number','customer_id','shipment_type',
+        'order_number','customer_id','sea_status','shipment_type',
+        'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
         'additional_charges','additional_charges_note',

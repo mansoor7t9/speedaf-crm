@@ -6,6 +6,9 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\InvoiceSetting;
 
 class SeaOrderController extends Controller
 {
@@ -163,6 +166,22 @@ class SeaOrderController extends Controller
         return view('sea.show', compact('sea','statuses','nextStatus','currentStep'));
     }
 
+    public function destroy(Order $sea)
+    {
+        try {
+            if ($sea->invoice_id) {
+                InvoiceItem::where('invoice_id', $sea->invoice_id)->delete();
+                Invoice::where('id', $sea->invoice_id)->delete();
+            }
+            $sea->items()->delete();
+            DB::table('order_history')->where('order_id', $sea->id)->delete();
+            $sea->delete();
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            return response()->json(['success'=>false,'message'=>$e->getMessage()], 500);
+        }
+    }
+
     public function edit(Order $sea)
     {
         $customers = Customer::where('status','active')->get();
@@ -250,6 +269,78 @@ class SeaOrderController extends Controller
             $sea->refresh();
         } catch (\Exception $e) {
             return response()->json(['success'=>false,'error'=>$e->getMessage()], 500);
+        }
+
+        // Auto invoice on inbound
+        if ($newStatus === 'inbound' && !$sea->invoice_id) {
+            try {
+                $sea->load(['customer','items']);
+                $freightAmt = floatval($sea->freight_amount ?? 0);
+                $totalAmt   = $freightAmt;
+
+                $invoice = Invoice::create([
+                    'invoice_number'  => Invoice::generateNumber(),
+                    'customer_id'     => $sea->customer_id,
+                    'order_id'        => $sea->id,
+                    'invoice_date'    => now()->toDateString(),
+                    'due_date'        => now()->addDays(12)->toDateString(),
+                    'status'          => 'created',
+                    'discount_type'   => 'fixed',
+                    'discount_value'  => 0,
+                    'tax_percentage'  => 0,
+                    'currency'        => 'PKR',
+                    'currency_symbol' => 'Rs.',
+                    'subtotal'        => $totalAmt,
+                    'total_amount'    => $totalAmt,
+                    'balance_due'     => $totalAmt,
+                    'notes'           => "Order: {$sea->order_number}",
+                    'terms'           => '',
+                    'paid_amount'     => 0,
+                    'created_by'      => auth()->id(),
+                ]);
+
+                // Freight line
+                InvoiceItem::create([
+                    'invoice_id'  => $invoice->id,
+                    'description' => 'SEA Freight — ' . number_format($sea->total_cbm, 3) . ' CBM | ' . number_format($sea->total_weight_kg, 2) . ' kg @ PKR ' . number_format($sea->rate_per_kg ?? 0) . '/kg',
+                    'quantity'    => $sea->total_weight_kg ?: 1,
+                    'unit'        => 'kg',
+                    'unit_price'  => $sea->rate_per_kg ?? 0,
+                    'total'       => $freightAmt,
+                    'sort_order'  => 0,
+                ]);
+
+                // Items
+                foreach ($sea->items as $idx => $item) {
+                    InvoiceItem::create([
+                        'invoice_id'  => $invoice->id,
+                        'description' => $item->product_name . ($item->china_tracking_number ? ' | CN: '.$item->china_tracking_number : ''),
+                        'quantity'    => 1,
+                        'unit'        => 'pcs',
+                        'unit_price'  => 0,
+                        'total'       => 0,
+                        'sort_order'  => $idx + 1,
+                    ]);
+                }
+
+                // Link invoice to order
+                DB::table('orders')->where('id', $sea->id)->update(['invoice_id' => $invoice->id]);
+
+            } catch (\Exception $e) {
+                \Log::error('Sea invoice error: '.$e->getMessage());
+            }
+        }
+
+        // Payment received - mark invoice paid
+        if ($newStatus === 'payment_received' && $sea->invoice_id) {
+            try {
+                Invoice::where('id', $sea->invoice_id)->update([
+                    'status'      => 'paid',
+                    'paid_amount' => $sea->total_amount,
+                    'balance_due' => 0,
+                    'paid_at'     => now(),
+                ]);
+            } catch (\Exception $e) {}
         }
 
         // Log history

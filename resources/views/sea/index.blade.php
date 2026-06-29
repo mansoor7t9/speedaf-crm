@@ -481,7 +481,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('seaDoDelBtn').onclick = function() {
         const btn = this; btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm"></span>';
         $.ajax({
-            url: '/orders/' + seaDelId,
+            url: '/sea/' + seaDelId,
             method: 'DELETE',
             success: function() {
                 bootstrap.Modal.getInstance(document.getElementById('seaDeleteModal'))?.hide();

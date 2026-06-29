@@ -52,6 +52,17 @@
         </button>
         @endif
         @endif
+        @if($order->status !== 'pending' && $order->history->count() > 0)
+        @php $prevStatus = $order->history->first()?->old_status; @endphp
+        @if($prevStatus)
+        <button onclick="undoStatus()" id="undoBtn"
+                style="background:#fff;color:#64748b;border:1.5px solid #e2e8f0;padding:5px 14px;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;"
+                title="Revert to: {{ ucwords(str_replace('_',' ',$prevStatus)) }}">
+            <i class="bi bi-arrow-counterclockwise"></i> Undo
+            <span style="font-size:.68rem;color:#94a3b8;">({{ ucwords(str_replace('_',' ',$prevStatus)) }})</span>
+        </button>
+        @endif
+        @endif
         <a href="{{ route('orders.edit', $order) }}" class="btn btn-crm btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
         <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
     </div>
@@ -418,6 +429,24 @@ function confirmShowTcs() {
     if (!t) { alert('Tracking number daalo!'); return; }
     bootstrap.Modal.getInstance(document.getElementById('showTcsModal'))?.hide();
     doShowUpdate(showOrderId, 'departed_for_tcs', { tcs_tracking_number: t, local_courier: document.getElementById('si_courier').value });
+}
+
+function undoStatus() {
+    if (!confirm('Status revert karein? Ye action undo nahi ho sakta!')) return;
+    const btn = document.getElementById('undoBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm"></span>'; }
+    $.ajax({
+        url: '/orders/' + showOrderId + '/undo-status',
+        method: 'PATCH',
+        success: function(res) {
+            if (res.success) { location.reload(); }
+            else { alert(res.error || 'Failed!'); if(btn) btn.disabled=false; }
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Cannot undo!');
+            if(btn) btn.disabled=false;
+        }
+    });
 }
 
 function doShowUpdate(id, status, extra) {

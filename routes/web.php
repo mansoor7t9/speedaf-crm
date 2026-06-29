@@ -110,6 +110,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
 // Orders
     Route::resource('orders', OrderController::class);
+    Route::patch('/orders/{order}/undo-status', [\App\Http\Controllers\OrderController::class, 'undoStatus'])->name('orders.undo-status');
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
     Route::post('/orders/{order}/items', [OrderController::class, 'addItem'])->name('orders.items.add');
     Route::patch('/orders/{order}/items/{item}/tracking', [OrderController::class, 'assignTracking'])->name('orders.items.tracking');

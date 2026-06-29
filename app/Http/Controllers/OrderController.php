@@ -248,6 +248,47 @@ public function show(Order $order)
         return redirect()->route('orders.index')->with('success', 'Order deleted successfully!');
     }
 
+    public function undoStatus(Request $request, Order $order)
+    {
+        // Get last 2 history entries
+        $history = \App\Models\OrderHistory::where('order_id', $order->id)
+            ->latest()->limit(2)->get();
+
+        if ($history->count() < 1) {
+            return response()->json(['success'=>false,'error'=>'No previous status to revert to!'], 422);
+        }
+
+        // Get previous status
+        $lastHistory  = $history->first();
+        $prevStatus   = $lastHistory->old_status;
+
+        if (!$prevStatus) {
+            return response()->json(['success'=>false,'error'=>'Cannot undo - no previous status found!'], 422);
+        }
+
+        // Revert order status
+        $order->update(['status' => $prevStatus]);
+
+        // Delete last history entry
+        $lastHistory->delete();
+
+        // Log undo
+        try {
+            \App\Models\OrderHistory::create([
+                'order_id'   => $order->id,
+                'old_status' => $lastHistory->new_status,
+                'new_status' => $prevStatus,
+                'notes'      => 'Status reverted (Undo)',
+                'changed_by' => auth()->id(),
+            ]);
+        } catch (\Exception $e) {}
+
+        return response()->json([
+            'success'    => true,
+            'new_status' => $prevStatus,
+        ]);
+    }
+
     public function updateStatus(Request $request, Order $order)
     {
         $request->validate(['status' => 'required|string']);

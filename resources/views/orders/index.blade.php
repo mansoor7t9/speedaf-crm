@@ -205,98 +205,98 @@ $sColor = $statusColors[$order->status] ?? '#94a3b8';
 $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
 @endphp
 
-<div class="order-card" id="row-{{ $order->id }}"
+<div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="row-{{ $order->id }}"
      data-order-id="{{ $order->id }}"
      data-status="{{ $order->status }}"
      data-ship-type="{{ $order->shipment_type }}"
      data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
-
-    {{-- Left color bar --}}
     <div style="display:flex;">
         <div style="width:4px;background:{{ $sColor }};flex-shrink:0;"></div>
         <div style="flex:1;padding:12px 16px;">
 
-            {{-- Row 1: Order # + Status + Actions --}}
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                <div style="flex:1;min-width:0;">
-                    <div style="display:flex;align-items:center;gap-8px;flex-wrap:wrap;gap:6px;">
-                        <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
-                        <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:6px;background:{{ $sColor }};color:#fff;letter-spacing:.2px;">
-                            {{ $order->status_label }}
-                        </span>
-                        <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;background:{{ $order->shipment_type==='air'?'rgba(255,131,0,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#ff8300':'#0ea5e9' }};">
-                            <i class="bi bi-{{ $order->shipment_type==='air'?'airplane':'water' }} me-1"></i>{{ strtoupper($order->shipment_type) }}
-                        </span>
-                        @if($order->payment_received)
-                        <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:20px;background:rgba(16,185,129,.1);color:#10b981;">
-                            <i class="bi bi-check-circle-fill me-1"></i>Paid
-                        </span>
-                        @endif
-                    </div>
-                </div>
-                {{-- Actions --}}
-                <div style="display:flex;gap:5px;flex-shrink:0;">
+            {{-- Row 1: Order# + Badges + Actions --}}
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
+                <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sColor }};color:#fff;">{{ $order->status_label }}</span>
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(255,131,0,.1);color:#ff8300;">
+                    <i class="bi bi-airplane-fill me-1"></i>AIR
+                </span>
+                @if($order->payment_received)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;">
+                    <i class="bi bi-check-circle-fill me-1"></i>Paid
+                </span>
+                @endif
+
+                <div style="margin-left:auto;display:flex;gap:5px;align-items:center;flex-shrink:0;">
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
                     @php $canChange = auth()->user()->isOperationsRole() || auth()->user()->isSuperAdmin() || ($nextStatus === 'shipment_inbound' && auth()->user()->isSales()); @endphp
                     @if($canChange)
                     <button onclick="triggerNext({{ $order->id }}, '{{ $nextStatus }}')"
                             id="nextBtn-{{ $order->id }}"
-                            class="next-btn"
-                            style="background:{{ $btnColor }};color:#fff;border:1.5px solid {{ $btnColor }};box-shadow:0 2px 6px {{ $btnColor }}40;padding:5px 14px;">
-                        <i class="bi bi-arrow-right-circle me-1"></i>{{ $nextLabel }}
+                            style="background:#ff8300;color:#fff;border:none;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(255,131,0,.35);display:flex;align-items:center;gap:5px;">
+                        <i class="bi bi-arrow-right-circle-fill"></i>{{ $nextLabel }}
                     </button>
                     @endif
                     @endif
-                    <a href="{{ route('orders.show', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-eye"></i></a>
-                    <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-pencil"></i></a>
+                    <a href="{{ route('orders.show', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="View"><i class="bi bi-eye"></i></a>
+                    <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Edit"><i class="bi bi-pencil"></i></a>
                     @if($order->invoice_id)
-                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-receipt"></i></a>
+                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Invoice"><i class="bi bi-receipt"></i></a>
                     @endif
-                    <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')" class="del-btn"><i class="bi bi-trash3"></i></button>
+                    <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')" class="del-btn" title="Delete"><i class="bi bi-trash3"></i></button>
                 </div>
             </div>
 
-            {{-- Row 2: Customer + Goods + Tracking --}}
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+            {{-- Row 2: Customer | Items+Tracking | Totals --}}
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
                 {{-- Customer --}}
-                <div style="min-width:130px;">
-                    <div style="font-size:.68rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.3px;">Customer</div>
-                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;margin-top:1px;">{{ $order->customer->name }}</div>
-                    <div style="font-size:.72rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
-                </div>
-                {{-- Goods --}}
-                <div style="min-width:130px;flex:1;">
-                    <div style="font-size:.68rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.3px;">Goods</div>
-                    <div style="font-size:.78rem;color:#334155;margin-top:1px;font-weight:500;">
-                        {{ $order->items->pluck('product_name')->take(2)->implode(', ') }}
-                        @if($totalItems > 2)<span style="color:#94a3b8;"> +{{ $totalItems-2 }}</span>@endif
-                    </div>
-                </div>
-                {{-- Tracking --}}
-                <div>
-                    <div style="font-size:.68rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.3px;">Tracking</div>
-                    <div style="margin-top:2px;display:flex;flex-direction:column;gap:2px;">
-                        @if($cnTracking)
-                        <code style="font-size:.7rem;background:#f1f5f9;color:#334155;padding:1px 6px;border-radius:4px;">CN: {{ $cnTracking }}</code>
-                        @endif
-                        @if($spdTracking)
-                        <code style="font-size:.7rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $spdTracking }}</code>
-                        @endif
-                        @if($order->tcs_tracking_number)
-                        <code style="font-size:.7rem;background:rgba(16,185,129,.08);color:#10b981;padding:1px 6px;border-radius:4px;">TCS: {{ $order->tcs_tracking_number }}</code>
-                        @endif
-                        @if(!$cnTracking && !$spdTracking)<span style="color:#cbd5e1;font-size:.72rem;">—</span>@endif
-                    </div>
-                </div>
-                {{-- Weight + Amount --}}
-                <div style="text-align:right;flex-shrink:0;">
-                    @if($order->total_weight_kg > 0)
-                    <div style="font-size:.72rem;color:#94a3b8;">{{ number_format($order->total_weight_kg,2) }} kg</div>
+                <div style="min-width:120px;flex-shrink:0;">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Customer</div>
+                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name }}</div>
+                    @if($order->customer->company_name)
+                    <div style="font-size:.7rem;color:#ff8300;font-weight:600;">{{ $order->customer->company_name }}</div>
                     @endif
+                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
+                </div>
+
+                {{-- Items with tracking --}}
+                <div style="flex:1;min-width:200px;">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Shipments & Tracking</div>
+                    @foreach($order->items as $item)
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;padding:4px 8px;background:#f8fafc;border-radius:7px;border-left:3px solid #ff8300;">
+                        <span style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ $item->product_name }}</span>
+                        @if($item->china_tracking_number)
+                        <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
+                        @endif
+                        @if($item->speedaf_tracking_number ?? $order->speedaf_tracking_number)
+                        <code style="font-size:.68rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $item->speedaf_tracking_number ?? $order->speedaf_tracking_number }}</code>
+                        @endif
+                        @if($item->weight_kg > 0)
+                        <span style="font-size:.68rem;font-weight:600;color:#ff8300;">{{ number_format($item->weight_kg,2) }}kg</span>
+                        @endif
+                    </div>
+                    @endforeach
+                    @if($order->tcs_tracking_number)
+                    <div style="margin-top:3px;">
+                        <code style="font-size:.68rem;background:rgba(16,185,129,.08);color:#10b981;padding:1px 6px;border-radius:4px;">{{ $order->local_courier ?? 'TCS' }}: {{ $order->tcs_tracking_number }}</code>
+                    </div>
+                    @endif
+                </div>
+
+                {{-- Totals --}}
+                <div style="text-align:right;flex-shrink:0;min-width:110px;">
                     @if($order->total_amount > 0)
-                    <div style="font-weight:800;font-size:.9rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
+                    <div style="font-weight:800;font-size:.95rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;margin-bottom:4px;">Grand Total</div>
                     @endif
-                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:1px;">{{ $order->created_at->format('d M Y') }}</div>
+                    @if($order->total_weight_kg > 0)
+                    <div style="font-size:1rem;font-weight:800;color:#6366f1;">
+                        <i class="bi bi-speedometer2" style="font-size:.75rem;"></i>
+                        {{ number_format($order->total_weight_kg,2) }}
+                        <span style="font-size:.65rem;font-weight:600;">KG</span>
+                    </div>
+                    @endif
+                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:4px;">{{ $order->created_at->format('d M Y') }}</div>
                 </div>
             </div>
 

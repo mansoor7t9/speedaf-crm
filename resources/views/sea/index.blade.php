@@ -106,31 +106,51 @@ $firstItem = $order->items->first();
                     <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name }}</div>
                     <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
                 </div>
-                {{-- Items with CN tracking --}}
-                <div style="flex:1;min-width:180px;">
+                {{-- Items with CN tracking + per item details --}}
+                <div style="flex:1;min-width:200px;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Shipments & Tracking</div>
                     @foreach($order->items as $item)
-                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
-                        <span style="font-size:.78rem;font-weight:600;color:#0f172a;">{{ $item->product_name }}</span>
-                        @if($item->china_tracking_number)
-                        <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
-                        @endif
+                    <div style="margin-bottom:6px;padding:5px 8px;background:#f8fafc;border-radius:7px;border-left:3px solid #0ea5e9;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                            <span style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ $item->product_name }}</span>
+                            @if($item->china_tracking_number)
+                            <code style="font-size:.68rem;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
+                            @endif
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            @if($item->weight_kg > 0)
+                            <span style="font-size:.68rem;color:#ff8300;font-weight:600;">{{ number_format($item->weight_kg,2) }} kg</span>
+                            @endif
+                            @if($item->cbm > 0)
+                            <span style="font-size:.68rem;color:#0ea5e9;font-weight:600;">{{ number_format($item->cbm,3) }} CBM</span>
+                            @endif
+                            @if($item->cartons > 0)
+                            <span style="font-size:.68rem;color:#6366f1;font-weight:600;">{{ $item->cartons }} Ctns</span>
+                            @endif
+                        </div>
                     </div>
                     @endforeach
                 </div>
                 {{-- Totals + Date --}}
-                <div style="text-align:right;flex-shrink:0;">
+                <div style="text-align:right;flex-shrink:0;min-width:110px;">
                     @if($order->total_amount > 0)
-                    <div style="font-weight:800;font-size:.92rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
+                    <div style="font-weight:800;font-size:.95rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;margin-bottom:4px;">Grand Total</div>
                     @endif
                     @if($order->total_cbm > 0)
-                    <div style="font-size:.88rem;font-weight:800;color:#0ea5e9;margin-top:3px;">{{ number_format($order->total_cbm,3) }} <span style="font-size:.7rem;font-weight:600;">CBM</span></div>
+                    <div style="font-size:1rem;font-weight:800;color:#0ea5e9;">
+                        <i class="bi bi-box-seam" style="font-size:.75rem;"></i> {{ number_format($order->total_cbm,3) }}
+                        <span style="font-size:.65rem;font-weight:600;">CBM</span>
+                    </div>
                     @endif
                     @if($order->total_weight_kg > 0)
-                    <div style="font-size:.88rem;font-weight:800;color:#6366f1;margin-top:2px;">{{ number_format($order->total_weight_kg,2) }} <span style="font-size:.7rem;font-weight:600;">KG</span></div>
+                    <div style="font-size:1rem;font-weight:800;color:#6366f1;margin-top:2px;">
+                        <i class="bi bi-speedometer2" style="font-size:.75rem;"></i> {{ number_format($order->total_weight_kg,2) }}
+                        <span style="font-size:.65rem;font-weight:600;">KG</span>
+                    </div>
                     @endif
                     @if($order->eta_date)
-                    <div style="font-size:.68rem;color:#94a3b8;margin-top:2px;">ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>
+                    <div style="font-size:.68rem;color:#94a3b8;margin-top:4px;">ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>
                     @endif
                     <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ $order->created_at->format('d M Y') }}</div>
                 </div>

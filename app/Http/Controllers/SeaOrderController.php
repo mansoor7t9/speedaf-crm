@@ -97,7 +97,7 @@ class SeaOrderController extends Controller
             ->when($user->isSales(), fn($q) =>
                 $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
             )
-            ->distinct()->pluck('container_number')->sort()->values();
+            ->orderBy('container_number')->distinct()->pluck('container_number');
 
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();

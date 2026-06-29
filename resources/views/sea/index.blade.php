@@ -316,9 +316,6 @@ function seaTriggerNext(orderId, nextStatus) {
         document.getElementById('seaModalOrderInfo').textContent = orderNum;
         seaBuildItemsTable(row);
         document.getElementById('sea_cbm').value = '';
-        document.getElementById('sea_cartons').value = '';
-        document.getElementById('sea_grand').value = '';
-        document.getElementById('sea_inbound').value = new Date().toISOString().split('T')[0];
         new bootstrap.Modal(document.getElementById('seaBookingModal')).show();
     } else if (nextStatus === 'loading') {
         // Loading = container, ETA, loading date, vendor

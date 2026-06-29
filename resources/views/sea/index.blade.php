@@ -430,6 +430,21 @@ function seaConfirmBooking() {
     const rate=cnt>0?avgS/cnt:0;
     const cost=cnt>0?avgC/cnt:0;
     bootstrap.Modal.getInstance(document.getElementById('seaBookingModal'))?.hide();
+    // Collect per-item data
+    const itemDataArr = [];
+    const itemsRef = window.seaOrderItems[seaActiveId] || [];
+    document.querySelectorAll('.sea-iw').forEach((el,i) => {
+        itemDataArr.push({
+            name:    itemsRef[i]?.name || '',
+            weight:  parseFloat(el.value)||0,
+            cbm:     parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0,
+            cartons: parseInt(document.querySelectorAll('.sea-ictn')[i]?.value)||0,
+            sell:    parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0,
+            cost:    parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0,
+            freight: (parseFloat(el.value)||0) * (parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0),
+        });
+    });
+
     seaDoUpdate(seaActiveId, 'inbound', {
         total_cbm:            tcbm.toFixed(3),
         total_weight_kg:      tw.toFixed(2),
@@ -442,6 +457,7 @@ function seaConfirmBooking() {
         profit_amount:        tp.toFixed(2),
         loss_amount:          tl.toFixed(2),
         inbound_date:         document.getElementById('sea_inbound').value,
+        item_data:            JSON.stringify(itemDataArr),
         notes: 'Inbound. CBM:'+tcbm.toFixed(3)+' | Weight:'+tw.toFixed(2)+'kg | Cartons:'+tctn+' | PKR '+tf.toFixed(0),
     });
 }

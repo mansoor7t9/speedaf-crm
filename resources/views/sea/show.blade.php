@@ -32,6 +32,17 @@
             <i class="bi bi-arrow-right-circle-fill"></i>{{ $nextLabel }}
         </button>
         @endif
+        @if($seaStatus !== 'pending' && $sea->history->count() > 0)
+        @php $prevStatus = $sea->history->sortByDesc('id')->first()?->old_status; @endphp
+        @if($prevStatus)
+        <button onclick="undoSeaStatus()" id="seaUndoBtn"
+                style="background:#fff;color:#64748b;border:1.5px solid #e2e8f0;padding:5px 14px;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;">
+            <i class="bi bi-arrow-counterclockwise"></i> Undo
+            <span style="font-size:.68rem;color:#94a3b8;">({{ ucwords(str_replace('_',' ',$prevStatus)) }})</span>
+        </button>
+        @endif
+        @endif
+        <a href="{{ route('sea.edit', $sea) }}" class="btn btn-crm btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
         <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
     </div>
 </div>
@@ -308,6 +319,20 @@
 @push('scripts')
 <script>
 const seaId = {{ $sea->id }};
+
+function undoSeaStatus() {
+    if (!confirm('Status revert karein?')) return;
+    const btn = document.getElementById('seaUndoBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm"></span>'; }
+    $.ajax({
+        url: '/sea/'+seaId+'/undo', method: 'PATCH',
+        success: function(res) {
+            if (res.success) location.reload();
+            else { alert(res.error||'Failed!'); if(btn) btn.disabled=false; }
+        },
+        error: function() { alert('Cannot undo!'); if(btn) btn.disabled=false; }
+    });
+}
 
 function undoSeaStatus() {
     if (!confirm('Status revert karein?')) return;

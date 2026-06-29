@@ -291,6 +291,27 @@ class SeaOrderController extends Controller
         if ($request->eta_date)        $updateData['eta_date']             = $request->eta_date;
 
         try {
+        // Save per-item data
+        if ($request->item_data) {
+            try {
+                $rows = json_decode($request->item_data, true);
+                if ($rows) {
+                    $existing = $sea->items()->orderBy('id')->get();
+                    foreach ($rows as $i => $row) {
+                        if (isset($existing[$i])) {
+                            DB::table('order_items')->where('id', $existing[$i]->id)->update([
+                                'weight_kg'      => floatval($row['weight'] ?? 0),
+                                'cbm'            => floatval($row['cbm'] ?? 0),
+                                'cartons'        => intval($row['cartons'] ?? 0),
+                                'rate_per_kg'    => floatval($row['sell'] ?? 0),
+                                'freight_amount' => floatval($row['freight'] ?? 0),
+                            ]);
+                        }
+                    }
+                }
+            } catch (\Exception $e) {}
+        }
+
             // Force direct DB update for sea_status
             \DB::table('orders')->where('id', $sea->id)->update($updateData);
             $sea->refresh();

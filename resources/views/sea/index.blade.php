@@ -256,18 +256,22 @@ $firstItem = $order->items->first();
                         <thead style="background:#f8fafc;">
                             <tr>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;">Item / CN Tracking</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Weight (kg)</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:120px;">Sell/kg (PKR)</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:120px;">Cost/kg (PKR)</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Freight (PKR)</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:85px;">Profit</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:90px;">Weight (kg)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">CBM</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Cartons</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Sell/kg (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Cost/kg (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:100px;">Freight (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Profit</th>
                             </tr>
                         </thead>
                         <tbody id="seaItemsTable"></tbody>
                         <tfoot style="background:#f0fdf4;border-top:2px solid #bbf7d0;">
                             <tr>
                                 <td class="fw-700" style="padding:10px 12px;">TOTAL</td>
-                                <td class="fw-700" id="seaTotalWt" style="padding:10px 12px;color:#ff8300;">0 kg</td>
+                                <td class="fw-700" id="seaTotalWt"  style="padding:10px 12px;color:#ff8300;">0 kg</td>
+                                <td class="fw-700" id="seaTotalCbm" style="padding:10px 12px;color:#0ea5e9;">0</td>
+                                <td class="fw-700" id="seaTotalCtn" style="padding:10px 12px;color:#6366f1;">0</td>
                                 <td></td><td></td>
                                 <td class="fw-700" id="seaTotalFrt" style="padding:10px 12px;color:#ff8300;">PKR 0</td>
                                 <td class="fw-700" id="seaTotalPrf" style="padding:10px 12px;color:#10b981;">PKR 0</td>
@@ -276,19 +280,11 @@ $firstItem = $order->items->first();
                     </table>
                 </div>
                 <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label fw-600" style="font-size:.78rem;">Total CBM *</label>
-                        <input type="number" id="sea_cbm" class="form-control" placeholder="0.00" step="0.01">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-600" style="font-size:.78rem;">Total Cartons</label>
-                        <input type="number" id="sea_cartons" class="form-control" placeholder="0">
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label fw-600" style="font-size:.78rem;">Grand Total (PKR)</label>
-                        <input type="number" id="sea_grand" class="form-control" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;">
+                        <input type="number" id="sea_grand" class="form-control" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;font-size:1rem;">
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label fw-600" style="font-size:.78rem;">Inbound Date</label>
                         <input type="date" id="sea_inbound" class="form-control" value="{{ now()->format('Y-m-d') }}">
                     </div>
@@ -341,15 +337,17 @@ function seaBuildItemsTable(row) {
     const tbody = document.getElementById('seaItemsTable');
     tbody.innerHTML = '';
     let items = [];
-    try { items = JSON.parse(row.dataset.items || '[]'); } catch(e) {}
+    try { items = JSON.parse(row.dataset.items || '[]'); } catch(e) { console.log('Parse error:', e); }
     if (!items.length) items = [{ name: 'Item 1', cn: '' }];
     items.forEach((item, idx) => {
         tbody.innerHTML += `<tr>
             <td style="padding:8px 12px;font-size:.82rem;">
-                <div style="font-weight:600;">${item.name}</div>
+                <div style="font-weight:600;color:#0f172a;">${item.name}</div>
                 ${item.cn ? `<code style="font-size:.72rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">${item.cn}</code>` : ''}
             </td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-iw" placeholder="0.00" step="0.01" style="height:34px;" oninput="seaCalcTotals()"></td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-icbm" placeholder="0.000" step="0.001" style="height:34px;" oninput="seaCalcTotals()"></td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-ictn" placeholder="0" step="1" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-is" placeholder="0" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-ic" placeholder="0" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-if" readonly style="height:34px;background:#f0fdf4;color:#10b981;font-weight:600;"></td>
@@ -359,19 +357,23 @@ function seaBuildItemsTable(row) {
 }
 
 function seaCalcTotals() {
-    let tw=0, tf=0, tp=0;
+    let tw=0, tcbm=0, tctn=0, tf=0, tp=0;
     document.querySelectorAll('.sea-iw').forEach((el,i)=>{
-        const w=parseFloat(el.value)||0;
-        const s=parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
-        const co=parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
+        const w   = parseFloat(el.value)||0;
+        const cbm = parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0;
+        const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
+        const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
+        const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
         const f=w*s, pr=(s-co)*w;
         const fe=document.querySelectorAll('.sea-if')[i];
         const pe=document.querySelectorAll('.sea-ip')[i];
         if(fe) fe.value=f.toFixed(2);
         if(pe){ pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
-        tw+=w; tf+=f; tp+=pr;
+        tw+=w; tcbm+=cbm; tctn+=ctn; tf+=f; tp+=pr;
     });
     document.getElementById('seaTotalWt').textContent  = tw.toFixed(2)+' kg';
+    document.getElementById('seaTotalCbm').textContent = tcbm.toFixed(3)+' CBM';
+    document.getElementById('seaTotalCtn').textContent = tctn+' Ctns';
     document.getElementById('seaTotalFrt').textContent = 'PKR '+tf.toLocaleString();
     document.getElementById('seaTotalPrf').textContent = 'PKR '+Math.abs(tp).toFixed(0);
     document.getElementById('seaTotalPrf').style.color = tp>=0?'#10b981':'#ef4444';
@@ -379,15 +381,15 @@ function seaCalcTotals() {
 }
 
 function seaConfirmBooking() {
-    const cbm = document.getElementById('sea_cbm').value;
-    if (!cbm||cbm<=0) { alert('Please enter Total CBM!'); return; }
-    let tw=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0;
+    let tw=0,tcbm=0,tctn=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0;
     document.querySelectorAll('.sea-iw').forEach((el,i)=>{
-        const w=parseFloat(el.value)||0;
-        const s=parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
-        const co=parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
+        const w   = parseFloat(el.value)||0;
+        const cbm = parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0;
+        const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
+        const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
+        const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
         const f=w*s, pr=(s-co)*w;
-        tw+=w; tf+=f;
+        tw+=w; tcbm+=cbm; tctn+=ctn; tf+=f;
         if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
         if(s>0){avgS+=s;cnt++;}
         avgC+=co;
@@ -395,19 +397,19 @@ function seaConfirmBooking() {
     const rate=cnt>0?avgS/cnt:0;
     const cost=cnt>0?avgC/cnt:0;
     bootstrap.Modal.getInstance(document.getElementById('seaBookingModal'))?.hide();
-    seaDoUpdate(seaActiveId, 'booking_confirmed', {
-        total_cbm:           cbm,
-        total_weight_kg:     tw.toFixed(2),
-        rate_per_cbm:        rate.toFixed(2),
-        rate_per_kg:         rate.toFixed(2),
-        selling_price_per_kg:rate.toFixed(2),
-        cost_price_per_kg:   cost.toFixed(2),
-        freight_amount:      tf.toFixed(2),
-        total_amount:        tf.toFixed(2),
-        profit_amount:       tp.toFixed(2),
-        loss_amount:         tl.toFixed(2),
-        inbound_date:        document.getElementById('sea_inbound').value,
-        notes: 'Inbound. CBM:'+cbm+' | Weight:'+tw.toFixed(2)+'kg | Cartons:'+document.getElementById('sea_cartons').value+' | PKR '+tf.toFixed(0),
+    seaDoUpdate(seaActiveId, 'inbound', {
+        total_cbm:            tcbm.toFixed(3),
+        total_weight_kg:      tw.toFixed(2),
+        rate_per_cbm:         rate.toFixed(2),
+        rate_per_kg:          rate.toFixed(2),
+        selling_price_per_kg: rate.toFixed(2),
+        cost_price_per_kg:    cost.toFixed(2),
+        freight_amount:       tf.toFixed(2),
+        total_amount:         tf.toFixed(2),
+        profit_amount:        tp.toFixed(2),
+        loss_amount:          tl.toFixed(2),
+        inbound_date:         document.getElementById('sea_inbound').value,
+        notes: 'Inbound. CBM:'+tcbm.toFixed(3)+' | Weight:'+tw.toFixed(2)+'kg | Cartons:'+tctn+' | PKR '+tf.toFixed(0),
     });
 }
 

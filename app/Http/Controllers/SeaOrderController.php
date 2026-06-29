@@ -166,6 +166,33 @@ class SeaOrderController extends Controller
         return view('sea.show', compact('sea','statuses','nextStatus','currentStep'));
     }
 
+    public function undoStatus(Order $sea)
+    {
+        $last = DB::table('order_history')
+            ->where('order_id', $sea->id)
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$last) {
+            return response()->json(['success'=>false,'error'=>'No history to undo!'], 422);
+        }
+
+        $prevStatus = $last->old_status;
+        DB::table('orders')->where('id', $sea->id)->update(['sea_status' => $prevStatus]);
+        DB::table('order_history')->where('id', $last->id)->delete();
+
+        DB::table('order_history')->insert([
+            'order_id'   => $sea->id,
+            'old_status' => $last->new_status,
+            'new_status' => $prevStatus,
+            'notes'      => 'Status reverted (Undo)',
+            'changed_by' => auth()->id(),
+            'created_at' => now(),
+        ]);
+
+        return response()->json(['success' => true]);
+    }
+
     public function destroy(Order $sea)
     {
         try {

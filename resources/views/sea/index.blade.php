@@ -72,9 +72,8 @@ $nextSt = \App\Http\Controllers\SeaOrderController::nextSeaStatus($seaStatus);
 $nextLabel = $nextSt ? ($seaLabels[$nextSt] ?? $nextSt) : null;
 $firstItem = $order->items->first();
 @endphp
-@php $seaItemsJson = $order->items->map(fn($it) => ['name'=>$it->product_name,'cn'=>$it->china_tracking_number??''])->values()->toJson(); @endphp
-<div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="sea-row-{{ $order->id }}"
-     data-items='{{ $seaItemsJson }}'>
+<div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="sea-row-{{ $order->id }}">
+<script>window.seaOrderItems = window.seaOrderItems||{}; window.seaOrderItems[{{ $order->id }}] = @json($order->items->map(fn($it) => ['name'=>$it->product_name,'cn'=>$it->china_tracking_number??'']));</script>
     <div style="display:flex;">
         <div style="width:4px;background:{{ $sc }};flex-shrink:0;"></div>
         <div style="flex:1;padding:12px 16px;">
@@ -330,12 +329,12 @@ function seaTriggerNext(orderId, nextStatus) {
     seaActiveId = orderId;
     const row = document.getElementById('sea-row-' + orderId);
 
-    if (nextStatus === 'inbound') { // was booking_confirmed
-        // Inbound = per item weight/sell/cost
-        const orderNum = row?.querySelector('.fw-700')?.textContent?.trim() || '';
+    if (nextStatus === 'inbound') {
+        const orderNum = row?.querySelector('[style*="font-weight:800"]')?.textContent?.trim() || '';
         document.getElementById('seaModalOrderInfo').textContent = orderNum;
         seaBuildItemsTable(row);
-        document.getElementById('sea_cbm').value = '';
+        document.getElementById('sea_grand').value = '';
+        document.getElementById('sea_inbound').value = new Date().toISOString().split('T')[0];
         new bootstrap.Modal(document.getElementById('seaBookingModal')).show();
     } else if (nextStatus === 'loading') {
         // Loading = container, ETA, loading date, vendor
@@ -353,8 +352,8 @@ function seaTriggerNext(orderId, nextStatus) {
 function seaBuildItemsTable(row) {
     const tbody = document.getElementById('seaItemsTable');
     tbody.innerHTML = '';
-    let items = [];
-    try { items = JSON.parse(row.dataset.items || '[]'); } catch(e) { console.log('Parse error:', e); }
+    const orderId = row.id.replace('sea-row-', '');
+    let items = (window.seaOrderItems && window.seaOrderItems[orderId]) || [];
     if (!items.length) items = [{ name: 'Item 1', cn: '' }];
     items.forEach((item, idx) => {
         tbody.innerHTML += `<tr>

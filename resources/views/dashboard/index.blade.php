@@ -196,30 +196,29 @@
 <div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;background:#fff;">
     <div class="card-body px-4 py-4">
 
-        {{-- Pipeline Grid --}}
-        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:10px;padding:8px 0 16px;">
+        {{-- Air Pipeline Grid --}}
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:6px 0 12px;">
             @php
             $pipeline = [
-                ['bi-clock',        'Pending',   $opsStats['pending'] ?? 0,            '#94a3b8', 'pending'],
-                ['bi-box-seam',     'Inbound',   $opsStats['shipment_inbound'] ?? 0,   '#ff8300', 'shipment_inbound'],
-                ['bi-airplane',     'Departed',  $opsStats['flight_departed'] ?? 0,    '#6366f1', 'flight_departed'],
-                ['bi-shield-check', 'Customs',   $opsStats['customs'] ?? 0,            '#f59e0b', 'customs'],
-                ['bi-building',     'KHI WH',    $opsStats['khi_warehouse'] ?? 0,      '#10b981', 'khi_warehouse'],
-                ['bi-cash-coin',    'Payment',   $opsStats['payment_received'] ?? $opsStats['payments'] ?? 0, '#f97316', 'payment_received'],
-                ['bi-truck',        'TCS',       $opsStats['last_mile'] ?? 0,          '#8b5cf6', 'departed_for_tcs'],
-                ['bi-check-circle', 'Delivered', $opsStats['delivered'] ?? 0,          '#059669', 'delivered'],
+                ['bi-clock',        'Pending',  $opsStats['pending'] ?? 0,           '#94a3b8', 'pending'],
+                ['bi-box-seam',     'Inbound',  $opsStats['shipment_inbound'] ?? 0,  '#ff8300', 'shipment_inbound'],
+                ['bi-airplane',     'Departed', $opsStats['flight_departed'] ?? 0,   '#6366f1', 'flight_departed'],
+                ['bi-shield-check', 'Customs',  $opsStats['customs'] ?? 0,           '#f59e0b', 'customs'],
+                ['bi-building',     'KHI WH',   $opsStats['khi_warehouse'] ?? 0,     '#10b981', 'khi_warehouse'],
+                ['bi-cash-coin',    'Payment',  $opsStats['payments'] ?? 0,          '#f97316', 'payment_received'],
+                ['bi-truck',        'TCS',      $opsStats['last_mile'] ?? 0,         '#8b5cf6', 'departed_for_tcs'],
+                ['bi-check-circle', 'Delivered',$opsStats['delivered'] ?? 0,         '#059669', 'delivered'],
             ];
             @endphp
             @foreach($pipeline as [$icon,$label,$count,$color,$status])
             <a href="{{ route('orders.index') }}?status={{ $status }}" style="text-decoration:none;">
-                <div style="background:{{ $count>0?$color:'#f8fafc' }};border-radius:12px;padding:14px 6px;text-align:center;box-shadow:{{ $count>0?'0 4px 12px '.$color.'40':'none' }};border:1px solid {{ $count>0?'transparent':'#f1f5f9' }};transition:all .2s;"
-                     onmouseover="this.style.transform='translateY(-2px)'"
-                     onmouseout="this.style.transform='none'">
-                    <div style="width:34px;height:34px;border-radius:9px;background:{{ $count>0?'rgba(255,255,255,.2)':'#f1f5f9' }};display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">
-                        <i class="bi {{ $icon }}" style="font-size:.9rem;color:{{ $count>0?'#fff':'#cbd5e1' }};"></i>
+                <div style="background:{{ $count>0?$color:'#f8fafc' }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:{{ $count>0?'0 3px 8px '.$color.'40':'none' }};border:1px solid {{ $count>0?'transparent':'#f1f5f9' }};transition:all .15s;"
+                     onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+                    <div style="width:26px;height:26px;border-radius:7px;background:{{ $count>0?'rgba(255,255,255,.2)':'#f1f5f9' }};display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
+                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:{{ $count>0?'#fff':'#cbd5e1' }};"></i>
                     </div>
-                    <div style="font-size:1.5rem;font-weight:800;color:{{ $count>0?'#fff':'#cbd5e1' }};line-height:1;">{{ $count }}</div>
-                    <div style="font-size:.6rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'#cbd5e1' }};text-transform:uppercase;letter-spacing:.3px;margin-top:5px;">{{ $label }}</div>
+                    <div style="font-size:1.3rem;font-weight:800;color:{{ $count>0?'#fff':'#cbd5e1' }};line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.55rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'#cbd5e1' }};text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
                 </div>
             </a>
             @endforeach
@@ -274,64 +273,73 @@
     <i class="bi bi-water" style="color:#0ea5e9;"></i> By Sea — Operations Pipeline
 </div>
 
-<div class="card mb-4" style="border:none;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#0ea5e9 0%,#0284c7 50%,#0369a1 100%);box-shadow:0 8px 32px rgba(14,165,233,.25);">
-    <div class="card-body px-4 py-4">
+<div class="card mb-4" style="border:1px solid #f1f5f9;border-radius:16px;overflow:hidden;background:#fff;">
+    <div class="card-body px-4 py-3">
         {{-- Sea Pipeline Grid --}}
-        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:6px 0 12px;">
             @php
             $seaPipeline = [
-                ['bi-clock',        'Pending',   $seaStats['pending']??0,    '#94a3b8', 'pending'],
-                ['bi-box-seam',     'Inbound',   $seaStats['inbound']??0,    '#ff8300', 'inbound'],
-                ['bi-ship',         'Loading',   $seaStats['loading']??0,    '#6366f1', 'loading'],
-                ['bi-anchor',       'Arrived',   $seaStats['arrived']??0,    '#10b981', 'arrived'],
-                ['bi-shield-check', 'Customs',   $seaStats['customs']??0,    '#f59e0b', 'customs'],
-                ['bi-building',     'KHI WH',    $seaStats['khi_warehouse']??0,'#10b981','khi_warehouse'],
-                ['bi-truck',        'Last Mile', $seaStats['last_mile']??0,  '#8b5cf6', 'last_mile'],
-                ['bi-check-circle', 'Delivered', $seaStats['delivered']??0,  '#059669', 'delivered'],
+                ['bi-clock',        'Pending',   $seaStats['pending']??0,       '#94a3b8', 'pending'],
+                ['bi-box-seam',     'Inbound',   $seaStats['inbound']??0,       '#ff8300', 'inbound'],
+                ['bi-ship',         'Loading',   $seaStats['loading']??0,       '#6366f1', 'loading'],
+                ['bi-anchor',       'Arrived',   $seaStats['arrived']??0,       '#10b981', 'arrived'],
+                ['bi-shield-check', 'Customs',   $seaStats['customs']??0,       '#f59e0b', 'customs'],
+                ['bi-building',     'KHI WH',    $seaStats['khi_warehouse']??0, '#10b981', 'khi_warehouse'],
+                ['bi-truck',        'Last Mile', $seaStats['last_mile']??0,     '#8b5cf6', 'last_mile'],
+                ['bi-check-circle', 'Delivered', $seaStats['delivered']??0,     '#059669', 'delivered'],
             ];
             @endphp
             @foreach($seaPipeline as [$icon,$label,$count,$color,$status])
             <a href="{{ route('sea.index') }}?status={{ $status }}" style="text-decoration:none;">
-                <div style="background:{{ $count>0?$color:'rgba(255,255,255,.08)' }};border-radius:12px;padding:12px 6px;text-align:center;box-shadow:{{ $count>0?'0 4px 12px rgba(0,0,0,.15)':'none' }};transition:all .2s;"
+                <div style="background:{{ $count>0?$color:'#f8fafc' }};border-radius:10px;padding:10px 4px;text-align:center;box-shadow:{{ $count>0?'0 3px 8px '.$color.'40':'none' }};border:1px solid {{ $count>0?'transparent':'#f1f5f9' }};transition:all .15s;"
                      onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
-                    <div style="width:32px;height:32px;border-radius:9px;background:{{ $count>0?'rgba(255,255,255,.2)':'rgba(255,255,255,.06)' }};display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">
-                        <i class="bi {{ $icon }}" style="font-size:.85rem;color:{{ $count>0?'#fff':'rgba(255,255,255,.3)' }};"></i>
+                    <div style="width:26px;height:26px;border-radius:7px;background:{{ $count>0?'rgba(255,255,255,.2)':'#f1f5f9' }};display:flex;align-items:center;justify-content:center;margin:0 auto 6px;">
+                        <i class="bi {{ $icon }}" style="font-size:.75rem;color:{{ $count>0?'#fff':'#cbd5e1' }};"></i>
                     </div>
-                    <div style="font-size:1.4rem;font-weight:800;color:{{ $count>0?'#fff':'rgba(255,255,255,.25)' }};line-height:1;">{{ $count }}</div>
-                    <div style="font-size:.6rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'rgba(255,255,255,.3)' }};text-transform:uppercase;letter-spacing:.3px;margin-top:5px;">{{ $label }}</div>
+                    <div style="font-size:1.3rem;font-weight:800;color:{{ $count>0?'#fff':'#cbd5e1' }};line-height:1;">{{ $count }}</div>
+                    <div style="font-size:.55rem;font-weight:700;color:{{ $count>0?'rgba(255,255,255,.85)':'#cbd5e1' }};text-transform:uppercase;letter-spacing:.3px;margin-top:4px;">{{ $label }}</div>
                 </div>
             </a>
             @endforeach
         </div>
 
         {{-- Sea KPI Cards --}}
-        <div class="row g-3">
+        <div class="row g-2">
             <div class="col-6 col-md-3">
-                <div style="background:rgba(255,255,255,.15);border-radius:12px;padding:14px;text-align:center;">
-                    <div style="font-size:1.6rem;font-weight:800;color:#fff;">{{ $seaKpis['total']??0 }}</div>
-                    <div style="font-size:.68rem;color:rgba(255,255,255,.75);font-weight:600;text-transform:uppercase;margin-top:3px;">Sea Orders</div>
-                    <div style="font-size:.72rem;color:rgba(255,255,255,.5);">{{ $seaKpis['active']??0 }} active</div>
+                <div class="metric-card" style="padding:12px;">
+                    <div class="metric-icon" style="background:rgba(14,165,233,.1);color:#0ea5e9;width:32px;height:32px;">
+                        <i class="bi bi-water" style="font-size:.85rem;"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.3rem;">{{ $seaKpis['total']??0 }}</div>
+                    <div class="metric-label">Sea Orders</div>
+                    <div class="metric-sub">{{ $seaKpis['active']??0 }} active</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="background:rgba(255,255,255,.15);border-radius:12px;padding:14px;text-align:center;">
-                    <div style="font-size:1.3rem;font-weight:800;color:#fff;">{{ number_format(($seaKpis['invoiced']??0)/1000,0) }}K</div>
-                    <div style="font-size:.68rem;color:rgba(255,255,255,.75);font-weight:600;text-transform:uppercase;margin-top:3px;">Sea Invoiced</div>
-                    <div style="font-size:.72rem;color:rgba(255,255,255,.5);">PKR</div>
+                <div class="metric-card" style="padding:12px;">
+                    <div class="metric-icon" style="background:#f0fdf4;color:#10b981;width:32px;height:32px;">
+                        <i class="bi bi-currency-rupee" style="font-size:.85rem;"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.3rem;">{{ number_format(($seaKpis['invoiced']??0)/1000,0) }}K</div>
+                    <div class="metric-label">Sea Invoiced</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="background:rgba(255,255,255,.15);border-radius:12px;padding:14px;text-align:center;">
-                    <div style="font-size:1.3rem;font-weight:800;color:#fbbf24;">{{ number_format(($seaKpis['outstanding']??0)/1000,0) }}K</div>
-                    <div style="font-size:.68rem;color:rgba(255,255,255,.75);font-weight:600;text-transform:uppercase;margin-top:3px;">Outstanding</div>
-                    <div style="font-size:.72rem;color:rgba(255,255,255,.5);">Sea unpaid</div>
+                <div class="metric-card" style="padding:12px;">
+                    <div class="metric-icon" style="background:#fef3c7;color:#d97706;width:32px;height:32px;">
+                        <i class="bi bi-clock-history" style="font-size:.85rem;"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.3rem;">{{ number_format(($seaKpis['outstanding']??0)/1000,0) }}K</div>
+                    <div class="metric-label">Outstanding</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="background:rgba(255,255,255,.15);border-radius:12px;padding:14px;text-align:center;">
-                    <div style="font-size:1.3rem;font-weight:800;color:#bbf7d0;">{{ number_format(($seaKpis['profit']??0)/1000,0) }}K</div>
-                    <div style="font-size:.68rem;color:rgba(255,255,255,.75);font-weight:600;text-transform:uppercase;margin-top:3px;">Sea Profit</div>
-                    <div style="font-size:.72rem;color:rgba(255,255,255,.5);">PKR</div>
+                <div class="metric-card" style="padding:12px;">
+                    <div class="metric-icon" style="background:#f0fdf4;color:#10b981;width:32px;height:32px;">
+                        <i class="bi bi-graph-up-arrow" style="font-size:.85rem;"></i>
+                    </div>
+                    <div class="metric-value" style="font-size:1.3rem;">{{ number_format(($seaKpis['profit']??0)/1000,0) }}K</div>
+                    <div class="metric-label">Sea Profit</div>
                 </div>
             </div>
         </div>

@@ -150,6 +150,41 @@ input[type=number] { -moz-appearance:textfield; }
     </form>
 </div>
 
+{{-- Grand Totals Bar --}}
+<div class="card mb-3" style="border:1px solid #f1f5f9;border-radius:10px;background:#fff;">
+    <div class="card-body py-2 px-3">
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">
+                {{ $totals['count'] }} Shipments
+            </div>
+            <div style="width:1px;height:20px;background:#e2e8f0;"></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <i class="bi bi-speedometer2" style="color:#ff8300;font-size:.85rem;"></i>
+                <div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;">Total Weight</div>
+                    <div style="font-size:.88rem;font-weight:800;color:#ff8300;">{{ number_format($totals['weight'],2) }} kg</div>
+                </div>
+            </div>
+            <div style="width:1px;height:20px;background:#e2e8f0;"></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <i class="bi bi-cash-coin" style="color:#10b981;font-size:.85rem;"></i>
+                <div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;">Total Amount</div>
+                    <div style="font-size:.88rem;font-weight:800;color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+                </div>
+            </div>
+            <div style="width:1px;height:20px;background:#e2e8f0;"></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <i class="bi bi-graph-up-arrow" style="color:#6366f1;font-size:.85rem;"></i>
+                <div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;">Total Profit</div>
+                    <div style="font-size:.88rem;font-weight:800;color:#6366f1;">PKR {{ number_format($totals['profit']) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Orders --}}
 @forelse($orders as $order)
 @php

@@ -59,12 +59,20 @@ class OrderController extends Controller
             'delivered'         => Order::where('status', 'delivered')->count(),
         ];
 
+        // Grand totals for current filter
+        $totals = [
+            'count'  => (clone $query)->count(),
+            'weight' => (clone $query)->sum('total_weight_kg'),
+            'amount' => (clone $query)->sum('total_amount'),
+            'profit' => (clone $query)->sum('profit_amount'),
+        ];
+
         $orders = $query->latest()->paginate(20)->withQueryString();
         // Recalculate totals for orders with zero amount
         foreach ($orders as $o) {
             if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
         }
-        return view('orders.index', compact('orders', 'stats'));
+        return view('orders.index', compact('orders', 'stats', 'totals'));
     }
 
     public function create()

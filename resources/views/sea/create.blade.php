@@ -86,10 +86,6 @@
                     <option>Port Qasim</option>
                 </select>
             </div>
-            <div class="col-md-6">
-                <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">ETA (Est. Arrival)</label>
-                <input type="date" name="eta_date" class="form-control form-control-sm">
-            </div>
             <div class="col-12">
                 <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Cargo Description</label>
                 <textarea name="cargo_description" class="form-control form-control-sm" rows="2" placeholder="e.g. Garments, Machinery parts..."></textarea>
@@ -154,9 +150,17 @@
     </div>
 
     <div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;background:#fff7ed;">
-        <div class="card-body px-4 py-3 text-center">
-            <i class="bi bi-info-circle" style="font-size:1.2rem;color:#ff8300;display:block;margin-bottom:6px;"></i>
-            <div style="font-size:.75rem;color:#64748b;line-height:1.6;">CBM, rates, container number aur BL number booking confirm hone pe enter honge.</div>
+        <div class="card-body px-4 py-3">
+            <div style="font-size:.7rem;color:#64748b;line-height:1.8;">
+                <i class="bi bi-info-circle me-1" style="color:#ff8300;"></i>
+                Following details will be entered when shipment is marked <strong>Inbound:</strong>
+                <ul style="margin:6px 0 0 16px;padding:0;font-size:.72rem;color:#94a3b8;">
+                    <li>CBM (Cubic Meters)</li>
+                    <li>Gross Weight</li>
+                    <li>Cost &amp; Selling Price</li>
+                    <li>Total Number of Cartons</li>
+                </ul>
+            </div>
         </div>
     </div>
 

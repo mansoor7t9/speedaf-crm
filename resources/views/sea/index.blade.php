@@ -118,13 +118,19 @@ $firstItem = $order->items->first();
                     </div>
                     @endforeach
                 </div>
-                {{-- ETA + Date --}}
+                {{-- Totals + Date --}}
                 <div style="text-align:right;flex-shrink:0;">
-                    @if($order->eta_date)
-                    <div style="font-size:.72rem;color:#0ea5e9;font-weight:600;"><i class="bi bi-calendar2 me-1"></i>ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>
+                    @if($order->total_amount > 0)
+                    <div style="font-weight:800;font-size:.92rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
                     @endif
-                    @if($order->origin_city)
-                    <div style="font-size:.7rem;color:#94a3b8;margin-top:2px;"><i class="bi bi-building me-1"></i>{{ $order->origin_city }}</div>
+                    @if($order->total_cbm > 0)
+                    <div style="font-size:.75rem;font-weight:700;color:#0ea5e9;margin-top:2px;"><i class="bi bi-box me-1"></i>{{ number_format($order->total_cbm,3) }} CBM</div>
+                    @endif
+                    @if($order->total_weight_kg > 0)
+                    <div style="font-size:.75rem;font-weight:700;color:#6366f1;margin-top:2px;"><i class="bi bi-speedometer me-1"></i>{{ number_format($order->total_weight_kg,2) }} kg</div>
+                    @endif
+                    @if($order->eta_date)
+                    <div style="font-size:.68rem;color:#94a3b8;margin-top:2px;">ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>
                     @endif
                     <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ $order->created_at->format('d M Y') }}</div>
                 </div>

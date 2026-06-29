@@ -403,7 +403,8 @@ function seaCalcTotals() {
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
         const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
         const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
-        const f=w*s, pr=(s-co)*w;
+        const f = w * s;  // weight kg × rate per kg
+        const pr = (s - co) * w;
         const fe=document.querySelectorAll('.sea-if')[i];
         const pe=document.querySelectorAll('.sea-ip')[i];
         if(fe) fe.value=f.toFixed(2);
@@ -427,7 +428,8 @@ function seaConfirmBooking() {
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
         const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
         const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
-        const f=w*s, pr=(s-co)*w;
+        const f = w * s;  // weight kg × rate per kg
+        const pr = (s - co) * w;
         tw+=w; tcbm+=cbm; tctn+=ctn; tf+=f;
         if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
         if(s>0){avgS+=s;cnt++;}
@@ -463,10 +465,8 @@ function seaConfirmLoading() {
     bootstrap.Modal.getInstance(document.getElementById('seaLoadingModal'))?.hide();
     seaDoUpdate(seaActiveId, 'loading', {
         container_number: container,
-        vessel_name:      document.getElementById('sea_vessel').value,
-        bl_number:        document.getElementById('sea_bl').value,
         eta_date:         document.getElementById('sea_eta').value,
-        notes: 'Loading. Container: '+container+' | Vendor: '+document.getElementById('sea_vendor').value+' | ETA: '+document.getElementById('sea_eta').value,
+        notes: 'Loading. Container: '+container+' | Line: '+document.getElementById('sea_vendor').value+' | ETA: '+document.getElementById('sea_eta').value,
     });
 }
 

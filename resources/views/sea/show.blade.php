@@ -348,7 +348,7 @@ function confirmSeaBooking() {
         const w=parseFloat(el.value)||0;
         const s=parseFloat(document.querySelectorAll('.sea-sell')[i]?.value)||0;
         const co=parseFloat(document.querySelectorAll('.sea-cost')[i]?.value)||0;
-        const f=w*s, pr=(s-co)*w;
+        const f=w*s; const pr=(s-co)*w; // weight × rate per kg
         tw+=w; tf+=f;
         if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
         if(s>0){avgS+=s;cnt++;}

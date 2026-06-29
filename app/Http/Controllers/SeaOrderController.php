@@ -49,10 +49,18 @@ class SeaOrderController extends Controller
         if ($s = $request->get('search')) {
             $query->where(fn($q) =>
                 $q->where('order_number','LIKE',"%$s%")
-                  ->orWhereHas('customer', fn($q2) => $q2->where('name','LIKE',"%$s%"))
+                  ->orWhereHas('customer', fn($q2) =>
+                      $q2->where('name','LIKE',"%$s%")
+                        ->orWhere('company_name','LIKE',"%$s%")
+                        ->orWhere('mobile','LIKE',"%$s%")
+                  )
                   ->orWhere('speedaf_tracking_number','LIKE',"%$s%")
                   ->orWhere('container_number','LIKE',"%$s%")
                   ->orWhere('bl_number','LIKE',"%$s%")
+                  ->orWhereHas('items', fn($q2) =>
+                      $q2->where('product_name','LIKE',"%$s%")
+                        ->orWhere('china_tracking_number','LIKE',"%$s%")
+                  )
             );
         }
         if ($f = $request->get('status')) $query->where('sea_status',$f);
@@ -73,10 +81,18 @@ class SeaOrderController extends Controller
         }
         $stats['total'] = (clone $base)->count();
 
+        // Grand totals for current filter
+        $totals = [
+            'cbm'    => (clone $query)->sum('total_cbm'),
+            'weight' => (clone $query)->sum('total_weight_kg'),
+            'amount' => (clone $query)->sum('total_amount'),
+            'count'  => (clone $query)->count(),
+        ];
+
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();
 
-        return view('sea.index', compact('orders','stats','statuses','employees'));
+        return view('sea.index', compact('orders','stats','statuses','employees','totals'));
     }
 
     public function create()

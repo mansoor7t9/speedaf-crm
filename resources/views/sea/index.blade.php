@@ -117,16 +117,16 @@ $firstItem = $order->items->first();
                             <code style="font-size:.68rem;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
                             @endif
                         </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            @if($item->weight_kg > 0)
-                            <span style="font-size:.68rem;color:#ff8300;font-weight:600;">{{ number_format($item->weight_kg,2) }} kg</span>
-                            @endif
-                            @if($item->cbm > 0)
-                            <span style="font-size:.68rem;color:#0ea5e9;font-weight:600;">{{ number_format($item->cbm,3) }} CBM</span>
-                            @endif
-                            @if($item->cartons > 0)
-                            <span style="font-size:.68rem;color:#6366f1;font-weight:600;">{{ $item->cartons }} Ctns</span>
-                            @endif
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                            <span style="font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:4px;background:#fff7ed;color:#ff8300;">
+                                {{ $item->weight_kg > 0 ? number_format($item->weight_kg,2).' kg' : '— kg' }}
+                            </span>
+                            <span style="font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:4px;background:#e0f2fe;color:#0ea5e9;">
+                                {{ $item->cbm > 0 ? number_format($item->cbm,3).' CBM' : '— CBM' }}
+                            </span>
+                            <span style="font-size:.68rem;font-weight:600;padding:1px 6px;border-radius:4px;background:#ede9fe;color:#6366f1;">
+                                {{ $item->cartons > 0 ? $item->cartons.' Ctns' : '— Ctns' }}
+                            </span>
                         </div>
                     </div>
                     @endforeach
@@ -143,12 +143,11 @@ $firstItem = $order->items->first();
                         <span style="font-size:.65rem;font-weight:600;">CBM</span>
                     </div>
                     @endif
-                    @if($order->total_weight_kg > 0)
                     <div style="font-size:1rem;font-weight:800;color:#6366f1;margin-top:2px;">
-                        <i class="bi bi-speedometer2" style="font-size:.75rem;"></i> {{ number_format($order->total_weight_kg,2) }}
+                        <i class="bi bi-speedometer2" style="font-size:.75rem;"></i>
+                        {{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2) : '—' }}
                         <span style="font-size:.65rem;font-weight:600;">KG</span>
                     </div>
-                    @endif
                     @if($order->eta_date)
                     <div style="font-size:.68rem;color:#94a3b8;margin-top:4px;">ETA: {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>
                     @endif

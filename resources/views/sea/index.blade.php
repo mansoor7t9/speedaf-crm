@@ -72,8 +72,10 @@ $nextSt = \App\Http\Controllers\SeaOrderController::nextSeaStatus($seaStatus);
 $nextLabel = $nextSt ? ($seaLabels[$nextSt] ?? $nextSt) : null;
 $firstItem = $order->items->first();
 @endphp
+@php $seaItemsJson = $order->items->map(fn($it) => ['name'=>$it->product_name,'cn'=>$it->china_tracking_number??''])->values()->toJson(); @endphp
 <div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="sea-row-{{ $order->id }}"
-     data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??"""]))'>
+     data-items="{{ htmlspecialchars($seaItemsJson, ENT_QUOTES) }}">
+     data-items="{{ htmlspecialchars($seaItemsJson, ENT_QUOTES) }}">
     <div style="display:flex;">
         <div style="width:4px;background:{{ $sc }};flex-shrink:0;"></div>
         <div style="flex:1;padding:12px 16px;">

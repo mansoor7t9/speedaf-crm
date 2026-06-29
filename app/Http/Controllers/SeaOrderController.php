@@ -198,7 +198,7 @@ class SeaOrderController extends Controller
     {
         $request->validate(['status' => 'required|string']);
         $newStatus = $request->status;
-        $old       = $sea->sea_status;
+        $old       = \DB::table('orders')->where('id', $sea->id)->value('sea_status') ?? 'pending';
 
         // Force update sea_status directly first
         \DB::table('orders')->where('id', $sea->id)->update(['sea_status' => $newStatus]);
@@ -254,7 +254,7 @@ class SeaOrderController extends Controller
                 'order_id'   => $sea->id,
                 'old_status' => $old,
                 'new_status' => $newStatus,
-                'notes'      => $request->notes ?? 'Sea status updated',
+                'notes'      => $request->notes ?? ('Sea: '.ucwords(str_replace('_',' ',$old)).' → '.ucwords(str_replace('_',' ',$newStatus))),
                 'changed_by' => auth()->id(),
             ]);
         } catch (\Exception $e) {}

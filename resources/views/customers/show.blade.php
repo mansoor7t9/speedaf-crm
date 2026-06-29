@@ -166,7 +166,48 @@
 
                 {{-- Shipments --}}
                 <div class="tab-pane fade p-0" id="tab-shipments">
-                    @forelse($customer->orders()->with('items')->latest()->get() as $order)
+
+                    {{-- Status Filter Pills --}}
+                    @php
+                    $customerOrders = $customer->orders()->with('items')->latest()->get();
+                    $orderStats = [
+                        'all'        => $customerOrders->count(),
+                        'pending'    => $customerOrders->where('status','pending')->count(),
+                        'active'     => $customerOrders->whereNotIn('status',['pending','delivered','cancelled'])->count(),
+                        'delivered'  => $customerOrders->where('status','delivered')->count(),
+                        'paid'       => $customerOrders->where('payment_received',true)->count(),
+                    ];
+                    @endphp
+                    <div style="padding:10px 16px;border-bottom:1px solid #f1f5f9;display:flex;gap:6px;flex-wrap:wrap;background:#fafafa;">
+                        <button onclick="filterOrders('all')" id="filter-all"
+                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #ff8300;background:#ff8300;color:#fff;font-weight:700;cursor:pointer;">
+                            All ({{ $orderStats['all'] }})
+                        </button>
+                        <button onclick="filterOrders('pending')" id="filter-pending"
+                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
+                            Pending ({{ $orderStats['pending'] }})
+                        </button>
+                        <button onclick="filterOrders('active')" id="filter-active"
+                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
+                            In Transit ({{ $orderStats['active'] }})
+                        </button>
+                        <button onclick="filterOrders('delivered')" id="filter-delivered"
+                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
+                            Delivered ({{ $orderStats['delivered'] }})
+                        </button>
+                        <button onclick="filterOrders('paid')" id="filter-paid"
+                            style="font-size:.7rem;padding:4px 12px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
+                            Paid ({{ $orderStats['paid'] }})
+                        </button>
+                    </div>
+
+                    @forelse($customerOrders as $order)
+                    @php
+                    $isActive = !in_array($order->status, ['pending','delivered','cancelled']);
+                    $filterClass = 'order-row filter-all';
+                    $filterClass .= ' filter-' . ($order->status === 'pending' ? 'pending' : ($order->status === 'delivered' ? 'delivered' : 'active'));
+                    if ($order->payment_received) $filterClass .= ' filter-paid';
+                    @endphp
                     <a href="{{ route('orders.show', $order) }}" class="d-flex align-items-start gap-3 px-4 py-3 border-bottom text-decoration-none"
                        style="transition:background .15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
 
@@ -236,4 +277,32 @@
         </div>
     </div>
 </div>
+@push('scripts')
+<script>
+function filterOrders(type) {
+    // Update buttons
+    document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+        btn.style.background = '#fff';
+        btn.style.color = '#64748b';
+        btn.style.borderColor = '#e2e8f0';
+    });
+    const active = document.getElementById('filter-' + type);
+    if (active) {
+        active.style.background = '#ff8300';
+        active.style.color = '#fff';
+        active.style.borderColor = '#ff8300';
+    }
+
+    // Show/hide rows
+    document.querySelectorAll('.order-row').forEach(row => {
+        if (type === 'all') {
+            row.style.display = '';
+        } else {
+            row.style.display = row.classList.contains('filter-' + type) ? '' : 'none';
+        }
+    });
+}
+</script>
+@endpush
+
 @endsection

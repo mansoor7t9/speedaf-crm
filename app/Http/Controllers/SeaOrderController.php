@@ -249,15 +249,14 @@ class SeaOrderController extends Controller
         }
 
         // Log history
-        try {
-            \App\Models\OrderHistory::create([
-                'order_id'   => $sea->id,
-                'old_status' => $old,
-                'new_status' => $newStatus,
-                'notes'      => $request->notes ?? ('Sea: '.ucwords(str_replace('_',' ',$old)).' → '.ucwords(str_replace('_',' ',$newStatus))),
-                'changed_by' => auth()->id(),
-            ]);
-        } catch (\Exception $e) {}
+        \DB::table('order_history')->insert([
+            'order_id'   => $sea->id,
+            'old_status' => $old,
+            'new_status' => $newStatus,
+            'notes'      => $request->notes ?? ('Sea: '.ucwords(str_replace('_',' ',$old)).' to '.ucwords(str_replace('_',' ',$newStatus))),
+            'changed_by' => auth()->id(),
+            'created_at' => now(),
+        ]);
 
         return response()->json(['success' => true]);
     }

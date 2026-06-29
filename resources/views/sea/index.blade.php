@@ -60,12 +60,19 @@
         @endif
         {{-- Container Number Filter --}}
         @if($containerNumbers->count() > 0)
-        <select name="container_number" class="form-select" style="width:160px;height:34px;font-size:.78rem;flex-shrink:0;">
+        <select name="container_number" class="form-select" style="width:155px;height:34px;font-size:.78rem;flex-shrink:0;">
             <option value="">All Containers</option>
             @foreach($containerNumbers as $cn)
-            <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>
-                {{ $cn }}
-            </option>
+            <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>{{ $cn }}</option>
+            @endforeach
+        </select>
+        @endif
+        {{-- Shipped By Filter --}}
+        @if($vesselNames->count() > 0)
+        <select name="vessel_name" class="form-select" style="width:140px;height:34px;font-size:.78rem;flex-shrink:0;">
+            <option value="">Shipped By</option>
+            @foreach($vesselNames as $v)
+            <option value="{{ $v }}" {{ request('vessel_name')===$v?'selected':'' }}>{{ $v }}</option>
             @endforeach
         </select>
         @endif
@@ -129,7 +136,10 @@ $firstItem = $order->items->first();
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sc }};color:#fff;">{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.1);color:#0ea5e9;"><i class="bi bi-water me-1"></i>SEA</span>
                 @if($order->container_number)
-                <code style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;"><i class="bi bi-box2 me-1"></i>{{ $order->container_number }}</code>
+                <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:5px;background:rgba(99,102,241,.12);color:#6366f1;display:inline-flex;align-items:center;gap:4px;">
+                    <i class="bi bi-box2-fill"></i>{{ $order->container_number }}
+                    @if($order->vessel_name)<span style="color:#94a3b8;font-weight:500;">· {{ $order->vessel_name }}</span>@endif
+                </span>
                 @endif
                 @if($order->payment_received)<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>@endif
 

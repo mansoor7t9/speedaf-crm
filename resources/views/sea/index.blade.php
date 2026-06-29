@@ -314,7 +314,7 @@ function seaTriggerNext(orderId, nextStatus) {
     seaActiveId = orderId;
     const row = document.getElementById('sea-row-' + orderId);
 
-    if (nextStatus === 'inbound') {
+    if (nextStatus === 'inbound') { // was booking_confirmed
         // Inbound = per item weight/sell/cost
         const orderNum = row?.querySelector('.fw-700')?.textContent?.trim() || '';
         document.getElementById('seaModalOrderInfo').textContent = orderNum;

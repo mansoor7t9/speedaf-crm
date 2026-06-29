@@ -9,28 +9,26 @@ use Illuminate\Http\Request;
 class SeaOrderController extends Controller
 {
     public static $seaStatuses = [
-        'pending'            => ['label'=>'Pending',        'color'=>'secondary', 'step'=>1],
-        'booking_confirmed'  => ['label'=>'Booked',         'color'=>'primary',   'step'=>2],
-        'inbound'            => ['label'=>'Inbound',        'color'=>'warning',   'step'=>3],
-        'loading'            => ['label'=>'Loading',        'color'=>'info',      'step'=>4],
-        'arrived'            => ['label'=>'Arrived',        'color'=>'success',   'step'=>5],
-        'customs'            => ['label'=>'Customs',        'color'=>'warning',   'step'=>6],
-        'khi_warehouse'      => ['label'=>'Karachi WH',    'color'=>'success',   'step'=>7],
-        'last_mile'          => ['label'=>'Last Mile',      'color'=>'purple',    'step'=>8],
-        'delivered'          => ['label'=>'Delivered',      'color'=>'success',   'step'=>9],
+        'pending'       => ['label'=>'Pending',    'color'=>'secondary', 'step'=>1],
+        'inbound'       => ['label'=>'Inbound',    'color'=>'warning',   'step'=>2],
+        'loading'       => ['label'=>'Loading',    'color'=>'info',      'step'=>3],
+        'arrived'       => ['label'=>'Arrived',    'color'=>'success',   'step'=>4],
+        'customs'       => ['label'=>'Customs',    'color'=>'warning',   'step'=>5],
+        'khi_warehouse' => ['label'=>'Karachi WH', 'color'=>'success',   'step'=>6],
+        'last_mile'     => ['label'=>'Last Mile',  'color'=>'purple',    'step'=>7],
+        'delivered'     => ['label'=>'Delivered',  'color'=>'success',   'step'=>8],
     ];
 
     public static function nextSeaStatus(string $current): ?string
     {
         $flow = [
-            'pending'           => 'booking_confirmed',
-            'booking_confirmed' => 'inbound',
-            'inbound'           => 'loading',
-            'loading'           => 'arrived',
-            'arrived'           => 'customs',
-            'customs'           => 'khi_warehouse',
-            'khi_warehouse'     => 'last_mile',
-            'last_mile'         => 'delivered',
+            'pending'       => 'inbound',
+            'inbound'       => 'loading',
+            'loading'       => 'arrived',
+            'arrived'       => 'customs',
+            'customs'       => 'khi_warehouse',
+            'khi_warehouse' => 'last_mile',
+            'last_mile'     => 'delivered',
         ];
         return $flow[$current] ?? null;
     }

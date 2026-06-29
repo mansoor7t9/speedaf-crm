@@ -135,6 +135,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::delete('/{sea}',       [\App\Http\Controllers\SeaOrderController::class, 'destroy'])->name('destroy');
         Route::patch('/{sea}/undo',   [\App\Http\Controllers\SeaOrderController::class, 'undoStatus'])->name('undo');
     });
+    // Exports
+    Route::get('/export/air/pdf',   [\App\Http\Controllers\ExportController::class, 'airPdf'])->name('export.air.pdf');
+    Route::get('/export/air/excel', [\App\Http\Controllers\ExportController::class, 'airExcel'])->name('export.air.excel');
+    Route::get('/export/sea/pdf',   [\App\Http\Controllers\ExportController::class, 'seaPdf'])->name('export.sea.pdf');
+    Route::get('/export/sea/excel', [\App\Http\Controllers\ExportController::class, 'seaExcel'])->name('export.sea.excel');
+
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');

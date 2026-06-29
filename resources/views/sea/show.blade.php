@@ -194,37 +194,69 @@
 </div>
 </div>
 
-{{-- Booking Modal --}}
+{{-- Booking / Inbound Modal --}}
 <div class="modal fade" id="seaShowBookingModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:500px;">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:980px;">
         <div class="modal-content" style="border-radius:16px;border:none;">
             <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
-                <h6 class="modal-title fw-700">Booking Confirmed — Enter Details</h6>
+                <div>
+                    <h6 class="modal-title fw-700 mb-0">Shipment Inbound — Enter Details</h6>
+                    <div style="font-size:.75rem;color:#64748b;">Per tracking / item details</div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body px-4 py-3">
+
+                {{-- Per item table --}}
+                <div class="table-responsive mb-3">
+                    <table class="table mb-0" style="font-size:.83rem;">
+                        <thead style="background:#f8fafc;">
+                            <tr>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;">Item / CN Tracking</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Weight (kg)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:120px;">Sell/kg (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:120px;">Cost/kg (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Freight (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:85px;">Profit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="seaInboundTable"></tbody>
+                        <tfoot style="background:#f0fdf4;border-top:2px solid #bbf7d0;">
+                            <tr>
+                                <td class="fw-700" style="padding:10px 12px;">TOTAL</td>
+                                <td class="fw-700" id="seaTotalWeight" style="padding:10px 12px;color:#ff8300;">0 kg</td>
+                                <td></td><td></td>
+                                <td class="fw-700" id="seaTotalFreight" style="padding:10px 12px;color:#ff8300;">PKR 0</td>
+                                <td class="fw-700" id="seaTotalProfit" style="padding:10px 12px;color:#10b981;">PKR 0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
                 <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">Total CBM *</label>
+                    <div class="col-md-3">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Total CBM *</label>
                         <input type="number" id="ss_cbm" class="form-control" placeholder="0.00" step="0.01">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">Total Gross Weight (kg)</label>
-                        <input type="number" id="ss_weight" class="form-control" placeholder="0">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">Total Cartons</label>
+                    <div class="col-md-3">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Total Cartons</label>
                         <input type="number" id="ss_cartons" class="form-control" placeholder="0">
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-600" style="font-size:.82rem;">Inbound Date</label>
+                    <div class="col-md-3">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Grand Total (PKR)</label>
+                        <input type="number" id="ss_grand" class="form-control" readonly style="background:#f0fdf4;font-weight:700;color:#10b981;">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-600" style="font-size:.78rem;">Inbound Date</label>
                         <input type="date" id="ss_inbound" class="form-control" value="{{ now()->format('Y-m-d') }}">
                     </div>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
                 <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-crm btn-sm fw-600" onclick="confirmSeaBooking()"><i class="bi bi-check-circle me-1"></i>Confirm</button>
+                <button class="btn btn-crm btn-sm fw-600" onclick="confirmSeaBooking()">
+                    <i class="bi bi-check-circle me-1"></i>Mark Inbound
+                </button>
             </div>
         </div>
     </div>
@@ -255,7 +287,7 @@ const seaId = {{ $sea->id }};
 
 function triggerSeaNext(nextStatus) {
     if (nextStatus === 'booking_confirmed') {
-        autoSeaSpd();
+        buildSeaInboundTable();
         new bootstrap.Modal(document.getElementById('seaShowBookingModal')).show();
     } else if (nextStatus === 'payment_received') {
         new bootstrap.Modal(document.getElementById('seaShowPayModal')).show();
@@ -266,19 +298,80 @@ function triggerSeaNext(nextStatus) {
     }
 }
 
-function autoSeaSpd() {
-    document.getElementById('ss_spd').value = 'SPD-SEA-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
+
+
+function buildSeaInboundTable() {
+    const tbody = document.getElementById('seaInboundTable');
+    tbody.innerHTML = '';
+    const items = @json($sea->items->map(fn($it) => ['name'=>$it->product_name,'cn'=>$it->china_tracking_number??'']));
+    items.forEach((item, idx) => {
+        tbody.innerHTML += `<tr>
+            <td style="padding:8px 12px;font-size:.82rem;">
+                <div style="font-weight:600;">${item.name}</div>
+                ${item.cn ? `<code style="font-size:.72rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">${item.cn}</code>` : ''}
+            </td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-weight" placeholder="0.00" step="0.01" style="height:34px;" oninput="calcSeaTotals()"></td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-sell" placeholder="0" style="height:34px;" oninput="calcSeaTotals()"></td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-cost" placeholder="0" style="height:34px;" oninput="calcSeaTotals()"></td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-freight" readonly style="height:34px;background:#f0fdf4;color:#10b981;font-weight:600;"></td>
+            <td style="padding:8px 12px;"><div class="sea-profit fw-700" style="font-size:.82rem;color:#10b981;padding-top:6px;">—</div></td>
+        </tr>`;
+    });
+}
+
+function calcSeaTotals() {
+    let tw=0, tf=0, tp=0;
+    document.querySelectorAll('.sea-weight').forEach((el,i) => {
+        const w = parseFloat(el.value)||0;
+        const s = parseFloat(document.querySelectorAll('.sea-sell')[i]?.value)||0;
+        const co= parseFloat(document.querySelectorAll('.sea-cost')[i]?.value)||0;
+        const f = w*s, pr=(s-co)*w;
+        const fe=document.querySelectorAll('.sea-freight')[i];
+        const pe=document.querySelectorAll('.sea-profit')[i];
+        if(fe) fe.value=f.toFixed(2);
+        if(pe){ pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
+        tw+=w; tf+=f; tp+=pr;
+    });
+    document.getElementById('seaTotalWeight').textContent  = tw.toFixed(2)+' kg';
+    document.getElementById('seaTotalFreight').textContent = 'PKR '+tf.toLocaleString();
+    document.getElementById('seaTotalProfit').textContent  = 'PKR '+Math.abs(tp).toFixed(0);
+    document.getElementById('seaTotalProfit').style.color  = tp>=0?'#10b981':'#ef4444';
+    document.getElementById('ss_grand').value = tf.toFixed(2);
 }
 
 function confirmSeaBooking() {
     const cbm = document.getElementById('ss_cbm').value;
-    if (!cbm || cbm <= 0) { alert('Please enter Total CBM!'); return; }
+    if (!cbm||cbm<=0) { alert('Please enter Total CBM!'); return; }
+
+    let tw=0, tf=0, tp=0, tl=0, avgS=0, avgC=0, cnt=0;
+    document.querySelectorAll('.sea-weight').forEach((el,i) => {
+        const w=parseFloat(el.value)||0;
+        const s=parseFloat(document.querySelectorAll('.sea-sell')[i]?.value)||0;
+        const co=parseFloat(document.querySelectorAll('.sea-cost')[i]?.value)||0;
+        const f=w*s, pr=(s-co)*w;
+        tw+=w; tf+=f;
+        if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
+        if(s>0){avgS+=s;cnt++;}
+        avgC+=co;
+    });
+
+    const rate = cnt>0?avgS/cnt:0;
+    const cost = cnt>0?avgC/cnt:0;
+
     bootstrap.Modal.getInstance(document.getElementById('seaShowBookingModal'))?.hide();
     doSeaUpdate('booking_confirmed', {
-        total_cbm:     cbm,
-        total_weight_kg: document.getElementById('ss_weight').value || 0,
-        inbound_date:  document.getElementById('ss_inbound').value,
-        notes: 'Shipment Inbound. CBM: '+cbm+' | Weight: '+document.getElementById('ss_weight').value+'kg | Cartons: '+document.getElementById('ss_cartons').value,
+        total_cbm:          cbm,
+        total_weight_kg:    tw.toFixed(2),
+        rate_per_cbm:       rate.toFixed(2),
+        rate_per_kg:        rate.toFixed(2),
+        selling_price_per_kg: rate.toFixed(2),
+        cost_price_per_kg:  cost.toFixed(2),
+        freight_amount:     tf.toFixed(2),
+        total_amount:       tf.toFixed(2),
+        profit_amount:      tp.toFixed(2),
+        loss_amount:        tl.toFixed(2),
+        inbound_date:       document.getElementById('ss_inbound').value,
+        notes: 'Inbound. CBM:'+cbm+' | Weight:'+tw.toFixed(2)+'kg | Cartons:'+document.getElementById('ss_cartons').value+' | Freight:PKR '+tf.toFixed(0),
     });
 }
 

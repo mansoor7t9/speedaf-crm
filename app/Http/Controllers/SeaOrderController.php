@@ -152,7 +152,11 @@ class SeaOrderController extends Controller
 
     public function show(Order $sea)
     {
-        $sea->load(['customer','items','history.changedBy','assignedTo','invoice']);
+        try {
+            $sea->load(['customer','items','history.changedBy','assignedTo']);
+        } catch (\Exception $e) {
+            $sea->load(['customer','items','history','assignedTo']);
+        }
         $statuses    = self::$seaStatuses;
         $nextStatus  = self::nextSeaStatus($sea->sea_status ?? 'pending');
         $currentStep = self::$seaStatuses[$sea->sea_status ?? 'pending']['step'] ?? 1;

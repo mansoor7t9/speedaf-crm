@@ -158,6 +158,41 @@ class SeaOrderController extends Controller
         return view('sea.show', compact('sea','statuses','nextStatus','currentStep'));
     }
 
+    public function edit(Order $sea)
+    {
+        $customers = Customer::where('status','active')->get();
+        $employees = User::where('status','active')->get();
+        return view('sea.edit', compact('sea','customers','employees'));
+    }
+
+    public function update(Request $request, Order $sea)
+    {
+        $sea->update([
+            'cargo_description' => $request->cargo_description,
+            'origin_city'       => $request->origin_city,
+            'destination_city'  => $request->destination_city,
+            'eta_date'          => $request->eta_date,
+            'assigned_to'       => $request->assigned_to,
+        ]);
+
+        // Update items
+        if ($request->items) {
+            $sea->items()->delete();
+            foreach ($request->items as $item) {
+                if (!empty($item['product_name'])) {
+                    $sea->items()->create([
+                        'product_name'          => $item['product_name'],
+                        'china_tracking_number' => $item['china_tracking_number'] ?? null,
+                        'quantity'              => 1,
+                        'weight_kg'             => 0,
+                    ]);
+                }
+            }
+        }
+
+        return redirect()->route('sea.show', $sea)->with('success','Order updated!');
+    }
+
     public function updateStatus(Request $request, Order $sea)
     {
         $request->validate(['status' => 'required|string']);

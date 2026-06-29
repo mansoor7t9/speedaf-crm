@@ -21,8 +21,8 @@
 <div class="d-flex gap-2 mb-4 overflow-auto pb-1">
     @php $isAll = !request('status'); @endphp
     @php
-    $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','loading_port'=>'#6366f1','vessel_departed'=>'#8b5cf6','in_transit'=>'#3b82f6','arrived_port'=>'#10b981','customs_clearance'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f97316','delivered'=>'#059669'];
-    $seaLabels = ['pending'=>'Pending','booking_confirmed'=>'Booked','loading_port'=>'Loading','vessel_departed'=>'Departed','in_transit'=>'Transit','arrived_port'=>'Arrived','customs_clearance'=>'Customs','khi_warehouse'=>'KHI WH','payment_received'=>'Payment','delivered'=>'Delivered'];
+    $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
+    $seaLabels = ['pending'=>'Pending','booking_confirmed'=>'Booked','inbound'=>'Inbound','loading'=>'Loading','arrived'=>'Arrived','customs'=>'Customs','khi_warehouse'=>'Karachi WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
     @endphp
     @foreach($stats as $status => $count)
     @php $color = $seaColors[$status] ?? '#94a3b8'; $isActive = request('status')===$status; @endphp
@@ -145,6 +145,84 @@ $firstItem = $order->items->first();
 </div>
 @endif
 
+{{-- Loading Modal --}}
+<div class="modal fade" id="seaLoadingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:480px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Loading Details</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Container Number *</label>
+                        <input type="text" id="sea_container" class="form-control" placeholder="ABCD1234567">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Shipping Line / Vendor *</label>
+                        <input type="text" id="sea_vendor" class="form-control" placeholder="e.g. MIT, Sealine, COSCO">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Loading Date</label>
+                        <input type="date" id="sea_loading_date" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">ETA Karachi</label>
+                        <input type="date" id="sea_eta" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">BL Number</label>
+                        <input type="text" id="sea_bl" class="form-control" placeholder="BL number">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Vessel Name</label>
+                        <input type="text" id="sea_vessel" class="form-control" placeholder="Vessel name">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-crm btn-sm fw-600" onclick="seaConfirmLoading()">
+                    <i class="bi bi-check-circle me-1"></i>Confirm Loading
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Last Mile Modal --}}
+<div class="modal fade" id="seaLastMileModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Last Mile Dispatch</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Courier Name</label>
+                        <select id="sea_courier" class="form-select">
+                            <option>TCS</option><option>Leopards</option><option>Trax</option><option>Rider</option><option>Swyft</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-600" style="font-size:.82rem;">Tracking Number</label>
+                        <input type="text" id="sea_courier_tracking" class="form-control" placeholder="Courier tracking number">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-crm btn-sm fw-600" onclick="seaConfirmLastMile()">
+                    <i class="bi bi-truck me-1"></i>Dispatch
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Payment Modal --}}
 <div class="modal fade" id="seaPayModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
@@ -234,8 +312,10 @@ let seaActiveId = null;
 
 function seaTriggerNext(orderId, nextStatus) {
     seaActiveId = orderId;
-    if (nextStatus === 'booking_confirmed') {
-        const row = document.getElementById('sea-row-' + orderId);
+    const row = document.getElementById('sea-row-' + orderId);
+
+    if (nextStatus === 'inbound') {
+        // Inbound = per item weight/sell/cost
         const orderNum = row?.querySelector('.fw-700')?.textContent?.trim() || '';
         document.getElementById('seaModalOrderInfo').textContent = orderNum;
         seaBuildItemsTable(row);
@@ -244,8 +324,12 @@ function seaTriggerNext(orderId, nextStatus) {
         document.getElementById('sea_grand').value = '';
         document.getElementById('sea_inbound').value = new Date().toISOString().split('T')[0];
         new bootstrap.Modal(document.getElementById('seaBookingModal')).show();
-    } else if (nextStatus === 'payment_received') {
-        new bootstrap.Modal(document.getElementById('seaPayModal')).show();
+    } else if (nextStatus === 'loading') {
+        // Loading = container, ETA, loading date, vendor
+        document.getElementById('sea_loading_date').value = new Date().toISOString().split('T')[0];
+        new bootstrap.Modal(document.getElementById('seaLoadingModal')).show();
+    } else if (nextStatus === 'last_mile') {
+        new bootstrap.Modal(document.getElementById('seaLastMileModal')).show();
     } else {
         const btn = document.getElementById('seaNextBtn-' + orderId);
         if (btn) { btn.disabled=true; btn.textContent='Saving...'; }
@@ -330,6 +414,28 @@ function seaConfirmBooking() {
 function seaConfirmPayment() {
     bootstrap.Modal.getInstance(document.getElementById('seaPayModal'))?.hide();
     seaDoUpdate(seaActiveId, 'payment_received', { notes: document.getElementById('seaPayNotes').value });
+}
+
+function seaConfirmLoading() {
+    const container = document.getElementById('sea_container').value.trim();
+    if (!container) { alert('Container number daalo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('seaLoadingModal'))?.hide();
+    seaDoUpdate(seaActiveId, 'loading', {
+        container_number: container,
+        vessel_name:      document.getElementById('sea_vessel').value,
+        bl_number:        document.getElementById('sea_bl').value,
+        eta_date:         document.getElementById('sea_eta').value,
+        notes: 'Loading. Container: '+container+' | Vendor: '+document.getElementById('sea_vendor').value+' | ETA: '+document.getElementById('sea_eta').value,
+    });
+}
+
+function seaConfirmLastMile() {
+    bootstrap.Modal.getInstance(document.getElementById('seaLastMileModal'))?.hide();
+    seaDoUpdate(seaActiveId, 'last_mile', {
+        local_courier: document.getElementById('sea_courier').value,
+        tcs_tracking_number: document.getElementById('sea_courier_tracking').value,
+        notes: 'Last mile dispatch via '+document.getElementById('sea_courier').value+': '+document.getElementById('sea_courier_tracking').value,
+    });
 }
 
 function seaDoUpdate(orderId, status, extra) {

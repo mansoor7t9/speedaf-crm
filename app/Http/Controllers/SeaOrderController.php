@@ -9,30 +9,28 @@ use Illuminate\Http\Request;
 class SeaOrderController extends Controller
 {
     public static $seaStatuses = [
-        'pending'            => ['label'=>'Pending',           'color'=>'secondary', 'step'=>1],
-        'booking_confirmed'  => ['label'=>'Booking Confirmed', 'color'=>'primary',   'step'=>2],
-        'loading_port'       => ['label'=>'Loading at Port',   'color'=>'info',      'step'=>3],
-        'vessel_departed'    => ['label'=>'Vessel Departed',   'color'=>'primary',   'step'=>4],
-        'in_transit'         => ['label'=>'In Transit',        'color'=>'info',      'step'=>5],
-        'arrived_port'       => ['label'=>'Arrived at Port',   'color'=>'success',   'step'=>6],
-        'customs_clearance'  => ['label'=>'Customs Clearance', 'color'=>'warning',   'step'=>7],
-        'khi_warehouse'      => ['label'=>'KHI Warehouse',     'color'=>'success',   'step'=>8],
-        'payment_received'   => ['label'=>'Payment Received',  'color'=>'warning',   'step'=>9],
-        'delivered'          => ['label'=>'Delivered',         'color'=>'success',   'step'=>10],
+        'pending'            => ['label'=>'Pending',        'color'=>'secondary', 'step'=>1],
+        'booking_confirmed'  => ['label'=>'Booked',         'color'=>'primary',   'step'=>2],
+        'inbound'            => ['label'=>'Inbound',        'color'=>'warning',   'step'=>3],
+        'loading'            => ['label'=>'Loading',        'color'=>'info',      'step'=>4],
+        'arrived'            => ['label'=>'Arrived',        'color'=>'success',   'step'=>5],
+        'customs'            => ['label'=>'Customs',        'color'=>'warning',   'step'=>6],
+        'khi_warehouse'      => ['label'=>'Karachi WH',    'color'=>'success',   'step'=>7],
+        'last_mile'          => ['label'=>'Last Mile',      'color'=>'purple',    'step'=>8],
+        'delivered'          => ['label'=>'Delivered',      'color'=>'success',   'step'=>9],
     ];
 
     public static function nextSeaStatus(string $current): ?string
     {
         $flow = [
             'pending'           => 'booking_confirmed',
-            'booking_confirmed' => 'loading_port',
-            'loading_port'      => 'vessel_departed',
-            'vessel_departed'   => 'in_transit',
-            'in_transit'        => 'arrived_port',
-            'arrived_port'      => 'customs_clearance',
-            'customs_clearance' => 'khi_warehouse',
-            'khi_warehouse'     => 'payment_received',
-            'payment_received'  => 'delivered',
+            'booking_confirmed' => 'inbound',
+            'inbound'           => 'loading',
+            'loading'           => 'arrived',
+            'arrived'           => 'customs',
+            'customs'           => 'khi_warehouse',
+            'khi_warehouse'     => 'last_mile',
+            'last_mile'         => 'delivered',
         ];
         return $flow[$current] ?? null;
     }

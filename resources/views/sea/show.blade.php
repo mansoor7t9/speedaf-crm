@@ -14,7 +14,7 @@
         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
             <h1 class="page-title mb-0">{{ $sea->order_number }}</h1>
             @php
-            $seaColors=['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','loading_port'=>'#6366f1','vessel_departed'=>'#8b5cf6','in_transit'=>'#3b82f6','arrived_port'=>'#10b981','customs_clearance'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f97316','delivered'=>'#059669'];
+            $seaColors=['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
             $sc = $seaColors[$sea->sea_status ?? 'pending'] ?? '#94a3b8';
             $currentLabel = $statuses[$sea->sea_status ?? 'pending']['label'] ?? 'Pending';
             @endphp

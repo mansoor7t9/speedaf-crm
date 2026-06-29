@@ -375,7 +375,8 @@ class SeaOrderController extends Controller
                 DB::table('orders')->where('id', $sea->id)->update(['invoice_id' => $invoice->id]);
 
             } catch (\Exception $e) {
-                \Log::error('Sea invoice error: '.$e->getMessage());
+                \Log::error('Sea invoice error: '.$e->getMessage().' '.$e->getTraceAsString());
+                return response()->json(['success'=>false,'error'=>'Invoice error: '.$e->getMessage()], 500);
             }
         }
 

@@ -152,6 +152,22 @@ $firstItem = $order->items->first();
                     @if($order->vessel_name)<span style="color:#94a3b8;font-weight:500;">· {{ $order->vessel_name }}</span>@endif
                 </span>
                 @endif
+                @php
+                $inboundDt = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) : null;
+                $daysInTransit = $inboundDt ? $inboundDt->diffInDays(now()) : null;
+                $loadingStartedAt = $order->history->where('new_status','loading')->sortBy('created_at')->first();
+                $daysSinceLoading = $loadingStartedAt ? \Carbon\Carbon::parse($loadingStartedAt->created_at)->diffInDays(now()) : null;
+                @endphp
+                @if($daysInTransit !== null && $seaStatus !== 'delivered')
+                <span style="font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:5px;background:rgba(245,158,11,.12);color:#d97706;display:inline-flex;align-items:center;gap:4px;">
+                    <i class="bi bi-hourglass-split"></i>{{ $daysInTransit }} {{ $daysInTransit==1?'day':'days' }} in transit
+                </span>
+                @endif
+                @if($daysSinceLoading !== null && in_array($seaStatus, ['loading','arrived','customs']))
+                <span style="font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:5px;background:rgba(99,102,241,.12);color:#6366f1;display:inline-flex;align-items:center;gap:4px;">
+                    <i class="bi bi-ship"></i>{{ $daysSinceLoading }} {{ $daysSinceLoading==1?'day':'days' }} since loading
+                </span>
+                @endif
                 @if($order->payment_received)<span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>@endif
 
                 <div style="margin-left:auto;display:flex;gap:5px;align-items:center;">

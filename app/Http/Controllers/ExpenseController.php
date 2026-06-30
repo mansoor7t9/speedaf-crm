@@ -35,6 +35,7 @@ class ExpenseController extends Controller
             'pending_count'  => (clone $baseExp)->where('status','pending')->count(),
             'pending_amount' => (clone $baseExp)->where('status','pending')->sum('amount'),
             'this_month'     => (clone $baseExp)->where('status','approved')->whereMonth('expense_date', now()->month)->whereYear('expense_date', now()->year)->sum('amount'),
+            'today'          => (clone $baseExp)->where('status','approved')->whereDate('expense_date', today())->sum('amount'),
         ];
 
         // Cash advance balance

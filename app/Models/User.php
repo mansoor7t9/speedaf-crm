@@ -63,6 +63,11 @@ class User extends Authenticatable
         return in_array($this->role, ['super_admin', 'admin']);
     }
 
+    public function isOfficeBoy(): bool
+    {
+        return $this->role === 'office_boy';
+    }
+
     public function isOperations(): bool
     {
         return in_array($this->role, ['super_admin', 'admin', 'operations'])

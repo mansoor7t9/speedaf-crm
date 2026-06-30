@@ -332,6 +332,13 @@ body {
         </div>
     </div>
 
+    @if(auth()->user()->isOfficeBoy())
+    {{-- OFFICE BOY: Only Expenses --}}
+    <div class="sidebar-section-label">Main</div>
+    <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
+        <i class="bi bi-cash-stack"></i> My Expenses
+    </a>
+    @else
     {{-- Main Nav --}}
     <div class="sidebar-section-label">Main</div>
 
@@ -421,6 +428,7 @@ body {
     <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
         <i class="bi bi-gear-fill"></i> Settings
     </a>
+    @endif
     @endif
 
     {{-- User footer --}}

@@ -35,6 +35,7 @@
             <option value="finance" {{ old('role')==='finance'?'selected':'' }}>Finance</option>
             <option value="admin" {{ old('role')==='admin'?'selected':'' }}>Admin</option>
             <option value="viewer" {{ old('role')==='viewer'?'selected':'' }}>Viewer</option>
+            <option value="office_boy" {{ old('role')==='office_boy'?'selected':'' }}>Office Boy</option>
         </select>
       </div>
       <div class="mb-3">

@@ -32,6 +32,7 @@
             <option value="finance" {{ $employee->role==='finance'?'selected':'' }}>Finance</option>
             <option value="admin" {{ $employee->role==='admin'?'selected':'' }}>Admin</option>
             <option value="viewer" {{ $employee->role==='viewer'?'selected':'' }}>Viewer</option>
+            <option value="office_boy" {{ $employee->role==='office_boy'?'selected':'' }}>Office Boy</option>
         </select>
       </div>
       <div class="mb-4">

@@ -89,14 +89,14 @@
 
                 <div style="margin-left:auto;display:flex;gap:5px;">
                     @php
-                    \$nextSt = \App\Http\Controllers\QueryController::nextStatus(\$q->status);
-                    \$nextLbl = \$nextSt ? (\App\Models\Query::\$statuses[\$nextSt]['label'] ?? \$nextSt) : null;
-                    \$nextCol = \$nextSt ? (\App\Models\Query::\$statuses[\$nextSt]['color'] ?? '#ff8300') : '#ff8300';
+                    $nextSt = \App\Http\Controllers\QueryController::nextStatus($q->status);
+                    $nextLbl = $nextSt ? (\App\Models\Query::$statuses[$nextSt]['label'] ?? $nextSt) : null;
+                    $nextCol = $nextSt ? (\App\Models\Query::$statuses[$nextSt]['color'] ?? '#ff8300') : '#ff8300';
                     @endphp
                     @if($nextSt)
-                    <button onclick="triggerNext({{ \$q->id }},'{{ \$nextSt }}','{{ \$q->costing_rate }}')"
-                            style="background:{{ \$nextCol }};color:#fff;border:none;padding:5px 12px;border-radius:7px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">
-                        <i class="bi bi-arrow-right-circle me-1"></i>{{ \$nextLbl }}
+                    <button onclick="triggerNext({{ $q->id }},'{{ $nextSt }}','{{ $q->costing_rate }}')"
+                            style="background:{{ $nextCol }};color:#fff;border:none;padding:5px 12px;border-radius:7px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">
+                        <i class="bi bi-arrow-right-circle me-1"></i>{{ $nextLbl }}
                     </button>
                     @endif
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$q->whatsapp ?: $q->mobile) }}" target="_blank" class="btn btn-sm py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;background:#25d366;color:#fff;border:none;" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>

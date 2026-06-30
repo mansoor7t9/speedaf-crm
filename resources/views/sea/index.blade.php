@@ -451,11 +451,19 @@ $firstItem = $order->items->first();
                     </select>
                 </div>
 
-                <div class="form-check mb-3" style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
-                    <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
-                    <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
-                        Include Profit/Cost columns
-                    </label>
+                <div style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="exp_include_cost" class="form-check-input" checked>
+                        <label class="form-check-label fw-600" for="exp_include_cost" style="font-size:.82rem;">
+                            Include Cost & Sell Price (per kg)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
+                        <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
+                            Include Profit column
+                        </label>
+                    </div>
                 </div>
 
             </div>
@@ -522,11 +530,19 @@ $firstItem = $order->items->first();
                     </select>
                 </div>
 
-                <div class="form-check mb-3" style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
-                    <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
-                    <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
-                        Include Profit/Cost columns
-                    </label>
+                <div style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="exp_include_cost" class="form-check-input" checked>
+                        <label class="form-check-label fw-600" for="exp_include_cost" style="font-size:.82rem;">
+                            Include Cost & Sell Price (per kg)
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
+                        <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
+                            Include Profit column
+                        </label>
+                    </div>
                 </div>
 
             </div>
@@ -726,12 +742,14 @@ function doExport(type) {
     const container = document.getElementById('exp_container').value;
     const employee  = document.getElementById('exp_employee').value;
     const status    = document.getElementById('exp_status').value;
+    const cost      = document.getElementById('exp_include_cost').checked;
     const profit    = document.getElementById('exp_include_profit').checked;
 
     if (customer)  params.append('customer_id', customer);
     if (container) params.append('container_number', container);
     if (employee)  params.append('employee_id', employee);
     if (status)    params.append('status', status);
+    params.append('include_cost', cost ? '1' : '0');
     params.append('include_profit', profit ? '1' : '0');
 
     const url = type === 'pdf'
@@ -752,12 +770,14 @@ function doExport(type) {
     const container = document.getElementById('exp_container').value;
     const employee  = document.getElementById('exp_employee').value;
     const status    = document.getElementById('exp_status').value;
+    const cost      = document.getElementById('exp_include_cost').checked;
     const profit    = document.getElementById('exp_include_profit').checked;
 
     if (customer)  params.append('customer_id', customer);
     if (container) params.append('container_number', container);
     if (employee)  params.append('employee_id', employee);
     if (status)    params.append('status', status);
+    params.append('include_cost', cost ? '1' : '0');
     params.append('include_profit', profit ? '1' : '0');
 
     const url = type === 'pdf'

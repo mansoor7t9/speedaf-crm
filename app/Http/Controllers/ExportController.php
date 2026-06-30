@@ -61,8 +61,9 @@ class ExportController extends Controller
     public function airExcel(Request $request)
     {
         $orders = $this->getAirOrders($request);
+        $includeCost   = $request->get('include_cost','1') === '1';
         $includeProfit = $request->get('include_profit','1') === '1';
-        return $this->makeExcel($orders, 'air', 'air-orders-'.now()->format('Y-m-d').'.xlsx', $includeProfit);
+        return $this->makeExcel($orders, 'air', 'air-orders-'.now()->format('Y-m-d').'.xlsx', $includeCost, $includeProfit);
     }
 
     // ── SEA PDF ──────────────────────────────────────
@@ -83,8 +84,9 @@ class ExportController extends Controller
     public function seaExcel(Request $request)
     {
         $orders = $this->getSeaOrders($request);
+        $includeCost   = $request->get('include_cost','1') === '1';
         $includeProfit = $request->get('include_profit','1') === '1';
-        return $this->makeExcel($orders, 'sea', 'sea-orders-'.now()->format('Y-m-d').'.xlsx', $includeProfit);
+        return $this->makeExcel($orders, 'sea', 'sea-orders-'.now()->format('Y-m-d').'.xlsx', $includeCost, $includeProfit);
     }
 
     // ── CSV GENERATOR ──────────────────────────────────────
@@ -102,9 +104,17 @@ class ExportController extends Controller
             fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));
 
             if ($type === 'air') {
-                fputcsv($file, ['#','Order #','Date','Customer','Company','Mobile','City','Sales Person','Status','Goods','CN Tracking','SPD Tracking','TCS Tracking','Weight (kg)','Sell/kg','Cost/kg','Freight (PKR)','Total (PKR)','Profit (PKR)','Inbound Date','Paid']);
+                $headers = ['#','Order #','Date','Customer','Company','Mobile','City','Sales Person','Status','Goods','CN Tracking','SPD Tracking','TCS Tracking','Weight (kg)'];
+                if ($includeCost) $headers = array_merge($headers, ['Sell/kg','Cost/kg']);
+                $headers[] = 'Freight (PKR)';
+                $headers[] = 'Total (PKR)';
+                if ($includeProfit) $headers[] = 'Profit (PKR)';
+                $headers[] = 'Inbound Date';
+                $headers[] = 'Paid';
+                fputcsv($file, $headers);
+
                 foreach ($orders as $i => $order) {
-                    fputcsv($file, [
+                    $row = [
                         $i+1,
                         $order->order_number,
                         $order->created_at->format('d M Y'),
@@ -119,19 +129,31 @@ class ExportController extends Controller
                         $order->speedaf_tracking_number ?? '',
                         $order->tcs_tracking_number ?? '',
                         $order->total_weight_kg ?? 0,
-                        $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0,
-                        $order->cost_price_per_kg ?? 0,
-                        $order->freight_amount ?? 0,
-                        $order->total_amount ?? 0,
-                        $order->profit_amount ?? 0,
-                        $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '',
-                        $order->payment_received ? 'Yes' : 'No',
-                    ]);
+                    ];
+                    if ($includeCost) {
+                        $row[] = $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0;
+                        $row[] = $order->cost_price_per_kg ?? 0;
+                    }
+                    $row[] = $order->freight_amount ?? 0;
+                    $row[] = $order->total_amount ?? 0;
+                    if ($includeProfit) $row[] = $order->profit_amount ?? 0;
+                    $row[] = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '';
+                    $row[] = $order->payment_received ? 'Yes' : 'No';
+                    fputcsv($file, $row);
                 }
             } else {
-                fputcsv($file, ['#','Order #','Date','Customer','Company','Mobile','City','Sales Person','Status','Goods','CN Tracking','Container #','Vessel','CBM','Weight (kg)','Sell/kg','Cost/kg','Freight (PKR)','Total (PKR)','Profit (PKR)','Inbound Date','ETA','Paid']);
+                $headers = ['#','Order #','Date','Customer','Company','Mobile','City','Sales Person','Status','Goods','CN Tracking','Container #','Vessel','CBM','Weight (kg)'];
+                if ($includeCost) $headers = array_merge($headers, ['Sell/kg','Cost/kg']);
+                $headers[] = 'Freight (PKR)';
+                $headers[] = 'Total (PKR)';
+                if ($includeProfit) $headers[] = 'Profit (PKR)';
+                $headers[] = 'Inbound Date';
+                $headers[] = 'ETA';
+                $headers[] = 'Paid';
+                fputcsv($file, $headers);
+
                 foreach ($orders as $i => $order) {
-                    fputcsv($file, [
+                    $row = [
                         $i+1,
                         $order->order_number,
                         $order->created_at->format('d M Y'),
@@ -147,15 +169,18 @@ class ExportController extends Controller
                         $order->vessel_name ?? '',
                         $order->total_cbm ?? 0,
                         $order->total_weight_kg ?? 0,
-                        $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0,
-                        $order->cost_price_per_kg ?? 0,
-                        $order->freight_amount ?? 0,
-                        $order->total_amount ?? 0,
-                        $order->profit_amount ?? 0,
-                        $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '',
-                        $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '',
-                        $order->payment_received ? 'Yes' : 'No',
-                    ]);
+                    ];
+                    if ($includeCost) {
+                        $row[] = $order->selling_price_per_kg ?? $order->rate_per_kg ?? 0;
+                        $row[] = $order->cost_price_per_kg ?? 0;
+                    }
+                    $row[] = $order->freight_amount ?? 0;
+                    $row[] = $order->total_amount ?? 0;
+                    if ($includeProfit) $row[] = $order->profit_amount ?? 0;
+                    $row[] = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') : '';
+                    $row[] = $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '';
+                    $row[] = $order->payment_received ? 'Yes' : 'No';
+                    fputcsv($file, $row);
                 }
             }
             fclose($file);

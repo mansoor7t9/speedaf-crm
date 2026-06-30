@@ -57,15 +57,23 @@
             <div class="col-md-6">
                 <label class="form-label fw-600" style="font-size:.82rem;">Source *</label>
                 <select name="source" class="form-select" required>
-                    <option value="online">Online</option>
+                    <option value="social_media">Social Media</option>
                     <option value="offline">Offline Market</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check" style="background:#f8fafc;padding:10px 16px;border-radius:8px;width:100%;">
+                    <input type="checkbox" name="is_first_time" id="is_first_time" class="form-check-input" value="1">
+                    <label class="form-check-label fw-600" for="is_first_time" style="font-size:.82rem;">
+                        First time importing goods
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-6">
                 <label class="form-label fw-600" style="font-size:.82rem;">Expected CBM</label>
                 <input type="number" name="expected_cbm" class="form-control" placeholder="0.00" step="0.01">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-6">
                 <label class="form-label fw-600" style="font-size:.82rem;">Expected Weight (kg)</label>
                 <input type="number" name="expected_weight" class="form-control" placeholder="0.00" step="0.01">
             </div>

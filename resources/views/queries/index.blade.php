@@ -77,10 +77,14 @@
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $q->customer_name }}</span>
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $q->status_color }};color:#fff;">{{ $q->status_label }}</span>
                 @if($q->source)
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#f1f5f9;color:#64748b;">{{ $q->source }}</span>
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#f1f5f9;color:#64748b;">{{ $q->source_label }}</span>
+                @endif
+                @if($q->is_first_time)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-star-fill me-1"></i>First Time</span>
                 @endif
 
                 <div style="margin-left:auto;display:flex;gap:5px;">
+                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$q->whatsapp ?: $q->mobile) }}" target="_blank" class="btn btn-sm py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;background:#25d366;color:#fff;border:none;" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
                     <a href="{{ route('queries.show', $q) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-eye"></i></a>
                     <button onclick="delQuery({{ $q->id }})" style="width:26px;height:26px;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444;cursor:pointer;"><i class="bi bi-trash3"></i></button>
                 </div>

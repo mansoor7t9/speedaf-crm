@@ -25,7 +25,10 @@
         </div>
         <p class="page-subtitle">{{ $query->mobile }} &nbsp;·&nbsp; {{ $query->city ?? 'No city' }} &nbsp;·&nbsp; {{ $query->created_at->format('d M Y') }}</p>
     </div>
-    <a href="{{ route('queries.index', $query->type) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    <div class="d-flex gap-2">
+        <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$query->whatsapp ?: $query->mobile) }}" target="_blank" class="btn btn-sm" style="background:#25d366;color:#fff;"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
+        <a href="{{ route('queries.index', $query->type) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    </div>
 </div>
 
 {{-- Status Pipeline --}}

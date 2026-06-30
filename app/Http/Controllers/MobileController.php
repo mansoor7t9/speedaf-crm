@@ -10,25 +10,25 @@ class MobileController extends Controller
 {
     public function officeBoyDashboard()
     {
-        \$user = auth()->user();
+        $user = auth()->user();
 
-        \$myExpenses = \App\Models\Expense::where('created_by', \$user->id);
+        $myExpenses = \App\Models\Expense::where('created_by', $user->id);
 
-        \$myAdvances = \App\Models\CashAdvance::where('employee_id', \$user->id)->sum('amount');
-        \$mySpent    = (clone \$myExpenses)->where('status','approved')->sum('amount');
-        \$myPending  = (clone \$myExpenses)->where('status','pending')->sum('amount');
-        \$myBalance  = \$myAdvances - \$mySpent;
+        $myAdvances = \App\Models\CashAdvance::where('employee_id', $user->id)->sum('amount');
+        $mySpent    = (clone $myExpenses)->where('status','approved')->sum('amount');
+        $myPending  = (clone $myExpenses)->where('status','pending')->sum('amount');
+        $myBalance  = $myAdvances - $mySpent;
 
-        \$stats = [
-            'advances'    => \$myAdvances,
-            'spent'       => \$mySpent,
-            'pending'     => \$myPending,
-            'balance'     => \$myBalance,
-            'today'       => (clone \$myExpenses)->where('status','approved')->whereDate('expense_date', today())->sum('amount'),
-            'this_month'  => (clone \$myExpenses)->where('status','approved')->whereMonth('expense_date', now()->month)->whereYear('expense_date', now()->year)->sum('amount'),
+        $stats = [
+            'advances'    => $myAdvances,
+            'spent'       => $mySpent,
+            'pending'     => $myPending,
+            'balance'     => $myBalance,
+            'today'       => (clone $myExpenses)->where('status','approved')->whereDate('expense_date', today())->sum('amount'),
+            'this_month'  => (clone $myExpenses)->where('status','approved')->whereMonth('expense_date', now()->month)->whereYear('expense_date', now()->year)->sum('amount'),
         ];
 
-        \$recentExpenses = (clone \$myExpenses)->latest('expense_date')->limit(10)->get();
+        $recentExpenses = (clone $myExpenses)->latest('expense_date')->limit(10)->get();
 
         return view('mobile.officeboy', compact('stats', 'recentExpenses', 'user'));
     }

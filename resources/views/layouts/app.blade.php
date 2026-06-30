@@ -368,6 +368,15 @@ body {
         <i class="bi bi-water"></i> By Sea Orders
     </a>
 
+    {{-- Queries --}}
+    <div class="sidebar-section-label" style="margin-top:8px;">Queries</div>
+    <a href="{{ route('queries.index','air') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='air' ? 'active' : '' }}">
+        <i class="bi bi-airplane"></i> Air Queries
+    </a>
+    <a href="{{ route('queries.index','sea') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='sea' ? 'active' : '' }}">
+        <i class="bi bi-water"></i> Sea Queries
+    </a>
+
     <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
         <i class="bi bi-truck-front-fill"></i> Shipments
     </a>

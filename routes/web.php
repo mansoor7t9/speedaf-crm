@@ -156,6 +156,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::post('/advances',      [\App\Http\Controllers\ExpenseController::class, 'storeAdvance'])->name('advances.store');
         Route::delete('/advances/{advance}', [\App\Http\Controllers\ExpenseController::class, 'destroyAdvance'])->name('advances.destroy');
     });
+    Route::prefix('queries')->name('queries.')->group(function() {
+        Route::get('/{type}',         [\App\Http\Controllers\QueryController::class, 'index'])->name('index')->where('type','air|sea');
+        Route::get('/{type}/create',  [\App\Http\Controllers\QueryController::class, 'create'])->name('create')->where('type','air|sea');
+        Route::post('/{type}',        [\App\Http\Controllers\QueryController::class, 'store'])->name('store')->where('type','air|sea');
+        Route::get('/show/{query}',   [\App\Http\Controllers\QueryController::class, 'show'])->name('show');
+        Route::patch('/{query}/status', [\App\Http\Controllers\QueryController::class, 'updateStatus'])->name('status');
+        Route::delete('/{query}',     [\App\Http\Controllers\QueryController::class, 'destroy'])->name('destroy');
+    });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');

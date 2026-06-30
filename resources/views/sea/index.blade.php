@@ -154,9 +154,9 @@ $firstItem = $order->items->first();
                 @endif
                 @php
                 $inboundDt = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) : null;
-                $daysInTransit = $inboundDt ? $inboundDt->diffInDays(now()) : null;
+                $daysInTransit = $inboundDt ? (int) $inboundDt->diffInDays(now()) : null;
                 $loadingStartedAt = $order->history->where('new_status','loading')->sortBy('created_at')->first();
-                $daysSinceLoading = $loadingStartedAt ? \Carbon\Carbon::parse($loadingStartedAt->created_at)->diffInDays(now()) : null;
+                $daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStartedAt->created_at)->diffInDays(now()) : null;
                 @endphp
                 @if($daysInTransit !== null && $seaStatus !== 'delivered')
                 <span style="font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:5px;background:rgba(245,158,11,.12);color:#d97706;display:inline-flex;align-items:center;gap:4px;">

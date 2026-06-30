@@ -123,12 +123,35 @@ class ExpenseController extends Controller
 
     public function edit(Expense $expense)
     {
+        $user = auth()->user();
+
+        // Office boy / non-admin can't edit approved expenses, or expenses not their own
+        if (!$user->canViewAllData()) {
+            if ($expense->created_by !== $user->id) {
+                abort(403, 'You can only edit your own expenses.');
+            }
+            if ($expense->status === 'approved') {
+                abort(403, 'Approved expenses cannot be edited.');
+            }
+        }
+
         $employees = User::where('status','active')->orderBy('name')->get();
         return view('expenses.edit', compact('expense','employees'));
     }
 
     public function update(Request $request, Expense $expense)
     {
+        $user = auth()->user();
+
+        if (!$user->canViewAllData()) {
+            if ($expense->created_by !== $user->id) {
+                abort(403, 'You can only edit your own expenses.');
+            }
+            if ($expense->status === 'approved') {
+                abort(403, 'Approved expenses cannot be edited.');
+            }
+        }
+
         $data = $request->only(['type','category','employee_id','amount','expense_date','description','payment_method']);
 
         if ($request->hasFile('receipt')) {
@@ -143,6 +166,17 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense)
     {
+        $user = auth()->user();
+
+        if (!$user->canViewAllData()) {
+            if ($expense->created_by !== $user->id) {
+                return response()->json(['success'=>false,'message'=>'You can only delete your own expenses.'], 403);
+            }
+            if ($expense->status === 'approved') {
+                return response()->json(['success'=>false,'message'=>'Approved expenses cannot be deleted.'], 403);
+            }
+        }
+
         $expense->delete();
         return response()->json(['success' => true]);
     }

@@ -71,7 +71,7 @@
 @forelse($queries as $q)
 <div class="q-row" id="q-row-{{ $q->id }}">
     <div style="display:flex;">
-        <div style="width:4px;background:{{ $q->status_color }};flex-shrink:0;"></div>
+        <div style="width:4px;background:{{ $q->is_priority ? "#f97316" : $q->status_color }};flex-shrink:0;"></div>
         <div style="flex:1;padding:12px 16px;">
 
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
@@ -83,8 +83,22 @@
                 @if($q->is_first_time)
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-star-fill me-1"></i>First Time</span>
                 @endif
+                @if($q->is_priority)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#fff7ed;color:#ea580c;border:1px solid #fed7aa;"><i class="bi bi-exclamation-octagon-fill me-1"></i>Priority</span>
+                @endif
 
                 <div style="margin-left:auto;display:flex;gap:5px;">
+                    @php
+                    \$nextSt = \App\Http\Controllers\QueryController::nextStatus(\$q->status);
+                    \$nextLbl = \$nextSt ? (\App\Models\Query::\$statuses[\$nextSt]['label'] ?? \$nextSt) : null;
+                    \$nextCol = \$nextSt ? (\App\Models\Query::\$statuses[\$nextSt]['color'] ?? '#ff8300') : '#ff8300';
+                    @endphp
+                    @if($nextSt)
+                    <button onclick="triggerNext({{ \$q->id }},'{{ \$nextSt }}','{{ \$q->costing_rate }}')"
+                            style="background:{{ \$nextCol }};color:#fff;border:none;padding:5px 12px;border-radius:7px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">
+                        <i class="bi bi-arrow-right-circle me-1"></i>{{ \$nextLbl }}
+                    </button>
+                    @endif
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$q->whatsapp ?: $q->mobile) }}" target="_blank" class="btn btn-sm py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;background:#25d366;color:#fff;border:none;" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
                     <a href="{{ route('queries.show', $q) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-eye"></i></a>
                     <button onclick="delQuery({{ $q->id }})" style="width:26px;height:26px;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444;cursor:pointer;"><i class="bi bi-trash3"></i></button>
@@ -157,10 +171,98 @@
 <div class="mt-3">{{ $queries->withQueryString()->links('pagination::bootstrap-5') }}</div>
 @endif
 
+{{-- Costing Rate Modal --}}
+<div class="modal fade" id="costingRateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#f5f3ff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Rate Received from Costing</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <label class="form-label fw-600" style="font-size:.82rem;">Costing Rate (PKR) *</label>
+                <input type="number" id="costingRateInput" class="form-control" placeholder="e.g. 500" step="0.01">
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm fw-600" style="background:#6366f1;color:#fff;" onclick="confirmCostingRate()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Given Rate Modal --}}
+<div class="modal fade" id="givenRateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#ecfeff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Rate Given to Client</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div id="costingRateDisplay" style="background:#f5f3ff;padding:10px 14px;border-radius:8px;margin-bottom:14px;display:none;">
+                    <div style="font-size:.7rem;color:#8b5cf6;font-weight:700;">Costing Rate</div>
+                    <div id="costingRateValue" style="font-size:1.1rem;font-weight:800;color:#8b5cf6;"></div>
+                </div>
+                <label class="form-label fw-600" style="font-size:.82rem;">Rate Given to Client (PKR) *</label>
+                <input type="number" id="givenRateInput" class="form-control" placeholder="e.g. 550" step="0.01">
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm fw-600" style="background:#0891b2;color:#fff;" onclick="confirmGivenRate()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
 <script>
+let activeQueryId = null;
+
+function triggerNext(id, status, costingRate) {
+    activeQueryId = id;
+    if (status === 'rates_received') {
+        document.getElementById('costingRateInput').value = '';
+        new bootstrap.Modal(document.getElementById('costingRateModal')).show();
+    } else if (status === 'rates_given') {
+        document.getElementById('givenRateInput').value = '';
+        if (costingRate && costingRate !== 'null' && costingRate !== '') {
+            document.getElementById('costingRateValue').textContent = 'PKR ' + Number(costingRate).toLocaleString();
+            document.getElementById('costingRateDisplay').style.display = 'block';
+        } else {
+            document.getElementById('costingRateDisplay').style.display = 'none';
+        }
+        new bootstrap.Modal(document.getElementById('givenRateModal')).show();
+    } else {
+        doQueryUpdate(id, status, {});
+    }
+}
+
+function confirmCostingRate() {
+    const rate = document.getElementById('costingRateInput').value;
+    if (!rate || rate <= 0) { alert('Costing rate enter karo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('costingRateModal'))?.hide();
+    doQueryUpdate(activeQueryId, 'rates_received', { costing_rate: rate, notes: 'Costing rate received: PKR '+rate });
+}
+
+function confirmGivenRate() {
+    const rate = document.getElementById('givenRateInput').value;
+    if (!rate || rate <= 0) { alert('Given rate enter karo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('givenRateModal'))?.hide();
+    doQueryUpdate(activeQueryId, 'rates_given', { given_rate: rate, notes: 'Rate given to client: PKR '+rate });
+}
+
+function doQueryUpdate(id, status, extra) {
+    $.ajax({
+        url: '/queries/'+id+'/status', method: 'PATCH',
+        data: Object.assign({ status: status }, extra),
+        success: function() { location.reload(); },
+        error: function() { alert('Failed to update!'); }
+    });
+}
+
 function delQuery(id) {
     if (!confirm('Delete this query?')) return;
     $.ajax({

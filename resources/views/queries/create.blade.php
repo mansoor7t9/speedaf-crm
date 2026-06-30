@@ -38,9 +38,22 @@
                 <label class="form-label fw-600" style="font-size:.82rem;">City</label>
                 <select name="city" class="form-select">
                     <option value="">Select city</option>
-                    <option>Karachi</option><option>Lahore</option><option>Islamabad</option>
-                    <option>Rawalpindi</option><option>Faisalabad</option><option>Multan</option>
-                    <option>Peshawar</option><option>Quetta</option><option>Sialkot</option><option>Gujranwala</option>
+                    <option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option>
+                    <option>Faisalabad</option><option>Multan</option><option>Peshawar</option><option>Quetta</option>
+                    <option>Sialkot</option><option>Gujranwala</option><option>Hyderabad</option><option>Bahawalpur</option>
+                    <option>Sargodha</option><option>Sukkur</option><option>Larkana</option><option>Sheikhupura</option>
+                    <option>Jhang</option><option>Rahim Yar Khan</option><option>Gujrat</option><option>Mardan</option>
+                    <option>Kasur</option><option>Dera Ghazi Khan</option><option>Sahiwal</option><option>Nawabshah</option>
+                    <option>Okara</option><option>Mingora</option><option>Mirpur Khas</option><option>Chiniot</option>
+                    <option>Kamoke</option><option>Hafizabad</option><option>Kohat</option><option>Jacobabad</option>
+                    <option>Shikarpur</option><option>Muzaffargarh</option><option>Khanpur</option><option>Gojra</option>
+                    <option>Mandi Bahauddin</option><option>Abbottabad</option><option>Turbat</option><option>Dadu</option>
+                    <option>Bahawalnagar</option><option>Khairpur</option><option>Khuzdar</option><option>Pakpattan</option>
+                    <option>Tando Allahyar</option><option>Vehari</option><option>Daska</option><option>Nowshera</option>
+                    <option>Swabi</option><option>Wah Cantt</option><option>Dera Ismail Khan</option><option>Kot Addu</option>
+                    <option>Jaranwala</option><option>Khanewal</option><option>Charsadda</option><option>Sadiqabad</option>
+                    <option>Ahmedpur East</option><option>Chishtian</option><option>Hasilpur</option><option>Attock</option>
+                    <option>Muridke</option><option>Jatoi</option><option>Other</option>
                 </select>
             </div>
         </div>
@@ -66,6 +79,14 @@
                     <input type="checkbox" name="is_first_time" id="is_first_time" class="form-check-input" value="1">
                     <label class="form-check-label fw-600" for="is_first_time" style="font-size:.82rem;">
                         First time importing goods
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check" style="background:#fff7ed;padding:10px 16px;border-radius:8px;width:100%;border:1.5px solid #fed7aa;">
+                    <input type="checkbox" name="is_priority" id="is_priority" class="form-check-input" value="1">
+                    <label class="form-check-label fw-700" for="is_priority" style="font-size:.82rem;color:#c2410c;">
+                        <i class="bi bi-star-fill me-1"></i>Priority Client
                     </label>
                 </div>
             </div>

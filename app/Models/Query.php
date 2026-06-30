@@ -8,7 +8,7 @@ class Query extends Model
 
     protected $fillable = [
         'type','customer_name','mobile','whatsapp','city','source','message',
-        'expected_cbm','expected_weight','costing_rate','given_rate','is_first_time',
+        'expected_cbm','expected_weight','costing_rate','given_rate','is_first_time','is_priority',
         'assigned_to','status','final_response','created_by','status_changed_at','assigned_at'
     ];
 
@@ -16,6 +16,7 @@ class Query extends Model
         'status_changed_at' => 'datetime',
         'assigned_at'        => 'datetime',
         'is_first_time'      => 'boolean',
+        'is_priority'        => 'boolean',
     ];
 
     public function assignedTo() { return $this->belongsTo(User::class, 'assigned_to'); }

@@ -396,6 +396,11 @@ body {
 
     {{-- Admin --}}
     @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+    <div class="sidebar-section-label" style="margin-top:8px;">Finance</div>
+    <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
+        <i class="bi bi-cash-stack"></i> Expenses
+    </a>
+
     <div class="sidebar-section-label" style="margin-top:8px;">Management</div>
 
     <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">

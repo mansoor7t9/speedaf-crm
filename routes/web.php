@@ -141,6 +141,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/export/sea/pdf',   [\App\Http\Controllers\ExportController::class, 'seaPdf'])->name('export.sea.pdf');
     Route::get('/export/sea/excel', [\App\Http\Controllers\ExportController::class, 'seaExcel'])->name('export.sea.excel');
 
+    Route::prefix('expenses')->name('expenses.')->group(function() {
+        Route::get('/',         [\App\Http\Controllers\ExpenseController::class, 'index'])->name('index');
+        Route::get('/create',   [\App\Http\Controllers\ExpenseController::class, 'create'])->name('create');
+        Route::post('/',        [\App\Http\Controllers\ExpenseController::class, 'store'])->name('store');
+        Route::get('/{expense}/edit',   [\App\Http\Controllers\ExpenseController::class, 'edit'])->name('edit');
+        Route::put('/{expense}',        [\App\Http\Controllers\ExpenseController::class, 'update'])->name('update');
+        Route::delete('/{expense}',     [\App\Http\Controllers\ExpenseController::class, 'destroy'])->name('destroy');
+    });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');

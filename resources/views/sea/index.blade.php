@@ -13,15 +13,9 @@
         <p class="page-subtitle">Sea cargo shipment management</p>
     </div>
     <div class="d-flex gap-2">
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-download me-1"></i>Export
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('export.sea.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
-                <li><a class="dropdown-item" href="{{ route('export.sea.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
-            </ul>
-        </div>
+        <button onclick="openExportModal()" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-download me-1"></i>Export
+        </button>
         <a href="{{ route('sea.create') }}" class="btn btn-crm btn-sm">
             <i class="bi bi-plus me-1"></i>New Sea Order
         </a>
@@ -407,6 +401,148 @@ $firstItem = $order->items->first();
     </div>
 </div>
 
+{{-- Export Options Modal --}}
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#f0f9ff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700"><i class="bi bi-download me-2" style="color:#0ea5e9;"></i>Export Sea Orders</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Customer (optional)</label>
+                    <select id="exp_customer" class="form-select form-select-sm">
+                        <option value="">All Customers</option>
+                        @foreach(\App\Models\Customer::where('status','active')->orderBy('name')->get() as $cust)
+                        <option value="{{ $cust->id }}">{{ $cust->name }}{{ $cust->company_name ? ' — '.$cust->company_name : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Container # (optional)</label>
+                    <select id="exp_container" class="form-select form-select-sm">
+                        <option value="">All Containers</option>
+                        @foreach($containerNumbers as $cn)
+                        <option value="{{ $cn }}">{{ $cn }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Sales Person (optional)</label>
+                    <select id="exp_employee" class="form-select form-select-sm">
+                        <option value="">All Sales Persons</option>
+                        @foreach($employees as $emp)
+                        <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Status (optional)</label>
+                    <select id="exp_status" class="form-select form-select-sm">
+                        <option value="">All Status</option>
+                        @foreach($statuses as $k=>$v)
+                        <option value="{{ $k }}">{{ $v['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="form-check mb-3" style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
+                    <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
+                    <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
+                        Include Profit/Cost columns
+                    </label>
+                </div>
+
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 gap-2">
+                <button class="btn btn-outline-secondary btn-sm flex-fill" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm flex-fill fw-600" style="background:#ef4444;color:#fff;" onclick="doExport('pdf')">
+                    <i class="bi bi-file-pdf me-1"></i>PDF
+                </button>
+                <button class="btn btn-sm flex-fill fw-600" style="background:#10b981;color:#fff;" onclick="doExport('excel')">
+                    <i class="bi bi-file-excel me-1"></i>CSV
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Export Options Modal --}}
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#f0f9ff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700"><i class="bi bi-download me-2" style="color:#0ea5e9;"></i>Export Sea Orders</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Customer (optional)</label>
+                    <select id="exp_customer" class="form-select form-select-sm">
+                        <option value="">All Customers</option>
+                        @foreach(\App\Models\Customer::where('status','active')->orderBy('name')->get() as $cust)
+                        <option value="{{ $cust->id }}">{{ $cust->name }}{{ $cust->company_name ? ' — '.$cust->company_name : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Container # (optional)</label>
+                    <select id="exp_container" class="form-select form-select-sm">
+                        <option value="">All Containers</option>
+                        @foreach($containerNumbers as $cn)
+                        <option value="{{ $cn }}">{{ $cn }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Sales Person (optional)</label>
+                    <select id="exp_employee" class="form-select form-select-sm">
+                        <option value="">All Sales Persons</option>
+                        @foreach($employees as $emp)
+                        <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.78rem;">Status (optional)</label>
+                    <select id="exp_status" class="form-select form-select-sm">
+                        <option value="">All Status</option>
+                        @foreach($statuses as $k=>$v)
+                        <option value="{{ $k }}">{{ $v['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="form-check mb-3" style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
+                    <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
+                    <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
+                        Include Profit/Cost columns
+                    </label>
+                </div>
+
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 gap-2">
+                <button class="btn btn-outline-secondary btn-sm flex-fill" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm flex-fill fw-600" style="background:#ef4444;color:#fff;" onclick="doExport('pdf')">
+                    <i class="bi bi-file-pdf me-1"></i>PDF
+                </button>
+                <button class="btn btn-sm flex-fill fw-600" style="background:#10b981;color:#fff;" onclick="doExport('excel')">
+                    <i class="bi bi-file-excel me-1"></i>CSV
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Delete Modal --}}
 <div class="modal fade" id="seaDeleteModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:360px;">
@@ -578,6 +714,58 @@ function seaConfirmLastMile() {
         tcs_tracking_number: document.getElementById('sea_courier_tracking').value,
         notes: 'Last mile dispatch via '+document.getElementById('sea_courier').value+': '+document.getElementById('sea_courier_tracking').value,
     });
+}
+
+function openExportModal() {
+    new bootstrap.Modal(document.getElementById('exportModal')).show();
+}
+
+function doExport(type) {
+    const params = new URLSearchParams();
+    const customer  = document.getElementById('exp_customer').value;
+    const container = document.getElementById('exp_container').value;
+    const employee  = document.getElementById('exp_employee').value;
+    const status    = document.getElementById('exp_status').value;
+    const profit    = document.getElementById('exp_include_profit').checked;
+
+    if (customer)  params.append('customer_id', customer);
+    if (container) params.append('container_number', container);
+    if (employee)  params.append('employee_id', employee);
+    if (status)    params.append('status', status);
+    params.append('include_profit', profit ? '1' : '0');
+
+    const url = type === 'pdf'
+        ? '{{ route("export.sea.pdf") }}?' + params.toString()
+        : '{{ route("export.sea.excel") }}?' + params.toString();
+
+    window.location.href = url;
+    bootstrap.Modal.getInstance(document.getElementById('exportModal'))?.hide();
+}
+
+function openExportModal() {
+    new bootstrap.Modal(document.getElementById('exportModal')).show();
+}
+
+function doExport(type) {
+    const params = new URLSearchParams();
+    const customer  = document.getElementById('exp_customer').value;
+    const container = document.getElementById('exp_container').value;
+    const employee  = document.getElementById('exp_employee').value;
+    const status    = document.getElementById('exp_status').value;
+    const profit    = document.getElementById('exp_include_profit').checked;
+
+    if (customer)  params.append('customer_id', customer);
+    if (container) params.append('container_number', container);
+    if (employee)  params.append('employee_id', employee);
+    if (status)    params.append('status', status);
+    params.append('include_profit', profit ? '1' : '0');
+
+    const url = type === 'pdf'
+        ? '{{ route("export.sea.pdf") }}?' + params.toString()
+        : '{{ route("export.sea.excel") }}?' + params.toString();
+
+    window.location.href = url;
+    bootstrap.Modal.getInstance(document.getElementById('exportModal'))?.hide();
 }
 
 let seaDelId = null;

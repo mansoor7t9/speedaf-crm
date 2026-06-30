@@ -17,7 +17,7 @@ class ExportController extends Controller
             );
 
         if ($s = $request->get('status'))      $query->where('status',$s);
-        if ($s = $request->get('search'))      $query->where(fn($q) => $q->where('order_number','LIKE',"%$s%")->orWhereHas('customer',fn($q2)=>$q2->where('name','LIKE',"%$s%")));
+        if ($s = $request->get('customer_id')) $query->where('customer_id',$s);
         if ($s = $request->get('date_from'))   $query->whereDate('created_at','>=',$s);
         if ($s = $request->get('date_to'))     $query->whereDate('created_at','<=',$s);
         if ($s = $request->get('employee_id')) $query->where(fn($q)=>$q->where('assigned_to',$s)->orWhere('created_by',$s));
@@ -35,9 +35,10 @@ class ExportController extends Controller
             );
 
         if ($s = $request->get('status'))           $query->where('sea_status',$s);
+        if ($s = $request->get('customer_id'))      $query->where('customer_id',$s);
         if ($s = $request->get('container_number')) $query->where('container_number',$s);
         if ($s = $request->get('vessel_name'))      $query->where('vessel_name',$s);
-        if ($s = $request->get('search'))           $query->where(fn($q) => $q->where('order_number','LIKE',"%$s%")->orWhereHas('customer',fn($q2)=>$q2->where('name','LIKE',"%$s%")));
+        if ($s = $request->get('employee_id'))      $query->where(fn($q)=>$q->where('assigned_to',$s)->orWhere('created_by',$s));
 
         return $query->latest()->get();
     }
@@ -45,13 +46,14 @@ class ExportController extends Controller
     // ── AIR PDF ──────────────────────────────────────
     public function airPdf(Request $request)
     {
-        $orders  = $this->getAirOrders($request);
-        $title   = 'By Air Orders Report';
-        $status  = $request->get('status','All');
-        $type    = 'air';
-        $pdf     = app('dompdf.wrapper');
-        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type'))
-            ->setPaper('a3','landscape');
+        $orders         = $this->getAirOrders($request);
+        $title          = 'By Air Orders Report';
+        $status         = $request->get('status','All');
+        $type           = 'air';
+        $includeProfit  = $request->get('include_profit','1') === '1';
+        $pdf            = app('dompdf.wrapper');
+        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeProfit'))
+            ->setPaper('a4','portrait');
         return $pdf->download('air-orders-'.now()->format('Y-m-d').'.pdf');
     }
 
@@ -59,19 +61,21 @@ class ExportController extends Controller
     public function airExcel(Request $request)
     {
         $orders = $this->getAirOrders($request);
-        return $this->makeExcel($orders, 'air', 'air-orders-'.now()->format('Y-m-d').'.xlsx');
+        $includeProfit = $request->get('include_profit','1') === '1';
+        return $this->makeExcel($orders, 'air', 'air-orders-'.now()->format('Y-m-d').'.xlsx', $includeProfit);
     }
 
     // ── SEA PDF ──────────────────────────────────────
     public function seaPdf(Request $request)
     {
-        $orders  = $this->getSeaOrders($request);
-        $title   = 'By Sea Orders Report';
-        $status  = $request->get('status','All');
-        $type    = 'sea';
-        $pdf     = app('dompdf.wrapper');
-        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type'))
-            ->setPaper('a3','landscape');
+        $orders         = $this->getSeaOrders($request);
+        $title          = 'By Sea Orders Report';
+        $status         = $request->get('status','All');
+        $type           = 'sea';
+        $includeProfit  = $request->get('include_profit','1') === '1';
+        $pdf            = app('dompdf.wrapper');
+        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeProfit'))
+            ->setPaper('a4','portrait');
         return $pdf->download('sea-orders-'.now()->format('Y-m-d').'.pdf');
     }
 
@@ -79,7 +83,8 @@ class ExportController extends Controller
     public function seaExcel(Request $request)
     {
         $orders = $this->getSeaOrders($request);
-        return $this->makeExcel($orders, 'sea', 'sea-orders-'.now()->format('Y-m-d').'.xlsx');
+        $includeProfit = $request->get('include_profit','1') === '1';
+        return $this->makeExcel($orders, 'sea', 'sea-orders-'.now()->format('Y-m-d').'.xlsx', $includeProfit);
     }
 
     // ── CSV GENERATOR ──────────────────────────────────────

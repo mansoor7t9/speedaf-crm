@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
+use App\Models\CashAdvance;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -9,22 +10,38 @@ class ExpenseController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Expense::with(['employee','createdBy']);
+        $user = auth()->user();
+
+        $query = Expense::with(['employee','createdBy','approvedBy']);
+
+        // Office boy / non-admin sees only their own submissions
+        if (!$user->canViewAllData()) {
+            $query->where('created_by', $user->id);
+        }
 
         if ($t = $request->get('type'))         $query->where('type', $t);
-        if ($c = $request->get('category'))     $query->where('category', $c);
+        if ($s = $request->get('status'))       $query->where('status', $s);
         if ($e = $request->get('employee_id'))  $query->where('employee_id', $e);
         if ($f = $request->get('date_from'))    $query->whereDate('expense_date','>=',$f);
         if ($t = $request->get('date_to'))      $query->whereDate('expense_date','<=',$t);
 
         $expenses = $query->latest('expense_date')->paginate(20)->withQueryString();
 
+        $baseExp = Expense::when(!$user->canViewAllData(), fn($q) => $q->where('created_by', $user->id));
+
         $stats = [
-            'total_office'  => Expense::where('type','office_expense')->sum('amount'),
-            'total_worker'  => Expense::where('type','worker_payment')->sum('amount'),
-            'this_month'    => Expense::whereMonth('expense_date', now()->month)->whereYear('expense_date', now()->year)->sum('amount'),
-            'today'         => Expense::whereDate('expense_date', today())->sum('amount'),
+            'total_office'   => (clone $baseExp)->where('type','office_expense')->where('status','approved')->sum('amount'),
+            'total_worker'   => (clone $baseExp)->where('type','worker_payment')->where('status','approved')->sum('amount'),
+            'pending_count'  => (clone $baseExp)->where('status','pending')->count(),
+            'pending_amount' => (clone $baseExp)->where('status','pending')->sum('amount'),
+            'this_month'     => (clone $baseExp)->where('status','approved')->whereMonth('expense_date', now()->month)->whereYear('expense_date', now()->year)->sum('amount'),
         ];
+
+        // Cash advance balance
+        $totalAdvances = CashAdvance::sum('amount');
+        $totalApprovedExpenses = Expense::where('status','approved')->sum('amount');
+        $stats['total_advances']  = $totalAdvances;
+        $stats['remaining_cash']  = $totalAdvances - $totalApprovedExpenses;
 
         $employees = User::where('status','active')->orderBy('name')->get();
 
@@ -45,8 +62,18 @@ class ExpenseController extends Controller
             'expense_date' => 'required|date',
         ]);
 
+        $user = auth()->user();
         $data = $request->only(['type','category','employee_id','amount','expense_date','description','payment_method']);
-        $data['created_by'] = auth()->id();
+        $data['created_by'] = $user->id;
+
+        // Admin/Finance/Operations submissions auto-approved; others go to pending
+        if ($user->canViewAllData() || $user->isOperationsRole()) {
+            $data['status']      = 'approved';
+            $data['approved_by'] = $user->id;
+            $data['approved_at'] = now();
+        } else {
+            $data['status'] = 'pending';
+        }
 
         if ($request->hasFile('receipt')) {
             $path = $request->file('receipt')->store('expense-receipts', 'public');
@@ -55,7 +82,42 @@ class ExpenseController extends Controller
 
         Expense::create($data);
 
-        return redirect()->route('expenses.index')->with('success','Expense recorded successfully!');
+        $msg = $data['status'] === 'pending'
+            ? 'Expense submitted for approval!'
+            : 'Expense recorded successfully!';
+
+        return redirect()->route('expenses.index')->with('success', $msg);
+    }
+
+    public function approve(Expense $expense)
+    {
+        if (!auth()->user()->canViewAllData()) {
+            return response()->json(['success'=>false,'error'=>'Not authorized!'], 403);
+        }
+
+        $expense->update([
+            'status'      => 'approved',
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
+        ]);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function reject(Request $request, Expense $expense)
+    {
+        if (!auth()->user()->canViewAllData()) {
+            return response()->json(['success'=>false,'error'=>'Not authorized!'], 403);
+        }
+
+        $expense->update([
+            'status'           => 'rejected',
+            'approved_by'      => auth()->id(),
+            'approved_at'      => now(),
+            'rejection_reason' => $request->reason,
+        ]);
+
+        return response()->json(['success' => true]);
     }
 
     public function edit(Expense $expense)
@@ -81,6 +143,45 @@ class ExpenseController extends Controller
     public function destroy(Expense $expense)
     {
         $expense->delete();
+        return response()->json(['success' => true]);
+    }
+
+    // ── CASH ADVANCES (admin gives money to office boy) ──────────
+    public function advances(Request $request)
+    {
+        $query = CashAdvance::with(['employee','givenBy']);
+        if ($e = $request->get('employee_id')) $query->where('employee_id', $e);
+
+        $advances  = $query->latest('advance_date')->paginate(20)->withQueryString();
+        $employees = User::where('status','active')->orderBy('name')->get();
+
+        $totalAdvances = CashAdvance::sum('amount');
+
+        return view('expenses.advances', compact('advances','employees','totalAdvances'));
+    }
+
+    public function storeAdvance(Request $request)
+    {
+        $request->validate([
+            'employee_id'  => 'required|exists:users,id',
+            'amount'       => 'required|numeric|min:0.01',
+            'advance_date' => 'required|date',
+        ]);
+
+        CashAdvance::create([
+            'employee_id'  => $request->employee_id,
+            'amount'       => $request->amount,
+            'advance_date' => $request->advance_date,
+            'notes'        => $request->notes,
+            'given_by'     => auth()->id(),
+        ]);
+
+        return redirect()->route('expenses.advances')->with('success','Cash advance recorded!');
+    }
+
+    public function destroyAdvance(CashAdvance $advance)
+    {
+        $advance->delete();
         return response()->json(['success' => true]);
     }
 }

@@ -148,6 +148,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/{expense}/edit',   [\App\Http\Controllers\ExpenseController::class, 'edit'])->name('edit');
         Route::put('/{expense}',        [\App\Http\Controllers\ExpenseController::class, 'update'])->name('update');
         Route::delete('/{expense}',     [\App\Http\Controllers\ExpenseController::class, 'destroy'])->name('destroy');
+        Route::patch('/{expense}/approve', [\App\Http\Controllers\ExpenseController::class, 'approve'])->name('approve');
+        Route::patch('/{expense}/reject',  [\App\Http\Controllers\ExpenseController::class, 'reject'])->name('reject');
+
+        Route::get('/advances/list',  [\App\Http\Controllers\ExpenseController::class, 'advances'])->name('advances');
+        Route::post('/advances',      [\App\Http\Controllers\ExpenseController::class, 'storeAdvance'])->name('advances.store');
+        Route::delete('/advances/{advance}', [\App\Http\Controllers\ExpenseController::class, 'destroyAdvance'])->name('advances.destroy');
     });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');

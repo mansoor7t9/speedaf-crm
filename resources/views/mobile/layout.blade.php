@@ -257,6 +257,19 @@ document.addEventListener('click', function(e) {
 </div>
 
 {{-- Bottom Nav --}}
+@if(auth()->user()->isOfficeBoy())
+<nav class="bottom-nav">
+    <a href="{{ route('mobile.officeboy') }}" class="nav-item {{ request()->routeIs('mobile.officeboy') ? 'active' : '' }}">
+        <i class="bi bi-wallet2"></i>My Balance
+    </a>
+    <a href="{{ route('expenses.create') }}" class="nav-item {{ request()->routeIs('expenses.create') ? 'active' : '' }}">
+        <i class="bi bi-plus-circle-fill"></i>Add Expense
+    </a>
+    <a href="{{ route('expenses.index') }}" class="nav-item {{ request()->routeIs('expenses.index') ? 'active' : '' }}">
+        <i class="bi bi-list-ul"></i>All Expenses
+    </a>
+</nav>
+@else
 <nav class="bottom-nav">
     <a href="{{ route('mobile.dashboard') }}" class="nav-item {{ request()->routeIs('mobile.dashboard') ? 'active' : '' }}">
         <i class="bi bi-grid-1x2-fill"></i>Dashboard
@@ -271,6 +284,7 @@ document.addEventListener('click', function(e) {
         <i class="bi bi-box-seam"></i>Orders
     </a>
 </nav>
+@endif
 
 @stack('scripts')
 </body>

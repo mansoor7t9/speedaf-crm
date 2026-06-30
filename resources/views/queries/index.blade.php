@@ -95,7 +95,7 @@
                     @endphp
                     @if($nextSt)
                     <button onclick="triggerNext({{ $q->id }},'{{ $nextSt }}','{{ $q->costing_rate }}')"
-                            style="background:{{ $nextCol }};color:#fff;border:none;padding:5px 12px;border-radius:7px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;">
+                            style="background:#ff8300;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(255,131,0,.35);">
                         <i class="bi bi-arrow-right-circle me-1"></i>{{ $nextLbl }}
                     </button>
                     @endif
@@ -171,6 +171,31 @@
 <div class="mt-3">{{ $queries->withQueryString()->links('pagination::bootstrap-5') }}</div>
 @endif
 
+{{-- Assign Sales Person Modal --}}
+<div class="modal fade" id="assignSalesModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Assign to Sales Person</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <label class="form-label fw-600" style="font-size:.82rem;">Select Sales Person *</label>
+                <select id="assignSalesInput" class="form-select">
+                    <option value="">Select person</option>
+                    @foreach($employees as $emp)
+                    <option value="{{ $emp->id }}">{{ $emp->name }} — {{ ucfirst($emp->role) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-crm btn-sm fw-600" onclick="confirmAssignSales()">Assign</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Costing Rate Modal --}}
 <div class="modal fade" id="costingRateModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
@@ -223,7 +248,9 @@ let activeQueryId = null;
 
 function triggerNext(id, status, costingRate) {
     activeQueryId = id;
-    if (status === 'rates_received') {
+    if (status === 'assigned') {
+        new bootstrap.Modal(document.getElementById('assignSalesModal')).show();
+    } else if (status === 'rates_received') {
         document.getElementById('costingRateInput').value = '';
         new bootstrap.Modal(document.getElementById('costingRateModal')).show();
     } else if (status === 'rates_given') {
@@ -238,6 +265,13 @@ function triggerNext(id, status, costingRate) {
     } else {
         doQueryUpdate(id, status, {});
     }
+}
+
+function confirmAssignSales() {
+    const empId = document.getElementById('assignSalesInput').value;
+    if (!empId) { alert('Sales person select karo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('assignSalesModal'))?.hide();
+    doQueryUpdate(activeQueryId, 'assigned', { assigned_to: empId, notes: 'Assigned to sales person' });
 }
 
 function confirmCostingRate() {

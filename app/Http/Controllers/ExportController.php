@@ -60,7 +60,6 @@ class ExportController extends Controller
             ->setPaper('a3','landscape');
         return $pdf->download('air-orders-'.now()->format('Y-m-d').'.pdf');
     }
-    }
 
     // ── AIR EXCEL ────────────────────────────────────
     public function airExcel(Request $request)
@@ -85,8 +84,6 @@ class ExportController extends Controller
         $pdf             = app('dompdf.wrapper');
         $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeCost','includeProfit','customerName','employeeName','containerNumber'))
             ->setPaper('a3','landscape');
-        return $pdf->download('sea-orders-'.now()->format('Y-m-d').'.pdf');
-    }
         return $pdf->download('sea-orders-'.now()->format('Y-m-d').'.pdf');
     }
 

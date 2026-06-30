@@ -223,7 +223,7 @@ class InvoiceController extends Controller
         $invoice->load(['customer', 'items', 'payments', 'createdBy']);
         $settings = InvoiceSetting::getSettings();
         $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'settings'))
-            ->setPaper('a4', 'portrait');
+            ->setPaper('a4', 'landscape');
         return $pdf->download("Invoice-{$invoice->invoice_number}.pdf");
     }
 

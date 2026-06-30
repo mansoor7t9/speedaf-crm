@@ -52,15 +52,18 @@ class QueryController extends Controller
         ]);
 
         $query = Query::create([
-            'type'          => $type,
-            'customer_name' => $request->customer_name,
-            'mobile'        => $request->mobile,
-            'whatsapp'      => $request->whatsapp,
-            'source'        => $request->source,
-            'message'       => $request->message,
-            'assigned_to'   => $request->assigned_to,
-            'status'        => $request->assigned_to ? 'assigned' : 'pending',
-            'created_by'    => auth()->id(),
+            'type'             => $type,
+            'customer_name'    => $request->customer_name,
+            'mobile'           => $request->mobile,
+            'whatsapp'         => $request->whatsapp,
+            'city'             => $request->city,
+            'source'           => $request->source,
+            'message'          => $request->message,
+            'expected_cbm'     => $request->expected_cbm,
+            'expected_weight'  => $request->expected_weight,
+            'assigned_to'      => $request->assigned_to,
+            'status'           => $request->assigned_to ? 'assigned' : 'pending',
+            'created_by'       => auth()->id(),
         ]);
 
         QueryHistory::create([
@@ -92,6 +95,9 @@ class QueryController extends Controller
         }
         if ($request->has('final_response')) {
             $data['final_response'] = $request->final_response;
+        }
+        if ($request->has('received_rate')) {
+            $data['received_rate'] = $request->received_rate;
         }
 
         $query->update($data);

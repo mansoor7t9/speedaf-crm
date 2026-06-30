@@ -90,12 +90,25 @@
                 <div style="min-width:120px;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Contact</div>
                     <div style="font-size:.78rem;font-weight:600;color:#0f172a;"><i class="bi bi-phone me-1"></i>{{ $q->mobile }}</div>
-                    @if($q->whatsapp)<div style="font-size:.72rem;color:#25d366;"><i class="bi bi-whatsapp me-1"></i>{{ $q->whatsapp }}</div>@endif
+                    @if($q->city)<div style="font-size:.72rem;color:#94a3b8;"><i class="bi bi-geo-alt me-1"></i>{{ $q->city }}</div>@endif
                 </div>
                 <div style="flex:1;min-width:180px;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Message</div>
                     <div style="font-size:.78rem;color:#334155;">{{ \Illuminate\Support\Str::limit($q->message, 60) ?: '—' }}</div>
                 </div>
+                @if($q->expected_cbm || $q->expected_weight)
+                <div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Est. Shipment</div>
+                    @if($q->expected_cbm)<div style="font-size:.75rem;font-weight:600;color:#0ea5e9;">{{ number_format($q->expected_cbm,2) }} CBM</div>@endif
+                    @if($q->expected_weight)<div style="font-size:.75rem;font-weight:600;color:#ff8300;">{{ number_format($q->expected_weight,1) }} kg</div>@endif
+                </div>
+                @endif
+                @if($q->received_rate)
+                <div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Rate</div>
+                    <div style="font-size:.78rem;font-weight:700;color:#6366f1;">PKR {{ number_format($q->received_rate) }}</div>
+                </div>
+                @endif
                 <div style="min-width:140px;text-align:right;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Assigned To</div>
                     @if($q->assignedTo)

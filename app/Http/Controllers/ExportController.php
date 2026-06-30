@@ -46,15 +46,20 @@ class ExportController extends Controller
     // ── AIR PDF ──────────────────────────────────────
     public function airPdf(Request $request)
     {
-        $orders         = $this->getAirOrders($request);
-        $title          = 'By Air Orders Report';
-        $status         = $request->get('status','All');
-        $type           = 'air';
-        $includeProfit  = $request->get('include_profit','1') === '1';
-        $pdf            = app('dompdf.wrapper');
-        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeProfit'))
-            ->setPaper('a4','portrait');
+        $orders          = $this->getAirOrders($request);
+        $title           = 'By Air Orders Report';
+        $status          = $request->get('status','All');
+        $type            = 'air';
+        $includeCost     = $request->get('include_cost','1') === '1';
+        $includeProfit   = $request->get('include_profit','1') === '1';
+        $customerName    = $request->get('customer_id') ? \App\Models\Customer::find($request->get('customer_id'))?->name : null;
+        $employeeName    = $request->get('employee_id') ? \App\Models\User::find($request->get('employee_id'))?->name : null;
+        $containerNumber = null;
+        $pdf             = app('dompdf.wrapper');
+        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeCost','includeProfit','customerName','employeeName','containerNumber'))
+            ->setPaper('a3','landscape');
         return $pdf->download('air-orders-'.now()->format('Y-m-d').'.pdf');
+    }
     }
 
     // ── AIR EXCEL ────────────────────────────────────
@@ -66,17 +71,22 @@ class ExportController extends Controller
         return $this->makeExcel($orders, 'air', 'air-orders-'.now()->format('Y-m-d').'.xlsx', $includeCost, $includeProfit);
     }
 
-    // ── SEA PDF ──────────────────────────────────────
     public function seaPdf(Request $request)
     {
-        $orders         = $this->getSeaOrders($request);
-        $title          = 'By Sea Orders Report';
-        $status         = $request->get('status','All');
-        $type           = 'sea';
-        $includeProfit  = $request->get('include_profit','1') === '1';
-        $pdf            = app('dompdf.wrapper');
-        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeProfit'))
-            ->setPaper('a4','portrait');
+        $orders          = $this->getSeaOrders($request);
+        $title           = 'By Sea Orders Report';
+        $status          = $request->get('status','All');
+        $type            = 'sea';
+        $includeCost     = $request->get('include_cost','1') === '1';
+        $includeProfit   = $request->get('include_profit','1') === '1';
+        $customerName    = $request->get('customer_id') ? \App\Models\Customer::find($request->get('customer_id'))?->name : null;
+        $employeeName    = $request->get('employee_id') ? \App\Models\User::find($request->get('employee_id'))?->name : null;
+        $containerNumber = $request->get('container_number');
+        $pdf             = app('dompdf.wrapper');
+        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeCost','includeProfit','customerName','employeeName','containerNumber'))
+            ->setPaper('a3','landscape');
+        return $pdf->download('sea-orders-'.now()->format('Y-m-d').'.pdf');
+    }
         return $pdf->download('sea-orders-'.now()->format('Y-m-d').'.pdf');
     }
 

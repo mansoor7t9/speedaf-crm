@@ -58,16 +58,11 @@
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
-            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Office Expenses</div>
-            <div style="font-size:1.4rem;font-weight:800;color:#ef4444;margin-top:4px;">PKR {{ number_format($stats['total_office']) }}</div>
+            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Total Expenses</div>
+            <div style="font-size:1.4rem;font-weight:800;color:#ef4444;margin-top:4px;">PKR {{ number_format($stats['total_office'] + $stats['total_worker']) }}</div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card" style="border-radius:14px;padding:16px;">
-            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Worker Payments</div>
-            <div style="font-size:1.4rem;font-weight:800;color:#8b5cf6;margin-top:4px;">PKR {{ number_format($stats['total_worker']) }}</div>
-        </div>
-    </div>
+
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
             <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">This Month</div>
@@ -85,11 +80,7 @@
 {{-- Filters --}}
 <div class="card mb-3 p-3">
     <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
-        <select name="type" class="form-select" style="width:160px;height:34px;font-size:.78rem;">
-            <option value="">All Types</option>
-            <option value="office_expense" {{ request('type')==='office_expense'?'selected':'' }}>Office Expense</option>
-            <option value="worker_payment" {{ request('type')==='worker_payment'?'selected':'' }}>Worker Payment</option>
-        </select>
+
         <select name="status" class="form-select" style="width:140px;height:34px;font-size:.78rem;">
             <option value="">All Status</option>
             <option value="pending" {{ request('status')==='pending'?'selected':'' }}>Pending</option>
@@ -116,8 +107,7 @@
         <table class="table mb-0" style="font-size:.83rem;">
             <thead><tr style="background:#fafafa;">
                 <th class="px-4 py-2">Date</th>
-                <th class="py-2">Type</th>
-                <th class="py-2">Category / Worker</th>
+                <th class="py-2">Category</th>
                 <th class="py-2">Description</th>
                 <th class="py-2">Submitted By</th>
                 <th class="py-2">Status</th>
@@ -129,18 +119,7 @@
             <tr style="{{ $exp->status==='pending' ? 'background:#fffbeb;' : '' }}">
                 <td class="px-4 py-2">{{ $exp->expense_date->format('d M Y') }}</td>
                 <td class="py-2">
-                    @if($exp->type === 'office_expense')
-                    <span style="font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:5px;background:rgba(239,68,68,.1);color:#ef4444;">Office</span>
-                    @else
-                    <span style="font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:5px;background:rgba(139,92,246,.1);color:#8b5cf6;">Worker</span>
-                    @endif
-                </td>
-                <td class="py-2">
-                    @if($exp->type === 'office_expense')
-                        {{ \App\Models\Expense::$officeCategories[$exp->category] ?? $exp->category }}
-                    @else
-                        <strong>{{ $exp->employee?->name ?? '—' }}</strong>
-                    @endif
+                    {{ \App\Models\Expense::$officeCategories[$exp->category] ?? $exp->category }}
                 </td>
                 <td class="py-2" style="color:#64748b;max-width:200px;">{{ \Illuminate\Support\Str::limit($exp->description, 40) }}</td>
                 <td class="py-2" style="color:#64748b;">{{ $exp->createdBy?->name ?? '—' }}</td>

@@ -31,6 +31,7 @@ class User extends Authenticatable
     public function createdOrders(){ return $this->hasMany(Order::class, 'created_by'); }
     public function customers()   { return $this->hasMany(Customer::class, 'created_by'); }
     public function tickets()     { return $this->hasMany(CrmTicket::class, 'created_by'); }
+    public function inquiries()   { return $this->hasMany(Inquiry::class, 'assigned_to'); }
 
     // ── Role checks ────────────────────────────────────────
     public function isSuperAdmin(): bool

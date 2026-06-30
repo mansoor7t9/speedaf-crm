@@ -8,6 +8,19 @@ use Illuminate\Http\Request;
 
 class QueryController extends Controller
 {
+    public static function nextStatus(string $current): ?string
+    {
+        $flow = [
+            'query_received'  => 'assigned',
+            'assigned'        => 'in_conversation',
+            'in_conversation' => 'at_costing',
+            'at_costing'      => 'rates_received',
+            'rates_received'  => 'rates_given',
+            'rates_given'     => 'converted',
+        ];
+        return $flow[$current] ?? null;
+    }
+
     public function index(Request $request, $type)
     {
         $user  = auth()->user();
@@ -51,6 +64,8 @@ class QueryController extends Controller
             'mobile'        => 'required|string|max:30',
         ]);
 
+        $status = $request->assigned_to ? 'assigned' : 'query_received';
+
         $query = Query::create([
             'type'             => $type,
             'customer_name'    => $request->customer_name,
@@ -61,8 +76,11 @@ class QueryController extends Controller
             'message'          => $request->message,
             'expected_cbm'     => $request->expected_cbm,
             'expected_weight'  => $request->expected_weight,
+            'is_first_time'    => $request->has('is_first_time') ? 1 : 0,
             'assigned_to'      => $request->assigned_to,
-            'status'           => $request->assigned_to ? 'assigned' : 'pending',
+            'status'           => $status,
+            'status_changed_at'=> now(),
+            'assigned_at'      => $request->assigned_to ? now() : null,
             'created_by'       => auth()->id(),
         ]);
 
@@ -80,8 +98,9 @@ class QueryController extends Controller
     public function show(Query $query)
     {
         $query->load(['assignedTo','createdBy','history.changedBy']);
-        $employees = User::where('status','active')->whereNotIn('role',['super_admin','office_boy'])->orderBy('name')->get();
-        return view('queries.show', compact('query','employees'));
+        $employees  = User::where('status','active')->whereNotIn('role',['super_admin','office_boy'])->orderBy('name')->get();
+        $nextStatus = self::nextStatus($query->status);
+        return view('queries.show', compact('query','employees','nextStatus'));
     }
 
     public function updateStatus(Request $request, Query $query)
@@ -89,15 +108,25 @@ class QueryController extends Controller
         $old = $query->status;
         $new = $request->status;
 
-        $data = ['status' => $new];
+        $data = ['status' => $new, 'status_changed_at' => now()];
+
         if ($request->has('assigned_to')) {
             $data['assigned_to'] = $request->assigned_to;
+            if ($request->assigned_to && !$query->assigned_at) {
+                $data['assigned_at'] = now();
+            }
+        }
+        if ($new === 'assigned' && !$query->assigned_at) {
+            $data['assigned_at'] = now();
         }
         if ($request->has('final_response')) {
             $data['final_response'] = $request->final_response;
         }
-        if ($request->has('received_rate')) {
-            $data['received_rate'] = $request->received_rate;
+        if ($request->has('costing_rate')) {
+            $data['costing_rate'] = $request->costing_rate;
+        }
+        if ($request->has('given_rate')) {
+            $data['given_rate'] = $request->given_rate;
         }
 
         $query->update($data);

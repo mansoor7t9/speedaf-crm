@@ -9,6 +9,11 @@
 .info-row:last-child { border-bottom:none; }
 </style>
 
+@php
+$nextLabel = $nextStatus ? (\App\Models\Query::$statuses[$nextStatus]['label'] ?? $nextStatus) : null;
+$nextColor = $nextStatus ? (\App\Models\Query::$statuses[$nextStatus]['color'] ?? '#ff8300') : '#ff8300';
+@endphp
+
 <div class="page-header">
     <div>
         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
@@ -17,36 +22,32 @@
             <span style="background:{{ $query->type==='air'?'rgba(255,131,0,.1)':'rgba(14,165,233,.1)' }};color:{{ $query->type==='air'?'#ff8300':'#0ea5e9' }};padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;">
                 <i class="bi bi-{{ $query->type==='air'?'airplane-fill':'water' }} me-1"></i>{{ strtoupper($query->type) }}
             </span>
-            @if($query->received_rate)
-            <span style="background:rgba(99,102,241,.1);color:#6366f1;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;">
-                <i class="bi bi-tag-fill me-1"></i>Rate: PKR {{ number_format($query->received_rate) }}
-            </span>
-            @endif
         </div>
-        <p class="page-subtitle">{{ $query->mobile }} &nbsp;·&nbsp; {{ $query->city ?? 'No city' }} &nbsp;·&nbsp; {{ $query->created_at->format('d M Y') }}</p>
+        <p class="page-subtitle">{{ $query->mobile }} &nbsp;·&nbsp; {{ $query->city ?? 'No city' }} &nbsp;·&nbsp; Received {{ $query->days_received }} {{ $query->days_received==1?'day':'days' }} ago</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
+        @if($nextStatus)
+        <button onclick="triggerNext()" id="nextStatusBtn"
+            style="background:{{ $nextColor }};color:#fff;border:none;padding:7px 16px;border-radius:8px;font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:0 2px 8px {{ $nextColor }}40;display:flex;align-items:center;gap:6px;">
+            <i class="bi bi-arrow-right-circle-fill"></i>{{ $nextLabel }}
+        </button>
+        @endif
         <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$query->whatsapp ?: $query->mobile) }}" target="_blank" class="btn btn-sm" style="background:#25d366;color:#fff;"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
         <a href="{{ route('queries.index', $query->type) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
     </div>
 </div>
 
-{{-- Status Pipeline --}}
-<div class="card mb-4" style="border-radius:14px;overflow:hidden;">
-    <div class="sec-title"><i class="bi bi-signpost-split-fill"></i>Status</div>
-    <div style="padding:16px 20px;display:flex;gap:8px;flex-wrap:wrap;">
-        @foreach(\App\Models\Query::$statuses as $key => $info)
-        @php $isCurrent = $query->status === $key; @endphp
-        <button onclick="triggerStatus('{{ $key }}')"
-            style="padding:8px 16px;border-radius:8px;font-weight:700;font-size:.78rem;cursor:pointer;
-            background:{{ $isCurrent ? $info['color'] : '#f8fafc' }};
-            color:{{ $isCurrent ? '#fff' : '#64748b' }};
-            border:1.5px solid {{ $isCurrent ? $info['color'] : '#e2e8f0' }};">
-            {{ $info['label'] }}
-        </button>
-        @endforeach
-    </div>
+{{-- Quick mark Not Serious / Not Responding --}}
+@if(!in_array($query->status, ['converted','not_serious','not_responding']))
+<div class="d-flex gap-2 mb-4">
+    <button onclick="markStatus('not_serious')" class="btn btn-sm" style="background:#fff7ed;color:#f97316;border:1px solid #fed7aa;font-size:.75rem;">
+        <i class="bi bi-emoji-neutral me-1"></i>Mark Not Serious
+    </button>
+    <button onclick="markStatus('not_responding')" class="btn btn-sm" style="background:#fef2f2;color:#ef4444;border:1px solid #fecaca;font-size:.75rem;">
+        <i class="bi bi-x-circle me-1"></i>Mark Not Responding
+    </button>
 </div>
+@endif
 
 <div class="row g-3">
 <div class="col-lg-7">
@@ -60,6 +61,9 @@
             @if($query->whatsapp)<div class="info-row"><span style="color:#94a3b8;">WhatsApp</span><span class="fw-700" style="color:#25d366;">{{ $query->whatsapp }}</span></div>@endif
             @if($query->city)<div class="info-row"><span style="color:#94a3b8;">City</span><span class="fw-700">{{ $query->city }}</span></div>@endif
             <div class="info-row"><span style="color:#94a3b8;">Source</span><span class="fw-700">{{ $query->source_label }}</span></div>
+            @if($query->is_first_time)
+            <div class="info-row"><span style="color:#94a3b8;">First Time Importer</span><span class="fw-700" style="color:#10b981;"><i class="bi bi-check-circle-fill me-1"></i>Yes</span></div>
+            @endif
         </div>
     </div>
 
@@ -87,7 +91,7 @@
         <div class="sec-title"><i class="bi bi-chat-square-dots-fill"></i>Final Response / Outcome</div>
         <div style="padding:16px 20px;">
             <form onsubmit="saveFinalResponse(event)">
-                <textarea id="finalResponseInput" class="form-control mb-2" rows="3" placeholder="Final outcome — what was decided, why converted/lost...">{{ $query->final_response }}</textarea>
+                <textarea id="finalResponseInput" class="form-control mb-2" rows="3" placeholder="Final outcome — what was decided...">{{ $query->final_response }}</textarea>
                 <button type="submit" class="btn btn-crm btn-sm">Save Response</button>
             </form>
         </div>
@@ -109,7 +113,7 @@
             </div>
             <div style="flex:1;margin-bottom:4px;">
                 <div style="font-weight:{{ $isCurrent?700:600 }};font-size:.8rem;color:{{ $isCurrent?'#ff8300':'#475569' }};">
-                    {{ ucwords(str_replace('_',' ',$h->new_status ?? '')) }}
+                    {{ \App\Models\Query::$statuses[$h->new_status]['label'] ?? ucwords(str_replace('_',' ',$h->new_status ?? '')) }}
                 </div>
                 @if($h->notes)<div style="font-size:.72rem;color:#94a3b8;margin-top:1px;">{{ $h->notes }}</div>@endif
                 <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ $h->created_at->format('d M Y, H:i') }}{{ $h->changedBy ? ' · '.$h->changedBy->name : '' }}</div>
@@ -135,7 +139,7 @@
                 </div>
                 <div>
                     <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ $query->assignedTo->name }}</div>
-                    <div style="font-size:.72rem;color:#94a3b8;">{{ ucfirst($query->assignedTo->role) }}</div>
+                    <div style="font-size:.72rem;color:#94a3b8;">{{ ucfirst($query->assignedTo->role) }}@if($query->days_assigned !== null) · {{ $query->days_assigned }} {{ $query->days_assigned==1?'day':'days' }} ago @endif</div>
                 </div>
             </div>
             @else
@@ -152,19 +156,20 @@
         </div>
     </div>
 
-    @if($query->received_rate)
-    <div class="card" style="border-radius:14px;overflow:hidden;background:#f5f3ff;border:1px solid #ddd6fe;">
-        <div style="padding:16px 20px;">
-            <div style="font-size:.65rem;font-weight:700;color:#6366f1;text-transform:uppercase;letter-spacing:.5px;">Rate Received from Costing</div>
-            <div style="font-size:1.4rem;font-weight:800;color:#6366f1;margin-top:4px;">PKR {{ number_format($query->received_rate) }}</div>
+    @if($query->costing_rate || $query->given_rate)
+    <div class="card" style="border-radius:14px;overflow:hidden;">
+        <div class="sec-title"><i class="bi bi-tags-fill"></i>Rates</div>
+        <div style="padding:4px 20px;">
+            @if($query->costing_rate)<div class="info-row"><span style="color:#94a3b8;">Costing Rate</span><span class="fw-700" style="color:#8b5cf6;">PKR {{ number_format($query->costing_rate) }}</span></div>@endif
+            @if($query->given_rate)<div class="info-row"><span style="color:#94a3b8;">Given to Client</span><span class="fw-700" style="color:#0891b2;">PKR {{ number_format($query->given_rate) }}</span></div>@endif
         </div>
     </div>
     @endif
 </div>
 </div>
 
-{{-- Rate Modal --}}
-<div class="modal fade" id="rateModal" tabindex="-1">
+{{-- Rates Received Modal --}}
+<div class="modal fade" id="costingRateModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
         <div class="modal-content" style="border-radius:16px;border:none;">
             <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#f5f3ff;border-radius:16px 16px 0 0;">
@@ -172,12 +177,36 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body px-4 py-3">
-                <label class="form-label fw-600" style="font-size:.82rem;">Rate (PKR per kg/CBM) *</label>
-                <input type="number" id="rateInput" class="form-control" placeholder="e.g. 550" step="0.01">
+                <label class="form-label fw-600" style="font-size:.82rem;">Costing Rate (PKR) *</label>
+                <input type="number" id="costingRateInput" class="form-control" placeholder="e.g. 500" step="0.01">
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
                 <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-sm fw-600" style="background:#6366f1;color:#fff;" onclick="confirmRate()">Save Rate</button>
+                <button class="btn btn-sm fw-600" style="background:#6366f1;color:#fff;" onclick="confirmCostingRate()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Rates Given Modal --}}
+<div class="modal fade" id="givenRateModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#ecfeff;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Rate Given to Client</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div style="background:#f5f3ff;padding:10px 14px;border-radius:8px;margin-bottom:14px;">
+                    <div style="font-size:.7rem;color:#8b5cf6;font-weight:700;">Costing Rate</div>
+                    <div style="font-size:1.1rem;font-weight:800;color:#8b5cf6;">PKR {{ number_format($query->costing_rate ?? 0) }}</div>
+                </div>
+                <label class="form-label fw-600" style="font-size:.82rem;">Rate Given to Client (PKR) *</label>
+                <input type="number" id="givenRateInput" class="form-control" placeholder="e.g. 550" step="0.01">
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-sm fw-600" style="background:#0891b2;color:#fff;" onclick="confirmGivenRate()">Save</button>
             </div>
         </div>
     </div>
@@ -188,27 +217,43 @@
 @push('scripts')
 <script>
 const queryId = {{ $query->id }};
+const nextStatus = {{ $nextStatus ? "'".$nextStatus."'" : 'null' }};
 
-function triggerStatus(status) {
-    if (status === 'rate_received') {
-        document.getElementById('rateInput').value = '{{ $query->received_rate }}' || '';
-        new bootstrap.Modal(document.getElementById('rateModal')).show();
+function triggerNext() {
+    if (nextStatus === 'rates_received') {
+        document.getElementById('costingRateInput').value = '{{ $query->costing_rate }}' || '';
+        new bootstrap.Modal(document.getElementById('costingRateModal')).show();
+    } else if (nextStatus === 'rates_given') {
+        document.getElementById('givenRateInput').value = '{{ $query->given_rate }}' || '';
+        new bootstrap.Modal(document.getElementById('givenRateModal')).show();
     } else {
-        doStatusUpdate(status, {});
+        doStatusUpdate(nextStatus, {});
     }
 }
 
-function confirmRate() {
-    const rate = document.getElementById('rateInput').value;
-    if (!rate || rate <= 0) { alert('Rate enter karo!'); return; }
-    bootstrap.Modal.getInstance(document.getElementById('rateModal'))?.hide();
-    doStatusUpdate('rate_received', { received_rate: rate, notes: 'Rate received: PKR '+rate });
+function confirmCostingRate() {
+    const rate = document.getElementById('costingRateInput').value;
+    if (!rate || rate <= 0) { alert('Costing rate enter karo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('costingRateModal'))?.hide();
+    doStatusUpdate('rates_received', { costing_rate: rate, notes: 'Costing rate received: PKR '+rate });
+}
+
+function confirmGivenRate() {
+    const rate = document.getElementById('givenRateInput').value;
+    if (!rate || rate <= 0) { alert('Given rate enter karo!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('givenRateModal'))?.hide();
+    doStatusUpdate('rates_given', { given_rate: rate, notes: 'Rate given to client: PKR '+rate });
+}
+
+function markStatus(status) {
+    if (!confirm('Mark this query as '+status.replace('_',' ')+'?')) return;
+    doStatusUpdate(status, { notes: 'Marked as '+status.replace('_',' ') });
 }
 
 function doStatusUpdate(status, extra) {
     $.ajax({
         url: '/queries/'+queryId+'/status', method: 'PATCH',
-        data: Object.assign({ status: status, notes: 'Status changed to '+status }, extra),
+        data: Object.assign({ status: status }, extra),
         success: function() { location.reload(); },
         error: function() { alert('Failed to update!'); }
     });

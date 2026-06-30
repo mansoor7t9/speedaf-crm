@@ -8,8 +8,14 @@ class Query extends Model
 
     protected $fillable = [
         'type','customer_name','mobile','whatsapp','city','source','message',
-        'expected_cbm','expected_weight','received_rate',
-        'assigned_to','status','final_response','created_by'
+        'expected_cbm','expected_weight','costing_rate','given_rate','is_first_time',
+        'assigned_to','status','final_response','created_by','status_changed_at','assigned_at'
+    ];
+
+    protected $casts = [
+        'status_changed_at' => 'datetime',
+        'assigned_at'        => 'datetime',
+        'is_first_time'      => 'boolean',
     ];
 
     public function assignedTo() { return $this->belongsTo(User::class, 'assigned_to'); }
@@ -17,18 +23,20 @@ class Query extends Model
     public function history()    { return $this->hasMany(QueryHistory::class)->latest(); }
 
     public static $statuses = [
-        'pending'        => ['label'=>'Pending',         'color'=>'#94a3b8'],
-        'assigned'       => ['label'=>'Assigned',        'color'=>'#0ea5e9'],
-        'chatting'       => ['label'=>'Chatting',        'color'=>'#f59e0b'],
-        'at_costing'     => ['label'=>'At Costing',      'color'=>'#8b5cf6'],
-        'rate_received'  => ['label'=>'Rate Received',   'color'=>'#6366f1'],
-        'converted'      => ['label'=>'Converted',       'color'=>'#10b981'],
-        'lost'           => ['label'=>'Lost',             'color'=>'#ef4444'],
+        'query_received'   => ['label'=>'Query Received',          'color'=>'#94a3b8', 'step'=>1],
+        'assigned'         => ['label'=>'Assigned',                'color'=>'#0ea5e9', 'step'=>2],
+        'in_conversation'  => ['label'=>'In Conversation',         'color'=>'#f59e0b', 'step'=>3],
+        'at_costing'       => ['label'=>'Given to Costing Team',   'color'=>'#8b5cf6', 'step'=>4],
+        'rates_received'   => ['label'=>'Rates Received',          'color'=>'#6366f1', 'step'=>5],
+        'rates_given'      => ['label'=>'Rates Given to Client',   'color'=>'#0891b2', 'step'=>6],
+        'converted'        => ['label'=>'Converted',               'color'=>'#10b981', 'step'=>7],
+        'not_serious'      => ['label'=>'Not Serious',             'color'=>'#f97316', 'step'=>8],
+        'not_responding'   => ['label'=>'Not Responding',          'color'=>'#ef4444', 'step'=>9],
     ];
 
     public static $sources = [
-        'online'  => 'Online',
-        'offline' => 'Offline Market',
+        'social_media' => 'Social Media',
+        'offline'      => 'Offline Market',
     ];
 
     public function getStatusLabelAttribute()
@@ -44,5 +52,25 @@ class Query extends Model
     public function getSourceLabelAttribute()
     {
         return self::$sources[$this->source] ?? $this->source;
+    }
+
+    // Days since current status started
+    public function getDaysInStatusAttribute()
+    {
+        if (!$this->status_changed_at) return 0;
+        return (int) \Carbon\Carbon::parse($this->status_changed_at)->diffInDays(now());
+    }
+
+    // Days since query was received (created)
+    public function getDaysReceivedAttribute()
+    {
+        return (int) $this->created_at->diffInDays(now());
+    }
+
+    // Days since assigned
+    public function getDaysAssignedAttribute()
+    {
+        if (!$this->assigned_at) return null;
+        return (int) \Carbon\Carbon::parse($this->assigned_at)->diffInDays(now());
     }
 }

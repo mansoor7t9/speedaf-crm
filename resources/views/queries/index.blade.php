@@ -5,6 +5,7 @@
 <style>
 .q-row { background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9; }
 .next-btn { font-size:.72rem;padding:5px 14px;border-radius:8px;font-weight:700;cursor:pointer;border:none;white-space:nowrap; }
+.timer-badge { font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:4px;display:inline-flex;align-items:center;gap:4px; }
 </style>
 
 <div class="page-header">
@@ -28,20 +29,20 @@
 <div class="d-flex gap-2 mb-4 overflow-auto pb-1">
     @php $isAll = !request('status'); @endphp
     <a href="{{ route('queries.index', $type) }}"
-       style="display:inline-flex;flex-direction:column;align-items:center;padding:10px 14px;border-radius:10px;text-decoration:none;min-width:80px;flex:1;
+       style="display:inline-flex;flex-direction:column;align-items:center;padding:10px 12px;border-radius:10px;text-decoration:none;min-width:78px;flex:1;
        background:{{ $isAll ? '#0f172a' : '#f8fafc' }};border:1.5px solid {{ $isAll ? '#0f172a' : 'transparent' }};">
-        <span style="font-size:1.3rem;font-weight:800;color:{{ $isAll ? '#fff' : '#0f172a' }};line-height:1;">{{ $stats['total'] }}</span>
-        <span style="font-size:.6rem;font-weight:700;color:{{ $isAll ? 'rgba(255,255,255,.7)' : '#94a3b8' }};text-transform:uppercase;margin-top:3px;">All</span>
+        <span style="font-size:1.2rem;font-weight:800;color:{{ $isAll ? '#fff' : '#0f172a' }};line-height:1;">{{ $stats['total'] }}</span>
+        <span style="font-size:.56rem;font-weight:700;color:{{ $isAll ? 'rgba(255,255,255,.7)' : '#94a3b8' }};text-transform:uppercase;margin-top:3px;text-align:center;">All</span>
     </a>
     @foreach(\App\Models\Query::$statuses as $key => $info)
     @php $isActive = request('status')===$key; $count = $stats[$key] ?? 0; @endphp
     <a href="{{ route('queries.index', $type) }}?status={{ $key }}"
-       style="display:inline-flex;flex-direction:column;align-items:center;padding:10px 10px;border-radius:10px;text-decoration:none;min-width:80px;flex:1;
+       style="display:inline-flex;flex-direction:column;align-items:center;padding:10px 8px;border-radius:10px;text-decoration:none;min-width:78px;flex:1;
        background:{{ $isActive ? $info['color'] : ($count>0 ? $info['color'].'15' : '#f8fafc') }};
        border:1.5px solid {{ $isActive ? $info['color'] : 'transparent' }};
        box-shadow:{{ $isActive ? '0 3px 10px '.$info['color'].'40' : 'none' }};">
-        <span style="font-size:1.3rem;font-weight:800;color:{{ $isActive ? '#fff' : ($count>0 ? $info['color'] : '#cbd5e1') }};line-height:1;">{{ $count }}</span>
-        <span style="font-size:.6rem;font-weight:700;color:{{ $isActive ? 'rgba(255,255,255,.85)' : '#94a3b8' }};text-transform:uppercase;margin-top:3px;">{{ $info['label'] }}</span>
+        <span style="font-size:1.2rem;font-weight:800;color:{{ $isActive ? '#fff' : ($count>0 ? $info['color'] : '#cbd5e1') }};line-height:1;">{{ $count }}</span>
+        <span style="font-size:.55rem;font-weight:700;color:{{ $isActive ? 'rgba(255,255,255,.85)' : '#94a3b8' }};text-transform:uppercase;margin-top:3px;text-align:center;line-height:1.2;">{{ $info['label'] }}</span>
     </a>
     @endforeach
 </div>
@@ -90,15 +91,37 @@
                 </div>
             </div>
 
+            {{-- Timeline Badges --}}
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <span class="timer-badge" style="background:rgba(148,163,184,.12);color:#64748b;">
+                    <i class="bi bi-inbox"></i>Received {{ $q->days_received }} {{ $q->days_received==1?'day':'days' }} ago
+                </span>
+                @if($q->assignedTo)
+                <span class="timer-badge" style="background:rgba(14,165,233,.12);color:#0ea5e9;">
+                    <i class="bi bi-person-check"></i>Assigned to {{ $q->assignedTo->name }} — {{ $q->days_assigned }} {{ $q->days_assigned==1?'day':'days' }} ago
+                </span>
+                @endif
+                @if($q->status === 'in_conversation')
+                <span class="timer-badge" style="background:rgba(245,158,11,.12);color:#d97706;">
+                    <i class="bi bi-chat-dots"></i>In Conversation for {{ $q->days_in_status }} {{ $q->days_in_status==1?'day':'days' }}
+                </span>
+                @endif
+                @if(in_array($q->status, ['rates_given','converted']))
+                <span class="timer-badge" style="background:rgba(8,145,178,.12);color:#0891b2;">
+                    <i class="bi bi-send-check"></i>Rates sent {{ $q->days_in_status }} {{ $q->days_in_status==1?'day':'days' }} ago
+                </span>
+                @endif
+            </div>
+
             <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
                 <div style="min-width:120px;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Contact</div>
                     <div style="font-size:.78rem;font-weight:600;color:#0f172a;"><i class="bi bi-phone me-1"></i>{{ $q->mobile }}</div>
                     @if($q->city)<div style="font-size:.72rem;color:#94a3b8;"><i class="bi bi-geo-alt me-1"></i>{{ $q->city }}</div>@endif
                 </div>
-                <div style="flex:1;min-width:180px;">
+                <div style="flex:1;min-width:160px;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Message</div>
-                    <div style="font-size:.78rem;color:#334155;">{{ \Illuminate\Support\Str::limit($q->message, 60) ?: '—' }}</div>
+                    <div style="font-size:.78rem;color:#334155;">{{ \Illuminate\Support\Str::limit($q->message, 50) ?: '—' }}</div>
                 </div>
                 @if($q->expected_cbm || $q->expected_weight)
                 <div>
@@ -107,20 +130,15 @@
                     @if($q->expected_weight)<div style="font-size:.75rem;font-weight:600;color:#ff8300;">{{ number_format($q->expected_weight,1) }} kg</div>@endif
                 </div>
                 @endif
-                @if($q->received_rate)
+                @if($q->status === 'rates_given' || $q->status === 'converted')
                 <div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Rate</div>
-                    <div style="font-size:.78rem;font-weight:700;color:#6366f1;">PKR {{ number_format($q->received_rate) }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Rates</div>
+                    @if($q->costing_rate)<div style="font-size:.72rem;color:#8b5cf6;">Cost: PKR {{ number_format($q->costing_rate) }}</div>@endif
+                    @if($q->given_rate)<div style="font-size:.78rem;font-weight:700;color:#0891b2;">Given: PKR {{ number_format($q->given_rate) }}</div>@endif
                 </div>
                 @endif
-                <div style="min-width:140px;text-align:right;">
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Assigned To</div>
-                    @if($q->assignedTo)
-                    <div style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ $q->assignedTo->name }}</div>
-                    @else
-                    <span style="font-size:.7rem;color:#cbd5e1;">Unassigned</span>
-                    @endif
-                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:2px;">{{ $q->created_at->format('d M Y') }}</div>
+                <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-size:.68rem;color:#cbd5e1;">{{ $q->created_at->format('d M Y') }}</div>
                 </div>
             </div>
 

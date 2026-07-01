@@ -116,6 +116,16 @@
 </div>
 @else
 
+@if(in_array(request('filter'), ['air','sea']))
+{{-- Filtered by module - show all together --}}
+<div style="font-size:.65rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;">
+    <i class="bi bi-list-ul me-1"></i>{{ ucfirst(request('filter')) }} Orders — {{ $allStuck->count() }} Stuck
+</div>
+@foreach($allStuck as $item)
+@php $cardType = $item->days_stuck >= 5 ? 'critical' : 'warning'; @endphp
+@include('alerts._card', ['item' => $item, 'type' => $cardType])
+@endforeach
+@else
 {{-- Critical --}}
 @if($critical->count() > 0)
 <div style="font-size:.65rem;font-weight:700;color:#ef4444;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;">
@@ -134,6 +144,7 @@
 @foreach($warning as $item)
 @include('alerts._card', ['item' => $item, 'type' => 'warning'])
 @endforeach
+@endif
 @endif
 
 @endif

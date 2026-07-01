@@ -112,6 +112,11 @@ class AlertsController extends Controller
             default    => $mergedAll,
         };
 
+        // Debug safety - if empty but stats show count, don't crash
+        if ($allStuck->isEmpty() && in_array($filterType, ['air','sea'])) {
+            $allStuck = $filterType === 'air' ? $stuckAir->values() : $stuckSea->values();
+        }
+
         $critical = $allStuck->filter(fn($o) => $o->days_stuck >= 5);
         $warning  = $allStuck->filter(fn($o) => $o->days_stuck >= 2 && $o->days_stuck < 5);
 

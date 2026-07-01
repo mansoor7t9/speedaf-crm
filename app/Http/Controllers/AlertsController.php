@@ -90,20 +90,30 @@ class AlertsController extends Controller
             })
             ->filter(fn($q) => $q->days_stuck >= $threshold);
 
-        // ── MERGE ALL ──────────────────────────────────
-        $allStuck = $stuckAir->concat($stuckSea)->concat($stuckQueries)->sortByDesc('days_stuck')->values();
-
-        $critical = $allStuck->filter(fn($o) => $o->days_stuck >= 5);
-        $warning  = $allStuck->filter(fn($o) => $o->days_stuck >= 2 && $o->days_stuck < 5);
+        // ── MERGE ALL (for stats, before card filter) ──
+        $mergedAll = $stuckAir->concat($stuckSea)->concat($stuckQueries)->sortByDesc('days_stuck')->values();
 
         $stats = [
-            'total'        => $allStuck->count(),
-            'critical'     => $critical->count(),
-            'warning'      => $warning->count(),
+            'total'        => $mergedAll->count(),
+            'critical'     => $mergedAll->filter(fn($o) => $o->days_stuck >= 5)->count(),
+            'warning'      => $mergedAll->filter(fn($o) => $o->days_stuck >= 2 && $o->days_stuck < 5)->count(),
             'air_count'    => $stuckAir->count(),
             'sea_count'    => $stuckSea->count(),
             'query_count'  => $stuckQueries->count(),
         ];
+
+        // ── Apply card filter (air/sea/critical/warning) ──
+        $filterType = $request->get('filter');
+        $allStuck = match($filterType) {
+            'air'      => $stuckAir->sortByDesc('days_stuck')->values(),
+            'sea'      => $stuckSea->sortByDesc('days_stuck')->values(),
+            'critical' => $mergedAll->filter(fn($o) => $o->days_stuck >= 5)->values(),
+            'warning'  => $mergedAll->filter(fn($o) => $o->days_stuck >= 2 && $o->days_stuck < 5)->values(),
+            default    => $mergedAll,
+        };
+
+        $critical = $allStuck->filter(fn($o) => $o->days_stuck >= 5);
+        $warning  = $allStuck->filter(fn($o) => $o->days_stuck >= 2 && $o->days_stuck < 5);
 
         return view('alerts.index', compact('allStuck', 'critical', 'warning', 'stats', 'threshold'));
     }

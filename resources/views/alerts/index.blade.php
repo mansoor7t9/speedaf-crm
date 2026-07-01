@@ -38,7 +38,8 @@
 {{-- Summary Stats --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-        <div class="card" style="border-radius:14px;padding:16px;">
+        <a href="?days={{ $threshold }}&filter=critical" style="text-decoration:none;">
+        <div class="card" style="border-radius:14px;padding:16px;border:1.5px solid {{ request('filter')==='critical'?'#ef4444':'#f1f5f9' }};">
             <div style="display:flex;align-items:center;gap:10px;">
                 <div style="width:36px;height:36px;border-radius:10px;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;">
                     <i class="bi bi-exclamation-triangle-fill" style="color:#ef4444;"></i>
@@ -49,9 +50,11 @@
                 </div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card" style="border-radius:14px;padding:16px;">
+        <a href="?days={{ $threshold }}&filter=warning" style="text-decoration:none;">
+        <div class="card" style="border-radius:14px;padding:16px;border:1.5px solid {{ request('filter')==='warning'?'#f59e0b':'#f1f5f9' }};">
             <div style="display:flex;align-items:center;gap:10px;">
                 <div style="width:36px;height:36px;border-radius:10px;background:rgba(245,158,11,.1);display:flex;align-items:center;justify-content:center;">
                     <i class="bi bi-clock-history" style="color:#f59e0b;"></i>
@@ -62,9 +65,11 @@
                 </div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card" style="border-radius:14px;padding:16px;">
+        <a href="?days={{ $threshold }}&filter=air" style="text-decoration:none;">
+        <div class="card" style="border-radius:14px;padding:16px;border:1.5px solid {{ request('filter')==='air'?'#ff8300':'#f1f5f9' }};">
             <div style="display:flex;align-items:center;gap:10px;">
                 <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,131,0,.1);display:flex;align-items:center;justify-content:center;">
                     <i class="bi bi-airplane-fill" style="color:#ff8300;"></i>
@@ -75,9 +80,11 @@
                 </div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md-3">
-        <div class="card" style="border-radius:14px;padding:16px;">
+        <a href="?days={{ $threshold }}&filter=sea" style="text-decoration:none;">
+        <div class="card" style="border-radius:14px;padding:16px;border:1.5px solid {{ request('filter')==='sea'?'#0ea5e9':'#f1f5f9' }};">
             <div style="display:flex;align-items:center;gap:10px;">
                 <div style="width:36px;height:36px;border-radius:10px;background:rgba(14,165,233,.1);display:flex;align-items:center;justify-content:center;">
                     <i class="bi bi-water" style="color:#0ea5e9;"></i>
@@ -88,7 +95,15 @@
                 </div>
             </div>
         </div>
+        </a>
     </div>
+    @if(request('filter'))
+    <div class="col-12">
+        <a href="?days={{ $threshold }}" style="font-size:.75rem;color:#ff8300;font-weight:600;text-decoration:none;">
+            <i class="bi bi-x-circle me-1"></i>Clear filter
+        </a>
+    </div>
+    @endif
 </div>
 
 @if($allStuck->isEmpty())

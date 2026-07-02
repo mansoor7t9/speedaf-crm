@@ -41,11 +41,14 @@ class InvoiceController extends Controller
         if ($f = $request->get('employee_id')) $query->where('created_by', $f);
 
         // Stats
+        $statsBase = Invoice::when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id));
+
         $stats = [
-            'total'    => Invoice::when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id))->sum('total_amount'),
-            'paid'     => Invoice::when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id))->where('status', 'paid')->sum('total_amount'),
-            'unpaid'   => Invoice::when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id))->whereIn('status', ['sent', 'partial', 'overdue'])->sum('balance_due'),
-            'overdue'  => Invoice::when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id))->where('status', 'overdue')->count(),
+            'total'    => (clone $statsBase)->sum('total_amount'),
+            'paid'     => (clone $statsBase)->where('status', 'paid')->sum('total_amount'),
+            'unpaid'   => (clone $statsBase)->whereIn('status', ['sent', 'partial', 'overdue'])->sum('balance_due'),
+            'overdue'  => (clone $statsBase)->where('status', 'overdue')->count(),
         ];
 
         $invoices = $query->latest()->paginate(20)->withQueryString();

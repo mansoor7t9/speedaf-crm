@@ -4,7 +4,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Invoice extends Model {
     use SoftDeletes;
-    protected $fillable = ['invoice_number','customer_id','order_id','shipment_id','quotation_id','invoice_date','due_date','status','subtotal','discount_type','discount_value','discount_amount','tax_percentage','tax_amount','total_amount','paid_amount','balance_due','currency','currency_symbol','notes','terms','sent_at','paid_at','created_by'];
+    protected $fillable = ['invoice_number','customer_id','order_id','shipment_id','quotation_id','invoice_date','due_date','status','subtotal','discount_type','discount_value','discount_amount','tax_percentage','tax_amount','total_amount','paid_amount','balance_due','currency','currency_symbol','notes','terms','sent_at','paid_at','created_by','branch_id'];
     protected $casts = ['invoice_date'=>'date','due_date'=>'date','sent_at'=>'datetime','paid_at'=>'datetime'];
     public function customer()  { return $this->belongsTo(Customer::class); }
     public function shipment()  { return $this->belongsTo(Shipment::class); }

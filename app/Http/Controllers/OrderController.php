@@ -441,6 +441,7 @@ public function show(Order $order)
                     'terms'           => '',
                     'paid_amount'     => 0,
                     'created_by'      => auth()->id(),
+                    'branch_id'       => $order->branch_id,
                 ]);
                 // Add freight line item
                 \App\Models\InvoiceItem::create([
@@ -632,6 +633,7 @@ public function show(Order $order)
                     'terms'           => $settings->default_terms ?? '',
                     'paid_amount'     => 0,
                     'created_by'      => auth()->id(),
+                    'branch_id'       => $order->branch_id,
                 ]);
                 foreach ($order->items as $item) {
                     $d = $item->product_name;
@@ -687,6 +689,7 @@ public function show(Order $order)
             'terms'           => $settings->default_terms ?? '',
             'paid_amount'     => 0,
             'created_by'      => auth()->id(),
+            'branch_id'       => $order->branch_id,
         ]);
 
         $s = 0;

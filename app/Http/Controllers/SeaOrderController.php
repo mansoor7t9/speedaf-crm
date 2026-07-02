@@ -383,6 +383,7 @@ class SeaOrderController extends Controller
                     'terms'           => '',
                     'paid_amount'     => 0,
                     'created_by'      => auth()->id(),
+                    'branch_id'       => $sea->branch_id,
                 ]);
 
                 // Freight line

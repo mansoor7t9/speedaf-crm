@@ -71,6 +71,16 @@ class User extends Authenticatable
         return $this->role === 'office_boy';
     }
 
+    public function isHQ(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
+    public function isCountryAdmin(): bool
+    {
+        return $this->role === 'country_admin';
+    }
+
     public function isOperations(): bool
     {
         return in_array($this->role, ['super_admin', 'admin', 'operations'])

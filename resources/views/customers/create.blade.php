@@ -119,27 +119,22 @@
                     <label class="form-label fw-600">Lead Source <span class="text-danger">*</span></label>
                     <select name="source" class="form-select @error('source') is-invalid @enderror" required>
                         <option value="">— Select Source —</option>
-                        @foreach([
-                            'facebook'  => '📘 Facebook',
-                            'website'   => '🌐 Website',
-                            'whatsapp'  => '📱 WhatsApp',
-                            'referral'  => '🤝 Referral',
-                            'tiktok'    => '🎵 TikTok',
-                            'other'     => '📌 Other',
-                        ] as $val => $label)
-                        <option value="{{ $val }}" {{ old('source')==$val?'selected':'' }}>{{ $label }}</option>
-                        @endforeach
+                        <option value="online" {{ old('source')=='online'?'selected':'' }}>🌐 Online</option>
+                        <option value="offline" {{ old('source')=='offline'?'selected':'' }}>🏬 Offline Market</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="form-label fw-600">Assigned To</label>
+                    <label class="form-label fw-600">Sales Person</label>
                     <select name="assigned_to" class="form-select select2">
                         <option value="">— Unassigned —</option>
                         @foreach($employees as $emp)
                         <option value="{{ $emp->id }}" {{ old('assigned_to')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
                         @endforeach
                     </select>
+                    @if($employees->isEmpty())
+                    <div style="font-size:.72rem;color:#94a3b8;margin-top:6px;">No sales persons found in your branch yet.</div>
+                    @endif
                 </div>
             </div>
         </div>

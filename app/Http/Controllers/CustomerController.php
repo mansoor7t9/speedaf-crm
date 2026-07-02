@@ -47,7 +47,11 @@ class CustomerController extends Controller
 
     public function create()
     {
-        $employees = User::where('status', 'active')->get();
+        $user = auth()->user();
+        $employees = User::where('status', 'active')
+            ->where('role', 'sales')
+            ->when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
         return view('customers.create', compact('employees'));
     }
 
@@ -62,7 +66,7 @@ class CustomerController extends Controller
             'city'         => 'nullable|string|max:100',
             'address'      => 'nullable|string',
             'service_type' => 'required|in:air_cargo,sea_cargo,both',
-            'source'       => 'required|in:facebook,website,whatsapp,referral,tiktok,other',
+            'source'       => 'required|in:online,offline',
             'notes'        => 'nullable|string',
             'assigned_to'  => 'nullable|exists:users,id',
         ]);
@@ -101,7 +105,7 @@ class CustomerController extends Controller
             'city'         => 'nullable|string|max:100',
             'address'      => 'nullable|string',
             'service_type' => 'required|in:air_cargo,sea_cargo,both',
-            'source'       => 'required|in:facebook,website,whatsapp,referral,tiktok,other',
+            'source'       => 'required|in:online,offline',
             'notes'        => 'nullable|string',
             'assigned_to'  => 'nullable|exists:users,id',
             'status'       => 'required|in:active,inactive',

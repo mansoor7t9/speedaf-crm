@@ -34,9 +34,8 @@
             <div class="col-md-2">
                 <select name="source" class="form-select">
                     <option value="">All Sources</option>
-                    @foreach(['facebook','website','whatsapp','referral','tiktok','other'] as $s)
-                    <option value="{{ $s }}" {{ request('source')==$s?'selected':'' }}>{{ ucfirst($s) }}</option>
-                    @endforeach
+                    <option value="online" {{ request('source')=='online'?'selected':'' }}>Online</option>
+                    <option value="offline" {{ request('source')=='offline'?'selected':'' }}>Offline Market</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -61,11 +60,12 @@
             <thead>
                 <tr>
                     <th>Customer</th>
+                    @if(auth()->user()->isHQ())
+                    <th>Site</th>
+                    @endif
                     <th>Contact</th>
                     <th>City</th>
-                    <th>Service</th>
-                    <th>Source</th>
-                    <th>Assigned To</th>
+                    <th>Sales Person</th>
                     <th>Status</th>
                     <th>Joined</th>
                     <th style="width:100px;">Actions</th>
@@ -76,7 +76,7 @@
                 <tr>
                     <td>
                         <div class="d-flex align-items-center gap-3">
-                            <img src="https://ui-avatars.com/api/?name={{ urlencode($cust->name) }}&background=1a56db&color=fff&size=36"
+                            <img src="https://ui-avatars.com/api/?name={{ urlencode($cust->name) }}&background=ff8300&color=fff&size=36"
                                  class="avatar-sm">
                             <div>
                                 <div class="fw-600" style="font-size:.85rem;">{{ $cust->name }}</div>
@@ -87,6 +87,17 @@
                             </div>
                         </div>
                     </td>
+                    @if(auth()->user()->isHQ())
+                    <td>
+                        @if($cust->branch)
+                        <span style="font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:5px;background:rgba(99,102,241,.1);color:#6366f1;">
+                            <i class="bi bi-geo-alt-fill me-1"></i>{{ $cust->branch->name }}
+                        </span>
+                        @else
+                        <span style="font-size:.72rem;color:#cbd5e1;">—</span>
+                        @endif
+                    </td>
+                    @endif
                     <td>
                         <div style="font-size:.83rem;">{{ $cust->mobile }}</div>
                         @if($cust->whatsapp)
@@ -97,21 +108,6 @@
                         @endif
                     </td>
                     <td style="font-size:.83rem;">{{ $cust->city ?? '—' }}</td>
-                    <td>
-                        @if($cust->service_type === 'air_cargo')
-                            <span class="status-badge" style="background:rgba(26,86,219,.1);color:var(--crm-primary);">✈ Air Cargo</span>
-                        @elseif($cust->service_type === 'sea_cargo')
-                            <span class="status-badge" style="background:rgba(14,165,233,.1);color:var(--crm-secondary);">🚢 Sea Cargo</span>
-                        @else
-                            <span class="status-badge" style="background:rgba(139,92,246,.1);color:#8b5cf6;">✈🚢 Both</span>
-                        @endif
-                    </td>
-                    <td>
-                        @php $sourceIcons = ['facebook'=>'bi-facebook','website'=>'bi-globe','whatsapp'=>'bi-whatsapp','referral'=>'bi-share','tiktok'=>'bi-tiktok','other'=>'bi-three-dots']; @endphp
-                        <span style="font-size:.8rem;color:var(--crm-muted);">
-                            <i class="bi {{ $sourceIcons[$cust->source] ?? 'bi-three-dots' }} me-1"></i>{{ ucfirst($cust->source) }}
-                        </span>
-                    </td>
                     <td>
                         @if($cust->assignedTo)
                         <div class="d-flex align-items-center gap-2">
@@ -148,7 +144,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="9" class="text-center py-5">
+                    <td colspan="8" class="text-center py-5">
                         <i class="bi bi-people" style="font-size:2.5rem;color:#cbd5e1;display:block;margin-bottom:10px;"></i>
                         <div style="font-size:.9rem;color:var(--crm-muted);">No customers found</div>
                         <a href="{{ route('customers.create') }}" class="btn btn-crm btn-sm mt-3">Add First Customer</a>

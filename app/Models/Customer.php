@@ -7,6 +7,7 @@ class Customer extends Model {
     protected $fillable = ['customer_code','name','company_name','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','created_by'];
     public function assignedTo() { return $this->belongsTo(User::class,'assigned_to'); }
     public function createdBy()  { return $this->belongsTo(User::class,'created_by'); }
+    public function branch()      { return $this->belongsTo(Branch::class); }
     public function orders() { return $this->hasMany(\App\Models\Order::class); }
 
     public function inquiries()  { return $this->hasMany(Inquiry::class); }

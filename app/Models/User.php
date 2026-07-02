@@ -73,7 +73,7 @@ class User extends Authenticatable
 
     public function isHQ(): bool
     {
-        return $this->role === 'super_admin';
+        return $this->role === 'super_admin' && is_null($this->branch_id);
     }
 
     public function isCountryAdmin(): bool

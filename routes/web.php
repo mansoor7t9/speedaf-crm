@@ -164,6 +164,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/{query}/status', [\App\Http\Controllers\QueryController::class, 'updateStatus'])->name('status');
         Route::delete('/{query}',     [\App\Http\Controllers\QueryController::class, 'destroy'])->name('destroy');
     });
+    Route::middleware('admin')->prefix('branches')->name('branches.')->group(function() {
+        Route::get('/',          [\App\Http\Controllers\BranchController::class, 'index'])->name('index');
+        Route::post('/',         [\App\Http\Controllers\BranchController::class, 'store'])->name('store');
+        Route::patch('/{branch}/toggle', [\App\Http\Controllers\BranchController::class, 'toggleStatus'])->name('toggle');
+        Route::delete('/{branch}', [\App\Http\Controllers\BranchController::class, 'destroy'])->name('destroy');
+    });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');

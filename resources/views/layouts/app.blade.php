@@ -411,6 +411,13 @@ body {
     </a>
 
     {{-- Admin --}}
+    @if(auth()->user()->isHQ())
+    <div class="sidebar-section-label" style="margin-top:8px;">HQ Control</div>
+    <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
+        <i class="bi bi-diagram-3-fill"></i> Branch Management
+    </a>
+    @endif
+
     @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
     <div class="sidebar-section-label" style="margin-top:8px;">Finance</div>
     <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">

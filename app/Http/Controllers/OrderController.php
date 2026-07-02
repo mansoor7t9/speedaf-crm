@@ -19,6 +19,11 @@ class OrderController extends Controller
         $user  = auth()->user();
         $query = Order::with(['customer', 'items'])->where('shipment_type','air');
 
+        // Branch isolation - HQ sees all, others see only their branch
+        if (!$user->isHQ()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
         // Sales: only orders assigned to them OR created by them
         if ($user->isSales()) {
             $query->where(function($q) use ($user) {

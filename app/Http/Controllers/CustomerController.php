@@ -13,6 +13,12 @@ class CustomerController extends Controller
     {
         $user  = auth()->user();
         $query = Customer::with(['assignedTo', 'createdBy']);
+
+        // Branch isolation - HQ sees all, others see only their branch
+        if (!$user->isHQ()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
         // Sales: only own customers
         // Operations, Finance, Admin: ALL customers
         if ($user->isSales()) {
@@ -63,6 +69,7 @@ class CustomerController extends Controller
 
         $data['customer_code'] = Customer::generateCode();
         $data['created_by']    = auth()->id();
+        $data['branch_id']     = auth()->user()->branch_id;
 
         $customer = Customer::create($data);
         AuditLog::log('customer_created', $customer, [], $data);

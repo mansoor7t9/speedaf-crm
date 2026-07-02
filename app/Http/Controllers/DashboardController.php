@@ -41,9 +41,11 @@ class DashboardController extends Controller
         };
 
         // ── OPERATIONS STATS ──────────────────────────
-        $baseOrders    = Order::when(!$isAdmin, $userFilter);
-        $baseAirOrders = Order::where('shipment_type','air')->when(!$isAdmin, $userFilter);
-        $baseSeaOrders = Order::where('shipment_type','sea')->when(!$isAdmin, $userFilter);
+        $branchFilter = fn($q) => $q->where('branch_id', $user->branch_id);
+
+        $baseOrders    = Order::when(!$user->isHQ(), $branchFilter)->when(!$isAdmin, $userFilter);
+        $baseAirOrders = Order::where('shipment_type','air')->when(!$user->isHQ(), $branchFilter)->when(!$isAdmin, $userFilter);
+        $baseSeaOrders = Order::where('shipment_type','sea')->when(!$user->isHQ(), $branchFilter)->when(!$isAdmin, $userFilter);
 
         $opsStats = [
             'total_orders'    => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),

@@ -14,6 +14,11 @@ class ExpenseController extends Controller
 
         $query = Expense::with(['employee','createdBy','approvedBy']);
 
+        // Branch isolation - HQ sees all, others see only their branch
+        if (!$user->isHQ()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
         // Office boy / non-admin sees only their own submissions
         if (!$user->canViewAllData()) {
             $query->where('created_by', $user->id);
@@ -66,6 +71,7 @@ class ExpenseController extends Controller
         $user = auth()->user();
         $data = $request->only(['type','category','employee_id','amount','expense_date','description','payment_method']);
         $data['created_by'] = $user->id;
+        $data['branch_id']  = $user->branch_id;
 
         // Admin/Finance/Operations submissions auto-approved; others go to pending
         if ($user->canViewAllData() || $user->isOperationsRole()) {

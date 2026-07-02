@@ -26,6 +26,10 @@ class QueryController extends Controller
         $user  = auth()->user();
         $query = Query::with(['assignedTo','createdBy'])->where('type', $type);
 
+        if (!$user->isHQ()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
         if ($user->isSales()) {
             $query->where('assigned_to', $user->id);
         }

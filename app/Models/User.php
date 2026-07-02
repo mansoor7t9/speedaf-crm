@@ -14,7 +14,20 @@ class User extends Authenticatable
         'name','email','password','role','status',
         'can_edit_orders','can_view_all_data',
         'can_manage_operations','can_manage_crm_tickets',
-        'mobile','employee_code',
+        'mobile','employee_code','branch_id','country_id',
+        // Basic Info
+        'profile_photo','father_name','cnic','date_of_birth','gender','blood_group',
+        // Contact Info
+        'whatsapp_number','personal_email','current_address','permanent_address',
+        'emergency_contact_name','emergency_contact_number',
+        // Job Info
+        'department','designation','reporting_manager_id','employment_type',
+        'joining_date','probation_end_date','employee_status',
+        // Login Info
+        'username','force_password_change',
+        // Sales Assignment
+        'sales_team','sales_manager_id','monthly_target','commission_percent',
+        'lead_auto_assignment','sales_visibility',
     ];
 
     protected $hidden = ['password','remember_token'];
@@ -24,6 +37,13 @@ class User extends Authenticatable
         'can_view_all_data'      => 'boolean',
         'can_manage_operations'  => 'boolean',
         'can_manage_crm_tickets' => 'boolean',
+        'date_of_birth'          => 'date',
+        'joining_date'           => 'date',
+        'probation_end_date'     => 'date',
+        'force_password_change'  => 'boolean',
+        'lead_auto_assignment'   => 'boolean',
+        'account_locked'         => 'boolean',
+        'password_expires_at'    => 'date',
     ];
 
     // ── Relationships ──────────────────────────────────────
@@ -34,6 +54,38 @@ class User extends Authenticatable
     public function inquiries()   { return $this->hasMany(Inquiry::class, 'assigned_to'); }
     public function branch()      { return $this->belongsTo(Branch::class); }
     public function country()     { return $this->belongsTo(Country::class); }
+    public function reportingManager() { return $this->belongsTo(User::class, 'reporting_manager_id'); }
+    public function salesManager()     { return $this->belongsTo(User::class, 'sales_manager_id'); }
+    public function subordinates()     { return $this->hasMany(User::class, 'reporting_manager_id'); }
+    public function salesTeamMembers() { return $this->hasMany(User::class, 'sales_manager_id'); }
+
+    public function isSalesManager(): bool     { return $this->role === 'sales_manager'; }
+    public function isSalesExecutive(): bool   { return $this->role === 'sales_executive'; }
+    public function isOperationsManager(): bool{ return $this->role === 'operations_manager'; }
+    public function isCostingTeam(): bool      { return $this->role === 'costing_team'; }
+    public function isAccounts(): bool         { return $this->role === 'accounts'; }
+
+    // Sales visibility scope - own/team/all
+    public function canSeeAllSales(): bool
+    {
+        return in_array($this->role, ['super_admin','admin','sales_manager']) || $this->sales_visibility === 'all';
+    }
+
+    public function canSeeTeamSales(): bool
+    {
+        return $this->sales_visibility === 'team' || $this->isSalesManager();
+    }
+
+    // Auto-generate employee code like SPD-EMP-0001
+    public static function generateEmployeeCode(): string
+    {
+        $last = self::whereNotNull('employee_code')->orderByDesc('id')->first();
+        $num  = 1;
+        if ($last && $last->employee_code && preg_match('/(\\d+)$/', $last->employee_code, $m)) {
+            $num = intval($m[1]) + 1;
+        }
+        return 'SPD-EMP-' . str_pad($num, 4, '0', STR_PAD_LEFT);
+    }
 
     // ── Role checks ────────────────────────────────────────
     public function isSuperAdmin(): bool

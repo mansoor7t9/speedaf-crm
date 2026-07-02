@@ -4,7 +4,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class CashAdvance extends Model
 {
-    protected $fillable = ['employee_id','amount','advance_date','notes','given_by'];
+    protected $fillable = ['employee_id','amount','advance_date','notes','given_by','branch_id'];
 
     protected $casts = [
         'advance_date' => 'date',

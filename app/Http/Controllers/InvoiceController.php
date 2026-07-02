@@ -20,6 +20,11 @@ class InvoiceController extends Controller
         $user  = auth()->user();
         $query = Invoice::with(['customer', 'createdBy']);
 
+        // Branch isolation - HQ sees all, others see only their branch
+        if (!$user->isHQ()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
         // Sales: only own invoices, Finance/Admin: all
         if ($user->isSales()) {
             $query->where('created_by', $user->id);

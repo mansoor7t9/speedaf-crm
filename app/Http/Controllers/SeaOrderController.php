@@ -75,6 +75,7 @@ class SeaOrderController extends Controller
 
         // Stats
         $base = Order::where('shipment_type','sea')
+            ->when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) =>
                 $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
             );

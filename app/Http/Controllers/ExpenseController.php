@@ -215,6 +215,7 @@ class ExpenseController extends Controller
             'advance_date' => $request->advance_date,
             'notes'        => $request->notes,
             'given_by'     => auth()->id(),
+            'branch_id'    => auth()->user()->branch_id,
         ]);
 
         return redirect()->route('expenses.advances')->with('success','Cash advance recorded!');

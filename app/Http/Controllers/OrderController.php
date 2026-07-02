@@ -160,6 +160,7 @@ class OrderController extends Controller
             'order_date'             => now()->toDateString(),
             'assigned_to'            => $request->assigned_to ?? auth()->id(),
             'created_by'             => auth()->id(),
+            'branch_id'              => auth()->user()->branch_id,
         ]);
 
         foreach ($request->items as $item) {

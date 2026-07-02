@@ -171,6 +171,7 @@ class SeaOrderController extends Controller
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),
             'order_date'     => now()->toDateString(),
+            'branch_id'      => auth()->user()->branch_id,
         ]);
 
         // Add items

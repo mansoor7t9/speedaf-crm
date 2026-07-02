@@ -67,7 +67,7 @@ class CustomerController extends Controller
             'assigned_to'  => 'nullable|exists:users,id',
         ]);
 
-        $data['customer_code'] = Customer::generateCode();
+        $data['customer_code'] = Customer::generateCode(auth()->user()->branch_id);
         $data['created_by']    = auth()->id();
         $data['branch_id']     = auth()->user()->branch_id;
 

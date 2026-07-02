@@ -12,9 +12,16 @@ class Customer extends Model {
     public function inquiries()  { return $this->hasMany(Inquiry::class); }
     public function quotations() { return $this->hasMany(Quotation::class); }
     public function shipments()  { return $this->hasMany(Shipment::class); }
-    public static function generateCode(): string {
+    public static function generateCode(?int $branchId = null): string {
+        $prefix = 'CUST';
+        if ($branchId) {
+            $branch = \App\Models\Branch::find($branchId);
+            if ($branch && $branch->code) {
+                $prefix = $branch->code;
+            }
+        }
         do {
-            $code = 'CUST-' . strtoupper(substr(md5(uniqid(rand(), true)), 0, 6));
+            $code = $prefix . '-' . strtoupper(substr(md5(uniqid(rand(), true)), 0, 6));
         } while (self::where('customer_code', $code)->exists());
         return $code;
     }

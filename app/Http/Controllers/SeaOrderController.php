@@ -148,7 +148,7 @@ class SeaOrderController extends Controller
                 'email'        => $nc['email'] ?? null,
                 'status'       => 'active',
                 'source'       => 'other',
-                'customer_code'=> Customer::generateCode(),
+                'customer_code'=> Customer::generateCode(auth()->user()->branch_id),
                 'created_by'   => auth()->id(),
             ]);
             $customerId = $customer->id;

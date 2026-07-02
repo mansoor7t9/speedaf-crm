@@ -40,6 +40,7 @@ class Order extends Model {
     // ── Relationships ──────────────────────────────
     public function customer()   { return $this->belongsTo(Customer::class); }
     public function assignedTo() { return $this->belongsTo(User::class,'assigned_to'); }
+    public function branch()     { return $this->belongsTo(Branch::class); }
     public function createdBy()  { return $this->belongsTo(User::class,'created_by'); }
     public function items()      { return $this->hasMany(OrderItem::class)->orderBy('id'); }
     public function history()    { return $this->hasMany(OrderHistory::class)->latest(); }

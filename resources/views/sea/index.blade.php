@@ -140,6 +140,11 @@ $firstItem = $order->items->first();
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sc }};color:#fff;">{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.1);color:#0ea5e9;"><i class="bi bi-water me-1"></i>SEA</span>
+                @if(auth()->user()->isHQ() && $order->branch)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;">
+                    <i class="bi bi-geo-alt-fill me-1"></i>{{ $order->branch->name }}
+                </span>
+                @endif
                 @if($order->container_number)
                 <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:5px;background:rgba(99,102,241,.12);color:#6366f1;display:inline-flex;align-items:center;gap:4px;">
                     <i class="bi bi-box2-fill"></i>{{ $order->container_number }}
@@ -186,11 +191,11 @@ $firstItem = $order->items->first();
                 {{-- Customer --}}
                 <div style="min-width:120px;flex-shrink:0;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Customer</div>
-                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name }}</div>
-                    @if($order->customer->company_name)
+                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
+                    @if($order->customer?->company_name)
                     <div style="font-size:.7rem;color:#ff8300;font-weight:600;">{{ $order->customer->company_name }}</div>
                     @endif
-                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
+                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile ?? '' }}</div>
                 </div>
                 {{-- Items with CN tracking + per item details --}}
                 <div style="flex:1;min-width:200px;">

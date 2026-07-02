@@ -127,6 +127,25 @@
                     <input type="text" name="code" class="form-control" placeholder="e.g. LHE-01" required style="text-transform:uppercase;">
                     <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;">Unique code, e.g. LHE-01, MUX-01</div>
                 </div>
+
+                <hr style="margin:20px 0;">
+                <div style="font-size:.7rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">
+                    <i class="bi bi-person-badge-fill me-1"></i>Branch Admin Account
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Admin Name *</label>
+                    <input type="text" name="admin_name" class="form-control" placeholder="e.g. Ahmed Khan" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Admin Email *</label>
+                    <input type="email" name="admin_email" class="form-control" placeholder="admin@speedaf.pk" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Admin Password *</label>
+                    <input type="text" name="admin_password" class="form-control" placeholder="Min 6 characters" required minlength="6">
+                    <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;">Admin is this branch se employees khud add kar sakega.</div>
+                </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>

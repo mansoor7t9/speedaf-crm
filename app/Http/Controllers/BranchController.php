@@ -5,6 +5,7 @@ use App\Models\Branch;
 use App\Models\Country;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class BranchController extends Controller
 {
@@ -23,13 +24,16 @@ class BranchController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'country_id' => 'required|exists:countries,id',
-            'name'       => 'required|string|max:100',
-            'city'       => 'required|string|max:100',
-            'code'       => 'required|string|max:20|unique:branches,code',
+            'country_id'    => 'required|exists:countries,id',
+            'name'          => 'required|string|max:100',
+            'city'          => 'required|string|max:100',
+            'code'          => 'required|string|max:20|unique:branches,code',
+            'admin_name'    => 'required|string|max:100',
+            'admin_email'   => 'required|email|unique:users,email',
+            'admin_password'=> 'required|string|min:6',
         ]);
 
-        Branch::create([
+        $branch = Branch::create([
             'country_id' => $request->country_id,
             'name'       => $request->name,
             'city'       => $request->city,
@@ -38,7 +42,18 @@ class BranchController extends Controller
             'created_by' => auth()->id(),
         ]);
 
-        return redirect()->route('branches.index')->with('success','Branch created successfully!');
+        // Create branch admin account
+        User::create([
+            'name'       => $request->admin_name,
+            'email'      => $request->admin_email,
+            'password'   => \Hash::make($request->admin_password),
+            'role'       => 'admin',
+            'branch_id'  => $branch->id,
+            'country_id' => $request->country_id,
+            'status'     => 'active',
+        ]);
+
+        return redirect()->route('branches.index')->with('success','Branch created! Admin account ready to login.');
     }
 
     public function toggleStatus(Branch $branch)

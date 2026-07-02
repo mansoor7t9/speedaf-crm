@@ -150,6 +150,7 @@ class SeaOrderController extends Controller
                 'source'       => 'other',
                 'customer_code'=> Customer::generateCode(auth()->user()->branch_id),
                 'created_by'   => auth()->id(),
+                'branch_id'    => auth()->user()->branch_id,
             ]);
             $customerId = $customer->id;
         }

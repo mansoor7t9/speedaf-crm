@@ -133,6 +133,7 @@ class OrderController extends Controller
                 'status'        => 'active',
                 'source'        => 'other',
                 'created_by'    => auth()->id(),
+                'branch_id'     => auth()->user()->branch_id,
                 'customer_code' => \App\Models\Customer::generateCode(auth()->user()->branch_id),
             ]);
             $customerId = $newCustomer->id;

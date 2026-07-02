@@ -256,11 +256,11 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                 {{-- Customer --}}
                 <div style="min-width:120px;flex-shrink:0;">
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Customer</div>
-                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name }}</div>
-                    @if($order->customer->company_name)
+                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
+                    @if($order->customer?->company_name)
                     <div style="font-size:.7rem;color:#ff8300;font-weight:600;">{{ $order->customer->company_name }}</div>
                     @endif
-                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile }}</div>
+                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile ?? '' }}</div>
                 </div>
 
                 {{-- Items with tracking --}}

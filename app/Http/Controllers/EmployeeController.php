@@ -50,7 +50,7 @@ class EmployeeController extends Controller
             'gender'        => 'nullable|in:male,female,other',
             'blood_group'   => 'nullable|string|max:5',
             // Contact
-            'mobile'                   => 'nullable|string|max:20',
+            'phone'                    => 'nullable|string|max:20',
             'whatsapp_number'          => 'nullable|string|max:20',
             'email'                    => 'required|email|unique:users',
             'personal_email'           => 'nullable|email',
@@ -134,7 +134,7 @@ class EmployeeController extends Controller
             'date_of_birth' => 'nullable|date',
             'gender'        => 'nullable|in:male,female,other',
             'blood_group'   => 'nullable|string|max:5',
-            'mobile'                   => 'nullable|string|max:20',
+            'phone'                    => 'nullable|string|max:20',
             'whatsapp_number'          => 'nullable|string|max:20',
             'email'                    => 'required|email|unique:users,email,' . $employee->id,
             'personal_email'           => 'nullable|email',

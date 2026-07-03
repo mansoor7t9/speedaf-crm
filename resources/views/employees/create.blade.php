@@ -234,6 +234,7 @@
                     <option value="operations_executive">Operations Executive</option>
                 </optgroup>
                 <optgroup label="Other">
+                    <option value="customer_service">Customer Service Agent</option>
                     <option value="costing_team">Costing Team</option>
                     <option value="accounts">Accounts</option>
                     <option value="viewer">Viewer</option>

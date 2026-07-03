@@ -43,14 +43,14 @@ class ComplaintController extends Controller
         }
         $stats['total'] = (clone $baseStats)->count();
 
-        $csAgents = User::where('status','active')->orderBy('name')->get();
+        $csAgents = User::where('status','active')->where('role','customer_service')->orderBy('name')->get();
 
         return view('complaints.index', compact('complaints','stats','csAgents'));
     }
 
     public function create()
     {
-        $csAgents = User::where('status','active')->orderBy('name')->get();
+        $csAgents = User::where('status','active')->where('role','customer_service')->orderBy('name')->get();
         return view('complaints.create', compact('csAgents'));
     }
 
@@ -95,7 +95,7 @@ class ComplaintController extends Controller
     public function show(Complaint $complaint)
     {
         $complaint->load(['assignedTo','createdBy','branch','history.changedBy']);
-        $csAgents   = User::where('status','active')->orderBy('name')->get();
+        $csAgents   = User::where('status','active')->where('role','customer_service')->orderBy('name')->get();
         $nextStatus = self::nextStatus($complaint->status);
         return view('complaints.show', compact('complaint','csAgents','nextStatus'));
     }

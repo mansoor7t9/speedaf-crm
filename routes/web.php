@@ -170,6 +170,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/{branch}/toggle', [\App\Http\Controllers\BranchController::class, 'toggleStatus'])->name('toggle');
         Route::delete('/{branch}', [\App\Http\Controllers\BranchController::class, 'destroy'])->name('destroy');
     });
+    Route::prefix('complaints')->name('complaints.')->group(function() {
+        Route::get('/',        [\App\Http\Controllers\ComplaintController::class, 'index'])->name('index');
+        Route::get('/create',  [\App\Http\Controllers\ComplaintController::class, 'create'])->name('create');
+        Route::post('/',       [\App\Http\Controllers\ComplaintController::class, 'store'])->name('store');
+        Route::get('/{complaint}',   [\App\Http\Controllers\ComplaintController::class, 'show'])->name('show');
+        Route::patch('/{complaint}/status', [\App\Http\Controllers\ComplaintController::class, 'updateStatus'])->name('status');
+        Route::delete('/{complaint}', [\App\Http\Controllers\ComplaintController::class, 'destroy'])->name('destroy');
+    });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');

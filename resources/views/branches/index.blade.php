@@ -49,22 +49,30 @@
 @forelse($branches as $branch)
 <div class="col-md-6 col-lg-4">
     <div class="card" style="border-radius:14px;overflow:hidden;{{ $branch->status==='inactive'?'opacity:.6;':'' }}">
-        <div style="padding:16px 20px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:flex-start;">
+        <a href="{{ route('branches.show', $branch) }}" style="text-decoration:none;color:inherit;display:block;padding:16px 20px;border-bottom:1px solid #f8fafc;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
             <div>
-                <div style="display:flex;align-items:center;gap:6px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <div style="font-weight:800;font-size:1rem;color:#0f172a;">{{ $branch->name }}</div>
                     @if($branch->type === 'finance')
                     <span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.12);color:#10b981;"><i class="bi bi-cash-coin me-1"></i>FINANCE</span>
                     @elseif($branch->type === 'customer_service')
                     <span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.12);color:#0ea5e9;"><i class="bi bi-headset me-1"></i>CUSTOMER SERVICE</span>
                     @endif
+                    @if($branch->ownership_type === 'franchise')
+                    <span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(139,92,246,.12);color:#8b5cf6;"><i class="bi bi-award-fill me-1"></i>FRANCHISE</span>
+                    @endif
                 </div>
                 <div style="font-size:.75rem;color:#94a3b8;"><i class="bi bi-geo-alt me-1"></i>{{ $branch->city }}, {{ $branch->country->name }}</div>
+                @if($branch->manager_name)
+                <div style="font-size:.72rem;color:#64748b;margin-top:2px;"><i class="bi bi-person-fill me-1"></i>{{ $branch->manager_name }}</div>
+                @endif
             </div>
             <span style="font-size:.65rem;font-weight:700;padding:3px 10px;border-radius:6px;background:{{ $branch->status==='active'?'rgba(16,185,129,.1)':'rgba(148,163,184,.15)' }};color:{{ $branch->status==='active'?'#10b981':'#64748b' }};">
                 {{ ucfirst($branch->status) }}
             </span>
         </div>
+        </a>
         <div style="padding:14px 20px;">
             <code style="font-size:.72rem;background:#fff7ed;color:#ff8300;padding:2px 8px;border-radius:4px;font-weight:700;">{{ $branch->code }}</code>
             <div style="display:flex;gap:16px;margin-top:12px;">
@@ -83,6 +91,7 @@
             </div>
         </div>
         <div style="padding:12px 20px;background:#fafafa;display:flex;gap:8px;">
+            <a href="{{ route('branches.edit', $branch) }}" class="btn btn-sm btn-outline-secondary" style="font-size:.72rem;"><i class="bi bi-pencil-square"></i> Edit</a>
             <button onclick="toggleBranch({{ $branch->id }})" class="btn btn-sm btn-outline-secondary flex-fill" style="font-size:.72rem;">
                 {{ $branch->status==='active' ? 'Deactivate' : 'Activate' }}
             </button>
@@ -141,6 +150,21 @@
                     <label class="form-label fw-600" style="font-size:.82rem;">Branch Code *</label>
                     <input type="text" name="code" class="form-control" placeholder="e.g. LHE-01" required style="text-transform:uppercase;">
                     <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;">Unique code, e.g. LHE-01, MUX-01</div>
+                </div>
+                <div class="mb-3" id="ownershipField">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Ownership Type</label>
+                    <select name="ownership_type" class="form-select">
+                        <option value="company">Company Site</option>
+                        <option value="franchise">Franchise</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Branch Manager Name</label>
+                    <input type="text" name="manager_name" class="form-control" placeholder="Who leads this site?">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Address</label>
+                    <textarea name="address" class="form-control" rows="2" placeholder="Site address"></textarea>
                 </div>
 
                 <hr style="margin:20px 0;">

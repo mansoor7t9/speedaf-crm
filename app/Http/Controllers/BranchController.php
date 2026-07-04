@@ -131,6 +131,7 @@ class BranchController extends Controller
         // Customer Service site - show complaints data instead of orders
         $csStats = null;
         $recentComplaints = null;
+        $csLeaderboard = collect();
         if ($branch->type === 'customer_service') {
             $complaintBase = \App\Models\Complaint::query()
                 ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
@@ -145,9 +146,25 @@ class BranchController extends Controller
                 ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
                 ->when($dateTo, fn($q) => $q->whereDate('created_at','<=',$dateTo))
                 ->latest()->limit(10)->get();
+
+            // Per-agent leaderboard
+            $csAgents = \App\Models\User::where('branch_id', $branch->id)
+                ->where('role', 'customer_service')->get();
+
+            $csLeaderboard = $csAgents->map(function($agent) use ($dateFrom, $dateTo) {
+                $base = \App\Models\Complaint::where('assigned_to', $agent->id)
+                    ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
+                    ->when($dateTo, fn($q) => $q->whereDate('created_at','<=',$dateTo));
+                return [
+                    'name'      => $agent->name,
+                    'total'     => (clone $base)->count(),
+                    'resolved'  => (clone $base)->where('status','resolved')->count(),
+                    'pending'   => (clone $base)->whereIn('status',['assigned','in_conversation'])->count(),
+                ];
+            })->sortByDesc('total')->values();
         }
 
-        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees', 'recentExpenses', 'dateFrom', 'dateTo', 'csStats', 'recentComplaints'));
+        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees', 'recentExpenses', 'dateFrom', 'dateTo', 'csStats', 'recentComplaints', 'csLeaderboard'));
     }
 
     public function exportPdf(Branch $branch)

@@ -60,6 +60,7 @@
     </form>
 </div>
 
+@if($branch->type !== 'customer_service')
 {{-- Overall Stats --}}
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
@@ -102,6 +103,7 @@
         </div>
     </div>
 </div>
+@endif
 
 @if($branch->type !== 'customer_service')
 {{-- Air / Sea Split Stats --}}
@@ -283,6 +285,37 @@
                 </tr>
                 @empty
                 <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8;">No complaints yet</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- CS Agent Leaderboard --}}
+<div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-2 px-4" style="background:#fff7ed;">
+        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-trophy-fill me-2" style="color:#ff8300;"></i>Agent Leaderboard</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
+                    <th class="px-3">Agent</th>
+                    <th class="text-center">Total Handled</th>
+                    <th class="text-center">Resolved</th>
+                    <th class="text-center px-3">Pending</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($csLeaderboard as $row)
+                <tr style="font-size:.8rem;">
+                    <td class="px-3 fw-600">{{ $row['name'] }}</td>
+                    <td class="text-center">{{ $row['total'] }}</td>
+                    <td class="text-center" style="color:#10b981;font-weight:700;">{{ $row['resolved'] }}</td>
+                    <td class="text-center px-3" style="color:#f59e0b;font-weight:700;">{{ $row['pending'] }}</td>
+                </tr>
+                @empty
+                <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No CS agents assigned yet</td></tr>
                 @endforelse
             </tbody>
         </table>

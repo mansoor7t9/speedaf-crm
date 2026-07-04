@@ -141,6 +141,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/export/air/excel', [\App\Http\Controllers\ExportController::class, 'airExcel'])->name('export.air.excel');
     Route::get('/export/sea/pdf',   [\App\Http\Controllers\ExportController::class, 'seaPdf'])->name('export.sea.pdf');
     Route::get('/export/sea/excel', [\App\Http\Controllers\ExportController::class, 'seaExcel'])->name('export.sea.excel');
+    Route::get('/export/complaints/pdf', [\App\Http\Controllers\ExportController::class, 'complaintsPdf'])->name('export.complaints.pdf');
+    Route::get('/export/complaints/excel', [\App\Http\Controllers\ExportController::class, 'complaintsExcel'])->name('export.complaints.excel');
 
     Route::prefix('expenses')->name('expenses.')->group(function() {
         Route::get('/',         [\App\Http\Controllers\ExpenseController::class, 'index'])->name('index');

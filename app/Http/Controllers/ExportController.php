@@ -44,6 +44,70 @@ class ExportController extends Controller
     }
 
     // ── AIR PDF ──────────────────────────────────────
+    // ── COMPLAINTS EXPORT ────────────────────────────
+    private function getComplaints(Request $request)
+    {
+        $query = \App\Models\Complaint::with(['assignedTo','createdBy','branch']);
+
+        if ($s = $request->get('status'))          $query->where('status', $s);
+        if ($t = $request->get('complaint_type'))  $query->where('complaint_type', $t);
+        if ($a = $request->get('assigned_to'))     $query->where('assigned_to', $a);
+        if ($f = $request->get('date_from'))       $query->whereDate('created_at','>=',$f);
+        if ($t = $request->get('date_to'))         $query->whereDate('created_at','<=',$t);
+
+        return $query->latest()->get();
+    }
+
+    public function complaintsPdf(Request $request)
+    {
+        $complaints = $this->getComplaints($request);
+        $status     = $request->get('status','All');
+        $pdf        = app('dompdf.wrapper');
+        $pdf->loadView('exports.complaints-pdf', compact('complaints','status'))
+            ->setPaper('a3','landscape');
+        return $pdf->download('complaints-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    public function complaintsExcel(Request $request)
+    {
+        $complaints = $this->getComplaints($request);
+        $filename   = 'complaints-'.now()->format('Y-m-d').'.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $callback = function() use ($complaints) {
+            $file = fopen('php://output', 'w');
+            fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            fputcsv($file, ['#','Date','Customer','Mobile','WhatsApp','Tracking #','Type','Platform','Branch','Issue','Assigned To','Status','Resolution Notes','Days Open']);
+
+            foreach ($complaints as $i => $c) {
+                fputcsv($file, [
+                    $i+1,
+                    $c->created_at->format('d M Y'),
+                    $c->customer_name,
+                    $c->mobile,
+                    $c->whatsapp ?? '',
+                    $c->tracking_number ?? '',
+                    $c->complaint_type_label,
+                    $c->platform_name ?? '',
+                    $c->branch->name ?? '',
+                    $c->issue_description,
+                    $c->assignedTo->name ?? 'Unassigned',
+                    $c->status_label,
+                    $c->resolution_notes ?? '',
+                    $c->days_received,
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
     public function airPdf(Request $request)
     {
         $orders          = $this->getAirOrders($request);

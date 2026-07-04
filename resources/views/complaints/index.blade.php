@@ -12,9 +12,20 @@
         <h1 class="page-title"><i class="bi bi-headset me-2" style="color:#ff8300;"></i>Customer Service — Complaints</h1>
         <p class="page-subtitle">All branches — centralized complaint management</p>
     </div>
-    <a href="{{ route('complaints.create') }}" class="btn btn-crm btn-sm">
-        <i class="bi bi-plus me-1"></i>New Complaint
-    </a>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('export.complaints.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
+                <li><a class="dropdown-item" href="{{ route('export.complaints.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
+            </ul>
+        </div>
+        <a href="{{ route('complaints.create') }}" class="btn btn-crm btn-sm">
+            <i class="bi bi-plus me-1"></i>New Complaint
+        </a>
+    </div>
 </div>
 
 @if(session('success'))

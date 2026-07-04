@@ -16,6 +16,17 @@
 <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+@if($errors->any())
+<div class="alert alert-danger">
+    <strong>Please fix the following:</strong>
+    <ul class="mb-0 mt-1">
+        @foreach($errors->all() as $e)
+        <li>{{ $e }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
 {{-- Summary --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
@@ -215,6 +226,12 @@ function toggleCityField() {
 function openCreateModal() {
     new bootstrap.Modal(document.getElementById('createBranchModal')).show();
 }
+
+@if($errors->any())
+document.addEventListener('DOMContentLoaded', function() {
+    new bootstrap.Modal(document.getElementById('createBranchModal')).show();
+});
+@endif
 
 function toggleBranch(id) {
     $.ajax({

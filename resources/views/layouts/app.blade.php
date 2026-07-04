@@ -350,6 +350,9 @@ body {
     <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
         <i class="bi bi-geo-alt-fill"></i> Track Order
     </a>
+    <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
+        <i class="bi bi-person-lines-fill"></i> Customer Lookup
+    </a>
     @else
     {{-- Main Nav --}}
     <div class="sidebar-section-label">Main</div>

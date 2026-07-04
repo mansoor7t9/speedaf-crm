@@ -177,6 +177,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/{branch}/toggle', [\App\Http\Controllers\BranchController::class, 'toggleStatus'])->name('toggle');
         Route::delete('/{branch}', [\App\Http\Controllers\BranchController::class, 'destroy'])->name('destroy');
     });
+    Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
+    Route::post('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'search'])->name('customer-lookup.search');
+
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');
     Route::post('/tracking', [\App\Http\Controllers\TrackingController::class, 'search'])->name('tracking.search');
 
@@ -190,6 +193,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
+    Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
+    Route::post('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'search'])->name('customer-lookup.search');
+
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');
     Route::get('/tracking/search', [\App\Http\Controllers\TrackingController::class, 'search'])->name('tracking.search');
     Route::get('/sales-performance', [\App\Http\Controllers\SalesReportController::class, 'index'])->name('sales.performance');

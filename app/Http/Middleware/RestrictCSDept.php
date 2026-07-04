@@ -15,6 +15,7 @@ class RestrictCSDept
             $allowed = $request->routeIs('complaints.*')
                     || $request->routeIs('export.complaints.*')
                     || $request->routeIs('tracking.*')
+                    || $request->routeIs('customer-lookup.*')
                     || $request->routeIs('dashboard')
                     || $request->routeIs('logout')
                     || $request->routeIs('profile*');

@@ -133,6 +133,23 @@ class User extends Authenticatable
         return $this->role === 'country_admin';
     }
 
+    // Department site checks - cross-branch visibility for specific domains
+    public function isFinanceDept(): bool
+    {
+        return $this->branch?->type === 'finance';
+    }
+
+    public function isCustomerServiceDept(): bool
+    {
+        return $this->branch?->type === 'customer_service';
+    }
+
+    // Should this user see data across ALL branches for operational modules (Orders/Customers/Invoices/Expenses)?
+    public function seesAllBranches(): bool
+    {
+        return $this->isHQ() || $this->isFinanceDept();
+    }
+
     public function isOperations(): bool
     {
         return in_array($this->role, ['super_admin', 'admin', 'operations'])

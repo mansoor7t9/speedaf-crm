@@ -4,7 +4,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Branch extends Model
 {
-    protected $fillable = ['country_id','name','city','code','status','created_by'];
+    protected $fillable = ['country_id','name','city','code','status','created_by','type'];
 
     public function country()   { return $this->belongsTo(Country::class); }
     public function createdBy() { return $this->belongsTo(User::class, 'created_by'); }

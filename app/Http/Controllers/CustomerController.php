@@ -15,7 +15,7 @@ class CustomerController extends Controller
         $query = Customer::with(['assignedTo', 'createdBy']);
 
         // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->isHQ()) {
+        if (!$user->seesAllBranches()) {
             $query->where('branch_id', $user->branch_id);
         }
 
@@ -50,7 +50,7 @@ class CustomerController extends Controller
         $user = auth()->user();
         $employees = User::where('status', 'active')
             ->where('role', 'sales')
-            ->when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->get();
         return view('customers.create', compact('employees'));
     }

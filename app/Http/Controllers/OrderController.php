@@ -20,7 +20,7 @@ class OrderController extends Controller
         $query = Order::with(['customer', 'items'])->where('shipment_type','air');
 
         // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->isHQ()) {
+        if (!$user->seesAllBranches()) {
             $query->where('branch_id', $user->branch_id);
         }
 
@@ -54,7 +54,7 @@ class OrderController extends Controller
         if ($request->get('status')) {
             // Remove status filter for stats
             $statsBase = Order::where('shipment_type','air')
-                ->when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
+                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
                 ->when($user->isSales(), fn($q) =>
                     $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
                 )

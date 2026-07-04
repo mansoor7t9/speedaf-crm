@@ -15,7 +15,7 @@ class ExpenseController extends Controller
         $query = Expense::with(['employee','createdBy','approvedBy']);
 
         // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->isHQ()) {
+        if (!$user->seesAllBranches()) {
             $query->where('branch_id', $user->branch_id);
         }
 

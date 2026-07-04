@@ -25,8 +25,9 @@ class BranchController extends Controller
     {
         $request->validate([
             'country_id'    => 'required|exists:countries,id',
+            'type'          => 'required|in:branch,finance,customer_service',
             'name'          => 'required|string|max:100',
-            'city'          => 'required|string|max:100',
+            'city'          => 'nullable|string|max:100',
             'code'          => 'required|string|max:20|unique:branches,code',
             'admin_name'    => 'required|string|max:100',
             'admin_email'   => 'required|email|unique:users,email',
@@ -35,8 +36,9 @@ class BranchController extends Controller
 
         $branch = Branch::create([
             'country_id' => $request->country_id,
+            'type'       => $request->type,
             'name'       => $request->name,
-            'city'       => $request->city,
+            'city'       => $request->city ?: ($request->type === 'branch' ? null : ucwords(str_replace('_',' ',$request->type))),
             'code'       => strtoupper($request->code),
             'status'     => 'active',
             'created_by' => auth()->id(),

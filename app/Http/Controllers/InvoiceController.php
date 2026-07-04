@@ -21,7 +21,7 @@ class InvoiceController extends Controller
         $query = Invoice::with(['customer', 'createdBy']);
 
         // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->isHQ()) {
+        if (!$user->seesAllBranches()) {
             $query->where('branch_id', $user->branch_id);
         }
 
@@ -41,7 +41,7 @@ class InvoiceController extends Controller
         if ($f = $request->get('employee_id')) $query->where('created_by', $f);
 
         // Stats
-        $statsBase = Invoice::when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
+        $statsBase = Invoice::when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id));
 
         $stats = [

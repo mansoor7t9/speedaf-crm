@@ -51,7 +51,14 @@
     <div class="card" style="border-radius:14px;overflow:hidden;{{ $branch->status==='inactive'?'opacity:.6;':'' }}">
         <div style="padding:16px 20px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:flex-start;">
             <div>
-                <div style="font-weight:800;font-size:1rem;color:#0f172a;">{{ $branch->name }}</div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <div style="font-weight:800;font-size:1rem;color:#0f172a;">{{ $branch->name }}</div>
+                    @if($branch->type === 'finance')
+                    <span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.12);color:#10b981;"><i class="bi bi-cash-coin me-1"></i>FINANCE</span>
+                    @elseif($branch->type === 'customer_service')
+                    <span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.12);color:#0ea5e9;"><i class="bi bi-headset me-1"></i>CUSTOMER SERVICE</span>
+                    @endif
+                </div>
                 <div style="font-size:.75rem;color:#94a3b8;"><i class="bi bi-geo-alt me-1"></i>{{ $branch->city }}, {{ $branch->country->name }}</div>
             </div>
             <span style="font-size:.65rem;font-weight:700;padding:3px 10px;border-radius:6px;background:{{ $branch->status==='active'?'rgba(16,185,129,.1)':'rgba(148,163,184,.15)' }};color:{{ $branch->status==='active'?'#10b981':'#64748b' }};">
@@ -107,6 +114,14 @@
             @csrf
             <div class="modal-body px-4 py-3">
                 <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Site Type *</label>
+                    <select name="type" id="siteType" class="form-select" required onchange="toggleCityField()">
+                        <option value="branch">City Branch (e.g. Karachi, Lahore)</option>
+                        <option value="finance">Finance Department (sees all branches' financial data)</option>
+                        <option value="customer_service">Customer Service Department (manages all complaints)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
                     <label class="form-label fw-600" style="font-size:.82rem;">Country *</label>
                     <select name="country_id" class="form-select" required>
                         @foreach($countries as $c)
@@ -118,9 +133,9 @@
                     <label class="form-label fw-600" style="font-size:.82rem;">Branch Name *</label>
                     <input type="text" name="name" class="form-control" placeholder="e.g. Lahore Branch" required>
                 </div>
-                <div class="mb-3">
+                <div class="mb-3" id="cityField">
                     <label class="form-label fw-600" style="font-size:.82rem;">City *</label>
-                    <input type="text" name="city" class="form-control" placeholder="e.g. Lahore" required>
+                    <input type="text" name="city" id="cityInput" class="form-control" placeholder="e.g. Lahore" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-600" style="font-size:.82rem;">Branch Code *</label>
@@ -160,6 +175,19 @@
 
 @push('scripts')
 <script>
+function toggleCityField() {
+    const type = document.getElementById('siteType').value;
+    const cityField = document.getElementById('cityField');
+    const cityInput = document.getElementById('cityInput');
+    if (type === 'branch') {
+        cityField.style.display = 'block';
+        cityInput.required = true;
+    } else {
+        cityField.style.display = 'none';
+        cityInput.required = false;
+    }
+}
+
 function openCreateModal() {
     new bootstrap.Modal(document.getElementById('createBranchModal')).show();
 }

@@ -43,9 +43,9 @@ class DashboardController extends Controller
         // ── OPERATIONS STATS ──────────────────────────
         $branchFilter = fn($q) => $q->where('branch_id', $user->branch_id);
 
-        $baseOrders    = Order::when(!$user->isHQ(), $branchFilter)->when(!$isAdmin, $userFilter);
-        $baseAirOrders = Order::where('shipment_type','air')->when(!$user->isHQ(), $branchFilter)->when(!$isAdmin, $userFilter);
-        $baseSeaOrders = Order::where('shipment_type','sea')->when(!$user->isHQ(), $branchFilter)->when(!$isAdmin, $userFilter);
+        $baseOrders    = Order::when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, $userFilter);
+        $baseAirOrders = Order::where('shipment_type','air')->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, $userFilter);
+        $baseSeaOrders = Order::where('shipment_type','sea')->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, $userFilter);
 
         $opsStats = [
             'total_orders'    => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),
@@ -91,7 +91,7 @@ class DashboardController extends Controller
 
         // Urgent orders
         $urgentOrders = Order::with('customer')
-            ->when(!$user->isHQ(), $branchFilter)
+            ->when(!$user->seesAllBranches(), $branchFilter)
             ->when(!$isAdmin, $userFilter)
             ->whereIn('status', ['khi_warehouse','departed_for_tcs'])
             ->where('payment_received', 0)
@@ -129,7 +129,7 @@ class DashboardController extends Controller
         if ($isAdmin || $user->isFinance()) {
             $leaderboard = User::where('status','active')
                 ->whereNotIn('role',['super_admin'])
-                ->when(!$user->isHQ(), fn($q) => $q->where('branch_id', $user->branch_id))
+                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
                 ->get()
                 ->map(function($emp) use ($dateFrom, $dateTo) {
                     // Count orders where assigned_to OR created_by = emp id
@@ -168,7 +168,7 @@ class DashboardController extends Controller
 
         // ── RECENT ORDERS ─────────────────────────────
         $recentOrders = Order::with('customer')
-            ->when(!$user->isHQ(), $branchFilter)
+            ->when(!$user->seesAllBranches(), $branchFilter)
             ->when(!$isAdmin, $userFilter)
             ->when($dateFrom, $dateFilter)
             ->latest()->limit(8)->get();

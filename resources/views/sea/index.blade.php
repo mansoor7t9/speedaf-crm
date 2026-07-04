@@ -140,9 +140,14 @@ $firstItem = $order->items->first();
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sc }};color:#fff;">{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.1);color:#0ea5e9;"><i class="bi bi-water me-1"></i>SEA</span>
-                @if(auth()->user()->isHQ() && $order->branch)
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;">
-                    <i class="bi bi-geo-alt-fill me-1"></i>{{ $order->branch->name }}
+                @if($order->branch)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">
+                    <i class="bi bi-geo-alt-fill me-1"></i>{{ $order->branch->code }}
+                </span>
+                @endif
+                @if($order->assignedTo)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;">
+                    <i class="bi bi-person-badge-fill me-1"></i>{{ $order->assignedTo->name }}
                 </span>
                 @endif
                 @if($order->container_number)

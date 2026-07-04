@@ -225,9 +225,14 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(255,131,0,.1);color:#ff8300;">
                     <i class="bi bi-airplane-fill me-1"></i>AIR
                 </span>
-                @if(auth()->user()->isHQ() && $order->branch)
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;">
-                    <i class="bi bi-geo-alt-fill me-1"></i>{{ $order->branch->name }}
+                @if($order->branch)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">
+                    <i class="bi bi-geo-alt-fill me-1"></i>{{ $order->branch->code }}
+                </span>
+                @endif
+                @if($order->assignedTo)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;">
+                    <i class="bi bi-person-badge-fill me-1"></i>{{ $order->assignedTo->name }}
                 </span>
                 @endif
                 @if($order->payment_received)

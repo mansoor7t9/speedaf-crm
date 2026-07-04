@@ -40,7 +40,7 @@ class SeaOrderController extends Controller
     public function index(Request $request)
     {
         $user  = auth()->user();
-        $query = Order::with(['customer','items'])
+        $query = Order::with(['customer','items','assignedTo','branch'])
             ->where('shipment_type','sea')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) =>

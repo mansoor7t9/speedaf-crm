@@ -17,7 +17,7 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $user  = auth()->user();
-        $query = Order::with(['customer', 'items'])->where('shipment_type','air');
+        $query = Order::with(['customer', 'items', 'assignedTo', 'branch'])->where('shipment_type','air');
 
         // Branch isolation - HQ sees all, others see only their branch
         if (!$user->seesAllBranches()) {

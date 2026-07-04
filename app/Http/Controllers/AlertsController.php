@@ -10,6 +10,7 @@ class AlertsController extends Controller
     public function index(Request $request)
     {
         $user      = auth()->user();
+        abort_if($user->isCustomerServiceDept() || $user->isFinanceDept(), 403, 'Alerts are not available for this site type.');
         $threshold = intval($request->get('days', 2));
 
         // ── AIR ORDERS ──────────────────────────────────
@@ -22,6 +23,7 @@ class AlertsController extends Controller
         $stuckAir = Order::with(['customer','assignedTo','history'])
             ->where('shipment_type','air')
             ->whereIn('status', $activeAirStatuses)
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) =>
                 $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id))
             )
@@ -50,6 +52,7 @@ class AlertsController extends Controller
         $stuckSea = Order::with(['customer','assignedTo','history'])
             ->where('shipment_type','sea')
             ->whereIn('sea_status', $activeSeaStatuses)
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) =>
                 $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id))
             )
@@ -73,6 +76,7 @@ class AlertsController extends Controller
 
         $stuckQueries = Query::with(['assignedTo'])
             ->whereIn('status', $activeQueryStatuses)
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('assigned_to', $user->id))
             ->get()
             ->map(function($q) {
@@ -130,17 +134,20 @@ class AlertsController extends Controller
 
         $airCount = Order::where('shipment_type','air')
             ->whereIn('status', ['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when(!$user->canViewAllData(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))
             ->where('updated_at', '<', now()->subDays(2))
             ->count();
 
         $seaCount = Order::where('shipment_type','sea')
             ->whereIn('sea_status', ['pending','inbound','loading','arrived','customs','khi_warehouse','last_mile'])
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when(!$user->canViewAllData(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))
             ->where('updated_at', '<', now()->subDays(2))
             ->count();
 
         $queryCount = Query::whereIn('status', ['assigned','in_conversation','at_costing','rates_received','rates_given'])
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('assigned_to', $user->id))
             ->where('status_changed_at', '<', now()->subDays(2))
             ->count();

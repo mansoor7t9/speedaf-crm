@@ -33,12 +33,18 @@
 </div>
 @endif
 
-{{-- Stats --}}
-<div class="row g-3 mb-4">
+{{-- Overall Stats --}}
+<div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
             <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Total Orders</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#ff8300;margin-top:4px;">{{ $stats['orders'] }}</div>
+            <div style="font-size:1.5rem;font-weight:800;color:#ff8300;margin-top:4px;">{{ $stats['total_orders'] }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card" style="border-radius:14px;padding:16px;">
+            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Total Revenue</div>
+            <div style="font-size:1.3rem;font-weight:800;color:#10b981;margin-top:4px;">Rs. {{ number_format($stats['total_revenue']) }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
@@ -49,45 +55,79 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
-            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Revenue</div>
-            <div style="font-size:1.3rem;font-weight:800;color:#10b981;margin-top:4px;">Rs. {{ number_format($stats['revenue']) }}</div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card" style="border-radius:14px;padding:16px;">
             <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Staff</div>
             <div style="font-size:1.5rem;font-weight:800;color:#0ea5e9;margin-top:4px;">{{ $stats['employees'] }}</div>
         </div>
     </div>
 </div>
 
+{{-- Air / Sea Split Stats --}}
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card" style="border-radius:14px;padding:16px;border-left:4px solid #ff8300;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <i class="bi bi-airplane-fill" style="color:#ff8300;font-size:1.1rem;"></i>
+                <span style="font-weight:700;font-size:.9rem;color:#0f172a;">Air Cargo</span>
+            </div>
+            <div style="display:flex;gap:24px;">
+                <div>
+                    <div style="font-size:1.3rem;font-weight:800;color:#0f172a;">{{ $stats['air_orders'] }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Orders</div>
+                </div>
+                <div>
+                    <div style="font-size:1.3rem;font-weight:800;color:#10b981;">Rs. {{ number_format($stats['air_revenue']) }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Revenue</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card" style="border-radius:14px;padding:16px;border-left:4px solid #0ea5e9;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <i class="bi bi-water" style="color:#0ea5e9;font-size:1.1rem;"></i>
+                <span style="font-weight:700;font-size:.9rem;color:#0f172a;">Sea Cargo</span>
+            </div>
+            <div style="display:flex;gap:24px;">
+                <div>
+                    <div style="font-size:1.3rem;font-weight:800;color:#0f172a;">{{ $stats['sea_orders'] }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Orders</div>
+                </div>
+                <div>
+                    <div style="font-size:1.3rem;font-weight:800;color:#10b981;">Rs. {{ number_format($stats['sea_revenue']) }}</div>
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Revenue</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="row g-3">
-{{-- Recent Orders --}}
-<div class="col-lg-7">
+{{-- Recent Air Orders --}}
+<div class="col-lg-6">
     <div class="card" style="border-radius:14px;overflow:hidden;">
-        <div class="card-header py-2 px-4" style="background:#f8fafc;">
-            <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-box-seam me-2" style="color:#ff8300;"></i>Recent Orders</h6>
+        <div class="card-header py-2 px-4" style="background:#fff7ed;">
+            <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-airplane-fill me-2" style="color:#ff8300;"></i>Recent Air Orders</h6>
         </div>
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>
-                    <tr style="font-size:.68rem;color:#94a3b8;text-transform:uppercase;">
+                    <tr style="font-size:.65rem;color:#94a3b8;text-transform:uppercase;">
                         <th class="px-3">Order #</th>
                         <th>Customer</th>
-                        <th>Status</th>
+                        <th>Sales Person</th>
                         <th class="text-end px-3">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($recentOrders as $o)
-                    <tr style="font-size:.8rem;">
+                    @forelse($recentAirOrders as $o)
+                    <tr style="font-size:.78rem;">
                         <td class="px-3 fw-600">{{ $o->order_number }}</td>
                         <td>{{ $o->customer->name ?? 'Deleted Customer' }}</td>
-                        <td><span style="font-size:.68rem;padding:2px 8px;border-radius:5px;background:#fff7ed;color:#c2410c;">{{ $o->status_label ?? $o->status }}</span></td>
+                        <td style="color:#64748b;">{{ $o->assignedTo->name ?? '—' }}</td>
                         <td class="text-end px-3">Rs. {{ number_format($o->total_amount) }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No orders yet</td></tr>
+                    <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No air orders yet</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -95,29 +135,62 @@
     </div>
 </div>
 
-{{-- Employees --}}
-<div class="col-lg-5">
+{{-- Recent Sea Orders --}}
+<div class="col-lg-6">
     <div class="card" style="border-radius:14px;overflow:hidden;">
-        <div class="card-header py-2 px-4" style="background:#f8fafc;">
-            <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->count() }})</h6>
+        <div class="card-header py-2 px-4" style="background:#f0f9ff;">
+            <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-water me-2" style="color:#0ea5e9;"></i>Recent Sea Orders</h6>
         </div>
-        <div style="padding:8px 0;">
-            @forelse($employees as $emp)
-            <div style="display:flex;align-items:center;gap:10px;padding:8px 20px;border-bottom:1px solid #f8fafc;">
-                <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <span style="font-size:.7rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
-                </div>
-                <div style="flex:1;min-width:0;">
-                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $emp->name }}</div>
-                    <div style="font-size:.7rem;color:#94a3b8;">{{ ucfirst(str_replace('_',' ',$emp->role)) }}</div>
-                </div>
-            </div>
-            @empty
-            <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
-            @endforelse
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr style="font-size:.65rem;color:#94a3b8;text-transform:uppercase;">
+                        <th class="px-3">Order #</th>
+                        <th>Customer</th>
+                        <th>Sales Person</th>
+                        <th class="text-end px-3">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($recentSeaOrders as $o)
+                    <tr style="font-size:.78rem;">
+                        <td class="px-3 fw-600">{{ $o->order_number }}</td>
+                        <td>{{ $o->customer->name ?? 'Deleted Customer' }}</td>
+                        <td style="color:#64748b;">{{ $o->assignedTo->name ?? '—' }}</td>
+                        <td class="text-end px-3">Rs. {{ number_format($o->total_amount) }}</td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No sea orders yet</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
+</div>
+
+{{-- Employees --}}
+<div class="card mt-3" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-2 px-4" style="background:#f8fafc;">
+        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->count() }})</h6>
+    </div>
+    <div class="row g-0">
+    @forelse($employees as $emp)
+    <div class="col-md-4 col-lg-3">
+        <div style="display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #f8fafc;border-right:1px solid #f8fafc;">
+            <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <span style="font-size:.7rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
+            </div>
+            <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $emp->name }}</div>
+                <div style="font-size:.7rem;color:#94a3b8;">{{ ucfirst(str_replace('_',' ',$emp->role)) }}</div>
+            </div>
+        </div>
+    </div>
+    @empty
+    <div class="col-12" style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
+    @endforelse
+    </div>
 </div>
 
 @endsection

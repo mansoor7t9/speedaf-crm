@@ -68,22 +68,33 @@ class BranchController extends Controller
     {
         $branch->load(['country']);
 
-        $stats = [
-            'orders'    => \App\Models\Order::where('branch_id', $branch->id)->count(),
-            'customers' => \App\Models\Customer::where('branch_id', $branch->id)->count(),
-            'revenue'   => \App\Models\Order::where('branch_id', $branch->id)->sum('total_amount'),
-            'employees' => \App\Models\User::where('branch_id', $branch->id)->count(),
-        ];
+        $airBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','air');
+        $seaBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','sea');
 
-        $recentOrders = \App\Models\Order::with('customer')
-            ->where('branch_id', $branch->id)
+        $stats = [
+            'customers'    => \App\Models\Customer::where('branch_id', $branch->id)->count(),
+            'employees'    => \App\Models\User::where('branch_id', $branch->id)->count(),
+            'air_orders'   => (clone $airBase)->count(),
+            'air_revenue'  => (clone $airBase)->sum('total_amount'),
+            'sea_orders'   => (clone $seaBase)->count(),
+            'sea_revenue'  => (clone $seaBase)->sum('total_amount'),
+        ];
+        $stats['total_orders']  = $stats['air_orders'] + $stats['sea_orders'];
+        $stats['total_revenue'] = $stats['air_revenue'] + $stats['sea_revenue'];
+
+        $recentAirOrders = \App\Models\Order::with(['customer','assignedTo'])
+            ->where('branch_id', $branch->id)->where('shipment_type','air')
+            ->latest()->limit(10)->get();
+
+        $recentSeaOrders = \App\Models\Order::with(['customer','assignedTo'])
+            ->where('branch_id', $branch->id)->where('shipment_type','sea')
             ->latest()->limit(10)->get();
 
         $employees = \App\Models\User::where('branch_id', $branch->id)
             ->whereNotIn('role', ['super_admin'])
             ->orderBy('name')->get();
 
-        return view('branches.show', compact('branch', 'stats', 'recentOrders', 'employees'));
+        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees'));
     }
 
     public function edit(Branch $branch)

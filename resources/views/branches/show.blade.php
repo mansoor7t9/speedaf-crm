@@ -105,6 +105,40 @@
 </div>
 @endif
 
+{{-- Employees grouped by department - column layout --}}
+<div class="card mt-3" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-2 px-4" style="background:#f8fafc;">
+        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->flatten()->count() }})</h6>
+    </div>
+    @if($employees->isEmpty())
+    <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
+    @else
+    <div style="display:flex;overflow-x:auto;">
+        @foreach($employees as $group => $members)
+        <div style="flex:1;min-width:220px;border-right:1px solid #f1f5f9;">
+            <div style="padding:10px 16px;background:#fafafa;border-bottom:1px solid #f1f5f9;">
+                <span style="font-size:.68rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:.4px;">{{ $group }} ({{ $members->count() }})</span>
+            </div>
+            @foreach($members as $emp)
+            <div style="padding:12px 16px;border-bottom:1px solid #f8fafc;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <span style="font-size:.65rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-weight:700;font-size:.8rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $emp->name }}</div>
+                    </div>
+                </div>
+                <div style="font-size:.66rem;color:#94a3b8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $emp->email }}</div>
+                <div style="font-size:.64rem;color:#cbd5e1;margin-top:2px;">Joined {{ $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d M Y') : $emp->created_at->format('d M Y') }}</div>
+            </div>
+            @endforeach
+        </div>
+        @endforeach
+    </div>
+    @endif
+</div>
+
 @if($branch->type !== 'customer_service')
 {{-- Air / Sea Split Stats --}}
 <div class="row g-3 mb-4">
@@ -291,31 +325,31 @@
     </div>
 </div>
 
-{{-- CS Agent Leaderboard --}}
-<div class="card mb-3" style="border-radius:14px;overflow:hidden;">
-    <div class="card-header py-2 px-4" style="background:#fff7ed;">
-        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-trophy-fill me-2" style="color:#ff8300;"></i>Agent Leaderboard</h6>
+{{-- CS Agent Leaderboard (compact) --}}
+<div class="card mb-3" style="border-radius:12px;overflow:hidden;max-width:480px;">
+    <div class="card-header py-2 px-3" style="background:#fff7ed;">
+        <h6 class="mb-0 fw-600" style="font-size:.76rem;"><i class="bi bi-trophy-fill me-2" style="color:#ff8300;"></i>Agent Leaderboard</h6>
     </div>
     <div class="table-responsive">
         <table class="table table-sm mb-0">
             <thead>
-                <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
-                    <th class="px-3">Agent</th>
-                    <th class="text-center">Total Handled</th>
-                    <th class="text-center">Resolved</th>
-                    <th class="text-center px-3">Pending</th>
+                <tr style="font-size:.58rem;color:#94a3b8;text-transform:uppercase;">
+                    <th class="px-2 py-1">Agent</th>
+                    <th class="text-center py-1">Total</th>
+                    <th class="text-center py-1">Resolved</th>
+                    <th class="text-center px-2 py-1">Pending</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($csLeaderboard as $row)
-                <tr style="font-size:.8rem;">
-                    <td class="px-3 fw-600">{{ $row['name'] }}</td>
-                    <td class="text-center">{{ $row['total'] }}</td>
-                    <td class="text-center" style="color:#10b981;font-weight:700;">{{ $row['resolved'] }}</td>
-                    <td class="text-center px-3" style="color:#f59e0b;font-weight:700;">{{ $row['pending'] }}</td>
+                <tr style="font-size:.72rem;">
+                    <td class="px-2 py-1 fw-600">{{ $row['name'] }}</td>
+                    <td class="text-center py-1">{{ $row['total'] }}</td>
+                    <td class="text-center py-1" style="color:#10b981;font-weight:700;">{{ $row['resolved'] }}</td>
+                    <td class="text-center px-2 py-1" style="color:#f59e0b;font-weight:700;">{{ $row['pending'] }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No CS agents assigned yet</td></tr>
+                <tr><td colspan="4" class="text-center py-2" style="color:#94a3b8;font-size:.72rem;">No CS agents assigned yet</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -326,6 +360,7 @@
 </div>
 </div>
 
+@if($branch->type !== 'customer_service')
 {{-- Recent Expenses --}}
 <div class="card mt-3" style="border-radius:14px;overflow:hidden;">
     <div class="card-header py-2 px-4" style="background:#fef2f2;">
@@ -360,39 +395,6 @@
         </table>
     </div>
 </div>
-
-{{-- Employees grouped by department - column layout --}}
-<div class="card mt-3" style="border-radius:14px;overflow:hidden;">
-    <div class="card-header py-2 px-4" style="background:#f8fafc;">
-        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->flatten()->count() }})</h6>
-    </div>
-    @if($employees->isEmpty())
-    <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
-    @else
-    <div style="display:flex;overflow-x:auto;">
-        @foreach($employees as $group => $members)
-        <div style="flex:1;min-width:220px;border-right:1px solid #f1f5f9;">
-            <div style="padding:10px 16px;background:#fafafa;border-bottom:1px solid #f1f5f9;">
-                <span style="font-size:.68rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:.4px;">{{ $group }} ({{ $members->count() }})</span>
-            </div>
-            @foreach($members as $emp)
-            <div style="padding:12px 16px;border-bottom:1px solid #f8fafc;">
-                <div style="display:flex;align-items:center;gap:8px;">
-                    <div style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                        <span style="font-size:.65rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <div style="font-weight:700;font-size:.8rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $emp->name }}</div>
-                    </div>
-                </div>
-                <div style="font-size:.66rem;color:#94a3b8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $emp->email }}</div>
-                <div style="font-size:.64rem;color:#cbd5e1;margin-top:2px;">Joined {{ $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d M Y') : $emp->created_at->format('d M Y') }}</div>
-            </div>
-            @endforeach
-        </div>
-        @endforeach
-    </div>
-    @endif
-</div>
+@endif
 
 @endsection

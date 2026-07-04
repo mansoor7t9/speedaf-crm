@@ -8,7 +8,7 @@ class Complaint extends Model
         'customer_name','mobile','whatsapp','tracking_number',
         'complaint_type','platform_name','branch_id','issue_description',
         'assigned_to','status','resolution_notes','status_changed_at',
-        'assigned_at','created_by'
+        'assigned_at','created_by','is_priority'
     ];
 
     protected $casts = [

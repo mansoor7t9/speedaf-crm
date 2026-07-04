@@ -80,12 +80,15 @@
 
 {{-- List --}}
 @forelse($complaints as $c)
-<div class="c-row" id="c-row-{{ $c->id }}">
+<div class="c-row" id="c-row-{{ $c->id }}" style="{{ $c->is_priority ? 'border:1.5px solid #ef4444;' : '' }}">
     <div style="display:flex;">
-        <div style="width:4px;background:{{ $c->status_color }};flex-shrink:0;"></div>
+        <div style="width:4px;background:{{ $c->is_priority ? '#ef4444' : $c->status_color }};flex-shrink:0;"></div>
         <div style="flex:1;padding:12px 16px;">
 
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                @if($c->is_priority)
+                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#ef4444;color:#fff;"><i class="bi bi-exclamation-triangle-fill me-1"></i>PRIORITY</span>
+                @endif
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $c->customer_name }}</span>
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $c->status_color }};color:#fff;">{{ $c->status_label }}</span>
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:#f1f5f9;color:#64748b;">{{ $c->complaint_type_label }}</span>

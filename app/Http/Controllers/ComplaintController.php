@@ -34,7 +34,7 @@ class ComplaintController extends Controller
         if ($a = $request->get('assigned_to'))   $query->where('assigned_to', $a);
         if ($t = $request->get('complaint_type'))$query->where('complaint_type', $t);
 
-        $complaints = $query->latest()->paginate(20)->withQueryString();
+        $complaints = $query->orderByDesc('is_priority')->latest()->paginate(20)->withQueryString();
 
         $baseStats = Complaint::query();
         $stats = [];
@@ -61,6 +61,7 @@ class ComplaintController extends Controller
             'mobile'            => 'required|string|max:30',
             'complaint_type'    => 'required|in:china_pakistan,platform_order,branch_service,other',
             'issue_description' => 'required|string',
+            'is_priority'       => 'nullable|boolean',
         ]);
 
         $status = $request->assigned_to ? 'assigned' : 'pending';
@@ -79,6 +80,7 @@ class ComplaintController extends Controller
             'status_changed_at'  => now(),
             'assigned_at'        => $request->assigned_to ? now() : null,
             'created_by'         => auth()->id(),
+            'is_priority'        => $request->boolean('is_priority'),
         ]);
 
         ComplaintHistory::create([

@@ -83,6 +83,13 @@
                 <label class="form-label fw-600" style="font-size:.82rem;">Issue Description *</label>
                 <textarea name="issue_description" class="form-control" rows="4" placeholder="Describe the customer's complaint in detail..." required></textarea>
             </div>
+
+            <div class="col-12">
+                <div class="form-check" style="background:#fef2f2;padding:10px 14px;border-radius:8px;border:1px solid #fecaca;">
+                    <input type="checkbox" name="is_priority" id="isPriority" class="form-check-input" value="1">
+                    <label class="form-check-label fw-600" for="isPriority" style="font-size:.85rem;color:#dc2626;"><i class="bi bi-exclamation-triangle-fill me-1"></i>Mark as Priority / Urgent</label>
+                </div>
+            </div>
         </div>
     </div>
 </div>

@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\RestrictOfficeBoy::class,
+            \App\Http\Middleware\RestrictCSDept::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -338,6 +338,15 @@ body {
     <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
         <i class="bi bi-cash-stack"></i> My Expenses
     </a>
+    @elseif(auth()->user()->isCustomerServiceDept())
+    {{-- CS DEPARTMENT: Only Complaints --}}
+    <div class="sidebar-section-label">Main</div>
+    <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
+        <i class="bi bi-headset"></i> Customer Service
+    </a>
     @else
     {{-- Main Nav --}}
     <div class="sidebar-section-label">Main</div>

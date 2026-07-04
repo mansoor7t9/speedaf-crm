@@ -128,7 +128,26 @@ class BranchController extends Controller
             ->when($dateTo, fn($q) => $q->whereDate('expense_date','<=',$dateTo))
             ->latest()->limit(10)->get();
 
-        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees', 'recentExpenses', 'dateFrom', 'dateTo'));
+        // Customer Service site - show complaints data instead of orders
+        $csStats = null;
+        $recentComplaints = null;
+        if ($branch->type === 'customer_service') {
+            $complaintBase = \App\Models\Complaint::query()
+                ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
+                ->when($dateTo, fn($q) => $q->whereDate('created_at','<=',$dateTo));
+
+            $csStats = ['total' => (clone $complaintBase)->count()];
+            foreach (\App\Models\Complaint::$statuses as $k => $v) {
+                $csStats[$k] = (clone $complaintBase)->where('status', $k)->count();
+            }
+
+            $recentComplaints = \App\Models\Complaint::with(['assignedTo','branch'])
+                ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
+                ->when($dateTo, fn($q) => $q->whereDate('created_at','<=',$dateTo))
+                ->latest()->limit(10)->get();
+        }
+
+        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees', 'recentExpenses', 'dateFrom', 'dateTo', 'csStats', 'recentComplaints'));
     }
 
     public function exportPdf(Branch $branch)

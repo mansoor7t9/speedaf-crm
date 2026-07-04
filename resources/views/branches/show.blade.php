@@ -103,6 +103,7 @@
     </div>
 </div>
 
+@if($branch->type !== 'customer_service')
 {{-- Air / Sea Split Stats --}}
 <div class="row g-3 mb-4">
     <div class="col-md-6">
@@ -234,6 +235,61 @@
             </table>
         </div>
     </div>
+@else
+{{-- Customer Service Stats --}}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-2">
+        <div class="card" style="border-radius:14px;padding:14px;text-align:center;">
+            <div style="font-size:1.3rem;font-weight:800;color:#0f172a;">{{ $csStats['total'] ?? 0 }}</div>
+            <div style="font-size:.62rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Total</div>
+        </div>
+    </div>
+    @foreach(\App\Models\Complaint::$statuses as $key => $info)
+    <div class="col-6 col-md-2">
+        <div class="card" style="border-radius:14px;padding:14px;text-align:center;">
+            <div style="font-size:1.3rem;font-weight:800;color:{{ $info['color'] }};">{{ $csStats[$key] ?? 0 }}</div>
+            <div style="font-size:.62rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">{{ $info['label'] }}</div>
+        </div>
+    </div>
+    @endforeach
+</div>
+
+{{-- Recent Complaints --}}
+<div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-2 px-4" style="background:#f0f9ff;">
+        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-headset me-2" style="color:#0ea5e9;"></i>Recent Complaints</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
+                    <th class="px-3">Customer</th>
+                    <th>Type</th>
+                    <th>Branch</th>
+                    <th>Assigned To</th>
+                    <th>Status</th>
+                    <th class="px-3">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($recentComplaints as $comp)
+                <tr style="font-size:.78rem;">
+                    <td class="px-3 fw-600">{{ $comp->customer_name }}</td>
+                    <td style="color:#64748b;">{{ $comp->complaint_type_label }}</td>
+                    <td style="color:#64748b;">{{ $comp->branch->name ?? '—' }}</td>
+                    <td style="color:#64748b;">{{ $comp->assignedTo->name ?? 'Unassigned' }}</td>
+                    <td><span style="font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:5px;background:{{ $comp->status_color }};color:#fff;">{{ $comp->status_label }}</span></td>
+                    <td class="px-3" style="color:#94a3b8;">{{ $comp->created_at->format('d M Y') }}</td>
+                </tr>
+                @empty
+                <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8;">No complaints yet</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
 </div>
 </div>
 
@@ -272,34 +328,38 @@
     </div>
 </div>
 
-{{-- Employees grouped by department --}}
+{{-- Employees grouped by department - column layout --}}
 <div class="card mt-3" style="border-radius:14px;overflow:hidden;">
     <div class="card-header py-2 px-4" style="background:#f8fafc;">
         <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->flatten()->count() }})</h6>
     </div>
-    @forelse($employees as $group => $members)
-    <div style="padding:10px 20px 4px;background:#fafafa;border-bottom:1px solid #f1f5f9;">
-        <span style="font-size:.68rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:.4px;">{{ $group }} ({{ $members->count() }})</span>
-    </div>
-    <div class="row g-0">
-    @foreach($members as $emp)
-    <div class="col-md-6 col-lg-4">
-        <div style="display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #f8fafc;border-right:1px solid #f8fafc;">
-            <div style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <span style="font-size:.7rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
-            </div>
-            <div style="flex:1;min-width:0;">
-                <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $emp->name }}</div>
-                <div style="font-size:.68rem;color:#94a3b8;">{{ $emp->email }}</div>
-                <div style="font-size:.66rem;color:#cbd5e1;">Joined {{ $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d M Y') : $emp->created_at->format('d M Y') }}</div>
-            </div>
-        </div>
-    </div>
-    @endforeach
-    </div>
-    @empty
+    @if($employees->isEmpty())
     <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
-    @endforelse
+    @else
+    <div style="display:flex;overflow-x:auto;">
+        @foreach($employees as $group => $members)
+        <div style="flex:1;min-width:220px;border-right:1px solid #f1f5f9;">
+            <div style="padding:10px 16px;background:#fafafa;border-bottom:1px solid #f1f5f9;">
+                <span style="font-size:.68rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:.4px;">{{ $group }} ({{ $members->count() }})</span>
+            </div>
+            @foreach($members as $emp)
+            <div style="padding:12px 16px;border-bottom:1px solid #f8fafc;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <span style="font-size:.65rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-weight:700;font-size:.8rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $emp->name }}</div>
+                    </div>
+                </div>
+                <div style="font-size:.66rem;color:#94a3b8;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $emp->email }}</div>
+                <div style="font-size:.64rem;color:#cbd5e1;margin-top:2px;">Joined {{ $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d M Y') : $emp->created_at->format('d M Y') }}</div>
+            </div>
+            @endforeach
+        </div>
+        @endforeach
+    </div>
+    @endif
 </div>
 
 @endsection

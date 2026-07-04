@@ -42,6 +42,24 @@
 </div>
 @endif
 
+{{-- Date Filter --}}
+<div class="card mb-3" style="border-radius:12px;padding:12px 20px;">
+    <form method="GET" class="d-flex flex-wrap gap-2 align-items-end">
+        <div>
+            <label style="font-size:.68rem;color:#94a3b8;font-weight:700;text-transform:uppercase;display:block;margin-bottom:3px;">From Date</label>
+            <input type="date" name="date_from" class="form-control form-control-sm" value="{{ $dateFrom }}" style="font-size:.8rem;">
+        </div>
+        <div>
+            <label style="font-size:.68rem;color:#94a3b8;font-weight:700;text-transform:uppercase;display:block;margin-bottom:3px;">To Date</label>
+            <input type="date" name="date_to" class="form-control form-control-sm" value="{{ $dateTo }}" style="font-size:.8rem;">
+        </div>
+        <button type="submit" class="btn btn-crm btn-sm">Filter</button>
+        @if($dateFrom || $dateTo)
+        <a href="{{ route('branches.show', $branch) }}" class="btn btn-outline-secondary btn-sm">Clear</a>
+        @endif
+    </form>
+</div>
+
 {{-- Overall Stats --}}
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
@@ -219,28 +237,69 @@
 </div>
 </div>
 
-{{-- Employees --}}
+{{-- Recent Expenses --}}
+<div class="card mt-3" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-2 px-4" style="background:#fef2f2;">
+        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-receipt me-2" style="color:#ef4444;"></i>Recent Expenses</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
+                    <th class="px-3">Date</th>
+                    <th>Category</th>
+                    <th>Submitted By</th>
+                    <th>Status</th>
+                    <th class="text-end px-3">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($recentExpenses as $ex)
+                <tr style="font-size:.78rem;">
+                    <td class="px-3">{{ \Carbon\Carbon::parse($ex->expense_date)->format('d M Y') }}</td>
+                    <td>{{ $ex->category ?? ucfirst($ex->type) }}</td>
+                    <td style="color:#64748b;">{{ $ex->createdBy->name ?? '—' }}</td>
+                    <td>
+                        <span style="font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:5px;background:{{ $ex->status==='approved'?'rgba(16,185,129,.1)':'rgba(245,158,11,.1)' }};color:{{ $ex->status==='approved'?'#10b981':'#d97706' }};">{{ ucfirst($ex->status) }}</span>
+                    </td>
+                    <td class="text-end px-3 fw-600" style="color:#ef4444;">Rs. {{ number_format($ex->amount) }}</td>
+                </tr>
+                @empty
+                <tr><td colspan="5" class="text-center py-4" style="color:#94a3b8;">No expenses recorded</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{-- Employees grouped by department --}}
 <div class="card mt-3" style="border-radius:14px;overflow:hidden;">
     <div class="card-header py-2 px-4" style="background:#f8fafc;">
-        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->count() }})</h6>
+        <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-people-fill me-2" style="color:#ff8300;"></i>Staff ({{ $employees->flatten()->count() }})</h6>
+    </div>
+    @forelse($employees as $group => $members)
+    <div style="padding:10px 20px 4px;background:#fafafa;border-bottom:1px solid #f1f5f9;">
+        <span style="font-size:.68rem;font-weight:700;color:#ff8300;text-transform:uppercase;letter-spacing:.4px;">{{ $group }} ({{ $members->count() }})</span>
     </div>
     <div class="row g-0">
-    @forelse($employees as $emp)
-    <div class="col-md-4 col-lg-3">
+    @foreach($members as $emp)
+    <div class="col-md-6 col-lg-4">
         <div style="display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #f8fafc;border-right:1px solid #f8fafc;">
-            <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <span style="font-size:.7rem;font-weight:800;color:#fff;">{{ strtoupper(substr($emp->name,0,2)) }}</span>
             </div>
             <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $emp->name }}</div>
-                <div style="font-size:.7rem;color:#94a3b8;">{{ ucfirst(str_replace('_',' ',$emp->role)) }}</div>
+                <div style="font-size:.68rem;color:#94a3b8;">{{ $emp->email }}</div>
+                <div style="font-size:.66rem;color:#cbd5e1;">Joined {{ $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d M Y') : $emp->created_at->format('d M Y') }}</div>
             </div>
         </div>
     </div>
-    @empty
-    <div class="col-12" style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
-    @endforelse
+    @endforeach
     </div>
+    @empty
+    <div style="text-align:center;padding:20px;color:#94a3b8;font-size:.83rem;">No staff assigned</div>
+    @endforelse
 </div>
 
 @endsection

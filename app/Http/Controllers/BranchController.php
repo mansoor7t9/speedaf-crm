@@ -64,14 +64,24 @@ class BranchController extends Controller
         return redirect()->route('branches.index')->with('success','Branch created! Admin account ready to login.');
     }
 
-    public function show(Branch $branch)
+    public function show(Request $request, Branch $branch)
     {
         $branch->load(['country']);
 
-        $airBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','air');
-        $seaBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','sea');
+        $dateFrom = $request->get('date_from');
+        $dateTo   = $request->get('date_to');
 
-        $totalExpenses = \App\Models\Expense::where('branch_id', $branch->id)->where('status','approved')->sum('amount');
+        $airBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','air')
+            ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
+            ->when($dateTo, fn($q) => $q->whereDate('created_at','<=',$dateTo));
+        $seaBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','sea')
+            ->when($dateFrom, fn($q) => $q->whereDate('created_at','>=',$dateFrom))
+            ->when($dateTo, fn($q) => $q->whereDate('created_at','<=',$dateTo));
+
+        $totalExpenses = \App\Models\Expense::where('branch_id', $branch->id)->where('status','approved')
+            ->when($dateFrom, fn($q) => $q->whereDate('expense_date','>=',$dateFrom))
+            ->when($dateTo, fn($q) => $q->whereDate('expense_date','<=',$dateTo))
+            ->sum('amount');
 
         $stats = [
             'customers'     => \App\Models\Customer::where('branch_id', $branch->id)->count(),
@@ -101,9 +111,24 @@ class BranchController extends Controller
 
         $employees = \App\Models\User::where('branch_id', $branch->id)
             ->whereNotIn('role', ['super_admin'])
-            ->orderBy('name')->get();
+            ->orderBy('role')->orderBy('name')->get()
+            ->groupBy(function($e) {
+                if (str_contains($e->role, 'sales')) return 'Sales';
+                if (str_contains($e->role, 'operations')) return 'Operations';
+                if ($e->role === 'costing_team') return 'Costing';
+                if ($e->role === 'accounts') return 'Accounts';
+                if ($e->role === 'customer_service') return 'Customer Service';
+                if ($e->role === 'admin') return 'Admin';
+                return 'Other';
+            });
 
-        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees'));
+        $recentExpenses = \App\Models\Expense::with('createdBy')
+            ->where('branch_id', $branch->id)
+            ->when($dateFrom, fn($q) => $q->whereDate('expense_date','>=',$dateFrom))
+            ->when($dateTo, fn($q) => $q->whereDate('expense_date','<=',$dateTo))
+            ->latest()->limit(10)->get();
+
+        return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees', 'recentExpenses', 'dateFrom', 'dateTo'));
     }
 
     public function exportPdf(Branch $branch)

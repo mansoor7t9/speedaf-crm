@@ -7,7 +7,7 @@ class Expense extends Model
     protected $fillable = [
         'type','category','employee_id','amount','expense_date',
         'description','payment_method','receipt_path','created_by',
-        'status','approved_by','approved_at','rejection_reason'
+        'status','approved_by','approved_at','rejection_reason','branch_id'
     ];
 
     protected $casts = [

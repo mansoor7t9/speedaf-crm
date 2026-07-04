@@ -4,7 +4,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Customer extends Model {
     use SoftDeletes;
-    protected $fillable = ['customer_code','name','company_name','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','created_by'];
+    protected $fillable = ['customer_code','name','company_name','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','created_by','branch_id'];
     public function assignedTo() { return $this->belongsTo(User::class,'assigned_to'); }
     public function createdBy()  { return $this->belongsTo(User::class,'created_by'); }
     public function branch()      { return $this->belongsTo(Branch::class); }

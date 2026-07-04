@@ -22,7 +22,7 @@ class Order extends Model {
         'speedaf_tracking_number',
         'tcs_tracking_number','local_courier',
         'payment_received','payment_received_at',
-        'invoice_id','assigned_to','created_by'
+        'invoice_id','assigned_to','created_by','branch_id'
     ];
 
     protected $casts = [

@@ -417,6 +417,9 @@ body {
     <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
         <i class="bi bi-geo-alt-fill"></i> Track Shipment
     </a>
+    <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
+        <i class="bi bi-person-lines-fill"></i> Customer Lookup
+    </a>
     <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
         <i class="bi bi-headset"></i> Customer Service
         @php try { $pendingC = \App\Models\Complaint::where('status','pending')->count(); } catch(\Exception $e) { $pendingC = 0; } @endphp

@@ -2,8 +2,20 @@
 @section('title','New Order')
 @section('content')
 
+<style>
+.step-card { border-radius: 16px; overflow: hidden; border: none; box-shadow: 0 2px 12px rgba(15,23,42,.06); margin-bottom: 16px; }
+.step-header { padding: 14px 22px; display: flex; align-items: center; gap: 10px; }
+.step-num { width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.25); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .8rem; flex-shrink: 0; }
+.step-title { color: #fff; font-weight: 700; font-size: .88rem; margin: 0; }
+.mode-btn { flex: 1; padding: 14px 10px; border-radius: 12px; border: 2px solid #e2e8f0; background: #fff; cursor: pointer; font-weight: 700; font-size: .82rem; transition: all .15s; text-align: center; }
+.mode-btn.active-existing { border-color: #ff8300; background: #fff7ed; box-shadow: 0 3px 10px rgba(255,131,0,.15); }
+.mode-btn.active-new { border-color: #10b981; background: #f0fdf4; box-shadow: 0 3px 10px rgba(16,185,129,.15); }
+.field-label { font-size: .74rem; font-weight: 700; color: #475569; margin-bottom: 4px; display: block; }
+.sales-avatar { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg,#ff8300,#ffb347); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: .85rem; flex-shrink: 0; }
+</style>
+
 <div class="page-header">
-    <div><h1 class="page-title">New Order</h1><p class="page-subtitle">Create shipment order</p></div>
+    <div><h1 class="page-title">New Air Order</h1><p class="page-subtitle">Create a China → Pakistan air shipment</p></div>
     <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
 </div>
 
@@ -25,85 +37,101 @@
 <div class="col-lg-8">
 
 {{-- STEP 1: SALES PERSON --}}
-<div class="card mb-3" style="border:2px solid #2563eb;border-radius:12px;overflow:hidden;">
-    <div class="card-header py-2 px-4" style="background:#2563eb;">
-        <h6 class="mb-0 fw-700 text-white" style="font-size:.82rem;"><i class="bi bi-person-badge-fill me-2"></i>Step 1 — Sales Person</h6>
+<div class="card step-card">
+    <div class="step-header" style="background:linear-gradient(135deg,#ff8300,#ff6600);">
+        <div class="step-num">1</div>
+        <h6 class="step-title"><i class="bi bi-person-badge-fill me-1"></i>Sales Person</h6>
     </div>
-    <div class="card-body px-4 py-3">
-        <select name="assigned_to" class="form-select form-select-sm" required>
-            @foreach($employees as $emp)
-            <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>
-                {{ $emp->name }}{{ $emp->id === auth()->id() ? ' (me)' : '' }} — {{ ucfirst($emp->role ?? 'staff') }}
-            </option>
-            @endforeach
-        </select>
+    <div class="card-body px-4 py-3" style="background:#fffdfb;">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <div class="sales-avatar" id="salesAvatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</div>
+            <div style="flex:1;">
+                <select name="assigned_to" id="assignedToSelect" class="form-select" required onchange="updateSalesAvatar()">
+                    @foreach($employees as $emp)
+                    <option value="{{ $emp->id }}" data-initials="{{ strtoupper(substr($emp->name,0,2)) }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>
+                        {{ $emp->name }}{{ $emp->id === auth()->id() ? ' (Me)' : '' }} — {{ ucfirst(str_replace('_',' ',$emp->role ?? 'staff')) }}
+                    </option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
     </div>
 </div>
 
 {{-- STEP 2: CUSTOMER --}}
-<div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-    <div class="card-header py-2 px-4" style="background:#f8fafc;">
-        <h6 class="mb-0 fw-600" style="font-size:.82rem;">Step 2 — Customer</h6>
+<div class="card step-card">
+    <div class="step-header" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">
+        <div class="step-num">2</div>
+        <h6 class="step-title"><i class="bi bi-person-lines-fill me-1"></i>Customer</h6>
     </div>
-    <div class="card-body px-4 py-3">
-        <div class="d-flex gap-2 mb-3">
-            <button type="button" id="btn-existing" onclick="setMode('existing')"
-                style="flex:1;padding:8px;border-radius:8px;border:2px solid #2563eb;background:#eff6ff;cursor:pointer;font-weight:600;font-size:.78rem;">
-                <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1rem;color:#2563eb;"></i>Existing
+    <div class="card-body px-4 py-3" style="background:#fffdfb;">
+        <div class="d-flex gap-3 mb-3">
+            <button type="button" id="btn-existing" onclick="setMode('existing')" class="mode-btn active-existing">
+                <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.2rem;color:#ff8300;"></i>Existing Customer
             </button>
-            <button type="button" id="btn-new" onclick="setMode('new')"
-                style="flex:1;padding:8px;border-radius:8px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;font-weight:600;font-size:.78rem;">
-                <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1rem;color:#10b981;"></i>New Customer
+            <button type="button" id="btn-new" onclick="setMode('new')" class="mode-btn">
+                <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1.2rem;color:#10b981;"></i>New Customer
             </button>
         </div>
 
         <div id="existingSection">
-            <div class="input-group input-group-sm mb-2">
-                <span class="input-group-text border-end-0"><i class="bi bi-search" style="font-size:.75rem;color:#94a3b8;"></i></span>
-                <input type="text" id="customerSearch" class="form-control border-start-0" placeholder="Name, mobile..." autocomplete="off" oninput="searchCustomers(this.value)">
+            <div class="input-group mb-2">
+                <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
+                <input type="text" id="customerSearch" class="form-control border-start-0" placeholder="Search by name, mobile, or company..." autocomplete="off" oninput="searchCustomers(this.value)">
             </div>
-            <div id="customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.1);max-height:200px;overflow-y:auto;z-index:100;position:relative;"></div>
-            <div id="selectedCard" style="display:none;background:#f0f7ff;border:1.5px solid #bfdbfe;border-radius:8px;padding:10px 14px;margin-top:6px;align-items:center;gap:10px;">
-                <div id="selAvatar" style="width:32px;height:32px;border-radius:8px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;">?</div>
-                <div style="flex:1;"><div id="selName" class="fw-600" style="font-size:.83rem;"></div><div id="selInfo" style="font-size:.72rem;color:#64748b;"></div></div>
-                <button type="button" onclick="clearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.1rem;">x</button>
+            <div id="customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:220px;overflow-y:auto;z-index:100;position:relative;"></div>
+            <div id="selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:10px;padding:12px 16px;margin-top:8px;align-items:center;gap:12px;">
+                <div id="selAvatar" style="width:38px;height:38px;border-radius:10px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
+                <div style="flex:1;"><div id="selName" class="fw-700" style="font-size:.85rem;"></div><div id="selInfo" style="font-size:.74rem;color:#94a3b8;"></div></div>
+                <button type="button" onclick="clearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;">&times;</button>
             </div>
         </div>
 
         <div id="newSection" style="display:none;">
-            <div class="row g-2">
+            <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Full Name *</label>
-                    <input type="text" name="new_customer[name]" id="nc_name" class="form-control form-control-sm" placeholder="Customer name">
+                    <label class="field-label">Full Name *</label>
+                    <input type="text" name="new_customer[name]" id="nc_name" class="form-control" placeholder="Customer full name">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Mobile *</label>
-                    <input type="text" name="new_customer[mobile]" id="nc_mobile" class="form-control form-control-sm" placeholder="03XX-XXXXXXX">
+                    <label class="field-label">Mobile Number *</label>
+                    <input type="text" name="new_customer[mobile]" id="nc_mobile" class="form-control" placeholder="03XX-XXXXXXX">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">WhatsApp</label>
-                    <input type="text" name="new_customer[whatsapp]" class="form-control form-control-sm" placeholder="Same as mobile">
+                    <label class="field-label">WhatsApp Number</label>
+                    <input type="text" name="new_customer[whatsapp]" class="form-control" placeholder="Same as mobile if blank">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">City</label>
-                    <select name="new_customer[city]" class="form-select form-select-sm">
+                    <label class="field-label">City</label>
+                    <select name="new_customer[city]" class="form-select">
                         <option value="">Select city</option>
-                        <option>Karachi</option><option>Lahore</option><option>Islamabad</option>
-                        <option>Rawalpindi</option><option>Faisalabad</option><option>Multan</option>
-                        <option>Peshawar</option><option>Quetta</option>
+                        @foreach(['Karachi','Lahore','Islamabad','Rawalpindi','Faisalabad','Multan','Peshawar','Quetta','Sialkot','Gujranwala','Hyderabad','Sukkur','Bahawalpur','Sargodha','Sheikhupura','Jhang','Rahim Yar Khan','Gujrat','Kasur','Mardan','Mingora','Dera Ghazi Khan','Sahiwal','Nawabshah','Okara','Mirpur Khas','Chiniot','Kamoke','Burewala','Jhelum','Sadiqabad','Khanewal','Hafizabad','Kohat','Muzaffargarh','Khanpur','Gojra','Bahawalnagar','Muridke','Pakpattan','Abbottabad','Mianwali','Chishtian','Dadu','Mandi Bahauddin','Ahmedpur East','Kamalia','Khairpur','Attock','Vehari','Jaranwala','Muzaffarabad','Gilgit','Turbat','Larkana','Nowshera','Chakwal','Jacobabad','Shikarpur','Kot Addu'] as $city)
+                        <option value="{{ $city }}">{{ $city }}</option>
+                        @endforeach
                     </select>
                 </div>
+                <div class="col-md-6">
+                    <label class="field-label">Lead Source</label>
+                    <select name="new_customer[source]" class="form-select">
+                        <option value="online">🌐 Online</option>
+                        <option value="offline">🏬 Offline Market</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="field-label">Sales Person</label>
+                    <input type="text" class="form-control" value="Same as Step 1 above" disabled style="background:#f8fafc;font-size:.8rem;color:#94a3b8;">
+                </div>
                 <div class="col-12">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Address</label>
-                    <input type="text" name="new_customer[address]" class="form-control form-control-sm" placeholder="Street address, area...">
+                    <label class="field-label">Address</label>
+                    <input type="text" name="new_customer[address]" class="form-control" placeholder="Street address, area...">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Company</label>
-                    <input type="text" name="new_customer[company_name]" class="form-control form-control-sm" placeholder="Optional">
+                    <label class="field-label">Company Name</label>
+                    <input type="text" name="new_customer[company_name]" class="form-control" placeholder="Optional">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label mb-1" style="font-size:.75rem;font-weight:700;">Email</label>
-                    <input type="email" name="new_customer[email]" class="form-control form-control-sm" placeholder="Optional">
+                    <label class="field-label">Email</label>
+                    <input type="email" name="new_customer[email]" class="form-control" placeholder="Optional">
                 </div>
             </div>
         </div>
@@ -111,13 +139,16 @@
 </div>
 
 {{-- STEP 3: ITEMS & CN TRACKING --}}
-<div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-    <div class="card-header py-2 px-4 d-flex justify-content-between align-items-center" style="background:#f8fafc;">
-        <h6 class="mb-0 fw-600" style="font-size:.82rem;">Step 3 — Goods & China Tracking Numbers</h6>
-        <button type="button" onclick="addItem()" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.75rem;"><i class="bi bi-plus me-1"></i>Add</button>
+<div class="card step-card">
+    <div class="step-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <div class="step-num">3</div>
+            <h6 class="step-title"><i class="bi bi-box-seam-fill me-1"></i>Goods & China Tracking</h6>
+        </div>
+        <button type="button" onclick="addItem()" class="btn btn-sm py-1 px-3" style="background:rgba(255,255,255,.2);color:#fff;border:none;font-weight:600;font-size:.75rem;"><i class="bi bi-plus me-1"></i>Add Item</button>
     </div>
-    <div class="card-body p-0">
-        <div class="d-none d-md-flex px-4 py-1 border-bottom" style="background:#fafafa;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;gap:8px;">
+    <div class="card-body p-0" style="background:#fffdfb;">
+        <div class="d-none d-md-flex px-4 py-2 border-bottom" style="background:#fafafa;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;gap:8px;">
             <div style="flex:3;">Product / Goods Name</div>
             <div style="flex:2;">CN Tracking Number</div>
             <div style="width:28px;"></div>
@@ -133,12 +164,12 @@
         </div>
         <div class="px-4 py-2" style="background:#fafafa;border-top:1px solid #f1f5f9;">
             <div class="d-flex flex-wrap gap-1 align-items-center">
-                <span style="font-size:.68rem;color:#94a3b8;font-weight:600;">Quick:</span>
-                <button type="button" onclick="addItem('Mobile Accessories')" style="font-size:.68rem;padding:2px 8px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Mobile</button>
-                <button type="button" onclick="addItem('Garments')" style="font-size:.68rem;padding:2px 8px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Garments</button>
-                <button type="button" onclick="addItem('Electronics')" style="font-size:.68rem;padding:2px 8px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Electronics</button>
-                <button type="button" onclick="addItem('Cosmetics')" style="font-size:.68rem;padding:2px 8px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Cosmetics</button>
-                <button type="button" onclick="addItem('Auto Parts')" style="font-size:.68rem;padding:2px 8px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Auto Parts</button>
+                <span style="font-size:.68rem;color:#94a3b8;font-weight:600;">Quick add:</span>
+                <button type="button" onclick="addItem('Mobile Accessories')" style="font-size:.68rem;padding:2px 10px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Mobile</button>
+                <button type="button" onclick="addItem('Garments')" style="font-size:.68rem;padding:2px 10px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Garments</button>
+                <button type="button" onclick="addItem('Electronics')" style="font-size:.68rem;padding:2px 10px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Electronics</button>
+                <button type="button" onclick="addItem('Cosmetics')" style="font-size:.68rem;padding:2px 10px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Cosmetics</button>
+                <button type="button" onclick="addItem('Auto Parts')" style="font-size:.68rem;padding:2px 10px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;color:#475569;cursor:pointer;">+ Auto Parts</button>
             </div>
         </div>
     </div>
@@ -148,17 +179,17 @@
 
 {{-- RIGHT SIDEBAR --}}
 <div class="col-lg-4">
-    <div class="card mb-3" style="border:1px solid #e2e8f0;border-radius:12px;background:rgba(37,99,235,.03);">
+    <div class="card mb-3" style="border-radius:16px;border:none;background:linear-gradient(135deg,rgba(255,131,0,.06),rgba(255,131,0,.02));box-shadow:0 2px 12px rgba(15,23,42,.05);">
         <div class="card-body px-4 py-4 text-center">
-            <i class="bi bi-info-circle" style="font-size:1.5rem;color:#2563eb;display:block;margin-bottom:8px;"></i>
-            <div style="font-size:.82rem;font-weight:600;color:#0f172a;margin-bottom:6px;">Weight & Rates Later</div>
-            <div style="font-size:.75rem;color:#64748b;line-height:1.6;">Weight, rates, Speedaf tracking aur charges inbound ke waqt enter honge jab parcel China warehouse mein receive ho.</div>
+            <i class="bi bi-info-circle-fill" style="font-size:1.6rem;color:#ff8300;display:block;margin-bottom:8px;"></i>
+            <div style="font-size:.85rem;font-weight:700;color:#0f172a;margin-bottom:6px;">Weight & Rates Later</div>
+            <div style="font-size:.76rem;color:#64748b;line-height:1.6;">Weight, rates, Speedaf tracking number, aur charges inbound ke waqt enter honge jab parcel China warehouse mein receive ho.</div>
         </div>
     </div>
 
     <div class="d-grid gap-2">
-        <button type="submit" class="btn btn-crm" id="submitBtn">
-            <i class="bi bi-check-circle-fill me-2"></i>Create Order
+        <button type="submit" class="btn btn-crm" id="submitBtn" style="padding:12px;font-weight:700;">
+            <i class="bi bi-check-circle-fill me-2"></i>Create Air Order
         </button>
         <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
     </div>
@@ -179,15 +210,19 @@ $customerJson = $customers->map(function($c) {
 @endphp
 const allCustomers = {!! $customerJson !!};
 
+function updateSalesAvatar() {
+    const sel = document.getElementById('assignedToSelect');
+    const opt = sel.options[sel.selectedIndex];
+    document.getElementById('salesAvatar').textContent = opt.getAttribute('data-initials') || '?';
+}
+
 function setMode(mode) {
     currentMode = mode;
     document.getElementById('existingSection').style.display = mode === 'existing' ? 'block' : 'none';
     document.getElementById('newSection').style.display      = mode === 'new'      ? 'block' : 'none';
     document.getElementById('isNewCustomer').value = mode === 'new' ? '1' : '0';
-    document.getElementById('btn-existing').style.borderColor = mode === 'existing' ? '#2563eb' : '#e2e8f0';
-    document.getElementById('btn-existing').style.background  = mode === 'existing' ? '#eff6ff' : '#fff';
-    document.getElementById('btn-new').style.borderColor = mode === 'new' ? '#10b981' : '#e2e8f0';
-    document.getElementById('btn-new').style.background  = mode === 'new' ? '#f0fdf4' : '#fff';
+    document.getElementById('btn-existing').classList.toggle('active-existing', mode === 'existing');
+    document.getElementById('btn-new').classList.toggle('active-new', mode === 'new');
     if (mode === 'new') clearCustomer();
 }
 
@@ -201,9 +236,9 @@ function searchCustomers(q) {
     );
     if (!filtered.length) { dd.style.display = 'none'; return; }
     dd.innerHTML = filtered.map(c =>
-        '<div onclick="selectCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + c.mobile + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:8px 14px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.8rem;" onmouseover="this.style.background=\'#f8fafc\'" onmouseout="this.style.background=\'#fff\'">' +
-        '<div style="font-weight:600;">' + c.name + '</div>' +
-        '<div style="font-size:.7rem;color:#94a3b8;">' + c.mobile + (c.company ? ' - ' + c.company : '') + '</div>' +
+        '<div onclick="selectCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + c.mobile + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#fff7ed\'" onmouseout="this.style.background=\'#fff\'">' +
+        '<div style="font-weight:700;">' + c.name + '</div>' +
+        '<div style="font-size:.72rem;color:#94a3b8;">' + c.mobile + (c.company ? ' - ' + c.company : '') + '</div>' +
         '</div>'
     ).join('');
     dd.style.display = 'block';

@@ -71,22 +71,31 @@ class BranchController extends Controller
         $airBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','air');
         $seaBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','sea');
 
-        $stats = [
-            'customers'    => \App\Models\Customer::where('branch_id', $branch->id)->count(),
-            'employees'    => \App\Models\User::where('branch_id', $branch->id)->count(),
-            'air_orders'   => (clone $airBase)->count(),
-            'air_revenue'  => (clone $airBase)->sum('total_amount'),
-            'sea_orders'   => (clone $seaBase)->count(),
-            'sea_revenue'  => (clone $seaBase)->sum('total_amount'),
-        ];
-        $stats['total_orders']  = $stats['air_orders'] + $stats['sea_orders'];
-        $stats['total_revenue'] = $stats['air_revenue'] + $stats['sea_revenue'];
+        $totalExpenses = \App\Models\Expense::where('branch_id', $branch->id)->where('status','approved')->sum('amount');
 
-        $recentAirOrders = \App\Models\Order::with(['customer','assignedTo'])
+        $stats = [
+            'customers'     => \App\Models\Customer::where('branch_id', $branch->id)->count(),
+            'employees'     => \App\Models\User::where('branch_id', $branch->id)->count(),
+            'air_orders'    => (clone $airBase)->count(),
+            'air_revenue'   => (clone $airBase)->sum('total_amount'),
+            'air_profit'    => (clone $airBase)->sum('profit_amount'),
+            'air_loss'      => (clone $airBase)->sum('loss_amount'),
+            'sea_orders'    => (clone $seaBase)->count(),
+            'sea_revenue'   => (clone $seaBase)->sum('total_amount'),
+            'sea_profit'    => (clone $seaBase)->sum('profit_amount'),
+            'sea_loss'      => (clone $seaBase)->sum('loss_amount'),
+            'total_expenses'=> $totalExpenses,
+        ];
+        $stats['total_orders']   = $stats['air_orders'] + $stats['sea_orders'];
+        $stats['total_revenue']  = $stats['air_revenue'] + $stats['sea_revenue'];
+        $stats['total_profit']   = ($stats['air_profit'] + $stats['sea_profit']) - ($stats['air_loss'] + $stats['sea_loss']);
+        $stats['net_profit']     = $stats['total_profit'] - $totalExpenses;
+
+        $recentAirOrders = \App\Models\Order::with(['customer','assignedTo','items'])
             ->where('branch_id', $branch->id)->where('shipment_type','air')
             ->latest()->limit(10)->get();
 
-        $recentSeaOrders = \App\Models\Order::with(['customer','assignedTo'])
+        $recentSeaOrders = \App\Models\Order::with(['customer','assignedTo','items'])
             ->where('branch_id', $branch->id)->where('shipment_type','sea')
             ->latest()->limit(10)->get();
 
@@ -95,6 +104,109 @@ class BranchController extends Controller
             ->orderBy('name')->get();
 
         return view('branches.show', compact('branch', 'stats', 'recentAirOrders', 'recentSeaOrders', 'employees'));
+    }
+
+    public function exportPdf(Branch $branch)
+    {
+        $data = $this->getExportData($branch);
+        $pdf  = app('dompdf.wrapper');
+        $pdf->loadView('exports.branch-pdf', $data)->setPaper('a3','landscape');
+        return $pdf->download('site-report-'.$branch->code.'-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    public function exportExcel(Branch $branch)
+    {
+        $data     = $this->getExportData($branch);
+        $filename = 'site-report-'.$branch->code.'-'.now()->format('Y-m-d').'.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $callback = function() use ($data) {
+            $file = fopen('php://output', 'w');
+            fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            fputcsv($file, ['SITE REPORT: '.$data['branch']->name]);
+            fputcsv($file, ['Generated: '.now()->format('d M Y, H:i')]);
+            fputcsv($file, []);
+
+            fputcsv($file, ['SUMMARY']);
+            fputcsv($file, ['Total Orders', $data['stats']['total_orders']]);
+            fputcsv($file, ['Total Revenue', $data['stats']['total_revenue']]);
+            fputcsv($file, ['Total Profit', $data['stats']['total_profit']]);
+            fputcsv($file, ['Total Expenses', $data['stats']['total_expenses']]);
+            fputcsv($file, ['Net Profit', $data['stats']['net_profit']]);
+            fputcsv($file, []);
+
+            fputcsv($file, ['AIR ORDERS']);
+            fputcsv($file, ['Order #','Date','Customer','Sales Person','China Tracking','Rate/KG','Weight','Amount','Profit']);
+            foreach ($data['allAirOrders'] as $o) {
+                fputcsv($file, [
+                    $o->order_number, $o->created_at->format('d M Y'),
+                    $o->customer->name ?? 'Deleted', $o->assignedTo->name ?? '—',
+                    $o->items->pluck('china_tracking_number')->filter()->implode(', '),
+                    $o->rate_per_kg, $o->total_weight_kg ?? 0, $o->total_amount, $o->profit_amount ?? 0,
+                ]);
+            }
+            fputcsv($file, []);
+
+            fputcsv($file, ['SEA ORDERS']);
+            fputcsv($file, ['Order #','Date','Customer','Sales Person','China Tracking','Rate/CBM','CBM','Amount','Profit']);
+            foreach ($data['allSeaOrders'] as $o) {
+                fputcsv($file, [
+                    $o->order_number, $o->created_at->format('d M Y'),
+                    $o->customer->name ?? 'Deleted', $o->assignedTo->name ?? '—',
+                    $o->items->pluck('china_tracking_number')->filter()->implode(', '),
+                    $o->rate_per_cbm, $o->total_cbm ?? 0, $o->total_amount, $o->profit_amount ?? 0,
+                ]);
+            }
+            fputcsv($file, []);
+
+            fputcsv($file, ['EMPLOYEES']);
+            fputcsv($file, ['Name','Role','Email','Phone']);
+            foreach ($data['employees'] as $e) {
+                fputcsv($file, [$e->name, ucfirst(str_replace('_',' ',$e->role)), $e->email, $e->phone ?? '']);
+            }
+            fputcsv($file, []);
+
+            fputcsv($file, ['EXPENSES']);
+            fputcsv($file, ['Date','Category','Amount','Status','Submitted By']);
+            foreach ($data['expenses'] as $ex) {
+                fputcsv($file, [$ex->expense_date, $ex->category ?? $ex->type, $ex->amount, $ex->status, $ex->createdBy->name ?? '—']);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    private function getExportData(Branch $branch)
+    {
+        $airBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','air');
+        $seaBase = \App\Models\Order::where('branch_id', $branch->id)->where('shipment_type','sea');
+        $totalExpenses = \App\Models\Expense::where('branch_id', $branch->id)->where('status','approved')->sum('amount');
+
+        $stats = [
+            'total_orders'   => (clone $airBase)->count() + (clone $seaBase)->count(),
+            'total_revenue'  => (clone $airBase)->sum('total_amount') + (clone $seaBase)->sum('total_amount'),
+            'total_profit'   => ((clone $airBase)->sum('profit_amount') + (clone $seaBase)->sum('profit_amount')) - ((clone $airBase)->sum('loss_amount') + (clone $seaBase)->sum('loss_amount')),
+            'total_expenses' => $totalExpenses,
+            'customers'      => \App\Models\Customer::where('branch_id', $branch->id)->count(),
+            'employees_count'=> \App\Models\User::where('branch_id', $branch->id)->count(),
+        ];
+        $stats['net_profit'] = $stats['total_profit'] - $totalExpenses;
+
+        return [
+            'branch'       => $branch,
+            'stats'        => $stats,
+            'allAirOrders' => (clone $airBase)->with(['customer','assignedTo','items'])->latest()->get(),
+            'allSeaOrders' => (clone $seaBase)->with(['customer','assignedTo','items'])->latest()->get(),
+            'employees'    => \App\Models\User::where('branch_id', $branch->id)->whereNotIn('role',['super_admin'])->get(),
+            'expenses'     => \App\Models\Expense::with('createdBy')->where('branch_id', $branch->id)->latest()->get(),
+        ];
     }
 
     public function edit(Branch $branch)

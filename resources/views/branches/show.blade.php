@@ -21,6 +21,15 @@
         </p>
     </div>
     <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Export Site Report
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('branches.export.pdf', $branch) }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF Report</a></li>
+                <li><a class="dropdown-item" href="{{ route('branches.export.excel', $branch) }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel / CSV</a></li>
+            </ul>
+        </div>
         <a href="{{ route('branches.edit', $branch) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil-square me-1"></i>Edit</a>
         <a href="{{ route('branches.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
     </div>
@@ -44,19 +53,34 @@
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
             <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Total Revenue</div>
-            <div style="font-size:1.3rem;font-weight:800;color:#10b981;margin-top:4px;">Rs. {{ number_format($stats['total_revenue']) }}</div>
+            <div style="font-size:1.25rem;font-weight:800;color:#0f172a;margin-top:4px;">Rs. {{ number_format($stats['total_revenue']) }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
+            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Total Expenses</div>
+            <div style="font-size:1.25rem;font-weight:800;color:#ef4444;margin-top:4px;">Rs. {{ number_format($stats['total_expenses']) }}</div>
+        </div>
+    </div>
+    <div class="card-net col-6 col-md-3">
+        <div class="card" style="border-radius:14px;padding:16px;background:{{ $stats['net_profit']>=0?'#f0fdf4':'#fef2f2' }};border:1px solid {{ $stats['net_profit']>=0?'#bbf7d0':'#fecaca' }};">
+            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Net Profit</div>
+            <div style="font-size:1.25rem;font-weight:800;color:{{ $stats['net_profit']>=0?'#10b981':'#ef4444' }};margin-top:4px;">Rs. {{ number_format($stats['net_profit']) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card" style="border-radius:14px;padding:16px;">
             <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Customers</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#6366f1;margin-top:4px;">{{ $stats['customers'] }}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:#6366f1;margin-top:4px;">{{ $stats['customers'] }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="card" style="border-radius:14px;padding:16px;">
             <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Staff</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#0ea5e9;margin-top:4px;">{{ $stats['employees'] }}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:#0ea5e9;margin-top:4px;">{{ $stats['employees'] }}</div>
         </div>
     </div>
 </div>
@@ -69,14 +93,19 @@
                 <i class="bi bi-airplane-fill" style="color:#ff8300;font-size:1.1rem;"></i>
                 <span style="font-weight:700;font-size:.9rem;color:#0f172a;">Air Cargo</span>
             </div>
-            <div style="display:flex;gap:24px;">
+            <div style="display:flex;gap:20px;flex-wrap:wrap;">
                 <div>
-                    <div style="font-size:1.3rem;font-weight:800;color:#0f172a;">{{ $stats['air_orders'] }}</div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Orders</div>
+                    <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ $stats['air_orders'] }}</div>
+                    <div style="font-size:.62rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Orders</div>
                 </div>
                 <div>
-                    <div style="font-size:1.3rem;font-weight:800;color:#10b981;">Rs. {{ number_format($stats['air_revenue']) }}</div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Revenue</div>
+                    <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">Rs. {{ number_format($stats['air_revenue']) }}</div>
+                    <div style="font-size:.62rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Revenue</div>
+                </div>
+                <div>
+                    @php $airNet = $stats['air_profit'] - $stats['air_loss']; @endphp
+                    <div style="font-size:1.2rem;font-weight:800;color:{{ $airNet>=0?'#10b981':'#ef4444' }};">Rs. {{ number_format($airNet) }}</div>
+                    <div style="font-size:.62rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Profit</div>
                 </div>
             </div>
         </div>
@@ -87,14 +116,19 @@
                 <i class="bi bi-water" style="color:#0ea5e9;font-size:1.1rem;"></i>
                 <span style="font-weight:700;font-size:.9rem;color:#0f172a;">Sea Cargo</span>
             </div>
-            <div style="display:flex;gap:24px;">
+            <div style="display:flex;gap:20px;flex-wrap:wrap;">
                 <div>
-                    <div style="font-size:1.3rem;font-weight:800;color:#0f172a;">{{ $stats['sea_orders'] }}</div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Orders</div>
+                    <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ $stats['sea_orders'] }}</div>
+                    <div style="font-size:.62rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Orders</div>
                 </div>
                 <div>
-                    <div style="font-size:1.3rem;font-weight:800;color:#10b981;">Rs. {{ number_format($stats['sea_revenue']) }}</div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Revenue</div>
+                    <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">Rs. {{ number_format($stats['sea_revenue']) }}</div>
+                    <div style="font-size:.62rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Revenue</div>
+                </div>
+                <div>
+                    @php $seaNet = $stats['sea_profit'] - $stats['sea_loss']; @endphp
+                    <div style="font-size:1.2rem;font-weight:800;color:{{ $seaNet>=0?'#10b981':'#ef4444' }};">Rs. {{ number_format($seaNet) }}</div>
+                    <div style="font-size:.62rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Profit</div>
                 </div>
             </div>
         </div>
@@ -111,23 +145,31 @@
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>
-                    <tr style="font-size:.65rem;color:#94a3b8;text-transform:uppercase;">
+                    <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
                         <th class="px-3">Order #</th>
                         <th>Customer</th>
                         <th>Sales Person</th>
+                        <th>China Tracking</th>
+                        <th>Rate/KG</th>
                         <th class="text-end px-3">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($recentAirOrders as $o)
-                    <tr style="font-size:.78rem;">
+                    <tr style="font-size:.76rem;">
                         <td class="px-3 fw-600">{{ $o->order_number }}</td>
                         <td>{{ $o->customer->name ?? 'Deleted Customer' }}</td>
                         <td style="color:#64748b;">{{ $o->assignedTo->name ?? '—' }}</td>
+                        <td>
+                            @foreach($o->items->pluck('china_tracking_number')->filter()->take(1) as $tn)
+                            <code style="font-size:.65rem;background:#fff7ed;color:#c2410c;padding:1px 5px;border-radius:3px;">{{ $tn }}</code>
+                            @endforeach
+                        </td>
+                        <td style="color:#64748b;">Rs. {{ number_format($o->rate_per_kg,0) }}</td>
                         <td class="text-end px-3">Rs. {{ number_format($o->total_amount) }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No air orders yet</td></tr>
+                    <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8;">No air orders yet</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -144,23 +186,31 @@
         <div class="table-responsive">
             <table class="table table-sm mb-0">
                 <thead>
-                    <tr style="font-size:.65rem;color:#94a3b8;text-transform:uppercase;">
+                    <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
                         <th class="px-3">Order #</th>
                         <th>Customer</th>
                         <th>Sales Person</th>
+                        <th>China Tracking</th>
+                        <th>Rate/CBM</th>
                         <th class="text-end px-3">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($recentSeaOrders as $o)
-                    <tr style="font-size:.78rem;">
+                    <tr style="font-size:.76rem;">
                         <td class="px-3 fw-600">{{ $o->order_number }}</td>
                         <td>{{ $o->customer->name ?? 'Deleted Customer' }}</td>
                         <td style="color:#64748b;">{{ $o->assignedTo->name ?? '—' }}</td>
+                        <td>
+                            @foreach($o->items->pluck('china_tracking_number')->filter()->take(1) as $tn)
+                            <code style="font-size:.65rem;background:#f0f9ff;color:#0369a1;padding:1px 5px;border-radius:3px;">{{ $tn }}</code>
+                            @endforeach
+                        </td>
+                        <td style="color:#64748b;">Rs. {{ number_format($o->rate_per_cbm,0) }}</td>
                         <td class="text-end px-3">Rs. {{ number_format($o->total_amount) }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="4" class="text-center py-4" style="color:#94a3b8;">No sea orders yet</td></tr>
+                    <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8;">No sea orders yet</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -170,6 +170,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/',          [\App\Http\Controllers\BranchController::class, 'index'])->name('index');
         Route::post('/',         [\App\Http\Controllers\BranchController::class, 'store'])->name('store');
         Route::get('/{branch}',  [\App\Http\Controllers\BranchController::class, 'show'])->name('show');
+        Route::get('/{branch}/export/pdf', [\App\Http\Controllers\BranchController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('/{branch}/export/excel', [\App\Http\Controllers\BranchController::class, 'exportExcel'])->name('export.excel');
         Route::get('/{branch}/edit', [\App\Http\Controllers\BranchController::class, 'edit'])->name('edit');
         Route::put('/{branch}',  [\App\Http\Controllers\BranchController::class, 'update'])->name('update');
         Route::patch('/{branch}/toggle', [\App\Http\Controllers\BranchController::class, 'toggleStatus'])->name('toggle');

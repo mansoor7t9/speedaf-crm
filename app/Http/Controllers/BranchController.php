@@ -11,6 +11,16 @@ class BranchController extends Controller
 {
     public function index()
     {
+        $user = auth()->user();
+
+        // Non-HQ users only see their own branch - redirect straight to its detail page
+        if (!$user->isHQ()) {
+            if ($user->branch_id) {
+                return redirect()->route('branches.show', $user->branch_id);
+            }
+            abort(403, 'No branch assigned to your account.');
+        }
+
         $branches = Branch::with(['country','users'])
             ->withCount(['users','orders','customers'])
             ->latest()
@@ -23,6 +33,8 @@ class BranchController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless(auth()->user()->isHQ(), 403, 'Only HQ can create new sites.');
+
         $request->validate([
             'country_id'    => 'required|exists:countries,id',
             'type'          => 'required|in:branch,finance,customer_service',
@@ -66,6 +78,9 @@ class BranchController extends Controller
 
     public function show(Request $request, Branch $branch)
     {
+        $user = auth()->user();
+        abort_unless($user->isHQ() || $user->branch_id === $branch->id, 403, 'You can only view your own site.');
+
         $branch->load(['country']);
 
         $dateFrom = $request->get('date_from');
@@ -272,6 +287,8 @@ class BranchController extends Controller
 
     public function edit(Branch $branch)
     {
+        abort_unless(auth()->user()->isHQ(), 403, 'Only HQ can edit sites.');
+
         $countries = Country::where('status', 'active')->get();
         $primaryAdmin = \App\Models\User::where('branch_id', $branch->id)
             ->whereIn('role', ['admin', 'super_admin'])
@@ -282,6 +299,8 @@ class BranchController extends Controller
 
     public function update(Request $request, Branch $branch)
     {
+        abort_unless(auth()->user()->isHQ(), 403, 'Only HQ can edit sites.');
+
         $request->validate([
             'name'          => 'required|string|max:100',
             'city'          => 'nullable|string|max:100',
@@ -322,12 +341,16 @@ class BranchController extends Controller
 
     public function toggleStatus(Branch $branch)
     {
+        abort_unless(auth()->user()->isHQ(), 403, 'Only HQ can activate/deactivate sites.');
+
         $branch->update(['status' => $branch->status === 'active' ? 'inactive' : 'active']);
         return response()->json(['success' => true]);
     }
 
     public function destroy(Branch $branch)
     {
+        abort_unless(auth()->user()->isHQ(), 403, 'Only HQ can delete sites.');
+
         if ($branch->users()->count() > 0 || $branch->orders()->count() > 0) {
             return response()->json(['success'=>false,'message'=>'Cannot delete branch with existing users or orders!'], 422);
         }

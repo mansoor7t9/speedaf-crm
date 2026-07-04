@@ -30,7 +30,9 @@
                 <li><a class="dropdown-item" href="{{ route('branches.export.excel', $branch) }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel / CSV</a></li>
             </ul>
         </div>
+        @if(auth()->user()->isHQ())
         <a href="{{ route('branches.edit', $branch) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+        @endif
         <a href="{{ route('branches.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
     </div>
 </div>

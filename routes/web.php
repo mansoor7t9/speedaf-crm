@@ -177,6 +177,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/{branch}/toggle', [\App\Http\Controllers\BranchController::class, 'toggleStatus'])->name('toggle');
         Route::delete('/{branch}', [\App\Http\Controllers\BranchController::class, 'destroy'])->name('destroy');
     });
+    Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');
+    Route::post('/tracking', [\App\Http\Controllers\TrackingController::class, 'search'])->name('tracking.search');
+
     Route::prefix('complaints')->name('complaints.')->group(function() {
         Route::get('/',        [\App\Http\Controllers\ComplaintController::class, 'index'])->name('index');
         Route::get('/create',  [\App\Http\Controllers\ComplaintController::class, 'create'])->name('create');

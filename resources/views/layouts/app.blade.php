@@ -347,6 +347,9 @@ body {
     <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
         <i class="bi bi-headset"></i> Customer Service
     </a>
+    <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
+        <i class="bi bi-geo-alt-fill"></i> Track Order
+    </a>
     @else
     {{-- Main Nav --}}
     <div class="sidebar-section-label">Main</div>

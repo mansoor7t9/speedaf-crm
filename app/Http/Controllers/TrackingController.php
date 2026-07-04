@@ -2,7 +2,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\OrderItem;
 use Illuminate\Http\Request;
 
 class TrackingController extends Controller
@@ -14,44 +13,20 @@ class TrackingController extends Controller
 
     public function search(Request $request)
     {
-        $q = trim($request->get('q', ''));
-        if (!$q) return back()->with('error', 'Please enter a tracking number or order number.');
+        $request->validate(['query' => 'required|string|max:100']);
+        $q = trim($request->query);
 
-        $user = auth()->user();
-
-        // Search in orders
-        $order = Order::with(['customer','items','history.changedBy','assignedTo','invoice'])
-            ->when($user->isSales(), function($q) use ($user) {
-                $q->where(function($q2) use ($user) {
-                    $q2->where('created_by', $user->id)
-                       ->orWhere('assigned_to', $user->id);
-                });
-            })
-            ->where(function($query) use ($q) {
-                $query->where('order_number', 'LIKE', "%$q%")
-                      ->orWhere('speedaf_tracking_number', 'LIKE', "%$q%")
-                      ->orWhere('tcs_tracking_number', 'LIKE', "%$q%");
-            })
+        $order = Order::with(['customer', 'items', 'assignedTo', 'branch', 'history'])
+            ->where('order_number', $q)
+            ->orWhere('speedaf_tracking_number', $q)
+            ->orWhere('tcs_tracking_number', $q)
+            ->orWhereHas('items', fn($qi) => $qi->where('china_tracking_number', $q))
             ->first();
 
-        // If not found in orders, search in items
         if (!$order) {
-            $item = OrderItem::with('order.customer')
-                ->where('china_tracking_number', 'LIKE', "%$q%")
-                ->orWhere('speedaf_tracking_number', 'LIKE', "%$q%")
-                ->orWhere('product_name', 'LIKE', "%$q%")
-                ->first();
-
-            if ($item) {
-                $order = Order::with(['customer','items','history.changedBy','assignedTo','invoice'])
-                    ->find($item->order_id);
-            }
+            return back()->with('error', 'No order found matching: ' . $q)->withInput();
         }
 
-        if (!$order) {
-            return back()->withInput()->with('error', 'No shipment found for: ' . $q);
-        }
-
-        return view('tracking.result', compact('order', 'q'));
+        return view('tracking.index', compact('order', 'q'));
     }
 }

@@ -1,156 +1,76 @@
 @extends('layouts.app')
-@section('title','Track Shipment')
+@section('title', 'Track Order')
 @section('content')
 
-<style>
-.track-hero {
-    background: linear-gradient(135deg, #1e40af 0%, #0ea5e9 100%);
-    border-radius: 20px;
-    padding: 48px 40px;
-    text-align: center;
-    margin-bottom: 32px;
-    position: relative;
-    overflow: hidden;
-}
-.track-hero::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 400px;
-    height: 400px;
-    border-radius: 50%;
-    background: rgba(255,255,255,.06);
-}
-.track-hero::after {
-    content: '';
-    position: absolute;
-    bottom: -30%;
-    left: -5%;
-    width: 300px;
-    height: 300px;
-    border-radius: 50%;
-    background: rgba(255,255,255,.04);
-}
-.track-input-wrap {
-    max-width: 600px;
-    margin: 24px auto 0;
-    position: relative;
-    z-index: 1;
-}
-.track-input {
-    width: 100%;
-    padding: 16px 160px 16px 20px;
-    border-radius: 14px;
-    border: none;
-    font-size: 1rem;
-    box-shadow: 0 8px 32px rgba(0,0,0,.15);
-    outline: none;
-}
-.track-btn {
-    position: absolute;
-    right: 6px;
-    top: 6px;
-    bottom: 6px;
-    padding: 0 24px;
-    background: #1e40af;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: .9rem;
-    cursor: pointer;
-    transition: all .2s;
-}
-.track-btn:hover { background: #1d3faa; }
-.search-hint {
-    font-size: .8rem;
-    color: rgba(255,255,255,.7);
-    margin-top: 12px;
-}
-.recent-card {
-    background: rgba(255,255,255,0.75);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255,255,255,0.6);
-    border-radius: 14px;
-    padding: 20px;
-    cursor: pointer;
-    transition: all .2s;
-    text-decoration: none;
-    display: block;
-}
-.recent-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,.08);
-}
-</style>
-
-<div class="track-hero">
-    <div style="position:relative;z-index:1;">
-        <div style="font-size:.75rem;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;">
-            <i class="bi bi-geo-alt-fill me-1"></i>Shipment Tracking
-        </div>
-        <h1 style="font-size:2rem;font-weight:800;color:#fff;margin-bottom:6px;">Track Your Parcel</h1>
-        <p style="color:rgba(255,255,255,.8);font-size:.95rem;">Enter order number, tracking number or goods name</p>
-
-        <div class="track-input-wrap">
-            <form action="{{ route('tracking.search') }}" method="GET">
-                <input type="text" name="q" class="track-input"
-                       placeholder="SPD-ORD-2026-001, SPD-AIR-2026-0001, Mobile Cases..."
-                       value="{{ old('q') }}" autofocus>
-                <button type="submit" class="track-btn">
-                    <i class="bi bi-search me-1"></i>Track
-                </button>
-            </form>
-            <div class="search-hint">
-                Search by: Order # &nbsp;·&nbsp; China Tracking &nbsp;·&nbsp; Speedaf Tracking &nbsp;·&nbsp; TCS # &nbsp;·&nbsp; Goods Name
-            </div>
-        </div>
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-geo-alt-fill me-2" style="color:#ff8300;"></i>Track Order</h1>
+        <p class="page-subtitle">Search by Order #, Speedaf Tracking, TCS Tracking, or China Tracking Number</p>
     </div>
 </div>
 
 @if(session('error'))
-<div class="alert alert-danger alert-dismissible fade show" style="border-radius:12px;">
-    <i class="bi bi-exclamation-circle me-2"></i>{{ session('error') }}
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
+<div class="alert alert-danger">{{ session('error') }}</div>
 @endif
 
-{{-- Recent Shipments --}}
-@php
-$recent = \App\Models\Order::with('customer')
-    ->whereNotIn('status',['pending','delivered','cancelled'])
-    ->latest()->limit(6)->get();
-@endphp
-
-@if($recent->count() > 0)
-<div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;">
-    Active Shipments
+<div class="card mb-4" style="border-radius:14px;padding:20px;">
+    <form action="{{ route('tracking.search') }}" method="POST" class="d-flex gap-2">
+        @csrf
+        <input type="text" name="query" class="form-control form-control-lg" placeholder="Enter tracking number or order number..." value="{{ $q ?? old('query') }}" required autofocus>
+        <button type="submit" class="btn btn-crm btn-lg px-4"><i class="bi bi-search me-1"></i>Search</button>
+    </form>
 </div>
-<div class="row g-3">
-    @foreach($recent as $order)
-    <div class="col-md-6 col-lg-4">
-        <a href="{{ route('tracking.search') }}?q={{ $order->order_number }}" class="recent-card">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div style="width:38px;height:38px;border-radius:10px;background:{{ $order->shipment_type==='air'?'rgba(37,99,235,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#2563eb':'#0ea5e9' }};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <i class="bi bi-{{ $order->shipment_type==='air'?'airplane-fill':'water' }}"></i>
-                </div>
-                <div style="flex:1;min-width:0;">
-                    <div style="font-weight:700;font-size:.85rem;color:#0f172a;">{{ $order->order_number }}</div>
-                    <div style="font-size:.75rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $order->customer->name }}</div>
-                </div>
-                <span class="badge bg-{{ $order->status_color }}" style="font-size:.65rem;">{{ $order->status_label }}</span>
-            </div>
-            @if($order->speedaf_tracking_number)
-            <div style="font-size:.72rem;color:#94a3b8;">
-                <i class="bi bi-upc-scan me-1"></i>
-                <code style="background:#eff6ff;color:#2563eb;padding:1px 6px;border-radius:3px;font-size:.72rem;">{{ $order->speedaf_tracking_number }}</code>
-            </div>
-            @endif
-        </a>
+
+@isset($order)
+<div class="card" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-3 px-4" style="background:#fff7ed;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+            <span style="font-weight:800;font-size:1.1rem;color:#0f172a;">{{ $order->order_number }}</span>
+            <span style="font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:6px;margin-left:8px;background:#ff8300;color:#fff;">{{ strtoupper($order->shipment_type) }}</span>
+        </div>
+        <span style="font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:6px;background:rgba(255,131,0,.1);color:#c2410c;">{{ ucwords(str_replace('_',' ',$order->status)) }}</span>
     </div>
-    @endforeach
+
+    <div class="row g-0">
+        <div class="col-md-6" style="padding:20px;border-right:1px solid #f8fafc;">
+            <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;margin-bottom:10px;">Customer Info</div>
+            <div style="margin-bottom:6px;"><i class="bi bi-person me-2" style="color:#ff8300;"></i><strong>{{ $order->customer->name ?? 'Deleted Customer' }}</strong></div>
+            <div style="margin-bottom:6px;"><i class="bi bi-phone me-2" style="color:#ff8300;"></i>{{ $order->customer->mobile ?? '—' }}</div>
+            <div style="margin-bottom:6px;"><i class="bi bi-geo-alt me-2" style="color:#ff8300;"></i>{{ $order->branch->name ?? '—' }}</div>
+            <div><i class="bi bi-person-badge me-2" style="color:#ff8300;"></i>Sales: {{ $order->assignedTo->name ?? '—' }}</div>
+        </div>
+        <div class="col-md-6" style="padding:20px;">
+            <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;margin-bottom:10px;">Tracking Numbers</div>
+            @if($order->speedaf_tracking_number)
+            <div style="margin-bottom:6px;">Speedaf: <code style="background:#fff7ed;color:#ff8300;padding:2px 8px;border-radius:4px;">{{ $order->speedaf_tracking_number }}</code></div>
+            @endif
+            @if($order->tcs_tracking_number)
+            <div style="margin-bottom:6px;">TCS: <code style="background:#eff6ff;color:#2563eb;padding:2px 8px;border-radius:4px;">{{ $order->tcs_tracking_number }}</code></div>
+            @endif
+            @foreach($order->items as $item)
+            @if($item->china_tracking_number)
+            <div style="margin-bottom:6px;">China: <code style="background:#f0fdf4;color:#16a34a;padding:2px 8px;border-radius:4px;">{{ $item->china_tracking_number }}</code> — {{ $item->product_name }}</div>
+            @endif
+            @endforeach
+        </div>
+    </div>
+
+    {{-- Timeline --}}
+    <div style="padding:20px;border-top:1px solid #f8fafc;">
+        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;margin-bottom:14px;">Status Timeline</div>
+        @forelse($order->history as $h)
+        <div style="display:flex;gap:12px;margin-bottom:14px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:#ff8300;margin-top:5px;flex-shrink:0;"></div>
+            <div>
+                <div style="font-weight:700;font-size:.85rem;color:#0f172a;">{{ ucwords(str_replace('_',' ',$h->new_status ?? $h->status ?? '')) }}</div>
+                <div style="font-size:.72rem;color:#94a3b8;">{{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}</div>
+            </div>
+        </div>
+        @empty
+        <div style="color:#94a3b8;font-size:.85rem;">No status history available</div>
+        @endforelse
+    </div>
 </div>
-@endif
+@endisset
 
 @endsection

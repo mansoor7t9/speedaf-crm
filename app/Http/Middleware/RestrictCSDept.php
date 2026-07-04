@@ -14,6 +14,7 @@ class RestrictCSDept
             // Allow only complaints routes, dashboard, logout, and profile
             $allowed = $request->routeIs('complaints.*')
                     || $request->routeIs('export.complaints.*')
+                    || $request->routeIs('tracking.*')
                     || $request->routeIs('dashboard')
                     || $request->routeIs('logout')
                     || $request->routeIs('profile*');

@@ -121,9 +121,12 @@ class SeaOrderController extends Controller
     {
         $user      = auth()->user();
         $customers = Customer::where('status','active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('created_by',$user->id))
             ->get();
-        $employees = User::where('status','active')->get();
+        $employees = User::where('status','active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
         return view('sea.create', compact('customers','employees'));
     }
 

@@ -60,9 +60,17 @@ $nextColor = $nextStatus ? (\App\Models\Query::$statuses[$nextStatus]['color'] ?
             <div class="info-row"><span style="color:#94a3b8;">Mobile</span><span class="fw-700">{{ $query->mobile }}</span></div>
             @if($query->whatsapp)<div class="info-row"><span style="color:#94a3b8;">WhatsApp</span><span class="fw-700" style="color:#25d366;">{{ $query->whatsapp }}</span></div>@endif
             @if($query->city)<div class="info-row"><span style="color:#94a3b8;">City</span><span class="fw-700">{{ $query->city }}</span></div>@endif
+            @if($query->company_name)<div class="info-row"><span style="color:#94a3b8;">Company</span><span class="fw-700">{{ $query->company_name }}</span></div>@endif
+            @if($query->email)<div class="info-row"><span style="color:#94a3b8;">Email</span><span class="fw-700">{{ $query->email }}</span></div>@endif
             <div class="info-row"><span style="color:#94a3b8;">Source</span><span class="fw-700">{{ $query->source_label }}</span></div>
             @if($query->is_first_time)
             <div class="info-row"><span style="color:#94a3b8;">First Time Importer</span><span class="fw-700" style="color:#10b981;"><i class="bi bi-check-circle-fill me-1"></i>Yes</span></div>
+            @endif
+            @if($query->lead_date)
+            <div class="info-row"><span style="color:#94a3b8;">Lead Date (Meta)</span><span class="fw-700">{{ \Carbon\Carbon::parse($query->lead_date)->format('d M Y, H:i') }}</span></div>
+            @endif
+            @if($query->external_lead_id)
+            <div class="info-row"><span style="color:#94a3b8;">Lead ID</span><span class="fw-700"><code style="font-size:.7rem;">{{ $query->external_lead_id }}</code></span></div>
             @endif
         </div>
     </div>

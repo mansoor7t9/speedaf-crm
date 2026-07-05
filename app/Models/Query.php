@@ -9,7 +9,7 @@ class Query extends Model
     protected $fillable = [
         'type','customer_name','mobile','whatsapp','city','source','message',
         'expected_cbm','expected_weight','costing_rate','given_rate','is_first_time','is_priority',
-        'assigned_to','status','final_response','created_by','status_changed_at','assigned_at','branch_id','external_lead_id'
+        'assigned_to','status','final_response','created_by','status_changed_at','assigned_at','branch_id','external_lead_id','company_name','email','lead_date'
     ];
 
     protected $casts = [

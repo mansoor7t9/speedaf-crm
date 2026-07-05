@@ -87,8 +87,16 @@ class LeadImportController extends Controller
             $weight = trim($data['What is your estimated shipment weight (If by Air Cargo)?'] ?? '')
                    ?: trim($data['What is your estimated shipment weight (If by Sea Cargo)?'] ?? '');
 
-            $message = trim($data['What do you want to import?'] ?? '');
-            $city    = trim($data['City'] ?? '');
+            $message     = trim($data['What do you want to import?'] ?? '');
+            $city        = trim($data['City'] ?? '');
+            $companyName = trim($data['Company name'] ?? '');
+            $email       = trim($data['Email'] ?? '');
+
+            $leadDate = null;
+            $rawDate  = trim($data['created_time'] ?? '');
+            if ($rawDate) {
+                try { $leadDate = \Carbon\Carbon::parse($rawDate); } catch (\Exception $e) { $leadDate = null; }
+            }
 
             Query::create([
                 'type'              => $type,
@@ -104,6 +112,9 @@ class LeadImportController extends Controller
                 'status_changed_at' => now(),
                 'created_by'        => auth()->id(),
                 'external_lead_id'  => $externalId,
+                'company_name'      => $companyName ?: null,
+                'email'             => $email ?: null,
+                'lead_date'         => $leadDate,
             ]);
 
             $imported++;

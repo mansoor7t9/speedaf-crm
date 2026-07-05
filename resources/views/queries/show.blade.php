@@ -81,7 +81,11 @@ $nextColor = $nextStatus ? (\App\Models\Query::$statuses[$nextStatus]['color'] ?
         <div class="sec-title"><i class="bi bi-box-seam-fill"></i>Shipment Estimates</div>
         <div style="padding:4px 20px;">
             @if($query->expected_cbm)<div class="info-row"><span style="color:#94a3b8;">Expected CBM</span><span class="fw-700" style="color:#0ea5e9;">{{ number_format($query->expected_cbm,3) }}</span></div>@endif
-            @if($query->expected_weight)<div class="info-row"><span style="color:#94a3b8;">Expected Weight</span><span class="fw-700" style="color:#ff8300;">{{ number_format($query->expected_weight,2) }} kg</span></div>@endif
+            @if($query->expected_weight_range)
+            <div class="info-row"><span style="color:#94a3b8;">Expected Weight</span><span class="fw-700" style="color:#ff8300;">{{ $query->expected_weight_range }}</span></div>
+            @elseif($query->expected_weight)
+            <div class="info-row"><span style="color:#94a3b8;">Expected Weight</span><span class="fw-700" style="color:#ff8300;">{{ number_format($query->expected_weight,2) }} kg</span></div>
+            @endif
         </div>
     </div>
     @endif

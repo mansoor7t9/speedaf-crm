@@ -119,6 +119,8 @@ class ExportController extends Controller
 
         if ($s = $request->get('status'))       $query->where('status', $s);
         if ($a = $request->get('assigned_to'))  $query->where('assigned_to', $a);
+        if ($f = $request->get('date_from'))    $query->whereDate('created_at','>=',$f);
+        if ($t = $request->get('date_to'))      $query->whereDate('created_at','<=',$t);
 
         return $query->latest()->get();
     }
@@ -160,7 +162,7 @@ class ExportController extends Controller
                     $q->email ?? '',
                     $q->source_label,
                     $q->message ?? '',
-                    $q->expected_weight ?? '',
+                    $q->expected_weight_range ?: ($q->expected_weight ?? ''),
                     $q->expected_cbm ?? '',
                     $q->is_first_time ? 'Yes' : 'No',
                     $q->assignedTo->name ?? 'Unassigned',

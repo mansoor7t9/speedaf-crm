@@ -17,18 +17,56 @@
         <p class="page-subtitle">Leads from online ads — assign and track conversion</p>
     </div>
     <div class="d-flex gap-2">
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-download me-1"></i>Export
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('export.queries.pdf', $type) }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
-                <li><a class="dropdown-item" href="{{ route('export.queries.excel', $type) }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
-            </ul>
-        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="new bootstrap.Modal(document.getElementById('exportModal')).show()">
+            <i class="bi bi-download me-1"></i>Export
+        </button>
         <a href="{{ route('queries.create', $type) }}" class="btn btn-crm btn-sm">
             <i class="bi bi-plus me-1"></i>New Query
         </a>
+    </div>
+</div>
+
+{{-- Export Modal --}}
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#fff7ed;border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700"><i class="bi bi-download me-2" style="color:#ff8300;"></i>Export {{ ucfirst($type) }} Queries</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">From Date</label>
+                    <input type="date" id="exp_date_from" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">To Date</label>
+                    <input type="date" id="exp_date_to" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Sales Person</label>
+                    <select id="exp_assigned_to" class="form-select">
+                        <option value="">All Sales Persons</option>
+                        @foreach($employees as $emp)
+                        <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label fw-600" style="font-size:.82rem;">Status</label>
+                    <select id="exp_status" class="form-select">
+                        <option value="">All Statuses</option>
+                        @foreach(\App\Models\Query::$statuses as $key => $info)
+                        <option value="{{ $key }}">{{ $info['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm flex-fill" style="background:#ef4444;color:#fff;" onclick="doExport('pdf')"><i class="bi bi-file-pdf me-1"></i>PDF</button>
+                <button type="button" class="btn btn-sm flex-fill" style="background:#10b981;color:#fff;" onclick="doExport('excel')"><i class="bi bi-file-excel me-1"></i>Excel</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -175,11 +213,12 @@
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Message</div>
                     <div style="font-size:.78rem;color:#334155;">{{ \Illuminate\Support\Str::limit($q->message, 50) ?: '—' }}</div>
                 </div>
-                @if($q->expected_cbm || $q->expected_weight)
+                @if($q->expected_cbm || $q->expected_weight || $q->expected_weight_range)
                 <div>
                     <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;">Est. Shipment</div>
                     @if($q->expected_cbm)<div style="font-size:.75rem;font-weight:600;color:#0ea5e9;">{{ number_format($q->expected_cbm,2) }} CBM</div>@endif
-                    @if($q->expected_weight)<div style="font-size:.75rem;font-weight:600;color:#ff8300;">{{ number_format($q->expected_weight,1) }} kg</div>@endif
+                    @if($q->expected_weight_range)<div style="font-size:.75rem;font-weight:600;color:#ff8300;">{{ $q->expected_weight_range }}</div>
+                    @elseif($q->expected_weight)<div style="font-size:.75rem;font-weight:600;color:#ff8300;">{{ number_format($q->expected_weight,1) }} kg</div>@endif
                 </div>
                 @endif
                 @if($q->status === 'rates_given' || $q->status === 'converted')
@@ -347,6 +386,25 @@ function delQuery(id) {
 
 function markFollowUp(id) {
     doQueryUpdate(id, 'follow_up', { notes: 'Marked for follow-up call' });
+}
+
+function doExport(format) {
+    const params = new URLSearchParams();
+    const dateFrom = document.getElementById('exp_date_from').value;
+    const dateTo = document.getElementById('exp_date_to').value;
+    const assignedTo = document.getElementById('exp_assigned_to').value;
+    const status = document.getElementById('exp_status').value;
+
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
+    if (assignedTo) params.append('assigned_to', assignedTo);
+    if (status) params.append('status', status);
+
+    const baseUrl = format === 'pdf'
+        ? '{{ route("export.queries.pdf", $type) }}'
+        : '{{ route("export.queries.excel", $type) }}';
+
+    window.location.href = baseUrl + '?' + params.toString();
 }
 
 function updateSelection() {

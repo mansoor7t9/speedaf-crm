@@ -84,8 +84,8 @@ class LeadImportController extends Controller
 
             $isFirstTime = str_contains(strtolower($data['Are you importing for the first time?'] ?? ''), 'yes');
 
-            $weight = trim($data['What is your estimated shipment weight (If by Air Cargo)?'] ?? '')
-                   ?: trim($data['What is your estimated shipment weight (If by Sea Cargo)?'] ?? '');
+            $weightRange = trim($data['What is your estimated shipment weight (If by Air Cargo)?'] ?? '')
+                        ?: trim($data['What is your estimated shipment weight (If by Sea Cargo)?'] ?? '');
 
             $message     = trim($data['What do you want to import?'] ?? '');
             $city        = trim($data['City'] ?? '');
@@ -106,7 +106,7 @@ class LeadImportController extends Controller
                 'city'              => $city,
                 'source'            => 'social_media',
                 'message'           => $message,
-                'expected_weight'   => is_numeric($weight) ? $weight : null,
+                'expected_weight_range' => $weightRange ?: null,
                 'is_first_time'     => $isFirstTime,
                 'status'            => 'query_received',
                 'status_changed_at' => now(),

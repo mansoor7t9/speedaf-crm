@@ -184,6 +184,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/',        [\App\Http\Controllers\LeadImportController::class, 'index'])->name('index');
         Route::post('/settings', [\App\Http\Controllers\LeadImportController::class, 'saveSettings'])->name('settings');
         Route::post('/sync',   [\App\Http\Controllers\LeadImportController::class, 'sync'])->name('sync');
+        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
+        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
     });
 
     Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
@@ -206,6 +208,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/',        [\App\Http\Controllers\LeadImportController::class, 'index'])->name('index');
         Route::post('/settings', [\App\Http\Controllers\LeadImportController::class, 'saveSettings'])->name('settings');
         Route::post('/sync',   [\App\Http\Controllers\LeadImportController::class, 'sync'])->name('sync');
+        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
+        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
     });
 
     Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');

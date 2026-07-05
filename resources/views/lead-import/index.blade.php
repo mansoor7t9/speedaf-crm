@@ -67,6 +67,25 @@
         </div>
     </div>
 
+    @if($settings ?? false)
+    <div class="card mt-3" style="border-radius:14px;overflow:hidden;">
+        <div class="card-header py-2 px-4" style="background:#f8fafc;">
+            <h6 class="mb-0 fw-600" style="font-size:.8rem;"><i class="bi bi-tools me-2" style="color:#94a3b8;"></i>One-Time Fix</h6>
+        </div>
+        <div class="card-body px-4 py-3">
+            <div style="font-size:.75rem;color:#64748b;margin-bottom:12px;">
+                Purani leads mein Weight/Company/Email missing hai? Yeh button sirf woh missing fields fill karega — existing data ko overwrite nahi karega, aur naye leads nahi banayega.
+            </div>
+            <form action="{{ route('lead-import.backfill') }}" method="POST" onsubmit="return confirm('Purani leads ka missing data fill karein?')">
+                @csrf
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-repeat me-1"></i>Backfill Missing Data (One-Time)
+                </button>
+            </form>
+        </div>
+    </div>
+    @endif
+
 </div>
 
 <div class="col-lg-5">

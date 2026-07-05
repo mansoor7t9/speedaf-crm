@@ -127,4 +127,59 @@ class LeadImportController extends Controller
 
         return redirect()->route('lead-import.index')->with('success', "Import complete! {$imported} new leads added, {$skipped} skipped (duplicates or incomplete).");
     }
+
+    // One-time backfill: update weight_range (and company/email) on already-imported leads
+    public function backfillWeights()
+    {
+        $settings = DB::table('lead_import_settings')->first();
+        if (!$settings || !$settings->csv_url) {
+            return redirect()->route('lead-import.index')->with('error', 'Please save your Google Sheet CSV link first.');
+        }
+
+        try {
+            $response = Http::timeout(30)->get($settings->csv_url);
+        } catch (\Exception $e) {
+            return redirect()->route('lead-import.index')->with('error', 'Could not fetch the sheet.');
+        }
+
+        $csvContent = $response->body();
+        $lines = str_getcsv($csvContent, "\n");
+        if (count($lines) < 2) {
+            return redirect()->route('lead-import.index')->with('error', 'Sheet appears empty.');
+        }
+
+        $header = array_map('trim', str_getcsv($lines[0]));
+        $updated = 0;
+
+        for ($i = 1; $i < count($lines); $i++) {
+            $row = str_getcsv($lines[$i]);
+            if (count($row) < 2) continue;
+
+            $data = array_combine($header, array_pad($row, count($header), null));
+            if (!$data) continue;
+
+            $externalId = trim($data['id'] ?? '');
+            if (!$externalId) continue;
+
+            $existing = Query::where('external_lead_id', $externalId)->first();
+            if (!$existing) continue;
+
+            $weightRange = trim($data['What is your estimated shipment weight (If by Air Cargo)?'] ?? '')
+                        ?: trim($data['What is your estimated shipment weight (If by Sea Cargo)?'] ?? '');
+            $companyName = trim($data['Company name'] ?? '');
+            $email       = trim($data['Email'] ?? '');
+
+            $updateData = [];
+            if ($weightRange && !$existing->expected_weight_range) $updateData['expected_weight_range'] = $weightRange;
+            if ($companyName && !$existing->company_name) $updateData['company_name'] = $companyName;
+            if ($email && !$existing->email) $updateData['email'] = $email;
+
+            if (!empty($updateData)) {
+                $existing->update($updateData);
+                $updated++;
+            }
+        }
+
+        return redirect()->route('lead-import.index')->with('success', "Backfill complete! {$updated} existing leads updated with weight/company/email data.");
+    }
 }

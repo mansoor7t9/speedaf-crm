@@ -151,4 +151,34 @@ class QueryController extends Controller
         $query->delete();
         return response()->json(['success' => true]);
     }
+
+    public function batchAssign(Request $request)
+    {
+        $request->validate([
+            'query_ids'   => 'required|array|min:1',
+            'assigned_to' => 'required|exists:users,id',
+        ]);
+
+        $queries = Query::whereIn('id', $request->query_ids)->get();
+
+        foreach ($queries as $q) {
+            $old = $q->status;
+            $q->update([
+                'assigned_to'       => $request->assigned_to,
+                'status'            => $old === 'query_received' ? 'assigned' : $old,
+                'assigned_at'       => $q->assigned_at ?? now(),
+                'status_changed_at' => $old === 'query_received' ? now() : $q->status_changed_at,
+            ]);
+
+            QueryHistory::create([
+                'query_id'   => $q->id,
+                'old_status' => $old,
+                'new_status' => $q->status,
+                'notes'      => 'Batch assigned',
+                'changed_by' => auth()->id(),
+            ]);
+        }
+
+        return response()->json(['success' => true, 'count' => $queries->count()]);
+    }
 }

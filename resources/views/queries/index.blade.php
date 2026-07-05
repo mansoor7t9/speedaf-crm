@@ -16,9 +16,20 @@
         </h1>
         <p class="page-subtitle">Leads from online ads — assign and track conversion</p>
     </div>
-    <a href="{{ route('queries.create', $type) }}" class="btn btn-crm btn-sm">
-        <i class="bi bi-plus me-1"></i>New Query
-    </a>
+    <div class="d-flex gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="bi bi-download me-1"></i>Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{{ route('export.queries.pdf', $type) }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
+                <li><a class="dropdown-item" href="{{ route('export.queries.excel', $type) }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
+            </ul>
+        </div>
+        <a href="{{ route('queries.create', $type) }}" class="btn btn-crm btn-sm">
+            <i class="bi bi-plus me-1"></i>New Query
+        </a>
+    </div>
 </div>
 
 @if(session('success'))
@@ -67,12 +78,36 @@
     </form>
 </div>
 
+{{-- Select All Row --}}
+@if($queries->count() > 0)
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 4px;">
+    <input type="checkbox" id="selectAllBox" onchange="toggleSelectAll(this)" style="width:16px;height:16px;cursor:pointer;">
+    <label for="selectAllBox" style="font-size:.78rem;color:#64748b;font-weight:600;cursor:pointer;margin:0;">Select all on this page ({{ $queries->count() }})</label>
+</div>
+@endif
+
+{{-- Batch Assign Bar --}}
+<div id="batchBar" style="display:none;position:sticky;top:10px;z-index:50;background:#0f172a;border-radius:10px;padding:10px 16px;margin-bottom:12px;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);">
+    <span style="color:#fff;font-size:.8rem;font-weight:700;"><span id="selCount">0</span> selected</span>
+    <select id="batchAssignSelect" class="form-select form-select-sm" style="width:200px;">
+        <option value="">Assign to...</option>
+        @foreach($employees as $emp)
+        <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+        @endforeach
+    </select>
+    <button onclick="doBatchAssign()" class="btn btn-sm" style="background:#ff8300;color:#fff;font-weight:700;">Assign Selected</button>
+    <button onclick="clearSelection()" class="btn btn-sm btn-outline-light">Clear</button>
+</div>
+
 {{-- List --}}
 @forelse($queries as $q)
 <div class="q-row" id="q-row-{{ $q->id }}">
     <div style="display:flex;">
         <div style="width:4px;background:{{ $q->is_priority ? "#f97316" : $q->status_color }};flex-shrink:0;"></div>
-        <div style="flex:1;padding:12px 16px;">
+        <div style="padding:12px 0 12px 12px;display:flex;align-items:flex-start;">
+            <input type="checkbox" class="query-checkbox" value="{{ $q->id }}" onchange="updateSelection()" style="width:16px;height:16px;margin-top:4px;cursor:pointer;">
+        </div>
+        <div style="flex:1;padding:12px 16px 12px 8px;">
 
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $q->customer_name }}</span>
@@ -98,6 +133,9 @@
                             style="background:#ff8300;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(255,131,0,.35);">
                         <i class="bi bi-arrow-right-circle me-1"></i>{{ $nextLbl }}
                     </button>
+                    @endif
+                    @if(!in_array($q->status, ['follow_up','converted','not_serious','not_responding']))
+                    <button onclick="markFollowUp({{ $q->id }})" style="background:#eab308;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap;" title="Mark for Follow Up Call"><i class="bi bi-telephone-fill"></i></button>
                     @endif
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$q->whatsapp ?: $q->mobile) }}" target="_blank" class="btn btn-sm py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;background:#25d366;color:#fff;border:none;" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
                     <a href="{{ route('queries.show', $q) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;"><i class="bi bi-eye"></i></a>
@@ -304,6 +342,51 @@ function delQuery(id) {
         method: 'DELETE',
         success: function() { location.reload(); },
         error: function() { alert('Failed to delete!'); }
+    });
+}
+
+function markFollowUp(id) {
+    doQueryUpdate(id, 'follow_up', { notes: 'Marked for follow-up call' });
+}
+
+function updateSelection() {
+    const checked = document.querySelectorAll('.query-checkbox:checked');
+    const bar = document.getElementById('batchBar');
+    const countEl = document.getElementById('selCount');
+    if (checked.length > 0) {
+        bar.style.display = 'flex';
+        countEl.textContent = checked.length;
+    } else {
+        bar.style.display = 'none';
+    }
+    const all = document.querySelectorAll('.query-checkbox');
+    document.getElementById('selectAllBox').checked = all.length > 0 && checked.length === all.length;
+}
+
+function toggleSelectAll(box) {
+    document.querySelectorAll('.query-checkbox').forEach(cb => cb.checked = box.checked);
+    updateSelection();
+}
+
+function clearSelection() {
+    document.querySelectorAll('.query-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('selectAllBox').checked = false;
+    updateSelection();
+}
+
+function doBatchAssign() {
+    const empId = document.getElementById('batchAssignSelect').value;
+    if (!empId) { alert('Sales person select karo!'); return; }
+    const ids = Array.from(document.querySelectorAll('.query-checkbox:checked')).map(cb => cb.value);
+    if (!ids.length) { alert('Koi query select nahi ki!'); return; }
+    if (!confirm(ids.length + ' queries assign karni hain?')) return;
+
+    $.ajax({
+        url: '{{ route("queries.batch-assign") }}',
+        method: 'POST',
+        data: { query_ids: ids, assigned_to: empId, _token: '{{ csrf_token() }}' },
+        success: function(res) { alert(res.count + ' queries assigned!'); location.reload(); },
+        error: function() { alert('Batch assign failed!'); }
     });
 }
 </script>

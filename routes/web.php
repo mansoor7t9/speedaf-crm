@@ -141,6 +141,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/export/air/excel', [\App\Http\Controllers\ExportController::class, 'airExcel'])->name('export.air.excel');
     Route::get('/export/sea/pdf',   [\App\Http\Controllers\ExportController::class, 'seaPdf'])->name('export.sea.pdf');
     Route::get('/export/sea/excel', [\App\Http\Controllers\ExportController::class, 'seaExcel'])->name('export.sea.excel');
+    Route::get('/export/queries/{type}/pdf', [\App\Http\Controllers\ExportController::class, 'queriesPdf'])->name('export.queries.pdf')->where('type','air|sea');
+    Route::get('/export/queries/{type}/excel', [\App\Http\Controllers\ExportController::class, 'queriesExcel'])->name('export.queries.excel')->where('type','air|sea');
     Route::get('/export/complaints/pdf', [\App\Http\Controllers\ExportController::class, 'complaintsPdf'])->name('export.complaints.pdf');
     Route::get('/export/complaints/excel', [\App\Http\Controllers\ExportController::class, 'complaintsExcel'])->name('export.complaints.excel');
 
@@ -159,6 +161,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::delete('/advances/{advance}', [\App\Http\Controllers\ExpenseController::class, 'destroyAdvance'])->name('advances.destroy');
     });
     Route::prefix('queries')->name('queries.')->group(function() {
+        Route::post('/batch-assign', [\App\Http\Controllers\QueryController::class, 'batchAssign'])->name('batch-assign');
         Route::get('/{type}',         [\App\Http\Controllers\QueryController::class, 'index'])->name('index')->where('type','air|sea');
         Route::get('/{type}/create',  [\App\Http\Controllers\QueryController::class, 'create'])->name('create')->where('type','air|sea');
         Route::post('/{type}',        [\App\Http\Controllers\QueryController::class, 'store'])->name('store')->where('type','air|sea');

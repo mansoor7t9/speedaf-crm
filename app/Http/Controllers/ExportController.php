@@ -108,6 +108,74 @@ class ExportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
+    // ── QUERIES EXPORT ────────────────────────────
+    private function getQueries(Request $request, $type)
+    {
+        $user  = auth()->user();
+        $query = \App\Models\Query::with(['assignedTo','createdBy'])->where('type', $type);
+
+        if (!$user->seesAllBranches()) $query->where('branch_id', $user->branch_id);
+        if ($user->isSales()) $query->where('assigned_to', $user->id);
+
+        if ($s = $request->get('status'))       $query->where('status', $s);
+        if ($a = $request->get('assigned_to'))  $query->where('assigned_to', $a);
+
+        return $query->latest()->get();
+    }
+
+    public function queriesPdf(Request $request, $type)
+    {
+        $queries = $this->getQueries($request, $type);
+        $status  = $request->get('status','All');
+        $pdf     = app('dompdf.wrapper');
+        $pdf->loadView('exports.queries-pdf', compact('queries','status','type'))
+            ->setPaper('a3','landscape');
+        return $pdf->download('queries-'.$type.'-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    public function queriesExcel(Request $request, $type)
+    {
+        $queries  = $this->getQueries($request, $type);
+        $filename = 'queries-'.$type.'-'.now()->format('Y-m-d').'.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $callback = function() use ($queries) {
+            $file = fopen('php://output', 'w');
+            fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            fputcsv($file, ['#','Date','Customer','Mobile','City','Company','Email','Source','Message','Expected Weight','Expected CBM','First Time','Assigned To','Status','Costing Rate','Given Rate','Days Received']);
+
+            foreach ($queries as $i => $q) {
+                fputcsv($file, [
+                    $i+1,
+                    $q->created_at->format('d M Y'),
+                    $q->customer_name,
+                    $q->mobile,
+                    $q->city ?? '',
+                    $q->company_name ?? '',
+                    $q->email ?? '',
+                    $q->source_label,
+                    $q->message ?? '',
+                    $q->expected_weight ?? '',
+                    $q->expected_cbm ?? '',
+                    $q->is_first_time ? 'Yes' : 'No',
+                    $q->assignedTo->name ?? 'Unassigned',
+                    $q->status_label,
+                    $q->costing_rate ?? '',
+                    $q->given_rate ?? '',
+                    $q->days_received,
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
     public function airPdf(Request $request)
     {
         $orders          = $this->getAirOrders($request);

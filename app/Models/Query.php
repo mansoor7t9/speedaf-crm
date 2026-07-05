@@ -27,6 +27,7 @@ class Query extends Model
         'query_received'   => ['label'=>'Query Received',          'color'=>'#94a3b8', 'step'=>1],
         'assigned'         => ['label'=>'Assigned',                'color'=>'#0ea5e9', 'step'=>2],
         'in_conversation'  => ['label'=>'In Conversation',         'color'=>'#f59e0b', 'step'=>3],
+        'follow_up'        => ['label'=>'Follow Up',                'color'=>'#eab308', 'step'=>3.5],
         'at_costing'       => ['label'=>'Given to Costing Team',   'color'=>'#8b5cf6', 'step'=>4],
         'rates_received'   => ['label'=>'Rates Received',          'color'=>'#6366f1', 'step'=>5],
         'rates_given'      => ['label'=>'Rates Given to Client',   'color'=>'#0891b2', 'step'=>6],

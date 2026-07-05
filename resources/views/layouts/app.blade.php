@@ -391,6 +391,11 @@ body {
     <a href="{{ route('queries.index','sea') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='sea' ? 'active' : '' }}">
         <i class="bi bi-water"></i> Sea Queries
     </a>
+    @if(auth()->user()->isAdmin())
+    <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
+        <i class="bi bi-cloud-download-fill"></i> Lead Import
+    </a>
+    @endif
 
     <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
         <i class="bi bi-truck-front-fill"></i> Shipments

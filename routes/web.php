@@ -177,6 +177,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/{branch}/toggle', [\App\Http\Controllers\BranchController::class, 'toggleStatus'])->name('toggle');
         Route::delete('/{branch}', [\App\Http\Controllers\BranchController::class, 'destroy'])->name('destroy');
     });
+    Route::prefix('lead-import')->name('lead-import.')->group(function() {
+        Route::get('/',        [\App\Http\Controllers\LeadImportController::class, 'index'])->name('index');
+        Route::post('/settings', [\App\Http\Controllers\LeadImportController::class, 'saveSettings'])->name('settings');
+        Route::post('/sync',   [\App\Http\Controllers\LeadImportController::class, 'sync'])->name('sync');
+    });
+
     Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
     Route::post('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'search'])->name('customer-lookup.search');
 
@@ -193,6 +199,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
+    Route::prefix('lead-import')->name('lead-import.')->group(function() {
+        Route::get('/',        [\App\Http\Controllers\LeadImportController::class, 'index'])->name('index');
+        Route::post('/settings', [\App\Http\Controllers\LeadImportController::class, 'saveSettings'])->name('settings');
+        Route::post('/sync',   [\App\Http\Controllers\LeadImportController::class, 'sync'])->name('sync');
+    });
+
     Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
     Route::post('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'search'])->name('customer-lookup.search');
 

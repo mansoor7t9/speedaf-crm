@@ -1,0 +1,119 @@
+<?php
+namespace App\Http\Controllers;
+
+use App\Models\Query;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
+
+class LeadImportController extends Controller
+{
+    public function index()
+    {
+        $settings = DB::table('lead_import_settings')->first();
+        return view('lead-import.index', compact('settings'));
+    }
+
+    public function saveSettings(Request $request)
+    {
+        $request->validate(['csv_url' => 'required|url']);
+
+        $existing = DB::table('lead_import_settings')->first();
+        if ($existing) {
+            DB::table('lead_import_settings')->where('id', $existing->id)->update([
+                'csv_url'    => $request->csv_url,
+                'updated_at' => now(),
+            ]);
+        } else {
+            DB::table('lead_import_settings')->insert([
+                'csv_url'    => $request->csv_url,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return redirect()->route('lead-import.index')->with('success', 'Google Sheet link saved!');
+    }
+
+    public function sync()
+    {
+        $settings = DB::table('lead_import_settings')->first();
+        if (!$settings || !$settings->csv_url) {
+            return redirect()->route('lead-import.index')->with('error', 'Please save your Google Sheet CSV link first.');
+        }
+
+        try {
+            $response = Http::timeout(30)->get($settings->csv_url);
+        } catch (\Exception $e) {
+            return redirect()->route('lead-import.index')->with('error', 'Could not fetch the sheet. Check the link.');
+        }
+
+        if (!$response->successful()) {
+            return redirect()->route('lead-import.index')->with('error', 'Failed to fetch sheet (HTTP ' . $response->status() . ').');
+        }
+
+        $csvContent = $response->body();
+        $lines = str_getcsv($csvContent, "\n");
+        if (count($lines) < 2) {
+            return redirect()->route('lead-import.index')->with('error', 'Sheet appears empty.');
+        }
+
+        $header = array_map('trim', str_getcsv($lines[0]));
+        $imported = 0;
+        $skipped = 0;
+
+        for ($i = 1; $i < count($lines); $i++) {
+            $row = str_getcsv($lines[$i]);
+            if (count($row) < 2) continue;
+
+            $data = array_combine($header, array_pad($row, count($header), null));
+            if (!$data) continue;
+
+            $externalId = trim($data['id'] ?? '');
+            $name       = trim($data['Full name'] ?? '');
+            $rawMobile  = trim($data['Phone number'] ?? '');
+
+            if (!$externalId || !$name || !$rawMobile) { $skipped++; continue; }
+
+            // Already imported?
+            if (Query::where('external_lead_id', $externalId)->exists()) { $skipped++; continue; }
+
+            $mobile = preg_replace('/[^0-9+]/', '', str_replace('p:', '', $rawMobile));
+            $shippingMethod = trim($data['Preferred shipping method?'] ?? '');
+            $type = str_contains(strtolower($shippingMethod), 'sea') ? 'sea' : 'air';
+
+            $isFirstTime = str_contains(strtolower($data['Are you importing for the first time?'] ?? ''), 'yes');
+
+            $weight = trim($data['What is your estimated shipment weight (If by Air Cargo)?'] ?? '')
+                   ?: trim($data['What is your estimated shipment weight (If by Sea Cargo)?'] ?? '');
+
+            $message = trim($data['What do you want to import?'] ?? '');
+            $city    = trim($data['City'] ?? '');
+
+            Query::create([
+                'type'              => $type,
+                'customer_name'     => $name,
+                'mobile'            => $mobile,
+                'whatsapp'          => $mobile,
+                'city'              => $city,
+                'source'            => 'social_media',
+                'message'           => $message,
+                'expected_weight'   => is_numeric($weight) ? $weight : null,
+                'is_first_time'     => $isFirstTime,
+                'status'            => 'query_received',
+                'status_changed_at' => now(),
+                'created_by'        => auth()->id(),
+                'external_lead_id'  => $externalId,
+            ]);
+
+            $imported++;
+        }
+
+        DB::table('lead_import_settings')->where('id', $settings->id)->update([
+            'last_synced_at'    => now(),
+            'last_import_count' => $imported,
+        ]);
+
+        return redirect()->route('lead-import.index')->with('success', "Import complete! {$imported} new leads added, {$skipped} skipped (duplicates or incomplete).");
+    }
+}

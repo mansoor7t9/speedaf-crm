@@ -132,6 +132,33 @@ body {
     border-radius: 0 3px 3px 0;
 }
 
+.nav-cat-btn {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08);
+    color: rgba(255,255,255,.6);
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .15s;
+    white-space: nowrap;
+}
+.nav-cat-btn i { font-size: .8rem; }
+.nav-cat-btn:hover {
+    background: rgba(255,255,255,.12);
+    color: #fff;
+}
+.nav-cat-btn.active-cat {
+    background: #ff8300;
+    border-color: #ff8300;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(255,131,0,.4);
+}
+
 /* User info at bottom */
 .sidebar-user {
     margin-top: auto;
@@ -354,137 +381,172 @@ body {
         <i class="bi bi-person-lines-fill"></i> Customer Lookup
     </a>
     @else
-    {{-- Main Nav --}}
-    <div class="sidebar-section-label">Main</div>
+    @php
+    $cat = 'home';
+    if (request()->routeIs(['orders*','sea*','shipments*','invoices*','lead-import*']) && !request()->routeIs('invoice-settings*')) $cat = 'operations';
+    elseif (request()->routeIs(['alerts*','tracking*','customer-lookup*','complaints*','crm-tickets*'])) $cat = 'support';
+    elseif (request()->routeIs(['expenses*'])) $cat = 'finance';
+    elseif (request()->routeIs(['sales*','reports*','employees*','invoice-settings*','settings*'])) $cat = 'management';
+    elseif (request()->routeIs(['branches*'])) $cat = 'hq';
+    @endphp
 
-    <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-        <i class="bi bi-grid-1x2-fill"></i> Dashboard
-    </a>
-
-    <a href="{{ route('customers.index') }}" class="sidebar-link {{ request()->routeIs('customers*') ? 'active' : '' }}">
-        <i class="bi bi-people-fill"></i> Customers
-    </a>
-
-    <a href="{{ route('inquiries.index') }}" class="sidebar-link {{ request()->routeIs('inquiries*') ? 'active' : '' }}">
-        <i class="bi bi-chat-dots-fill"></i> Inquiries
-    </a>
-
-    <a href="{{ route('quotations.index') }}" class="sidebar-link {{ request()->routeIs('quotations*') ? 'active' : '' }}">
-        <i class="bi bi-file-text-fill"></i> Quotations
-    </a>
-
-    {{-- Operations --}}
-    <div class="sidebar-section-label" style="margin-top:8px;">Operations</div>
-
-    <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea*') ? 'active' : '' }}">
-        <i class="bi bi-airplane-fill"></i> By Air Orders
-    </a>
-    <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea*') ? 'active' : '' }}">
-        <i class="bi bi-water"></i> By Sea Orders
-    </a>
-
-    {{-- Queries --}}
-    <div class="sidebar-section-label" style="margin-top:8px;">Queries</div>
-    <a href="{{ route('queries.index','air') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='air' ? 'active' : '' }}">
-        <i class="bi bi-airplane"></i> Air Queries
-    </a>
-    <a href="{{ route('queries.index','sea') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='sea' ? 'active' : '' }}">
-        <i class="bi bi-water"></i> Sea Queries
-    </a>
-    @if(auth()->user()->isAdmin())
-    <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
-        <i class="bi bi-cloud-download-fill"></i> Lead Import
-    </a>
-    @endif
-
-    <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
-        <i class="bi bi-truck-front-fill"></i> Shipments
-    </a>
-
-    <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
-        <i class="bi bi-receipt-cutoff"></i> Invoices
-    </a>
-
-    {{-- Support --}}
-    <div class="sidebar-section-label" style="margin-top:8px;">Support</div>
-
-    @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
-    <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
-        <i class="bi bi-bell-fill"></i> Alerts
-        @php
-        try {
-            $alertUser = auth()->user();
-            $alertCount = \App\Models\Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
-                ->when(!$alertUser->seesAllBranches(), fn($q) => $q->where('branch_id', $alertUser->branch_id))
-                ->where('updated_at','<',now()->subDays(2))->count();
-        } catch(\Exception $e) { $alertCount = 0; }
-        @endphp
-        @if($alertCount > 0)
-        <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $alertCount }}</span>
+    {{-- Category Top Bar --}}
+    <div style="display:flex;gap:4px;padding:0 12px 12px;flex-wrap:wrap;">
+        <button class="nav-cat-btn {{ $cat==='home'?'active-cat':'' }}" data-cat="home" onclick="showNavCategory('home')">
+            <i class="bi bi-house-door-fill"></i> Home
+        </button>
+        <button class="nav-cat-btn {{ $cat==='operations'?'active-cat':'' }}" data-cat="operations" onclick="showNavCategory('operations')">
+            <i class="bi bi-gear-wide-connected"></i> Operations
+        </button>
+        <button class="nav-cat-btn {{ $cat==='support'?'active-cat':'' }}" data-cat="support" onclick="showNavCategory('support')">
+            <i class="bi bi-headset"></i> Support
+        </button>
+        @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+        <button class="nav-cat-btn {{ $cat==='finance'?'active-cat':'' }}" data-cat="finance" onclick="showNavCategory('finance')">
+            <i class="bi bi-cash-stack"></i> Finance
+        </button>
+        <button class="nav-cat-btn {{ $cat==='management'?'active-cat':'' }}" data-cat="management" onclick="showNavCategory('management')">
+            <i class="bi bi-bar-chart-fill"></i> Management
+        </button>
         @endif
-    </a>
-    @endif
-    <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
-        <i class="bi bi-geo-alt-fill"></i> Track Shipment
-    </a>
-    <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
-        <i class="bi bi-person-lines-fill"></i> Customer Lookup
-    </a>
-    <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
-        <i class="bi bi-headset"></i> Customer Service
-        @php try { $pendingC = \App\Models\Complaint::where('status','pending')->count(); } catch(\Exception $e) { $pendingC = 0; } @endphp
-        @if($pendingC > 0)
-        <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $pendingC }}</span>
+        @if(auth()->user()->isHQ() || auth()->user()->isAdmin())
+        <button class="nav-cat-btn {{ $cat==='hq'?'active-cat':'' }}" data-cat="hq" onclick="showNavCategory('hq')">
+            <i class="bi bi-diagram-3-fill"></i> {{ auth()->user()->isHQ() ? 'HQ' : 'My Site' }}
+        </button>
         @endif
-    </a>
+    </div>
 
-    <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
-        <i class="bi bi-headset"></i> Support Tickets
-        @php try { $openT = \App\Models\CrmTicket::where('created_by',auth()->id())->whereIn('status',['open','in_progress'])->count(); } catch(\Exception $e) { $openT = 0; } @endphp
-        @if($openT > 0)
-        <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $openT }}</span>
+    {{-- HOME --}}
+    <div class="sidebar-group" data-category="home" style="display:{{ $cat==='home'?'block':'none' }};">
+        <div class="sidebar-section-label">Home</div>
+        <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            <i class="bi bi-grid-1x2-fill"></i> Dashboard
+        </a>
+        <a href="{{ route('customers.index') }}" class="sidebar-link {{ request()->routeIs('customers*') ? 'active' : '' }}">
+            <i class="bi bi-people-fill"></i> Customers
+        </a>
+        <a href="{{ route('inquiries.index') }}" class="sidebar-link {{ request()->routeIs('inquiries*') ? 'active' : '' }}">
+            <i class="bi bi-chat-dots-fill"></i> Inquiries
+        </a>
+        <a href="{{ route('quotations.index') }}" class="sidebar-link {{ request()->routeIs('quotations*') ? 'active' : '' }}">
+            <i class="bi bi-file-text-fill"></i> Quotations
+        </a>
+        <a href="{{ route('queries.index','air') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='air' ? 'active' : '' }}">
+            <i class="bi bi-airplane"></i> Air Queries
+        </a>
+        <a href="{{ route('queries.index','sea') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='sea' ? 'active' : '' }}">
+            <i class="bi bi-water"></i> Sea Queries
+        </a>
+    </div>
+
+    {{-- OPERATIONS --}}
+    <div class="sidebar-group" data-category="operations" style="display:{{ $cat==='operations'?'block':'none' }};">
+        <div class="sidebar-section-label">Operations</div>
+        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea*') ? 'active' : '' }}">
+            <i class="bi bi-airplane-fill"></i> By Air Orders
+        </a>
+        <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea*') ? 'active' : '' }}">
+            <i class="bi bi-water"></i> By Sea Orders
+        </a>
+        @if(auth()->user()->isAdmin())
+        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
+            <i class="bi bi-cloud-download-fill"></i> Lead Import
+        </a>
         @endif
-    </a>
+        <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
+            <i class="bi bi-truck-front-fill"></i> Shipments
+        </a>
+        <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
+            <i class="bi bi-receipt-cutoff"></i> Invoices
+        </a>
+    </div>
 
-    {{-- Admin --}}
+    {{-- SUPPORT --}}
+    <div class="sidebar-group" data-category="support" style="display:{{ $cat==='support'?'block':'none' }};">
+        <div class="sidebar-section-label">Support</div>
+        @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
+        <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
+            <i class="bi bi-bell-fill"></i> Alerts
+            @php
+            try {
+                $alertUser = auth()->user();
+                $alertCount = \App\Models\Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+                    ->when(!$alertUser->seesAllBranches(), fn($q) => $q->where('branch_id', $alertUser->branch_id))
+                    ->where('updated_at','<',now()->subDays(2))->count();
+            } catch(\Exception $e) { $alertCount = 0; }
+            @endphp
+            @if($alertCount > 0)
+            <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $alertCount }}</span>
+            @endif
+        </a>
+        @endif
+        <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
+            <i class="bi bi-geo-alt-fill"></i> Track Shipment
+        </a>
+        <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
+            <i class="bi bi-person-lines-fill"></i> Customer Lookup
+        </a>
+        <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
+            <i class="bi bi-headset"></i> Customer Service
+            @php try { $pendingC = \App\Models\Complaint::where('status','pending')->count(); } catch(\Exception $e) { $pendingC = 0; } @endphp
+            @if($pendingC > 0)
+            <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $pendingC }}</span>
+            @endif
+        </a>
+        <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
+            <i class="bi bi-headset"></i> Support Tickets
+            @php try { $openT = \App\Models\CrmTicket::where('created_by',auth()->id())->whereIn('status',['open','in_progress'])->count(); } catch(\Exception $e) { $openT = 0; } @endphp
+            @if($openT > 0)
+            <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $openT }}</span>
+            @endif
+        </a>
+    </div>
+
+    {{-- HQ / MY SITE --}}
     @if(auth()->user()->isHQ())
-    <div class="sidebar-section-label" style="margin-top:8px;">HQ Control</div>
-    <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
-        <i class="bi bi-diagram-3-fill"></i> Branch Management
-    </a>
+    <div class="sidebar-group" data-category="hq" style="display:{{ $cat==='hq'?'block':'none' }};">
+        <div class="sidebar-section-label">HQ Control</div>
+        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
+            <i class="bi bi-diagram-3-fill"></i> Branch Management
+        </a>
+    </div>
     @elseif(auth()->user()->isAdmin())
-    <div class="sidebar-section-label" style="margin-top:8px;">My Site</div>
-    <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
-        <i class="bi bi-diagram-3-fill"></i> My Site Details
-    </a>
+    <div class="sidebar-group" data-category="hq" style="display:{{ $cat==='hq'?'block':'none' }};">
+        <div class="sidebar-section-label">My Site</div>
+        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
+            <i class="bi bi-diagram-3-fill"></i> My Site Details
+        </a>
+    </div>
     @endif
 
     @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
-    <div class="sidebar-section-label" style="margin-top:8px;">Finance</div>
-    <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
-        <i class="bi bi-cash-stack"></i> Expenses
-    </a>
+    {{-- FINANCE --}}
+    <div class="sidebar-group" data-category="finance" style="display:{{ $cat==='finance'?'block':'none' }};">
+        <div class="sidebar-section-label">Finance</div>
+        <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
+            <i class="bi bi-cash-stack"></i> Expenses
+        </a>
+    </div>
 
-    <div class="sidebar-section-label" style="margin-top:8px;">Management</div>
-
-    <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
-        <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
-    </a>
-    <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-        <i class="bi bi-bar-chart-fill"></i> Reports
-    </a>
-
-    <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
-        <i class="bi bi-person-badge-fill"></i> Employees
-    </a>
-
-    <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
-        <i class="bi bi-sliders"></i> Invoice Settings
-    </a>
-
-    <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
-        <i class="bi bi-gear-fill"></i> Settings
-    </a>
+    {{-- MANAGEMENT --}}
+    <div class="sidebar-group" data-category="management" style="display:{{ $cat==='management'?'block':'none' }};">
+        <div class="sidebar-section-label">Management</div>
+        <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
+            <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
+        </a>
+        <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
+            <i class="bi bi-bar-chart-fill"></i> Reports
+        </a>
+        <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
+            <i class="bi bi-person-badge-fill"></i> Employees
+        </a>
+        <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
+            <i class="bi bi-sliders"></i> Invoice Settings
+        </a>
+        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
+            <i class="bi bi-gear-fill"></i> Settings
+        </a>
+    </div>
     @endif
     @endif
 
@@ -593,6 +655,17 @@ body {
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 // Auto dismiss alerts
 setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
+
+// Top nav category switcher
+function showNavCategory(cat) {
+    document.querySelectorAll('.sidebar-group').forEach(g => {
+        g.style.display = g.dataset.category === cat ? 'block' : 'none';
+    });
+    document.querySelectorAll('.nav-cat-btn').forEach(b => {
+        b.classList.toggle('active-cat', b.dataset.cat === cat);
+    });
+    localStorage.setItem('speedafNavCategory', cat);
+}
 </script>
 @stack('scripts')
 </body>

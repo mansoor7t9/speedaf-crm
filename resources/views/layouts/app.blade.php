@@ -133,11 +133,11 @@ body {
 }
 
 .nav-cat-btn {
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.08);
-    color: rgba(255,255,255,.6);
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #475569;
     font-size: .72rem;
-    font-weight: 600;
+    font-weight: 700;
     padding: 7px 12px;
     border-radius: 8px;
     cursor: pointer;
@@ -149,8 +149,8 @@ body {
 }
 .nav-cat-btn i { font-size: .8rem; }
 .nav-cat-btn:hover {
-    background: rgba(255,255,255,.12);
-    color: #fff;
+    background: #e2e8f0;
+    color: #0f172a;
 }
 .nav-cat-btn.active-cat {
     background: #ff8300;
@@ -546,16 +546,15 @@ body {
 
     {{-- Topbar --}}
     <div class="topbar">
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3" style="min-width:0;">
             <button class="btn btn-sm d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')"
-                    style="background:rgba(255,255,255,0.5);border:1px solid rgba(203,213,225,0.5);border-radius:8px;padding:5px 9px;">
+                    style="background:rgba(255,255,255,0.5);border:1px solid rgba(203,213,225,0.5);border-radius:8px;padding:5px 9px;flex-shrink:0;">
                 <i class="bi bi-list" style="font-size:1rem;"></i>
             </button>
-            <div class="topbar-title">@yield('title','Dashboard')</div>
-        </div>
+            <div class="topbar-title" style="flex-shrink:0;">@yield('title','Dashboard')</div>
 
         @if(!auth()->user()->isOfficeBoy() && !auth()->user()->isCustomerServiceDept())
-        <div class="d-none d-lg-flex gap-1" style="flex-wrap:nowrap;">
+        <div class="d-none d-lg-flex gap-1" style="flex-wrap:nowrap;margin-left:8px;">
             <button class="nav-cat-btn {{ $cat==='home'?'active-cat':'' }}" data-cat="home" onclick="showNavCategory('home')">
                 <i class="bi bi-house-door-fill"></i> Home
             </button>
@@ -580,6 +579,7 @@ body {
             @endif
         </div>
         @endif
+        </div>
 
         <div class="topbar-actions">
             {{-- Flag + Profile --}}

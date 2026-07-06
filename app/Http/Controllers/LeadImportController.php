@@ -8,17 +8,27 @@ use Illuminate\Support\Facades\DB;
 
 class LeadImportController extends Controller
 {
+    private function getMySettings()
+    {
+        $branchId = auth()->user()->branch_id;
+        return DB::table('lead_import_settings')
+            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when(!$branchId, fn($q) => $q->whereNull('branch_id'))
+            ->first();
+    }
+
     public function index()
     {
-        $settings = DB::table('lead_import_settings')->first();
+        $settings = $this->getMySettings();
         return view('lead-import.index', compact('settings'));
     }
 
     public function saveSettings(Request $request)
     {
         $request->validate(['csv_url' => 'required|url']);
+        $branchId = auth()->user()->branch_id;
 
-        $existing = DB::table('lead_import_settings')->first();
+        $existing = $this->getMySettings();
         if ($existing) {
             DB::table('lead_import_settings')->where('id', $existing->id)->update([
                 'csv_url'    => $request->csv_url,
@@ -27,20 +37,23 @@ class LeadImportController extends Controller
         } else {
             DB::table('lead_import_settings')->insert([
                 'csv_url'    => $request->csv_url,
+                'branch_id'  => $branchId,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
         }
 
-        return redirect()->route('lead-import.index')->with('success', 'Google Sheet link saved!');
+        return redirect()->route('lead-import.index')->with('success', 'Google Sheet link saved for your site!');
     }
 
     public function sync()
     {
-        $settings = DB::table('lead_import_settings')->first();
+        $settings = $this->getMySettings();
         if (!$settings || !$settings->csv_url) {
             return redirect()->route('lead-import.index')->with('error', 'Please save your Google Sheet CSV link first.');
         }
+
+        $myBranchId = auth()->user()->branch_id;
 
         try {
             $response = Http::timeout(30)->get($settings->csv_url);
@@ -75,7 +88,7 @@ class LeadImportController extends Controller
 
             if (!$externalId || !$name || !$rawMobile) { $skipped++; continue; }
 
-            // Already imported?
+            // Already imported anywhere in the system?
             if (Query::where('external_lead_id', $externalId)->exists()) { $skipped++; continue; }
 
             $mobile = preg_replace('/[^0-9+]/', '', str_replace('p:', '', $rawMobile));
@@ -112,7 +125,7 @@ class LeadImportController extends Controller
                 'status_changed_at' => now(),
                 'created_by'        => auth()->id(),
                 'external_lead_id'  => $externalId,
-                'branch_id'         => auth()->user()->branch_id ?? 1,
+                'branch_id'         => $myBranchId,
                 'company_name'      => $companyName ?: null,
                 'email'             => $email ?: null,
                 'lead_date'         => $leadDate,
@@ -132,7 +145,7 @@ class LeadImportController extends Controller
     // One-time backfill: update weight_range (and company/email) on already-imported leads
     public function backfillWeights()
     {
-        $settings = DB::table('lead_import_settings')->first();
+        $settings = $this->getMySettings();
         if (!$settings || !$settings->csv_url) {
             return redirect()->route('lead-import.index')->with('error', 'Please save your Google Sheet CSV link first.');
         }

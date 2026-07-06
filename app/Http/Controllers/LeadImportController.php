@@ -79,7 +79,8 @@ class LeadImportController extends Controller
             $row = str_getcsv($lines[$i]);
             if (count($row) < 2) continue;
 
-            $data = array_combine($header, array_pad($row, count($header), null));
+            $row = array_slice(array_pad($row, count($header), null), 0, count($header));
+            $data = @array_combine($header, $row);
             if (!$data) continue;
 
             $externalId = trim($data['id'] ?? '');
@@ -169,7 +170,8 @@ class LeadImportController extends Controller
             $row = str_getcsv($lines[$i]);
             if (count($row) < 2) continue;
 
-            $data = array_combine($header, array_pad($row, count($header), null));
+            $row = array_slice(array_pad($row, count($header), null), 0, count($header));
+            $data = @array_combine($header, $row);
             if (!$data) continue;
 
             $externalId = trim($data['id'] ?? '');

@@ -112,6 +112,7 @@ class LeadImportController extends Controller
                 'status_changed_at' => now(),
                 'created_by'        => auth()->id(),
                 'external_lead_id'  => $externalId,
+                'branch_id'         => auth()->user()->branch_id ?? 1,
                 'company_name'      => $companyName ?: null,
                 'email'             => $email ?: null,
                 'lead_date'         => $leadDate,

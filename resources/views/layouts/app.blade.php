@@ -359,6 +359,15 @@ body {
         </div>
     </div>
 
+    @php
+    $cat = 'home';
+    if (request()->routeIs(['orders*','sea*','shipments*','invoices*','lead-import*']) && !request()->routeIs('invoice-settings*')) $cat = 'operations';
+    elseif (request()->routeIs(['alerts*','tracking*','customer-lookup*','complaints*','crm-tickets*'])) $cat = 'support';
+    elseif (request()->routeIs(['expenses*'])) $cat = 'finance';
+    elseif (request()->routeIs(['sales*','reports*','employees*','invoice-settings*','settings*'])) $cat = 'management';
+    elseif (request()->routeIs(['branches*'])) $cat = 'hq';
+    @endphp
+
     @if(auth()->user()->isOfficeBoy())
     {{-- OFFICE BOY: Only Expenses --}}
     <div class="sidebar-section-label">Main</div>
@@ -381,41 +390,6 @@ body {
         <i class="bi bi-person-lines-fill"></i> Customer Lookup
     </a>
     @else
-    @php
-    $cat = 'home';
-    if (request()->routeIs(['orders*','sea*','shipments*','invoices*','lead-import*']) && !request()->routeIs('invoice-settings*')) $cat = 'operations';
-    elseif (request()->routeIs(['alerts*','tracking*','customer-lookup*','complaints*','crm-tickets*'])) $cat = 'support';
-    elseif (request()->routeIs(['expenses*'])) $cat = 'finance';
-    elseif (request()->routeIs(['sales*','reports*','employees*','invoice-settings*','settings*'])) $cat = 'management';
-    elseif (request()->routeIs(['branches*'])) $cat = 'hq';
-    @endphp
-
-    {{-- Category Top Bar --}}
-    <div style="display:flex;gap:4px;padding:0 12px 12px;flex-wrap:wrap;">
-        <button class="nav-cat-btn {{ $cat==='home'?'active-cat':'' }}" data-cat="home" onclick="showNavCategory('home')">
-            <i class="bi bi-house-door-fill"></i> Home
-        </button>
-        <button class="nav-cat-btn {{ $cat==='operations'?'active-cat':'' }}" data-cat="operations" onclick="showNavCategory('operations')">
-            <i class="bi bi-gear-wide-connected"></i> Operations
-        </button>
-        <button class="nav-cat-btn {{ $cat==='support'?'active-cat':'' }}" data-cat="support" onclick="showNavCategory('support')">
-            <i class="bi bi-headset"></i> Support
-        </button>
-        @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
-        <button class="nav-cat-btn {{ $cat==='finance'?'active-cat':'' }}" data-cat="finance" onclick="showNavCategory('finance')">
-            <i class="bi bi-cash-stack"></i> Finance
-        </button>
-        <button class="nav-cat-btn {{ $cat==='management'?'active-cat':'' }}" data-cat="management" onclick="showNavCategory('management')">
-            <i class="bi bi-bar-chart-fill"></i> Management
-        </button>
-        @endif
-        @if(auth()->user()->isHQ() || auth()->user()->isAdmin())
-        <button class="nav-cat-btn {{ $cat==='hq'?'active-cat':'' }}" data-cat="hq" onclick="showNavCategory('hq')">
-            <i class="bi bi-diagram-3-fill"></i> {{ auth()->user()->isHQ() ? 'HQ' : 'My Site' }}
-        </button>
-        @endif
-    </div>
-
     {{-- HOME --}}
     <div class="sidebar-group" data-category="home" style="display:{{ $cat==='home'?'block':'none' }};">
         <div class="sidebar-section-label">Home</div>
@@ -579,6 +553,34 @@ body {
             </button>
             <div class="topbar-title">@yield('title','Dashboard')</div>
         </div>
+
+        @if(!auth()->user()->isOfficeBoy() && !auth()->user()->isCustomerServiceDept())
+        <div class="d-none d-lg-flex gap-1" style="flex-wrap:nowrap;">
+            <button class="nav-cat-btn {{ $cat==='home'?'active-cat':'' }}" data-cat="home" onclick="showNavCategory('home')">
+                <i class="bi bi-house-door-fill"></i> Home
+            </button>
+            <button class="nav-cat-btn {{ $cat==='operations'?'active-cat':'' }}" data-cat="operations" onclick="showNavCategory('operations')">
+                <i class="bi bi-gear-wide-connected"></i> Operations
+            </button>
+            <button class="nav-cat-btn {{ $cat==='support'?'active-cat':'' }}" data-cat="support" onclick="showNavCategory('support')">
+                <i class="bi bi-headset"></i> Support
+            </button>
+            @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+            <button class="nav-cat-btn {{ $cat==='finance'?'active-cat':'' }}" data-cat="finance" onclick="showNavCategory('finance')">
+                <i class="bi bi-cash-stack"></i> Finance
+            </button>
+            <button class="nav-cat-btn {{ $cat==='management'?'active-cat':'' }}" data-cat="management" onclick="showNavCategory('management')">
+                <i class="bi bi-bar-chart-fill"></i> Management
+            </button>
+            @endif
+            @if(auth()->user()->isHQ() || auth()->user()->isAdmin())
+            <button class="nav-cat-btn {{ $cat==='hq'?'active-cat':'' }}" data-cat="hq" onclick="showNavCategory('hq')">
+                <i class="bi bi-diagram-3-fill"></i> {{ auth()->user()->isHQ() ? 'HQ' : 'My Site' }}
+            </button>
+            @endif
+        </div>
+        @endif
+
         <div class="topbar-actions">
             {{-- Flag + Profile --}}
             <div class="d-flex align-items-center gap-2">

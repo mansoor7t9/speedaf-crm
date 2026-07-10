@@ -361,11 +361,12 @@ body {
 
     @php
     $cat = 'home';
-    if (request()->routeIs(['orders*','sea*','shipments*','invoices*','lead-import*']) && !request()->routeIs('invoice-settings*')) $cat = 'operations';
+    if (request()->routeIs(['orders*','sea*']) && !request()->routeIs('invoice-settings*')) $cat = 'operations';
+    elseif (request()->routeIs(['shipments*'])) $cat = 'settlement';
     elseif (request()->routeIs(['alerts*','tracking*','customer-lookup*','complaints*','crm-tickets*'])) $cat = 'support';
-    elseif (request()->routeIs(['expenses*'])) $cat = 'finance';
-    elseif (request()->routeIs(['sales*','reports*','employees*','invoice-settings*','settings*'])) $cat = 'management';
-    elseif (request()->routeIs(['branches*'])) $cat = 'hq';
+    elseif (request()->routeIs(['expenses*','invoices*']) && !request()->routeIs('invoice-settings*')) $cat = 'finance';
+    elseif (request()->routeIs(['sales*','reports*'])) $cat = 'management';
+    elseif (request()->routeIs(['branches*','employees*','lead-import*','invoice-settings*','settings*'])) $cat = 'hq';
     @endphp
 
     @if(auth()->user()->isOfficeBoy())
@@ -422,22 +423,19 @@ body {
         <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea*') ? 'active' : '' }}">
             <i class="bi bi-water"></i> By Sea Orders
         </a>
-        @if(auth()->user()->isAdmin())
-        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
-            <i class="bi bi-cloud-download-fill"></i> Lead Import
-        </a>
-        @endif
+    </div>
+
+    {{-- SETTLEMENT MANAGEMENT --}}
+    <div class="sidebar-group" data-category="settlement" style="display:{{ $cat==='settlement'?'block':'none' }};">
+        <div class="sidebar-section-label">Settlement Management</div>
         <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
             <i class="bi bi-truck-front-fill"></i> Shipments
         </a>
-        <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
-            <i class="bi bi-receipt-cutoff"></i> Invoices
-        </a>
     </div>
 
-    {{-- SUPPORT --}}
+    {{-- CS MANAGEMENT --}}
     <div class="sidebar-group" data-category="support" style="display:{{ $cat==='support'?'block':'none' }};">
-        <div class="sidebar-section-label">Support</div>
+        <div class="sidebar-section-label">CS Management</div>
         @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
         <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
             <i class="bi bi-bell-fill"></i> Alerts
@@ -476,19 +474,43 @@ body {
         </a>
     </div>
 
-    {{-- HQ / MY SITE --}}
+    {{-- DATABASE (HQ / MY SITE) --}}
     @if(auth()->user()->isHQ())
     <div class="sidebar-group" data-category="hq" style="display:{{ $cat==='hq'?'block':'none' }};">
-        <div class="sidebar-section-label">HQ Control</div>
+        <div class="sidebar-section-label">Database</div>
         <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
             <i class="bi bi-diagram-3-fill"></i> Branch Management
+        </a>
+        <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
+            <i class="bi bi-person-badge-fill"></i> Employees
+        </a>
+        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
+            <i class="bi bi-cloud-download-fill"></i> Lead Import
+        </a>
+        <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
+            <i class="bi bi-sliders"></i> Invoice Settings
+        </a>
+        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
+            <i class="bi bi-gear-fill"></i> Settings
         </a>
     </div>
     @elseif(auth()->user()->isAdmin())
     <div class="sidebar-group" data-category="hq" style="display:{{ $cat==='hq'?'block':'none' }};">
-        <div class="sidebar-section-label">My Site</div>
+        <div class="sidebar-section-label">Database</div>
         <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
             <i class="bi bi-diagram-3-fill"></i> My Site Details
+        </a>
+        <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
+            <i class="bi bi-person-badge-fill"></i> Employees
+        </a>
+        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
+            <i class="bi bi-cloud-download-fill"></i> Lead Import
+        </a>
+        <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
+            <i class="bi bi-sliders"></i> Invoice Settings
+        </a>
+        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
+            <i class="bi bi-gear-fill"></i> Settings
         </a>
     </div>
     @endif
@@ -500,6 +522,9 @@ body {
         <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
             <i class="bi bi-cash-stack"></i> Expenses
         </a>
+        <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
+            <i class="bi bi-receipt-cutoff"></i> Invoices
+        </a>
     </div>
 
     {{-- MANAGEMENT --}}
@@ -510,15 +535,6 @@ body {
         </a>
         <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
             <i class="bi bi-bar-chart-fill"></i> Reports
-        </a>
-        <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
-            <i class="bi bi-person-badge-fill"></i> Employees
-        </a>
-        <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
-            <i class="bi bi-sliders"></i> Invoice Settings
-        </a>
-        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
-            <i class="bi bi-gear-fill"></i> Settings
         </a>
     </div>
     @endif
@@ -561,8 +577,11 @@ body {
             <button class="nav-cat-btn {{ $cat==='operations'?'active-cat':'' }}" data-cat="operations" onclick="showNavCategory('operations')">
                 <i class="bi bi-gear-wide-connected"></i> Operations
             </button>
+            <button class="nav-cat-btn {{ $cat==='settlement'?'active-cat':'' }}" data-cat="settlement" onclick="showNavCategory('settlement')">
+                <i class="bi bi-truck-front-fill"></i> Settlement Management
+            </button>
             <button class="nav-cat-btn {{ $cat==='support'?'active-cat':'' }}" data-cat="support" onclick="showNavCategory('support')">
-                <i class="bi bi-headset"></i> Support
+                <i class="bi bi-headset"></i> CS Management
             </button>
             @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
             <button class="nav-cat-btn {{ $cat==='finance'?'active-cat':'' }}" data-cat="finance" onclick="showNavCategory('finance')">
@@ -574,7 +593,7 @@ body {
             @endif
             @if(auth()->user()->isHQ() || auth()->user()->isAdmin())
             <button class="nav-cat-btn {{ $cat==='hq'?'active-cat':'' }}" data-cat="hq" onclick="showNavCategory('hq')">
-                <i class="bi bi-diagram-3-fill"></i> {{ auth()->user()->isHQ() ? 'HQ' : 'My Site' }}
+                <i class="bi bi-diagram-3-fill"></i> Database
             </button>
             @endif
         </div>

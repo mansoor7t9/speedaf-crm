@@ -159,6 +159,42 @@ body {
     box-shadow: 0 2px 8px rgba(255,131,0,.4);
 }
 
+.history-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 28px;
+    background: #fafafa;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.history-bar::-webkit-scrollbar { height: 3px; }
+.history-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: .7rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all .15s;
+}
+.history-tab:hover { background: #f1f5f9; color: #0f172a; }
+.history-tab.current-page {
+    background: #fff7ed;
+    border-color: #ffd8ad;
+    color: #ff8300;
+    font-weight: 700;
+}
+.history-tab i { font-size: .65rem; }
+
 /* User info at bottom */
 .sidebar-user {
     margin-top: auto;
@@ -642,6 +678,9 @@ body {
         </div>
     </div>
 
+    {{-- Recent Pages History Bar --}}
+    <div class="history-bar" id="historyBar"></div>
+
     {{-- Page Content --}}
     <div class="page-content">
 
@@ -687,6 +726,32 @@ function showNavCategory(cat) {
     });
     localStorage.setItem('speedafNavCategory', cat);
 }
+
+// Recent Pages History Bar
+(function() {
+    const MAX_HISTORY = 8;
+    const currentUrl = window.location.pathname + window.location.search;
+    const currentTitle = document.querySelector('.topbar-title')?.textContent?.trim() || document.title;
+
+    let history = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
+
+    // Remove existing entry for this exact URL (avoid duplicates), then push to front
+    history = history.filter(h => h.url !== currentUrl);
+    history.unshift({ url: currentUrl, title: currentTitle });
+    history = history.slice(0, MAX_HISTORY);
+
+    localStorage.setItem('speedafPageHistory', JSON.stringify(history));
+
+    const bar = document.getElementById('historyBar');
+    if (bar) {
+        bar.innerHTML = history.map(h => {
+            const isCurrent = h.url === currentUrl;
+            return '<a href="' + h.url + '" class="history-tab' + (isCurrent ? ' current-page' : '') + '">' +
+                   (isCurrent ? '<i class="bi bi-circle-fill"></i>' : '<i class="bi bi-clock-history"></i>') +
+                   h.title + '</a>';
+        }).join('');
+    }
+})();
 </script>
 @stack('scripts')
 </body>

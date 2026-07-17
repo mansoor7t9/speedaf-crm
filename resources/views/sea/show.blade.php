@@ -22,7 +22,7 @@
             <span style="background:rgba(14,165,233,.1);color:#0ea5e9;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-water me-1"></i>SEA CARGO</span>
             @if($sea->payment_received)<span style="background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>@endif
         </div>
-        <p class="page-subtitle">{{ \$sea->customer->name ?? 'Deleted Customer' }} &nbsp;·&nbsp; {{ $sea->created_at->format('d M Y') }}</p>
+        <p class="page-subtitle">{{ $sea->customer->name ?? 'Deleted Customer' }} &nbsp;·&nbsp; {{ $sea->created_at->format('d M Y') }}</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @if($nextStatus)
@@ -174,11 +174,11 @@
         {{-- Customer --}}
         <div style="padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff7ed,#fff);">
             <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <span style="font-weight:800;color:#fff;font-size:.9rem;">{{ strtoupper(substr(\$sea->customer->name ?? 'NA',0,2)) }}</span>
+                <span style="font-weight:800;color:#fff;font-size:.9rem;">{{ strtoupper(substr($sea->customer->name ?? 'NA',0,2)) }}</span>
             </div>
             <div>
-                <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ \$sea->customer->name ?? 'Deleted Customer' }}</div>
-                <div style="font-size:.75rem;color:#94a3b8;"><i class="bi bi-phone me-1" style="color:#ff8300;"></i>{{ \$sea->customer->mobile ?? '' }}</div>
+                <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ $sea->customer->name ?? 'Deleted Customer' }}</div>
+                <div style="font-size:.75rem;color:#94a3b8;"><i class="bi bi-phone me-1" style="color:#ff8300;"></i>{{ $sea->customer->mobile ?? '' }}</div>
             </div>
         </div>
 

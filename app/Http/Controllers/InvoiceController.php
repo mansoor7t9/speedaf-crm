@@ -228,10 +228,11 @@ class InvoiceController extends Controller
 
     public function exportPdf(Invoice $invoice)
     {
-        $invoice->load(['customer', 'items', 'payments', 'createdBy']);
+        $invoice->load(['customer', 'items', 'payments', 'createdBy', 'order.branch', 'order.assignedTo']);
         $settings = InvoiceSetting::getSettings();
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'settings'))
-            ->setPaper('a4', 'landscape');
+        $siteCode = $invoice->order?->branch?->code ?? \App\Models\Branch::find($invoice->branch_id)?->code ?? 'HQ';
+        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'settings', 'siteCode'))
+            ->setPaper('a4', 'portrait');
         return $pdf->download("Invoice-{$invoice->invoice_number}.pdf");
     }
 

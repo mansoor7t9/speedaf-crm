@@ -4,65 +4,86 @@
 <meta charset="UTF-8">
 <title>Invoice {{ $invoice->invoice_number }}</title>
 <style>
-@page { margin: 0; }
+@page { size: A4 portrait; margin: 0; }
 * { margin:0; padding:0; box-sizing:border-box; }
-body { font-family: DejaVu Sans, sans-serif; font-size:10px; color:#1e293b; }
+body { font-family: DejaVu Sans, sans-serif; font-size:9px; color:#1e293b; position:relative; }
 
-.header { background:#ff8300; padding:18px 32px; color:#fff; display:table; width:100%; }
-.header-left { display:table-cell; vertical-align:middle; width:60%; }
+/* Watermark */
+.watermark {
+    position: fixed;
+    top: 35%;
+    left: 8%;
+    width: 84%;
+    text-align: center;
+    font-size: 62px;
+    font-weight: bold;
+    color: rgba(255,131,0,0.07);
+    transform: rotate(-32deg);
+    z-index: 0;
+    letter-spacing: 4px;
+}
+
+.content { position:relative; z-index:1; }
+
+.header { background:#ff8300; padding:16px 26px; color:#fff; display:table; width:100%; }
+.header-left { display:table-cell; vertical-align:middle; width:55%; }
 .header-right { display:table-cell; vertical-align:middle; text-align:right; }
-.co-name { font-size:18px; font-weight:bold; margin-bottom:3px; }
-.co-info { font-size:8px; color:rgba(255,255,255,.85); line-height:1.6; }
-.inv-badge { background:rgba(255,255,255,.18); border-radius:6px; padding:7px 16px; display:inline-block; }
-.inv-title { font-size:14px; font-weight:bold; }
-.inv-num { font-size:11px; color:rgba(255,255,255,.9); }
+.co-name { font-size:16px; font-weight:bold; margin-bottom:2px; }
+.co-info { font-size:7.5px; color:rgba(255,255,255,.85); line-height:1.6; }
+.inv-badge { background:rgba(255,255,255,.18); border-radius:6px; padding:6px 14px; display:inline-block; }
+.inv-title { font-size:13px; font-weight:bold; }
+.inv-num { font-size:10px; color:rgba(255,255,255,.9); }
+.site-badge { background:rgba(0,0,0,.2); border-radius:4px; padding:2px 9px; display:inline-block; font-size:7.5px; font-weight:bold; margin-top:6px; letter-spacing:.5px; }
 
 .top-row { display:table; width:100%; }
-.bill { display:table-cell; width:35%; vertical-align:top; padding:14px 20px; background:#fafafa; border-right:1px solid #f1f5f9; }
-.order-info { display:table-cell; width:30%; vertical-align:top; padding:14px 20px; background:#fff7ed; border-right:1px solid #f1f5f9; }
-.inv-meta { display:table-cell; width:35%; vertical-align:top; padding:14px 20px; background:#fafafa; }
+.bill { display:table-cell; width:35%; vertical-align:top; padding:12px 18px; background:#fafafa; border-right:1px solid #f1f5f9; }
+.order-info { display:table-cell; width:30%; vertical-align:top; padding:12px 18px; background:#fff7ed; border-right:1px solid #f1f5f9; }
+.inv-meta { display:table-cell; width:35%; vertical-align:top; padding:12px 18px; background:#fafafa; }
 
-.label { font-size:7px; font-weight:bold; text-transform:uppercase; letter-spacing:1px; color:#94a3b8; margin-bottom:5px; }
-.cust-name { font-size:12px; font-weight:bold; margin-bottom:2px; color:#0f172a; }
-.cust-info { font-size:8px; color:#64748b; line-height:1.6; }
+.label { font-size:6.5px; font-weight:bold; text-transform:uppercase; letter-spacing:1px; color:#94a3b8; margin-bottom:4px; }
+.cust-name { font-size:11px; font-weight:bold; margin-bottom:2px; color:#0f172a; }
+.cust-info { font-size:7.5px; color:#64748b; line-height:1.6; }
 .drow { display:table; width:100%; margin-bottom:3px; }
-.dl { display:table-cell; color:#94a3b8; font-size:8px; width:75px; }
-.dv { display:table-cell; font-weight:bold; font-size:8px; color:#1e293b; }
-.track-code { font-family: DejaVu Sans Mono, monospace; font-size:7.5px; background:#fff; padding:1px 5px; border-radius:3px; border:1px solid #fed7aa; }
+.dl { display:table-cell; color:#94a3b8; font-size:7.5px; width:70px; }
+.dv { display:table-cell; font-weight:bold; font-size:7.5px; color:#1e293b; }
+.track-code { font-family: DejaVu Sans Mono, monospace; font-size:7px; background:#fff; padding:1px 5px; border-radius:3px; border:1px solid #fed7aa; }
 
-.items { padding:16px 32px; }
+.items { padding:12px 26px; }
 table { width:100%; border-collapse:collapse; }
-th { padding:8px 10px; font-size:8px; text-transform:uppercase; color:#fff; font-weight:bold; background:#0f172a; letter-spacing:.3px; }
-td { padding:7px 10px; border-bottom:1px solid #f1f5f9; font-size:9px; }
+th { padding:6px 6px; font-size:7px; text-transform:uppercase; color:#fff; font-weight:bold; background:#0f172a; letter-spacing:.3px; }
+td { padding:5px 6px; border-bottom:1px solid #f1f5f9; font-size:8px; }
 tr:nth-child(even) td { background:#fafafa; }
 .tr { text-align:right; }
 .tc { text-align:center; }
+.mono { font-family: DejaVu Sans Mono, monospace; font-size:7.2px; }
 
-.totals { display:table; width:100%; padding:0 32px 14px; }
-.totals-space { display:table-cell; width:55%; vertical-align:top; }
-.totals-box { display:table-cell; width:45%; vertical-align:top; }
+.totals { display:table; width:100%; padding:0 26px 12px; }
+.totals-space { display:table-cell; width:52%; vertical-align:top; }
+.totals-box { display:table-cell; width:48%; vertical-align:top; }
 .trow { display:table; width:100%; margin-bottom:4px; }
-.tlabel { display:table-cell; font-size:9px; color:#64748b; }
-.tvalue { display:table-cell; font-size:9px; font-weight:bold; text-align:right; }
-.grand { display:table; width:100%; border-top:2px solid #ff8300; padding-top:6px; margin-top:5px; }
-.glabel { display:table-cell; font-size:14px; font-weight:bold; color:#ff8300; }
-.gvalue { display:table-cell; font-size:14px; font-weight:bold; color:#ff8300; text-align:right; }
-.balance-box { background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:8px 12px; margin-top:8px; }
-.balance-label { font-size:9px; color:#991b1b; font-weight:bold; }
-.balance-value { font-size:14px; font-weight:bold; color:#dc2626; }
-.paid-box { background:#d1fae5; border:1px solid #6ee7b7; border-radius:6px; padding:8px 12px; margin-top:8px; text-align:center; }
-.paid-text { font-size:12px; font-weight:bold; color:#065f46; }
+.tlabel { display:table-cell; font-size:8.5px; color:#64748b; }
+.tvalue { display:table-cell; font-size:8.5px; font-weight:bold; text-align:right; }
+.grand { display:table; width:100%; border-top:2px solid #ff8300; padding-top:5px; margin-top:5px; }
+.glabel { display:table-cell; font-size:13px; font-weight:bold; color:#ff8300; }
+.gvalue { display:table-cell; font-size:13px; font-weight:bold; color:#ff8300; text-align:right; }
+.balance-box { background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; padding:7px 11px; margin-top:7px; }
+.balance-label { font-size:8px; color:#991b1b; font-weight:bold; }
+.balance-value { font-size:13px; font-weight:bold; color:#dc2626; }
+.paid-box { background:#d1fae5; border:1px solid #6ee7b7; border-radius:6px; padding:7px 11px; margin-top:7px; text-align:center; }
+.paid-text { font-size:11px; font-weight:bold; color:#065f46; }
 
-.payment { background:#fafafa; border-top:1px solid #e2e8f0; padding:12px 32px; display:table; width:100%; }
-.pay-col { display:table-cell; width:50%; vertical-align:top; }
-.pay-title { font-size:7px; font-weight:bold; text-transform:uppercase; color:#94a3b8; margin-bottom:6px; }
-.pay-item { font-size:9px; color:#475569; margin-bottom:3px; }
-.notes-box { font-size:8.5px; color:#475569; }
+.payment { background:#fafafa; border-top:1px solid #e2e8f0; padding:10px 26px; }
+.pay-title { font-size:6.5px; font-weight:bold; text-transform:uppercase; color:#94a3b8; margin-bottom:5px; }
+.pay-item { font-size:8px; color:#475569; margin-bottom:2px; }
 
-.footer { text-align:center; font-size:8px; color:#94a3b8; padding:8px 32px; border-top:1px solid #e2e8f0; }
+.footer { text-align:center; font-size:7px; color:#94a3b8; padding:7px 26px; border-top:1px solid #e2e8f0; }
 </style>
 </head>
 <body>
+
+<div class="watermark">SPEEDAF<br>{{ $siteCode ?? 'HQ' }}</div>
+
+<div class="content">
 
 <div class="header">
     <div class="header-left">
@@ -77,9 +98,7 @@ tr:nth-child(even) td { background:#fafafa; }
             <div class="inv-title">INVOICE</div>
             <div class="inv-num">{{ $invoice->invoice_number }}</div>
         </div>
-        <div style="margin-top:8px;font-size:8px;color:rgba(255,255,255,.85);">
-            Status: <strong>{{ strtoupper($invoice->status) }}</strong>
-        </div>
+        <div class="site-badge">SITE: {{ $siteCode ?? 'HQ' }}</div>
     </div>
 </div>
 
@@ -101,15 +120,13 @@ tr:nth-child(even) td { background:#fafafa; }
         <div class="drow"><div class="dl">Type:</div><div class="dv">{{ strtoupper($invoice->order->shipment_type ?? '') }}</div></div>
         @if($invoice->order->shipment_type === 'sea')
         @if($invoice->order->container_number)<div class="drow"><div class="dl">Container:</div><div class="dv">{{ $invoice->order->container_number }}</div></div>@endif
-        @if($invoice->order->vessel_name)<div class="drow"><div class="dl">Vessel:</div><div class="dv">{{ $invoice->order->vessel_name }}</div></div>@endif
         @if($invoice->order->total_cbm)<div class="drow"><div class="dl">CBM:</div><div class="dv">{{ number_format($invoice->order->total_cbm,3) }}</div></div>@endif
         @else
         @if($invoice->order->speedaf_tracking_number)<div class="drow"><div class="dl">SPD #:</div><div class="dv"><span class="track-code">{{ $invoice->order->speedaf_tracking_number }}</span></div></div>@endif
-        @if($invoice->order->tcs_tracking_number)<div class="drow"><div class="dl">{{ $invoice->order->local_courier ?? 'Courier' }}:</div><div class="dv"><span class="track-code">{{ $invoice->order->tcs_tracking_number }}</span></div></div>@endif
         @endif
         @if($invoice->order->total_weight_kg)<div class="drow"><div class="dl">Weight:</div><div class="dv">{{ number_format($invoice->order->total_weight_kg,2) }} kg</div></div>@endif
         @else
-        <div style="font-size:8px;color:#cbd5e1;">No order linked</div>
+        <div style="font-size:7.5px;color:#cbd5e1;">No order linked</div>
         @endif
     </div>
 
@@ -128,12 +145,13 @@ tr:nth-child(even) td { background:#fafafa; }
     <table>
         <thead>
             <tr>
-                <th style="width:5%;">#</th>
-                <th style="width:42%;">Description</th>
-                <th class="tc" style="width:10%;">Qty</th>
-                <th class="tc" style="width:10%;">Unit</th>
-                <th class="tr" style="width:15%;">Price</th>
-                <th class="tr" style="width:18%;">Total</th>
+                <th style="width:5%;">Sr</th>
+                <th style="width:26%;">Description</th>
+                <th style="width:17%;">Tracking</th>
+                <th class="tc" style="width:9%;">Qty</th>
+                <th class="tc" style="width:13%;">Term</th>
+                <th class="tr" style="width:14%;">Price</th>
+                <th class="tr" style="width:16%;">Total</th>
             </tr>
         </thead>
         <tbody>
@@ -141,10 +159,19 @@ tr:nth-child(even) td { background:#fafafa; }
         <tr>
             <td>{{ $i + 1 }}</td>
             <td>{{ $item->description }}</td>
-            <td class="tc">{{ $item->quantity }}</td>
-            <td class="tc">{{ $item->unit }}</td>
-            <td class="tr">{{ $invoice->currency_symbol }} {{ number_format($item->unit_price, 2) }}</td>
-            <td class="tr" style="font-weight:bold;">{{ $invoice->currency_symbol }} {{ number_format($item->total, 2) }}</td>
+            <td>
+                @if($item->tracking_number)
+                <span class="track-code mono">{{ $item->tracking_number }}</span>
+                @else<span style="color:#cbd5e1;">—</span>@endif
+            </td>
+            <td class="tc mono">{{ number_format($item->quantity, 0) }}</td>
+            <td class="tc">
+                <span style="font-size:6.8px;font-weight:bold;padding:1px 6px;border-radius:4px;background:{{ ($item->pricing_basis ?? 'kg')==='piece'?'rgba(139,92,246,.1)':'rgba(14,165,233,.1)' }};color:{{ ($item->pricing_basis ?? 'kg')==='piece'?'#8b5cf6':'#0ea5e9' }};">
+                    {{ ($item->pricing_basis ?? 'kg')==='piece' ? 'Per Piece' : 'Per KG' }}
+                </span>
+            </td>
+            <td class="tr mono">{{ $invoice->currency_symbol }} {{ number_format($item->unit_price, 2) }}</td>
+            <td class="tr mono" style="font-weight:bold;">{{ $invoice->currency_symbol }} {{ number_format($item->total, 2) }}</td>
         </tr>
         @endforeach
         </tbody>
@@ -155,7 +182,7 @@ tr:nth-child(even) td { background:#fafafa; }
     <div class="totals-space">
         @if($invoice->notes)
         <div class="label" style="margin-bottom:5px;">Notes</div>
-        <div class="notes-box">{{ $invoice->notes }}</div>
+        <div style="font-size:8px;color:#475569;">{{ $invoice->notes }}</div>
         @endif
     </div>
     <div class="totals-box">
@@ -168,7 +195,7 @@ tr:nth-child(even) td { background:#fafafa; }
             <div class="gvalue">{{ $invoice->currency_symbol }} {{ number_format($invoice->total_amount, 2) }}</div>
         </div>
         @if(($invoice->paid_amount ?? 0) > 0)
-        <div class="trow" style="margin-top:6px;"><div class="tlabel" style="color:#10b981;">Paid:</div><div class="tvalue" style="color:#10b981;">{{ $invoice->currency_symbol }} {{ number_format($invoice->paid_amount, 2) }}</div></div>
+        <div class="trow" style="margin-top:5px;"><div class="tlabel" style="color:#10b981;">Paid:</div><div class="tvalue" style="color:#10b981;">{{ $invoice->currency_symbol }} {{ number_format($invoice->paid_amount, 2) }}</div></div>
         @endif
         @if(($invoice->balance_due ?? 0) > 0)
         <div class="balance-box">
@@ -183,24 +210,19 @@ tr:nth-child(even) td { background:#fafafa; }
     </div>
 </div>
 
-@if($settings->bank_name || $settings->jazzcash_number || $settings->easypaisa_number)
+@if($settings->bank_name)
 <div class="payment">
-    <div class="pay-col">
-        <div class="pay-title">Bank Payment</div>
-        @if($settings->bank_name)<div class="pay-item">Bank: {{ $settings->bank_name }}</div>@endif
-        @if($settings->account_title)<div class="pay-item">Account Title: {{ $settings->account_title }}</div>@endif
-        @if($settings->account_number)<div class="pay-item">Account No: {{ $settings->account_number }}</div>@endif
-    </div>
-    <div class="pay-col">
-        <div class="pay-title">Mobile Payment</div>
-        @if($settings->jazzcash_number)<div class="pay-item">JazzCash: {{ $settings->jazzcash_number }}</div>@endif
-        @if($settings->easypaisa_number)<div class="pay-item">EasyPaisa: {{ $settings->easypaisa_number }}</div>@endif
-    </div>
+    <div class="pay-title">Bank Payment Details</div>
+    <div class="pay-item">Bank: {{ $settings->bank_name }}</div>
+    @if($settings->account_title)<div class="pay-item">Account Title: {{ $settings->account_title }}</div>@endif
+    @if($settings->account_number)<div class="pay-item">Account No: <span class="mono">{{ $settings->account_number }}</span></div>@endif
 </div>
 @endif
 
 <div class="footer">
-    {{ $settings->company_name }} &nbsp;|&nbsp; {{ $settings->company_email }} &nbsp;|&nbsp; Generated: {{ now()->format('d M Y H:i') }} &nbsp;|&nbsp; {{ $invoice->invoice_number }}
+    {{ $settings->company_name }} &nbsp;|&nbsp; {{ $settings->company_email }} &nbsp;|&nbsp; Generated: {{ now()->format('d M Y H:i') }} &nbsp;|&nbsp; {{ $invoice->invoice_number }} &nbsp;|&nbsp; Site: {{ $siteCode ?? 'HQ' }}
+</div>
+
 </div>
 
 </body>

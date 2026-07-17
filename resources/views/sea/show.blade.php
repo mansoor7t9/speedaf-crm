@@ -206,6 +206,15 @@
         </div>
         @endforeach
 
+        @if($sea->packing_list_path)
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:.72rem;color:#94a3b8;">Packing List</span>
+            <a href="{{ asset('storage/'.$sea->packing_list_path) }}" target="_blank" class="btn btn-sm" style="background:#0ea5e9;color:#fff;font-size:.7rem;padding:3px 10px;">
+                <i class="bi bi-download me-1"></i>Download
+            </a>
+        </div>
+        @endif
+
         {{-- Financials --}}
         <div style="padding:6px 16px 2px;background:#fafafa;"><span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;"><i class="bi bi-cash-coin me-1" style="color:#ff8300;"></i>Financials</span></div>
 

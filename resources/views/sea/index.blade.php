@@ -130,7 +130,7 @@ $nextSt = \App\Http\Controllers\SeaOrderController::nextSeaStatus($seaStatus);
 $nextLabel = $nextSt ? ($seaLabels[$nextSt] ?? $nextSt) : null;
 $firstItem = $order->items->first();
 @endphp
-<div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="sea-row-{{ $order->id }}">
+<div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="sea-row-{{ $order->id }}" data-packing="{{ $order->packing_list_path ? '1' : '' }}">
 <script>window.seaOrderItems = window.seaOrderItems||{}; window.seaOrderItems[{{ $order->id }}] = @json($order->items->map(fn($it) => ['name'=>$it->product_name,'cn'=>$it->china_tracking_number??'']));</script>
     <div style="display:flex;">
         <div style="width:4px;background:{{ $sc }};flex-shrink:0;"></div>
@@ -400,6 +400,14 @@ $firstItem = $order->items->first();
                         <label class="form-label fw-600" style="font-size:.78rem;">Inbound Date</label>
                         <input type="date" id="sea_inbound" class="form-control" value="{{ now()->format('Y-m-d') }}">
                     </div>
+                    <div class="col-12">
+                        <label class="form-label fw-600" style="font-size:.78rem;">
+                            Packing List <span style="color:#ef4444;">*</span>
+                            <span style="font-size:.7rem;color:#94a3b8;font-weight:400;">(PDF, Excel, or Image — required)</span>
+                        </label>
+                        <input type="file" id="sea_packing_list" class="form-control" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png">
+                        <div id="packingListExisting" style="font-size:.72rem;color:#10b981;margin-top:4px;"></div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
@@ -605,6 +613,13 @@ function seaTriggerNext(orderId, nextStatus) {
         seaBuildItemsTable(row);
         document.getElementById('sea_grand').value = '';
         document.getElementById('sea_inbound').value = new Date().toISOString().split('T')[0];
+
+        document.getElementById('sea_packing_list').value = '';
+        window.seaExistingPackingList = window.seaExistingPackingList || {};
+        const hasPacking = row?.dataset.packing === '1';
+        window.seaExistingPackingList[orderId] = hasPacking;
+        document.getElementById('packingListExisting').textContent = hasPacking ? '✓ Packing list already uploaded (optional to replace)' : '';
+        document.getElementById('sea_packing_list').required = !hasPacking;
         new bootstrap.Modal(document.getElementById('seaBookingModal')).show();
     } else if (nextStatus === 'loading') {
         // Loading = container, ETA, loading date, vendor
@@ -676,6 +691,13 @@ function seaCalcTotals() {
 }
 
 function seaConfirmBooking() {
+    const packingFile = document.getElementById('sea_packing_list');
+    const alreadyHasPackingList = window.seaExistingPackingList && window.seaExistingPackingList[seaActiveId];
+    if ((!packingFile || !packingFile.files.length) && !alreadyHasPackingList) {
+        alert('Packing list upload karna zaroori hai Inbound mark karne se pehle!');
+        return;
+    }
+
     let tw=0,tpcs=0,tcbm=0,tctn=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0,pieceNotes=[];
     document.querySelectorAll('.sea-iw').forEach((el,i)=>{
         const basis = document.querySelectorAll('.sea-basis')[i]?.value || 'kg';
@@ -729,7 +751,7 @@ function seaConfirmBooking() {
         inbound_date:         document.getElementById('sea_inbound').value,
         item_data:            JSON.stringify(itemDataArr),
         notes: 'Inbound. CBM:'+tcbm.toFixed(3)+' | Weight:'+tw.toFixed(2)+'kg'+(pieceNotes.length?' + '+pieceNotes.join(', '):'')+' | Cartons:'+tctn+' | PKR '+tf.toFixed(0),
-    });
+    }, 'sea_packing_list');
 }
 
 function seaConfirmPayment() {
@@ -837,18 +859,41 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 });
 
-function seaDoUpdate(orderId, status, extra) {
-    $.ajax({
-        url: '/sea/'+orderId+'/status', method: 'PATCH',
-        data: Object.assign({ status: status }, extra),
-        success: function(res) {
-            if (res.success) {
-                document.getElementById('sea-row-'+orderId).style.background='rgba(16,185,129,.05)';
-                setTimeout(() => location.reload(), 400);
-            } else { alert(res.error || 'Failed!'); }
-        },
-        error: function(xhr) { alert(xhr.responseJSON?.error || 'Failed!'); }
-    });
+function seaDoUpdate(orderId, status, extra, fileInputId) {
+    const fileEl = fileInputId ? document.getElementById(fileInputId) : null;
+    const hasFile = fileEl && fileEl.files && fileEl.files.length > 0;
+
+    if (hasFile) {
+        const fd = new FormData();
+        fd.append('_method', 'PATCH');
+        fd.append('status', status);
+        fd.append('packing_list', fileEl.files[0]);
+        Object.keys(extra).forEach(k => fd.append(k, extra[k]));
+
+        $.ajax({
+            url: '/sea/'+orderId+'/status', method: 'POST',
+            data: fd, processData: false, contentType: false,
+            success: function(res) {
+                if (res.success) {
+                    document.getElementById('sea-row-'+orderId).style.background='rgba(16,185,129,.05)';
+                    setTimeout(() => location.reload(), 400);
+                } else { alert(res.error || 'Failed!'); }
+            },
+            error: function(xhr) { alert(xhr.responseJSON?.errors?.packing_list?.[0] || xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed!'); }
+        });
+    } else {
+        $.ajax({
+            url: '/sea/'+orderId+'/status', method: 'PATCH',
+            data: Object.assign({ status: status }, extra),
+            success: function(res) {
+                if (res.success) {
+                    document.getElementById('sea-row-'+orderId).style.background='rgba(16,185,129,.05)';
+                    setTimeout(() => location.reload(), 400);
+                } else { alert(res.error || 'Failed!'); }
+            },
+            error: function(xhr) { alert(xhr.responseJSON?.errors?.packing_list?.[0] || xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed!'); }
+        });
+    }
 }
 </script>
 @endpush

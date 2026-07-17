@@ -294,10 +294,24 @@ class SeaOrderController extends Controller
         $newStatus = $request->status;
         $old       = \DB::table('orders')->where('id', $sea->id)->value('sea_status') ?? 'pending';
 
+        // Packing list is mandatory when marking Inbound (unless already uploaded before)
+        if ($newStatus === 'inbound' && !$sea->packing_list_path) {
+            $request->validate([
+                'packing_list' => 'required|file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
+            ], [
+                'packing_list.required' => 'Packing list upload karna zaroori hai Inbound mark karne se pehle.',
+            ]);
+        }
+
         // Force update sea_status directly first
         \DB::table('orders')->where('id', $sea->id)->update(['sea_status' => $newStatus]);
 
         $updateData = ['sea_status' => $newStatus];
+
+        if ($request->hasFile('packing_list')) {
+            $path = $request->file('packing_list')->store('packing-lists', 'public');
+            $updateData['packing_list_path'] = $path;
+        }
 
         // Also update main status for compatibility
         $statusMap = [

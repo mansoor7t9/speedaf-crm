@@ -357,7 +357,8 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                             <tr>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;">Item / CN Tracking</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Basis</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:100px;">Weight/Qty</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:90px;">Weight (kg)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Qty (pcs)</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Sell Rate (PKR)</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Cost Rate (PKR)</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Freight (PKR)</th>
@@ -534,11 +535,12 @@ function buildItemRow(idx, name, cn, today) {
             '<div style="font-weight:600;color:#0f172a;">' + name + '</div>' +
             (cn ? '<code style="font-size:.72rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">' + cn + '</code>' : '') +
         '</td>' +
-        '<td style="padding:8px 12px;"><select class="form-select form-select-sm item-basis" data-idx="' + idx + '" style="height:34px;font-size:.75rem;" onchange="updateBasisLabel(' + idx + ');calcInboundTotals()">' +
+        '<td style="padding:8px 12px;"><select class="form-select form-select-sm item-basis" data-idx="' + idx + '" style="height:34px;font-size:.75rem;" onchange="calcInboundTotals()">' +
             '<option value="kg">Per KG</option>' +
             '<option value="piece">Per Piece</option>' +
         '</select></td>' +
         '<td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm item-weight" data-idx="' + idx + '" placeholder="0.00" step="0.01" style="height:34px;" oninput="calcInboundTotals()"></td>' +
+        '<td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm item-qty" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;" oninput="calcInboundTotals()"></td>' +
         '<td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm item-sell" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;" oninput="calcInboundTotals()"></td>' +
         '<td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm item-cost" data-idx="' + idx + '" placeholder="0" step="1" style="height:34px;" oninput="calcInboundTotals()"></td>' +
         '<td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm item-freight" readonly style="height:34px;background:#f0fdf4;color:#10b981;font-weight:600;"></td>' +
@@ -548,12 +550,7 @@ function buildItemRow(idx, name, cn, today) {
         '</tr>';
 }
 
-function updateBasisLabel(idx) {
-    const basisEl = document.querySelectorAll('.item-basis')[idx];
-    const weightEl = document.querySelectorAll('.item-weight')[idx];
-    if (!basisEl || !weightEl) return;
-    weightEl.placeholder = basisEl.value === 'piece' ? '0 pcs' : '0.00 kg';
-}
+
 
 function autoItemSpd(idx) {
     const type = activeShipType === 'air' ? 'SPD-AIR' : 'SPD-SEA';
@@ -563,23 +560,25 @@ function autoItemSpd(idx) {
 }
 
 function calcInboundTotals() {
-    let tw = 0, tf = 0, tp = 0, tpcs = 0;
+    let tw = 0, tf = 0, tp = 0, tqty = 0;
     document.querySelectorAll('.item-weight').forEach((el, i) => {
         const basis = document.querySelectorAll('.item-basis')[i]?.value || 'kg';
-        const w = parseFloat(el.value)||0;
+        const w   = parseFloat(el.value)||0;
+        const qty = parseFloat(document.querySelectorAll('.item-qty')[i]?.value)||0;
         const s = parseFloat(document.querySelectorAll('.item-sell')[i]?.value)||0;
         const c = parseFloat(document.querySelectorAll('.item-cost')[i]?.value)||0;
-        const f = w*s, pr = (s-c)*w;
+        const basisVal = basis === 'piece' ? qty : w;
+        const f = basisVal*s, pr = (s-c)*basisVal;
         const fe = document.querySelectorAll('.item-freight')[i];
         const pe = document.querySelectorAll('.item-profit')[i];
         if (fe) fe.value = f.toFixed(2);
         if (pe) { pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
-        if (basis === 'piece') { tpcs += w; } else { tw += w; }
+        tw += w; tqty += qty;
         tf+=f; tp+=pr;
     });
     const extra = parseFloat(document.getElementById('inboundExtra').value)||0;
     let weightLabel = tw.toFixed(2)+' kg';
-    if (tpcs > 0) weightLabel += ' + '+tpcs.toFixed(0)+' pcs';
+    if (tqty > 0) weightLabel += ' + '+tqty.toFixed(0)+' pcs';
     document.getElementById('inboundTotalWeight').textContent  = weightLabel;
     document.getElementById('inboundTotalFreight').textContent = 'PKR '+tf.toLocaleString();
     document.getElementById('inboundTotalProfit').textContent  = 'PKR '+Math.abs(tp).toFixed(0);
@@ -597,19 +596,21 @@ function confirmInbound() {
     const anyItemSpd = Array.from(document.querySelectorAll('.item-spd')).some(el=>el.value.trim());
     if (!speedaf && !anyItemSpd) { alert('Please enter at least one Speedaf tracking number!'); return; }
 
-    let tw=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0,pieceNotes=[];
+    let tw=0,tqty=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0,pieceNotes=[];
     document.querySelectorAll('.item-weight').forEach((el,i)=>{
         const basis=document.querySelectorAll('.item-basis')[i]?.value||'kg';
         const w=parseFloat(el.value)||0;
+        const qty=parseFloat(document.querySelectorAll('.item-qty')[i]?.value)||0;
         const s=parseFloat(document.querySelectorAll('.item-sell')[i]?.value)||0;
         const c=parseFloat(document.querySelectorAll('.item-cost')[i]?.value)||0;
-        const f=w*s, pr=(s-c)*w;
+        const basisVal = basis === 'piece' ? qty : w;
+        const f=basisVal*s, pr=(s-c)*basisVal;
+        tw+=w; tqty+=qty;
         tf+=f;
         if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
         if (basis === 'piece') {
-            pieceNotes.push(w.toFixed(0)+'pcs@'+s);
+            pieceNotes.push(qty.toFixed(0)+'pcs@'+s);
         } else {
-            tw+=w;
             if(s>0){avgS+=s;cnt++;}
             avgC+=c;
         }
@@ -632,7 +633,7 @@ function confirmInbound() {
         selling_price_per_kg:rate.toFixed(2),cost_price_per_kg:cost.toFixed(2),
         additional_charges:extra,speedaf_tracking_number:firstSpd,
         profit_amount:tp.toFixed(2),loss_amount:tl.toFixed(2),
-        notes:'Inbound: '+tw.toFixed(2)+'kg'+(pieceNotes.length?' + '+pieceNotes.join(', '):'')+', PKR '+tf.toFixed(0)+', SPD:'+firstSpd,
+        notes:'Inbound: '+tw.toFixed(2)+'kg'+(tqty>0?' + '+tqty.toFixed(0)+'pcs':'')+', PKR '+tf.toFixed(0)+', SPD:'+firstSpd,
     },extra_data));
 }
 

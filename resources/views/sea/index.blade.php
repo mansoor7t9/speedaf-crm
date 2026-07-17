@@ -367,11 +367,12 @@ $firstItem = $order->items->first();
                         <thead style="background:#f8fafc;">
                             <tr>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;">Item / CN Tracking</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:90px;">Weight (kg)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Basis</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:90px;">Weight/Qty</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">CBM</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Cartons</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Sell/kg (PKR)</th>
-                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Cost/kg (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Sell Rate (PKR)</th>
+                                <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:110px;">Cost Rate (PKR)</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:100px;">Freight (PKR)</th>
                                 <th style="padding:10px 12px;font-size:.75rem;color:#0f172a;font-weight:700;width:80px;">Profit</th>
                             </tr>
@@ -630,6 +631,10 @@ function seaBuildItemsTable(row) {
                 <div style="font-weight:600;color:#0f172a;">${item.name}</div>
                 ${item.cn ? `<code style="font-size:.72rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">${item.cn}</code>` : ''}
             </td>
+            <td style="padding:8px 12px;"><select class="form-select form-select-sm sea-basis" style="height:34px;font-size:.75rem;" onchange="seaCalcTotals()">
+                <option value="kg">Per KG</option>
+                <option value="piece">Per Piece</option>
+            </select></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-iw" placeholder="0.00" step="0.01" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-icbm" placeholder="0.000" step="0.001" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-ictn" placeholder="0" step="1" style="height:34px;" oninput="seaCalcTotals()"></td>
@@ -642,22 +647,26 @@ function seaBuildItemsTable(row) {
 }
 
 function seaCalcTotals() {
-    let tw=0, tcbm=0, tctn=0, tf=0, tp=0;
+    let tw=0, tpcs=0, tcbm=0, tctn=0, tf=0, tp=0;
     document.querySelectorAll('.sea-iw').forEach((el,i)=>{
+        const basis = document.querySelectorAll('.sea-basis')[i]?.value || 'kg';
         const w   = parseFloat(el.value)||0;
         const cbm = parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0;
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
         const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
         const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
-        const f = w * s;  // weight kg × rate per kg
+        const f = w * s;  // weight/qty × rate
         const pr = (s - co) * w;
         const fe=document.querySelectorAll('.sea-if')[i];
         const pe=document.querySelectorAll('.sea-ip')[i];
         if(fe) fe.value=f.toFixed(2);
         if(pe){ pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
-        tw+=w; tcbm+=cbm; tctn+=ctn; tf+=f; tp+=pr;
+        if (basis === 'piece') { tpcs += w; } else { tw += w; }
+        tcbm+=cbm; tctn+=ctn; tf+=f; tp+=pr;
     });
-    document.getElementById('seaTotalWt').textContent  = tw.toFixed(2)+' kg';
+    let wtLabel = tw.toFixed(2)+' kg';
+    if (tpcs > 0) wtLabel += ' + '+tpcs.toFixed(0)+' pcs';
+    document.getElementById('seaTotalWt').textContent  = wtLabel;
     document.getElementById('seaTotalCbm').textContent = tcbm.toFixed(3)+' CBM';
     document.getElementById('seaTotalCtn').textContent = tctn+' Ctns';
     document.getElementById('seaTotalFrt').textContent = 'PKR '+tf.toLocaleString();
@@ -667,19 +676,26 @@ function seaCalcTotals() {
 }
 
 function seaConfirmBooking() {
-    let tw=0,tcbm=0,tctn=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0;
+    let tw=0,tpcs=0,tcbm=0,tctn=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0,pieceNotes=[];
     document.querySelectorAll('.sea-iw').forEach((el,i)=>{
+        const basis = document.querySelectorAll('.sea-basis')[i]?.value || 'kg';
         const w   = parseFloat(el.value)||0;
         const cbm = parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0;
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
         const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
         const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
-        const f = w * s;  // weight kg × rate per kg
+        const f = w * s;  // weight/qty × rate
         const pr = (s - co) * w;
-        tw+=w; tcbm+=cbm; tctn+=ctn; tf+=f;
+        tcbm+=cbm; tctn+=ctn; tf+=f;
         if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
-        if(s>0){avgS+=s;cnt++;}
-        avgC+=co;
+        if (basis === 'piece') {
+            tpcs += w;
+            pieceNotes.push(w.toFixed(0)+'pcs@'+s);
+        } else {
+            tw+=w;
+            if(s>0){avgS+=s;cnt++;}
+            avgC+=co;
+        }
     });
     const rate=cnt>0?avgS/cnt:0;
     const cost=cnt>0?avgC/cnt:0;
@@ -712,7 +728,7 @@ function seaConfirmBooking() {
         loss_amount:          tl.toFixed(2),
         inbound_date:         document.getElementById('sea_inbound').value,
         item_data:            JSON.stringify(itemDataArr),
-        notes: 'Inbound. CBM:'+tcbm.toFixed(3)+' | Weight:'+tw.toFixed(2)+'kg | Cartons:'+tctn+' | PKR '+tf.toFixed(0),
+        notes: 'Inbound. CBM:'+tcbm.toFixed(3)+' | Weight:'+tw.toFixed(2)+'kg'+(pieceNotes.length?' + '+pieceNotes.join(', '):'')+' | Cartons:'+tctn+' | PKR '+tf.toFixed(0),
     });
 }
 

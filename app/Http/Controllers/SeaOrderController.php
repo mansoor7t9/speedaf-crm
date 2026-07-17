@@ -357,11 +357,15 @@ class SeaOrderController extends Controller
                     $existing = $sea->items()->orderBy('id')->get();
                     foreach ($rows as $i => $row) {
                         if (isset($existing[$i])) {
+                            $basis = $row['basis'] ?? 'kg';
                             DB::table('order_items')->where('id', $existing[$i]->id)->update([
                                 'weight_kg'      => floatval($row['weight'] ?? 0),
+                                'quantity'       => intval($row['qty'] ?? 0) ?: 1,
                                 'cbm'            => floatval($row['cbm'] ?? 0),
                                 'cartons'        => intval($row['cartons'] ?? 0),
-                                'rate_per_kg'    => floatval($row['sell'] ?? 0),
+                                'pricing_basis'  => $basis,
+                                'rate_per_kg'    => $basis === 'kg' ? floatval($row['sell'] ?? 0) : 0,
+                                'rate_per_piece' => $basis === 'piece' ? floatval($row['sell'] ?? 0) : 0,
                                 'freight_amount' => floatval($row['freight'] ?? 0),
                             ]);
                         }

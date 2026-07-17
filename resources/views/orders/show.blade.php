@@ -110,8 +110,9 @@
                         <th class="px-4 py-2">Product</th>
                         <th class="py-2">CN Tracking</th>
                         <th class="py-2">Speedaf #</th>
-                        <th class="py-2">Inbound</th>
+                        <th class="py-2">Qty</th>
                         <th class="py-2">Weight</th>
+                        <th class="py-2">Rate</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -119,7 +120,8 @@
                 @php
                 $spd = $item->speedaf_tracking_number ?? $order->speedaf_tracking_number;
                 $wt  = $item->weight_kg > 0 ? $item->weight_kg : ($order->items->count()>0 && $order->total_weight_kg>0 ? round($order->total_weight_kg/$order->items->count(),3) : 0);
-                $inDt= $order->inbound_date ?? $order->china_received_date;
+                $basis = $item->pricing_basis ?? 'kg';
+                $rateVal = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
                 @endphp
                 <tr>
                     <td class="px-4 py-2 fw-700">{{ $item->product_name }}</td>
@@ -133,8 +135,14 @@
                         <code style="background:#fff7ed;color:#ff8300;padding:2px 7px;border-radius:4px;font-size:.78rem;">{{ $spd }}</code>
                         @else<span style="color:#cbd5e1;">—</span>@endif
                     </td>
-                    <td class="py-2" style="color:#475569;font-size:.78rem;">{{ $inDt ? \Carbon\Carbon::parse($inDt)->format('d M Y') : '—' }}</td>
+                    <td class="py-2" style="color:#475569;font-size:.78rem;">{{ $item->quantity ?? 1 }}</td>
                     <td class="py-2 fw-700" style="color:#ff8300;">{{ $wt>0 ? number_format($wt,2).' kg' : '—' }}</td>
+                    <td class="py-2">
+                        @if($rateVal > 0)
+                        <span style="font-weight:700;color:#0f172a;">PKR {{ number_format($rateVal) }}</span>
+                        <span style="font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:4px;background:{{ $basis==='piece'?'rgba(139,92,246,.1)':'rgba(14,165,233,.1)' }};color:{{ $basis==='piece'?'#8b5cf6':'#0ea5e9' }};margin-left:4px;">{{ $basis==='piece'?'Per Piece':'Per KG' }}</span>
+                        @else<span style="color:#cbd5e1;">—</span>@endif
+                    </td>
                 </tr>
                 @endforeach
                 </tbody>
@@ -143,6 +151,7 @@
                     <tr>
                         <td class="px-4 py-2 fw-700" colspan="4">Total Weight</td>
                         <td class="py-2 fw-700" style="color:#ff8300;">{{ number_format($order->total_weight_kg,2) }} kg</td>
+                        <td class="py-2"></td>
                     </tr>
                 </tfoot>
                 @endif

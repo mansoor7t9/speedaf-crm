@@ -86,13 +86,18 @@
                         <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#64748b;">CN Tracking</th>
                         <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#0ea5e9;text-align:center;">CBM</th>
                         <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#6366f1;text-align:center;">Cartons</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#64748b;text-align:center;">Qty</th>
                         <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#ff8300;text-align:center;">Weight (kg)</th>
-                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#64748b;text-align:right;">Rate/kg</th>
+                        <th style="padding:10px 8px;font-size:.72rem;font-weight:700;color:#64748b;text-align:right;">Rate</th>
                         <th style="padding:10px 16px;font-size:.72rem;font-weight:700;color:#64748b;text-align:right;">Freight</th>
                     </tr>
                 </thead>
                 <tbody>
                 @foreach($sea->items as $item)
+                @php
+                $itemBasis = $item->pricing_basis ?? 'kg';
+                $itemRate  = $itemBasis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
+                @endphp
                 <tr style="border-bottom:1px solid #f8fafc;">
                     <td style="padding:10px 16px;font-weight:700;color:#0f172a;">{{ $item->product_name }}</td>
                     <td style="padding:10px 8px;">
@@ -102,8 +107,14 @@
                     </td>
                     <td style="padding:10px 8px;text-align:center;font-weight:700;color:#0ea5e9;">{{ $item->cbm > 0 ? number_format($item->cbm,3) : '—' }}</td>
                     <td style="padding:10px 8px;text-align:center;font-weight:700;color:#6366f1;">{{ $item->cartons > 0 ? $item->cartons : '—' }}</td>
+                    <td style="padding:10px 8px;text-align:center;color:#475569;">{{ $item->quantity ?? 1 }}</td>
                     <td style="padding:10px 8px;text-align:center;font-weight:700;color:#ff8300;">{{ $item->weight_kg > 0 ? number_format($item->weight_kg,2) : '—' }}</td>
-                    <td style="padding:10px 8px;text-align:right;color:#475569;">{{ $item->rate_per_kg > 0 ? 'PKR '.number_format($item->rate_per_kg) : '—' }}</td>
+                    <td style="padding:10px 8px;text-align:right;color:#475569;">
+                        @if($itemRate > 0)
+                        PKR {{ number_format($itemRate) }}
+                        <span style="font-size:.65rem;font-weight:700;padding:1px 5px;border-radius:4px;background:{{ $itemBasis==='piece'?'rgba(139,92,246,.1)':'rgba(14,165,233,.1)' }};color:{{ $itemBasis==='piece'?'#8b5cf6':'#0ea5e9' }};">{{ $itemBasis==='piece'?'Per Piece':'Per KG' }}</span>
+                        @else<span style="color:#cbd5e1;">—</span>@endif
+                    </td>
                     <td style="padding:10px 16px;text-align:right;font-weight:700;color:#10b981;">{{ $item->freight_amount > 0 ? 'PKR '.number_format($item->freight_amount) : '—' }}</td>
                 </tr>
                 @endforeach
@@ -114,6 +125,7 @@
                         <td></td>
                         <td style="padding:10px 8px;text-align:center;font-weight:800;color:#0ea5e9;">{{ $sea->total_cbm > 0 ? number_format($sea->total_cbm,3).' CBM' : '—' }}</td>
                         <td style="padding:10px 8px;text-align:center;font-weight:800;color:#6366f1;">{{ $sea->items->sum('cartons') > 0 ? $sea->items->sum('cartons').' Ctns' : '—' }}</td>
+                        <td style="padding:10px 8px;text-align:center;font-weight:800;color:#64748b;">{{ $sea->items->sum('quantity') > 0 ? $sea->items->sum('quantity').' pcs' : '—' }}</td>
                         <td style="padding:10px 8px;text-align:center;font-weight:800;color:#ff8300;">{{ $sea->total_weight_kg > 0 ? number_format($sea->total_weight_kg,2).' kg' : '—' }}</td>
                         <td></td>
                         <td style="padding:10px 16px;text-align:right;font-weight:800;font-size:.95rem;color:#ff8300;">PKR {{ number_format($sea->total_amount??0) }}</td>

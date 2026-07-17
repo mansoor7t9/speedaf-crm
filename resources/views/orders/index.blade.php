@@ -559,14 +559,24 @@ function autoItemSpd(idx) {
     document.querySelectorAll('.item-spd')[idx].value = val;
 }
 
+function markFieldStatus(el) {
+    if (!el) return;
+    const filled = el.value !== null && el.value !== '' && parseFloat(el.value) !== 0;
+    el.style.borderColor = filled ? '#10b981' : '#ef4444';
+    el.style.borderWidth = '1.5px';
+}
+
 function calcInboundTotals() {
     let tw = 0, tf = 0, tp = 0, tqty = 0;
     document.querySelectorAll('.item-weight').forEach((el, i) => {
         const basis = document.querySelectorAll('.item-basis')[i]?.value || 'kg';
+        const qtyEl = document.querySelectorAll('.item-qty')[i];
+        const sellEl = document.querySelectorAll('.item-sell')[i];
+        const costEl = document.querySelectorAll('.item-cost')[i];
         const w   = parseFloat(el.value)||0;
-        const qty = parseFloat(document.querySelectorAll('.item-qty')[i]?.value)||0;
-        const s = parseFloat(document.querySelectorAll('.item-sell')[i]?.value)||0;
-        const c = parseFloat(document.querySelectorAll('.item-cost')[i]?.value)||0;
+        const qty = parseFloat(qtyEl?.value)||0;
+        const s = parseFloat(sellEl?.value)||0;
+        const c = parseFloat(costEl?.value)||0;
         const basisVal = basis === 'piece' ? qty : w;
         const f = basisVal*s, pr = (s-c)*basisVal;
         const fe = document.querySelectorAll('.item-freight')[i];
@@ -575,6 +585,12 @@ function calcInboundTotals() {
         if (pe) { pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
         tw += w; tqty += qty;
         tf+=f; tp+=pr;
+
+        // Red/Green border feedback based on which field this basis requires
+        if (basis === 'piece') { markFieldStatus(qtyEl); }
+        else { markFieldStatus(el); }
+        markFieldStatus(sellEl);
+        markFieldStatus(costEl);
     });
     const extra = parseFloat(document.getElementById('inboundExtra').value)||0;
     let weightLabel = tw.toFixed(2)+' kg';
@@ -596,7 +612,7 @@ function confirmInbound() {
     const anyItemSpd = Array.from(document.querySelectorAll('.item-spd')).some(el=>el.value.trim());
     if (!speedaf && !anyItemSpd) { alert('Please enter at least one Speedaf tracking number!'); return; }
 
-    let tw=0,tqty=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0,pieceNotes=[];
+    let tw=0,tqty=0,tf=0,tp=0,tl=0,avgS=0,avgC=0,cnt=0,pieceNotes=[],itemDataArr=[];
     document.querySelectorAll('.item-weight').forEach((el,i)=>{
         const basis=document.querySelectorAll('.item-basis')[i]?.value||'kg';
         const w=parseFloat(el.value)||0;
@@ -614,6 +630,7 @@ function confirmInbound() {
             if(s>0){avgS+=s;cnt++;}
             avgC+=c;
         }
+        itemDataArr.push({ basis:basis, weight:w, qty:qty, sell:s, cost:c, freight:f });
     });
 
     const extra=parseFloat(document.getElementById('inboundExtra').value)||0;
@@ -625,6 +642,7 @@ function confirmInbound() {
     itemSpdInputs.forEach((el,i)=>{ if(el.value.trim()) extra_data['item_spd_'+i]=el.value.trim(); });
     itemDateInputs.forEach((el,i)=>{ if(el.value) extra_data['item_date_'+i]=el.value; });
     extra_data['inbound_date']=itemDateInputs[0]?.value||new Date().toISOString().split('T')[0];
+    extra_data['item_data']=JSON.stringify(itemDataArr);
     const firstSpd=Object.values(extra_data).find(v=>v.startsWith('SPD'))||speedaf;
 
     bootstrap.Modal.getInstance(document.getElementById('inboundModal'))?.hide();

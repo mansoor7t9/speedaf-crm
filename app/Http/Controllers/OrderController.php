@@ -375,8 +375,8 @@ public function show(Order $order)
                 $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
             }
 
-            // Update items weight equally
-            if ($tw > 0) {
+            // Update items weight equally (fallback if no per-item data sent)
+            if ($tw > 0 && !$request->item_data) {
                 $itemCount = $order->items()->count();
                 if ($itemCount > 0) {
                     $wPerItem = round($tw / $itemCount, 3);
@@ -418,6 +418,29 @@ public function show(Order $order)
         }
 
         $order->update($updateData);
+
+        // Save per-item data (weight/qty/basis/rate) if provided
+        if ($request->item_data) {
+            try {
+                $rows = json_decode($request->item_data, true);
+                if ($rows) {
+                    $existingItems = $order->items()->orderBy('id')->get();
+                    foreach ($rows as $i => $row) {
+                        if (isset($existingItems[$i])) {
+                            $basis = $row['basis'] ?? 'kg';
+                            \DB::table('order_items')->where('id', $existingItems[$i]->id)->update([
+                                'weight_kg'      => floatval($row['weight'] ?? 0),
+                                'quantity'       => intval($row['qty'] ?? 0) ?: 1,
+                                'pricing_basis'  => $basis,
+                                'rate_per_kg'    => $basis === 'kg' ? floatval($row['sell'] ?? 0) : 0,
+                                'rate_per_piece' => $basis === 'piece' ? floatval($row['sell'] ?? 0) : 0,
+                                'freight_amount' => floatval($row['freight'] ?? 0),
+                            ]);
+                        }
+                    }
+                }
+            } catch (\Exception $e) {}
+        }
 
         // Auto invoice on shipment_inbound
         if ($newStatus === 'shipment_inbound' && !$order->invoice_id) {

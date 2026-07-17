@@ -663,16 +663,26 @@ function seaBuildItemsTable(row) {
     });
 }
 
+function seaMarkFieldStatus(el) {
+    if (!el) return;
+    const filled = el.value !== null && el.value !== '' && parseFloat(el.value) !== 0;
+    el.style.borderColor = filled ? '#10b981' : '#ef4444';
+    el.style.borderWidth = '1.5px';
+}
+
 function seaCalcTotals() {
     let tw=0, tqty=0, tcbm=0, tctn=0, tf=0, tp=0;
     document.querySelectorAll('.sea-iw').forEach((el,i)=>{
         const basis = document.querySelectorAll('.sea-basis')[i]?.value || 'kg';
+        const qtyEl = document.querySelectorAll('.sea-iqty')[i];
+        const sellEl = document.querySelectorAll('.sea-is')[i];
+        const costEl = document.querySelectorAll('.sea-ic')[i];
         const w   = parseFloat(el.value)||0;
-        const qty = parseFloat(document.querySelectorAll('.sea-iqty')[i]?.value)||0;
+        const qty = parseFloat(qtyEl?.value)||0;
         const cbm = parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0;
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
-        const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
-        const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
+        const s   = parseFloat(sellEl?.value)||0;
+        const co  = parseFloat(costEl?.value)||0;
         const basisVal = basis === 'piece' ? qty : w;
         const f = basisVal * s;
         const pr = (s - co) * basisVal;
@@ -682,6 +692,11 @@ function seaCalcTotals() {
         if(pe){ pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
         tw += w; tqty += qty;
         tcbm+=cbm; tctn+=ctn; tf+=f; tp+=pr;
+
+        if (basis === 'piece') { seaMarkFieldStatus(qtyEl); }
+        else { seaMarkFieldStatus(el); }
+        seaMarkFieldStatus(sellEl);
+        seaMarkFieldStatus(costEl);
     });
     let wtLabel = tw.toFixed(2)+' kg';
     if (tqty > 0) wtLabel += ' + '+tqty.toFixed(0)+' pcs';

@@ -6,7 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title','Dashboard') — Speedaf CRM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
@@ -15,29 +15,31 @@
    ============================================================ */
 
 :root {
-    --primary:      #ff8300;
-    --primary-dark: #e67600;
-    --primary-light:#fff7ed;
-    --primary-50:   #fff7ed;
-    --primary-100:  #ffedd5;
-    --secondary:    #1e293b;
-    --success:      #10b981;
-    --warning:      #f59e0b;
-    --danger:       #ef4444;
-    --info:         #0ea5e9;
-    --dark:         #0f172a;
-    --text:         #1e293b;
-    --text-muted:   #64748b;
-    --border:       #e2e8f0;
-    --bg:           #f8fafc;
+    /* LEDGER THEME — Navy & Brass */
+    --primary:      #D6A24A;
+    --primary-dark: #B8862E;
+    --primary-light:#FBF3E4;
+    --primary-50:   #FBF3E4;
+    --primary-100:  #EECF92;
+    --secondary:    #1A2740;
+    --success:      #1F9D6E;
+    --warning:      #D6912B;
+    --danger:       #D24B4B;
+    --info:         #263551;
+    --dark:         #0B1220;
+    --text:         #111A2E;
+    --text-muted:   #5A6C8C;
+    --border:       #DCE2ED;
+    --bg:           #F7F9FC;
     --card:         #ffffff;
-    --shadow-sm:    0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
-    --shadow:       0 4px 16px rgba(0,0,0,.06);
-    --shadow-md:    0 8px 32px rgba(0,0,0,.08);
-    --radius:       12px;
+    --shadow-sm:    0 1px 3px rgba(11,18,32,.06), 0 1px 2px rgba(11,18,32,.04);
+    --shadow:       0 4px 16px rgba(11,18,32,.07);
+    --shadow-md:    0 8px 32px rgba(11,18,32,.1);
+    --radius:       10px;
     --radius-sm:    8px;
     --sidebar-w:    248px;
-    --font:         'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font:         'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono:    'IBM Plex Mono', 'Courier New', monospace;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,7 +57,7 @@ body {
     position: fixed;
     top: 0; left: 0; bottom: 0;
     width: var(--sidebar-w);
-    background: linear-gradient(160deg, #ff8300 0%, #e67600 40%, #cc5e00 100%);
+    background: linear-gradient(160deg, #0B1220 0%, #111A2E 45%, #1A2740 100%);
     border-right: none;
     z-index: 100;
     display: flex;
@@ -318,12 +320,12 @@ body {
     align-items: center;
     gap: 6px;
     text-decoration: none;
-    box-shadow: 0 2px 8px rgba(255,131,0,.25);
+    box-shadow: 0 2px 8px rgba(214,162,74,.3);
 }
 .btn-crm:hover {
     background: var(--primary-dark);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(255,131,0,.35);
+    box-shadow: 0 4px 12px rgba(214,162,74,.4);
     transform: translateY(-1px);
 }
 .btn-crm:active { transform: translateY(0); }

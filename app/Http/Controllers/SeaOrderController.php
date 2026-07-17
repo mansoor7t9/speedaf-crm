@@ -410,27 +410,24 @@ class SeaOrderController extends Controller
                     'branch_id'       => $sea->branch_id,
                 ]);
 
-                // Freight line
-                InvoiceItem::create([
-                    'invoice_id'  => $invoice->id,
-                    'description' => 'SEA Freight — ' . number_format($sea->total_cbm, 3) . ' CBM | ' . number_format($sea->total_weight_kg, 2) . ' kg @ PKR ' . number_format($sea->rate_per_kg ?? 0) . '/kg',
-                    'quantity'    => $sea->total_weight_kg ?: 1,
-                    'unit'        => 'kg',
-                    'unit_price'  => $sea->rate_per_kg ?? 0,
-                    'total'       => $freightAmt,
-                    'sort_order'  => 0,
-                ]);
+                // One line per tracking item, each with its own rate/qty/total
+                $s = 0;
+                foreach ($sea->items as $item) {
+                    $basis = $item->pricing_basis ?? 'kg';
+                    $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
+                    $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
+                    $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
 
-                // Items
-                foreach ($sea->items as $idx => $item) {
                     InvoiceItem::create([
-                        'invoice_id'  => $invoice->id,
-                        'description' => $item->product_name . ($item->china_tracking_number ? ' | CN: '.$item->china_tracking_number : ''),
-                        'quantity'    => 1,
-                        'unit'        => 'pcs',
-                        'unit_price'  => 0,
-                        'total'       => 0,
-                        'sort_order'  => $idx + 1,
+                        'invoice_id'      => $invoice->id,
+                        'description'     => $item->product_name,
+                        'tracking_number' => $item->china_tracking_number ?: $item->speedaf_tracking_number,
+                        'quantity'        => $qty,
+                        'unit'            => $basis === 'piece' ? 'pcs' : 'kg',
+                        'unit_price'      => $rate,
+                        'total'           => $lineTotal,
+                        'pricing_basis'   => $basis,
+                        'sort_order'      => $s++,
                     ]);
                 }
 

@@ -472,26 +472,24 @@ public function show(Order $order)
                     'created_by'      => auth()->id(),
                     'branch_id'       => $order->branch_id,
                 ]);
-                // Add freight line item
-                \App\Models\InvoiceItem::create([
-                    'invoice_id'  => $invoice->id,
-                    'description' => strtoupper($order->shipment_type) . ' Freight — ' . number_format($order->total_weight_kg, 2) . ' kg @ PKR ' . number_format($order->rate_per_kg) . '/kg',
-                    'quantity'    => $order->total_weight_kg,
-                    'unit'        => 'kg',
-                    'unit_price'  => $order->rate_per_kg ?? 0,
-                    'total'       => $order->freight_amount ?? 0,
-                    'sort_order'  => 0,
-                ]);
-                // Add goods items
-                foreach ($order->items as $idx => $item) {
+                // One line per tracking item, each with its own rate/qty/total
+                $s = 0;
+                foreach ($order->items as $item) {
+                    $basis = $item->pricing_basis ?? 'kg';
+                    $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
+                    $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
+                    $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
+
                     \App\Models\InvoiceItem::create([
-                        'invoice_id'  => $invoice->id,
-                        'description' => $item->product_name . ($item->china_tracking_number ? ' | CN: ' . $item->china_tracking_number : ''),
-                        'quantity'    => $item->quantity ?? 1,
-                        'unit'        => 'pcs',
-                        'unit_price'  => 0,
-                        'total'       => 0,
-                        'sort_order'  => $idx + 1,
+                        'invoice_id'      => $invoice->id,
+                        'description'     => $item->product_name,
+                        'tracking_number' => $item->china_tracking_number ?: $item->speedaf_tracking_number,
+                        'quantity'        => $qty,
+                        'unit'            => $basis === 'piece' ? 'pcs' : 'kg',
+                        'unit_price'      => $rate,
+                        'total'           => $lineTotal,
+                        'pricing_basis'   => $basis,
+                        'sort_order'      => $s++,
                     ]);
                 }
                 // Add additional charges if any
@@ -664,10 +662,23 @@ public function show(Order $order)
                     'created_by'      => auth()->id(),
                     'branch_id'       => $order->branch_id,
                 ]);
+                $s2 = 0;
                 foreach ($order->items as $item) {
-                    $d = $item->product_name;
-                    if ($item->china_tracking_number) $d .= " | CN: {$item->china_tracking_number}";
-                    InvoiceItem::create(['invoice_id'=>$invoice->id,'description'=>$d,'quantity'=>$item->quantity,'unit'=>'pcs','unit_price'=>0,'total'=>0,'sort_order'=>0]);
+                    $basis = $item->pricing_basis ?? 'kg';
+                    $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
+                    $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
+                    $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
+                    InvoiceItem::create([
+                        'invoice_id'      => $invoice->id,
+                        'description'     => $item->product_name,
+                        'tracking_number' => $item->china_tracking_number ?: $item->speedaf_tracking_number,
+                        'quantity'        => $qty,
+                        'unit'            => $basis === 'piece' ? 'pcs' : 'kg',
+                        'unit_price'      => $rate,
+                        'total'           => $lineTotal,
+                        'pricing_basis'   => $basis,
+                        'sort_order'      => $s2++,
+                    ]);
                 }
                 $invoice->load('items');
                 $invoice->recalculate();
@@ -722,13 +733,22 @@ public function show(Order $order)
         ]);
 
         $s = 0;
-        InvoiceItem::create(['invoice_id' => $invoice->id, 'description' => ($order->shipment_type === 'air' ? 'Air' : 'Sea') . " Freight — {$order->origin_city} to {$order->destination_city}", 'quantity' => $order->total_weight_kg, 'unit' => 'kg', 'unit_price' => $order->rate_per_kg, 'total' => $order->freight_amount, 'sort_order' => $s++]);
-
         foreach ($order->items as $item) {
-            $d = $item->product_name;
-            if ($item->china_tracking_number)   $d .= " | CN: {$item->china_tracking_number}";
-            if ($item->speedaf_tracking_number) $d .= " | SPD: {$item->speedaf_tracking_number}";
-            InvoiceItem::create(['invoice_id' => $invoice->id, 'description' => $d, 'quantity' => $item->quantity, 'unit' => 'pcs', 'unit_price' => 0, 'total' => 0, 'sort_order' => $s++]);
+            $basis = $item->pricing_basis ?? 'kg';
+            $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
+            $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
+            $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
+            InvoiceItem::create([
+                'invoice_id'      => $invoice->id,
+                'description'     => $item->product_name,
+                'tracking_number' => $item->china_tracking_number ?: $item->speedaf_tracking_number,
+                'quantity'        => $qty,
+                'unit'            => $basis === 'piece' ? 'pcs' : 'kg',
+                'unit_price'      => $rate,
+                'total'           => $lineTotal,
+                'pricing_basis'   => $basis,
+                'sort_order'      => $s++,
+            ]);
         }
 
         foreach ([['Customs', 'customs_charges'], ['Handling', 'handling_charges'], ['Delivery', 'delivery_charges']] as [$l, $f]) {

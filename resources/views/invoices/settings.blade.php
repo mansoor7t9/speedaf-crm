@@ -82,6 +82,67 @@
         </div>
     </div>
 
+    {{-- Letterhead / Letter Pad Template --}}
+    <div class="card mb-4">
+        <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-600"><i class="bi bi-file-earmark-image me-2 text-warning"></i>Letterhead Template (Letter Pad)</h6>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" name="letterhead_enabled" id="letterheadEnabled" value="1"
+                       {{ $settings->letterhead_enabled ? 'checked' : '' }}>
+                <label class="form-check-label fw-600" for="letterheadEnabled">Enabled</label>
+            </div>
+        </div>
+        <div class="card-body px-4 py-4">
+            <div class="alert alert-info py-2 px-3 mb-3" style="font-size:13px;">
+                <i class="bi bi-info-circle me-1"></i>
+                Apna A4 letter pad design (header/footer ke sath) upload karein — invoice ka content us ke upar print hoga.
+                Recommended size: <b>2480 × 3508 px</b> (A4 @ 300 DPI), format JPG/PNG, max 5MB.
+                Jab letterhead enabled ho to PDF ka built-in orange header, footer aur watermark hide ho jata hai.
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-600">Upload Letterhead Image (A4 Portrait)</label>
+                    <input type="file" name="letterhead" class="form-control" accept="image/png,image/jpeg">
+                    @if($settings->letterhead_path)
+                    <div class="mt-2 d-flex align-items-start gap-3">
+                        <img src="{{ asset('storage/'.$settings->letterhead_path) }}" style="height:160px;border:1px solid #dee2e6;border-radius:6px;padding:3px;background:#fff;">
+                        <div>
+                            <div class="text-success fw-600 mb-2" style="font-size:13px;"><i class="bi bi-check-circle me-1"></i>Letterhead uploaded</div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="remove_letterhead" id="removeLetterhead" value="1">
+                                <label class="form-check-label text-danger" for="removeLetterhead" style="font-size:13px;">Remove letterhead</label>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-600 d-block">Content Margins <small class="text-muted fw-normal">(mm — letterhead ke header/footer ke liye jagah)</small></label>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label" style="font-size:12px;">Top (header space)</label>
+                            <input type="number" name="letterhead_margin_top" class="form-control" min="0" max="120"
+                                   value="{{ $settings->letterhead_margin_top ?? 45 }}">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label" style="font-size:12px;">Bottom (footer space)</label>
+                            <input type="number" name="letterhead_margin_bottom" class="form-control" min="0" max="120"
+                                   value="{{ $settings->letterhead_margin_bottom ?? 25 }}">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label" style="font-size:12px;">Left / Right</label>
+                            <input type="number" name="letterhead_margin_x" class="form-control" min="0" max="60"
+                                   value="{{ $settings->letterhead_margin_x ?? 12 }}">
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-2" style="font-size:12px;">
+                        Example: agar letter pad ka header 4.5cm ka hai to Top = 45 rakhein. Save kar ke ek invoice PDF download karein aur margins adjust karte rahein jab tak perfect na ho.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Payment Details --}}
     <div class="card mb-4">
         <div class="card-header py-3 px-4">

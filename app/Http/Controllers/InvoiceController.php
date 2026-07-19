@@ -289,12 +289,31 @@ class InvoiceController extends Controller
     {
         $settings = InvoiceSetting::getSettings();
 
-        $data = $request->except(['_token', '_method', 'logo']);
+        $data = $request->except(['_token', '_method', 'logo', 'letterhead', 'remove_letterhead']);
 
         // Handle logo upload
         if ($request->hasFile('logo')) {
             $path = $request->file('logo')->store('invoice-logos', 'public');
             $data['logo_path'] = $path;
+        }
+
+        // Letterhead: checkbox (unchecked = not present in request)
+        $data['letterhead_enabled'] = $request->has('letterhead_enabled') ? 1 : 0;
+
+        // Handle letterhead upload (image only, max 5MB validated below)
+        if ($request->hasFile('letterhead')) {
+            $request->validate(['letterhead' => 'image|mimes:jpg,jpeg,png|max:5120']);
+            $path = $request->file('letterhead')->store('invoice-letterheads', 'public');
+            $data['letterhead_path'] = $path;
+        }
+
+        // Remove letterhead if requested
+        if ($request->has('remove_letterhead')) {
+            if ($settings->letterhead_path) {
+                @unlink(storage_path('app/public/' . $settings->letterhead_path));
+            }
+            $data['letterhead_path'] = null;
+            $data['letterhead_enabled'] = 0;
         }
 
         $settings->update($data);

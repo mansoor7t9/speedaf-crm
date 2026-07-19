@@ -3,8 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <title>Invoice {{ $invoice->invoice_number }}</title>
+@php
+    // Letterhead (letter pad) mode
+    $lh = false; $lhData = null;
+    $mTop = 45; $mBottom = 25; $mX = 12;
+    if (($settings->letterhead_enabled ?? false) && !empty($settings->letterhead_path)) {
+        $lhFile = storage_path('app/public/' . $settings->letterhead_path);
+        if (file_exists($lhFile)) {
+            $lh = true;
+            $lhMime = mime_content_type($lhFile) ?: 'image/png';
+            $lhData = 'data:' . $lhMime . ';base64,' . base64_encode(file_get_contents($lhFile));
+            $mTop    = (int)($settings->letterhead_margin_top ?? 45);
+            $mBottom = (int)($settings->letterhead_margin_bottom ?? 25);
+            $mX      = (int)($settings->letterhead_margin_x ?? 12);
+        }
+    }
+@endphp
 <style>
-@page { size: A4 portrait; margin: 0; }
+@page { size: A4 portrait; margin: {{ $lh ? "{$mTop}mm {$mX}mm {$mBottom}mm {$mX}mm" : '0' }}; }
+@if($lh)
+.letterhead-bg { position: fixed; top: -{{ $mTop }}mm; left: -{{ $mX }}mm; width: 210mm; height: 297mm; z-index: -2; }
+.lh-titlebar { display:table; width:100%; border-bottom:2px solid #ff8300; padding-bottom:6px; margin-bottom:8px; }
+.lh-title-left { display:table-cell; vertical-align:bottom; font-size:15px; font-weight:bold; color:#0f172a; letter-spacing:1px; }
+.lh-title-right { display:table-cell; vertical-align:bottom; text-align:right; font-size:9px; color:#475569; }
+.items, .totals { padding-left:0; padding-right:0; }
+.payment { padding-left:10px; padding-right:10px; }
+@endif
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family: DejaVu Sans, sans-serif; font-size:9px; color:#1e293b; position:relative; }
 
@@ -81,10 +105,22 @@ tr:nth-child(even) td { background:#fafafa; }
 </head>
 <body>
 
+@if($lh)
+<img class="letterhead-bg" src="{{ $lhData }}">
+@else
 <div class="watermark">SPEEDAF<br>{{ $siteCode ?? 'HQ' }}</div>
+@endif
 
 <div class="content">
 
+@if($lh)
+<div class="lh-titlebar">
+    <div class="lh-title-left">INVOICE</div>
+    <div class="lh-title-right">
+        <b>{{ $invoice->invoice_number }}</b> &nbsp;|&nbsp; Site: {{ $siteCode ?? 'HQ' }}
+    </div>
+</div>
+@else
 <div class="header">
     <div class="header-left">
         <div class="co-name">{{ $settings->company_name }}</div>
@@ -101,6 +137,7 @@ tr:nth-child(even) td { background:#fafafa; }
         <div class="site-badge">SITE: {{ $siteCode ?? 'HQ' }}</div>
     </div>
 </div>
+@endif
 
 <div class="top-row">
     <div class="bill">
@@ -219,9 +256,15 @@ tr:nth-child(even) td { background:#fafafa; }
 </div>
 @endif
 
+@if(!$lh)
 <div class="footer">
     {{ $settings->company_name }} &nbsp;|&nbsp; {{ $settings->company_email }} &nbsp;|&nbsp; Generated: {{ now()->format('d M Y H:i') }} &nbsp;|&nbsp; {{ $invoice->invoice_number }} &nbsp;|&nbsp; Site: {{ $siteCode ?? 'HQ' }}
 </div>
+@else
+<div style="text-align:right; font-size:6.5px; color:#94a3b8; padding-top:6px;">
+    Generated: {{ now()->format('d M Y H:i') }} &nbsp;|&nbsp; {{ $invoice->invoice_number }}
+</div>
+@endif
 
 </div>
 

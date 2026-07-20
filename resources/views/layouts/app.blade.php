@@ -55,36 +55,56 @@ body {
     position: fixed;
     top: 0; left: 0; bottom: 0;
     width: var(--sidebar-w);
-    background: linear-gradient(160deg, #ff8300 0%, #e67600 40%, #cc5e00 100%);
+    background: #16181d;
     border-right: none;
     z-index: 100;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
-    box-shadow: 2px 0 16px rgba(0,0,0,.12);
+    box-shadow: 2px 0 16px rgba(0,0,0,.25);
 }
 .sidebar::-webkit-scrollbar { width: 3px; }
 .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
 
-/* Logo */
+/* Logo — orange slanted block like mockup */
 .sidebar-logo {
-    padding: 20px 20px 16px;
-    border-bottom: 1px solid rgba(255,255,255,.06);
-    background: transparent;
+    padding: 22px 20px 26px;
+    border-bottom: none;
+    background: linear-gradient(135deg, #ff8300 0%, #ff9a2e 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sidebar-logo-icon {
+    width: 34px; height: 34px;
+    background: #fff;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: #ff8300;
+    font-weight: 800;
+    font-size: 1.15rem;
+    font-style: italic;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
 }
 .sidebar-logo-text {
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: #fff;
     letter-spacing: -.3px;
+    font-style: italic;
+    line-height: 1;
 }
 .sidebar-logo-sub {
-    font-size: .6rem;
-    color: rgba(255,255,255,.4);
+    font-size: .58rem;
+    color: rgba(255,255,255,.85);
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-    margin-top: 1px;
+    letter-spacing: 2px;
+    margin-top: 3px;
+    font-weight: 600;
 }
 
 /* Nav sections */
@@ -92,9 +112,9 @@ body {
     font-size: .58rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: rgba(255,255,255,.25);
-    padding: 18px 18px 6px;
+    letter-spacing: 1.8px;
+    color: rgba(255,255,255,.28);
+    padding: 16px 18px 6px;
 }
 
 .sidebar-link {
@@ -102,35 +122,45 @@ body {
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    margin: 1px 8px;
-    color: rgba(255,255,255,.8);
+    margin: 1px 10px;
+    color: rgba(255,255,255,.62);
     text-decoration: none;
     font-size: .82rem;
     font-weight: 500;
-    border-radius: 8px;
+    border-radius: 9px;
     transition: all .15s;
     position: relative;
 }
 .sidebar-link i { font-size: .9rem; width: 18px; text-align: center; color: rgba(255,255,255,.35); transition: color .15s; }
 .sidebar-link:hover {
     color: #fff;
-    background: rgba(0,0,0,.15);
+    background: rgba(255,255,255,.06);
 }
-.sidebar-link:hover i { color: #fff; }
+.sidebar-link:hover i { color: #ff9a2e; }
 .sidebar-link.active {
     color: #fff;
-    background: rgba(0,0,0,.2);
+    background: linear-gradient(90deg, #ff8300, #ff9a2e);
     font-weight: 700;
+    box-shadow: 0 3px 12px rgba(255,131,0,.35);
 }
 .sidebar-link.active i { color: #fff; }
-.sidebar-link.active::before {
-    content: '';
-    position: absolute;
-    left: -8px; top: 4px; bottom: 4px;
-    width: 3px;
-    background: #fff;
-    border-radius: 0 3px 3px 0;
+.sidebar-link.active::before { display: none; }
+
+/* Need Help card */
+.sidebar-help {
+    margin: 10px 12px;
+    background: rgba(255,131,0,.1);
+    border: 1px solid rgba(255,131,0,.25);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
 }
+.sidebar-help i { color: #ff9a2e; font-size: 1.2rem; }
+.sidebar-help-title { font-size: .76rem; font-weight: 700; color: #ff9a2e; line-height: 1.2; }
+.sidebar-help-sub { font-size: .66rem; color: rgba(255,255,255,.45); }
 
 .nav-cat-btn {
     background: #f1f5f9;
@@ -197,10 +227,12 @@ body {
 
 /* User info at bottom */
 .sidebar-user {
-    margin-top: auto;
-    padding: 14px 16px;
-    border-top: 1px solid rgba(0,0,0,.15);
-    background: rgba(0,0,0,.15);
+    margin: auto 12px 12px;
+    padding: 12px 14px;
+    border-top: none;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px;
 }
 .sidebar-user-name { font-size: .8rem; font-weight: 600; color: #fff; }
 .sidebar-user-role { font-size: .68rem; color: rgba(255,255,255,.35); text-transform: capitalize; }
@@ -383,15 +415,11 @@ body {
 
     {{-- Logo --}}
     <div class="sidebar-logo">
-        <div class="d-flex align-items-center gap-2">
-            @php $appSettings = \App\Models\InvoiceSetting::getSettings(); @endphp
-            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(255,131,0,.3);">
-                <i class="bi bi-box-seam-fill" style="color:#fff;font-size:1rem;"></i>
-            </div>
-            <div>
-                <div class="sidebar-logo-text">Speedaf</div>
-                <div class="sidebar-logo-sub">CRM System</div>
-            </div>
+        @php $appSettings = \App\Models\InvoiceSetting::getSettings(); @endphp
+        <div class="sidebar-logo-icon">S</div>
+        <div>
+            <div class="sidebar-logo-text">Speedaf</div>
+            <div class="sidebar-logo-sub">CRM System</div>
         </div>
     </div>
 
@@ -428,8 +456,8 @@ body {
     </a>
     @else
     {{-- HOME --}}
-    <div class="sidebar-group" data-category="home" style="display:{{ $cat==='home'?'block':'none' }};">
-        <div class="sidebar-section-label">Home</div>
+    <div class="sidebar-group" data-category="home">
+        <div class="sidebar-section-label">Main</div>
         <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
@@ -451,7 +479,7 @@ body {
     </div>
 
     {{-- OPERATIONS --}}
-    <div class="sidebar-group" data-category="operations" style="display:{{ $cat==='operations'?'block':'none' }};">
+    <div class="sidebar-group" data-category="operations">
         <div class="sidebar-section-label">Operations</div>
         <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea*') ? 'active' : '' }}">
             <i class="bi bi-airplane-fill"></i> By Air Orders
@@ -462,17 +490,15 @@ body {
     </div>
 
     {{-- SETTLEMENT MANAGEMENT --}}
-    <div class="sidebar-group" data-category="settlement" style="display:{{ $cat==='settlement'?'block':'none' }};">
-        <div class="sidebar-section-label">Settlement Management</div>
-        <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
+    <div class="sidebar-group" data-category="settlement">
+                <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
             <i class="bi bi-truck-front-fill"></i> Shipments
         </a>
     </div>
 
     {{-- CS MANAGEMENT --}}
-    <div class="sidebar-group" data-category="support" style="display:{{ $cat==='support'?'block':'none' }};">
-        <div class="sidebar-section-label">CS Management</div>
-        @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
+    <div class="sidebar-group" data-category="support">
+                @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
         <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
             <i class="bi bi-bell-fill"></i> Alerts
             @php
@@ -510,10 +536,32 @@ body {
         </a>
     </div>
 
+    @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+    {{-- FINANCE --}}
+    <div class="sidebar-group" data-category="finance">
+        <div class="sidebar-section-label">Accounting</div>
+        <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
+            <i class="bi bi-cash-stack"></i> Expenses
+        </a>
+        <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
+            <i class="bi bi-receipt-cutoff"></i> Invoices
+        </a>
+    </div>
+
+    {{-- MANAGEMENT --}}
+    <div class="sidebar-group" data-category="management">
+                <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
+            <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
+        </a>
+        <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
+            <i class="bi bi-bar-chart-fill"></i> Reports
+        </a>
+    </div>
+    @endif
     {{-- DATABASE (HQ / MY SITE) --}}
     @if(auth()->user()->isHQ())
-    <div class="sidebar-group" data-category="hq" style="display:{{ $cat==='hq'?'block':'none' }};">
-        <div class="sidebar-section-label">Database</div>
+    <div class="sidebar-group" data-category="hq">
+        <div class="sidebar-section-label">Settings</div>
         <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
             <i class="bi bi-diagram-3-fill"></i> Branch Management
         </a>
@@ -531,8 +579,8 @@ body {
         </a>
     </div>
     @elseif(auth()->user()->isAdmin())
-    <div class="sidebar-group" data-category="hq" style="display:{{ $cat==='hq'?'block':'none' }};">
-        <div class="sidebar-section-label">Database</div>
+    <div class="sidebar-group" data-category="hq">
+        <div class="sidebar-section-label">Settings</div>
         <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
             <i class="bi bi-diagram-3-fill"></i> My Site Details
         </a>
@@ -550,31 +598,16 @@ body {
         </a>
     </div>
     @endif
-
-    @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
-    {{-- FINANCE --}}
-    <div class="sidebar-group" data-category="finance" style="display:{{ $cat==='finance'?'block':'none' }};">
-        <div class="sidebar-section-label">Finance</div>
-        <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
-            <i class="bi bi-cash-stack"></i> Expenses
-        </a>
-        <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
-            <i class="bi bi-receipt-cutoff"></i> Invoices
-        </a>
-    </div>
-
-    {{-- MANAGEMENT --}}
-    <div class="sidebar-group" data-category="management" style="display:{{ $cat==='management'?'block':'none' }};">
-        <div class="sidebar-section-label">Management</div>
-        <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
-            <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
-        </a>
-        <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-            <i class="bi bi-bar-chart-fill"></i> Reports
-        </a>
-    </div>
     @endif
-    @endif
+
+    {{-- Need Help card --}}
+    <a href="{{ route('crm-tickets.index') }}" class="sidebar-help">
+        <i class="bi bi-headset"></i>
+        <div>
+            <div class="sidebar-help-title">Need Help?</div>
+            <div class="sidebar-help-sub">Contact Support</div>
+        </div>
+    </a>
 
     {{-- User footer --}}
     <div class="sidebar-user">
@@ -598,47 +631,47 @@ body {
 
     {{-- Topbar --}}
     <div class="topbar">
-        <div class="d-flex align-items-center gap-3" style="min-width:0;">
+        <div class="d-flex align-items-center gap-3" style="min-width:0;flex:1;">
             <button class="btn btn-sm d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')"
                     style="background:rgba(255,255,255,0.5);border:1px solid rgba(203,213,225,0.5);border-radius:8px;padding:5px 9px;flex-shrink:0;">
                 <i class="bi bi-list" style="font-size:1rem;"></i>
             </button>
-            <div class="topbar-title" style="flex-shrink:0;">@yield('title','Dashboard')</div>
-
-        @if(!auth()->user()->isOfficeBoy() && !auth()->user()->isCustomerServiceDept())
-        <div class="d-none d-lg-flex gap-1" style="flex-wrap:nowrap;margin-left:8px;">
-            <button class="nav-cat-btn {{ $cat==='home'?'active-cat':'' }}" data-cat="home" onclick="showNavCategory('home')">
-                <i class="bi bi-house-door-fill"></i> Home
-            </button>
-            <button class="nav-cat-btn {{ $cat==='operations'?'active-cat':'' }}" data-cat="operations" onclick="showNavCategory('operations')">
-                <i class="bi bi-gear-wide-connected"></i> Operations
-            </button>
-            <button class="nav-cat-btn {{ $cat==='settlement'?'active-cat':'' }}" data-cat="settlement" onclick="showNavCategory('settlement')">
-                <i class="bi bi-truck-front-fill"></i> Settlement Management
-            </button>
-            <button class="nav-cat-btn {{ $cat==='support'?'active-cat':'' }}" data-cat="support" onclick="showNavCategory('support')">
-                <i class="bi bi-headset"></i> CS Management
-            </button>
-            @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
-            <button class="nav-cat-btn {{ $cat==='finance'?'active-cat':'' }}" data-cat="finance" onclick="showNavCategory('finance')">
-                <i class="bi bi-cash-stack"></i> Finance
-            </button>
-            <button class="nav-cat-btn {{ $cat==='management'?'active-cat':'' }}" data-cat="management" onclick="showNavCategory('management')">
-                <i class="bi bi-bar-chart-fill"></i> Management
-            </button>
-            @endif
-            @if(auth()->user()->isHQ() || auth()->user()->isAdmin())
-            <button class="nav-cat-btn {{ $cat==='hq'?'active-cat':'' }}" data-cat="hq" onclick="showNavCategory('hq')">
-                <i class="bi bi-diagram-3-fill"></i> Database
-            </button>
-            @endif
-        </div>
-        @endif
+            @php
+                $h = (int) now('Asia/Karachi')->format('H');
+                $greet = $h < 12 ? 'Good Morning' : ($h < 17 ? 'Good Afternoon' : 'Good Evening');
+            @endphp
+            <div style="flex-shrink:0;min-width:0;">
+                <div style="font-size:1rem;font-weight:800;color:#0f172a;letter-spacing:-.2px;line-height:1.2;">
+                    {{ $greet }}, <span style="color:#ff8300;">{{ explode(' ', auth()->user()->name)[0] }}!</span> 👋
+                </div>
+                <div class="d-none d-lg-block" style="font-size:.7rem;color:#94a3b8;">@yield('title','Dashboard') — here's what's happening with your business.</div>
+            </div>
         </div>
 
         <div class="topbar-actions">
-            {{-- Flag + Profile --}}
             <div class="d-flex align-items-center gap-2">
+
+            {{-- Global search --}}
+            <form action="{{ route('customers.index') }}" method="GET" class="d-none d-md-block">
+                <div style="position:relative;">
+                    <i class="bi bi-search" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:.78rem;"></i>
+                    <input type="text" name="search" placeholder="Search anything..."
+                           style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;height:36px;padding:0 12px 0 30px;font-size:.78rem;width:190px;outline:none;">
+                </div>
+            </form>
+
+            {{-- Notifications --}}
+            <a href="{{ route('notifications.index') }}" class="d-none d-sm-flex" title="Notifications"
+               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
+                <i class="bi bi-bell" style="font-size:.9rem;"></i>
+            </a>
+
+            {{-- Fullscreen --}}
+            <button type="button" class="d-none d-sm-flex" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()" title="Fullscreen"
+                    style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;cursor:pointer;">
+                <i class="bi bi-arrows-fullscreen" style="font-size:.8rem;"></i>
+            </button>
+
             <span style="font-size:1.3rem;line-height:1;" title="Pakistan">🇵🇰</span>
 
             {{-- Profile Dropdown --}}
@@ -715,17 +748,6 @@ body {
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 // Auto dismiss alerts
 setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
-
-// Top nav category switcher
-function showNavCategory(cat) {
-    document.querySelectorAll('.sidebar-group').forEach(g => {
-        g.style.display = g.dataset.category === cat ? 'block' : 'none';
-    });
-    document.querySelectorAll('.nav-cat-btn').forEach(b => {
-        b.classList.toggle('active-cat', b.dataset.cat === cat);
-    });
-    localStorage.setItem('speedafNavCategory', cat);
-}
 
 // Recent Pages History Bar
 (function() {

@@ -95,9 +95,10 @@
         <div class="card-body px-4 py-4">
             <div class="alert alert-info py-2 px-3 mb-3" style="font-size:13px;">
                 <i class="bi bi-info-circle me-1"></i>
-                Apna A4 letter pad design (header/footer ke sath) upload karein — invoice ka content us ke upar print hoga.
+                <b>Speedaf Express letterhead by default active hai</b> — har invoice PDF us pe print hota hai.
+                Agar kisi aur design ka letter pad use karna ho to yahan upload kar ke switch on karein (upload wala default ko override kar dega).
                 Recommended size: <b>2480 × 3508 px</b> (A4 @ 300 DPI), format JPG/PNG, max 5MB.
-                Jab letterhead enabled ho to PDF ka built-in orange header, footer aur watermark hide ho jata hai.
+                Note: Railway pe uploaded file agle deploy pe delete ho jati hai — permanent letterhead ke liye repo me daalna hota hai.
             </div>
             <div class="row g-3">
                 <div class="col-md-6">

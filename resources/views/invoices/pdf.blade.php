@@ -5,18 +5,26 @@
 <title>Invoice {{ $invoice->invoice_number }}</title>
 @php
     // Letterhead (letter pad) mode
-    $lh = false; $lhData = null;
+    $lh = false; $lhData = null; $lhFile = null;
     $mTop = 45; $mBottom = 25; $mX = 12;
+    // 1) Uploaded letterhead from settings (if enabled)
     if (($settings->letterhead_enabled ?? false) && !empty($settings->letterhead_path)) {
-        $lhFile = storage_path('app/public/' . $settings->letterhead_path);
-        if (file_exists($lhFile)) {
-            $lh = true;
-            $lhMime = mime_content_type($lhFile) ?: 'image/png';
-            $lhData = 'data:' . $lhMime . ';base64,' . base64_encode(file_get_contents($lhFile));
-            $mTop    = (int)($settings->letterhead_margin_top ?? 45);
-            $mBottom = (int)($settings->letterhead_margin_bottom ?? 25);
-            $mX      = (int)($settings->letterhead_margin_x ?? 12);
-        }
+        $try = storage_path('app/public/' . $settings->letterhead_path);
+        if (file_exists($try)) $lhFile = $try;
+    }
+    // 2) Fallback: bundled default letterhead (always active)
+    if (!$lhFile) {
+        $try = public_path('letterheads/default-letterhead.png');
+        if (file_exists($try)) $lhFile = $try;
+    }
+    if ($lhFile) {
+        $lh = true;
+        $lhExt = strtolower(pathinfo($lhFile, PATHINFO_EXTENSION));
+        $lhMime = in_array($lhExt, ['jpg','jpeg']) ? 'image/jpeg' : 'image/png';
+        $lhData = 'data:' . $lhMime . ';base64,' . base64_encode(file_get_contents($lhFile));
+        $mTop    = (int)($settings->letterhead_margin_top ?? 45);
+        $mBottom = (int)($settings->letterhead_margin_bottom ?? 25);
+        $mX      = (int)($settings->letterhead_margin_x ?? 12);
     }
 @endphp
 <style>

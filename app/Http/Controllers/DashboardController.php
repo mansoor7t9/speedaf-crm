@@ -256,13 +256,94 @@ class DashboardController extends Controller
             $recentActivities = \App\Models\AuditLog::latest()->limit(6)->get();
         } catch (\Throwable $e) {}
 
+        // ── KPI TRENDS (this month vs last month) ─────
+        $tmS = now()->startOfMonth(); $tmE = now()->endOfDay();
+        $lmS = now()->subMonthNoOverflow()->startOfMonth(); $lmE = now()->subMonthNoOverflow()->endOfMonth();
+        $pct = function($cur, $prev) {
+            if ($prev == 0) return $cur > 0 ? 100.0 : 0.0;
+            return round(($cur - $prev) / abs($prev) * 100, 1);
+        };
+        $trends = ['revenue'=>0,'shipments'=>0,'customers'=>0,'outstanding'=>0,'pending'=>0,'profit'=>0];
+        try {
+            $trends['revenue']     = $pct(Invoice::whereBetween('invoice_date', [$tmS,$tmE])->sum('total_amount'),
+                                          Invoice::whereBetween('invoice_date', [$lmS,$lmE])->sum('total_amount'));
+            $trends['shipments']   = $pct(Order::whereBetween('created_at', [$tmS,$tmE])->count(),
+                                          Order::whereBetween('created_at', [$lmS,$lmE])->count());
+            $trends['customers']   = $pct(Customer::whereBetween('created_at', [$tmS,$tmE])->count(),
+                                          Customer::whereBetween('created_at', [$lmS,$lmE])->count());
+            $trends['outstanding'] = $pct(Invoice::whereBetween('invoice_date', [$tmS,$tmE])->sum('balance_due'),
+                                          Invoice::whereBetween('invoice_date', [$lmS,$lmE])->sum('balance_due'));
+            $trends['pending']     = $pct(Order::whereBetween('created_at', [$tmS,$tmE])->whereIn('status',['pending'])->count(),
+                                          Order::whereBetween('created_at', [$lmS,$lmE])->whereIn('status',['pending'])->count());
+            $trends['profit']      = $pct(Order::whereBetween('created_at', [$tmS,$tmE])->sum('profit_amount'),
+                                          Order::whereBetween('created_at', [$lmS,$lmE])->sum('profit_amount'));
+        } catch (\Throwable $e) {}
+
+        // ── SPARKLINES (last 14 days) ─────────────────
+        $sparks = ['revenue'=>[], 'shipments'=>[], 'customers'=>[], 'outstanding'=>[], 'pending'=>[], 'profit'=>[]];
+        try {
+            $sFrom = now()->subDays(13)->startOfDay();
+            $mkSeries = function($rows) {
+                $out = [];
+                for ($i = 13; $i >= 0; $i--) {
+                    $k = now()->subDays($i)->format('Y-m-d');
+                    $out[] = (float)($rows[$k] ?? 0);
+                }
+                return $out;
+            };
+            $sparks['revenue']     = $mkSeries(Invoice::selectRaw('DATE(invoice_date) d, SUM(total_amount) t')->where('invoice_date','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['shipments']   = $mkSeries(Order::selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['customers']   = $mkSeries(Customer::selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['outstanding'] = $mkSeries(Invoice::selectRaw('DATE(invoice_date) d, SUM(balance_due) t')->where('invoice_date','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['pending']     = $mkSeries(Order::selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->where('status','pending')->groupBy('d')->pluck('t','d'));
+            $sparks['profit']      = $mkSeries(Order::selectRaw('DATE(created_at) d, SUM(profit_amount) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+        } catch (\Throwable $e) {}
+
+        // ── TOP SERVICES with growth ──────────────────
+        $services = [];
+        try {
+            $svc = function($thisQ, $lastQ, $total) use ($pct) {
+                return ['total' => (float)$total, 'growth' => $pct($thisQ, $lastQ)];
+            };
+            $services = [
+                'air' => $svc(
+                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereBetween('invoice_date',[$tmS,$tmE])->sum('total_amount'),
+                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereBetween('invoice_date',[$lmS,$lmE])->sum('total_amount'),
+                    $airStats['invoiced'] ?? 0),
+                'sea' => $svc(
+                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereBetween('invoice_date',[$tmS,$tmE])->sum('total_amount'),
+                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereBetween('invoice_date',[$lmS,$lmE])->sum('total_amount'),
+                    $seaKpis['invoiced'] ?? 0),
+                'customs' => $svc(
+                    Order::whereBetween('created_at',[$tmS,$tmE])->sum('customs_charges'),
+                    Order::whereBetween('created_at',[$lmS,$lmE])->sum('customs_charges'),
+                    Order::sum('customs_charges')),
+                'warehousing' => $svc(
+                    Order::whereBetween('created_at',[$tmS,$tmE])->sum('handling_charges'),
+                    Order::whereBetween('created_at',[$lmS,$lmE])->sum('handling_charges'),
+                    Order::sum('handling_charges')),
+            ];
+        } catch (\Throwable $e) {}
+
+        // ── TOP CUSTOMER GROWTH ───────────────────────
+        $custGrowth = [];
+        try {
+            $ids = $topCustomers->pluck('customer_id')->filter()->all();
+            if ($ids) {
+                $cThis = Invoice::selectRaw('customer_id, SUM(total_amount) t')->whereIn('customer_id',$ids)->whereBetween('invoice_date',[$tmS,$tmE])->groupBy('customer_id')->pluck('t','customer_id');
+                $cLast = Invoice::selectRaw('customer_id, SUM(total_amount) t')->whereIn('customer_id',$ids)->whereBetween('invoice_date',[$lmS,$lmE])->groupBy('customer_id')->pluck('t','customer_id');
+                foreach ($ids as $cid) $custGrowth[$cid] = $pct((float)($cThis[$cid] ?? 0), (float)($cLast[$cid] ?? 0));
+            }
+        } catch (\Throwable $e) {}
+
         return view('dashboard.index', compact(
             'opsStats','crmStats','revenueStats','airStats','seaStats','seaKpis',
             'leaderboard','todayFollowUps','recentOrders',
             'urgentOrders','openTickets','isAdmin',
             'dateFrom','dateTo','dateLabel','isAllTime',
             'monthlyThisYear','monthlyLastYear','revDaily','shipStatus',
-            'topCustomers','funnel','conversionRate','recentActivities','delayedCount'
+            'topCustomers','funnel','conversionRate','recentActivities','delayedCount',
+            'trends','sparks','services','custGrowth'
         ));
     }
 }

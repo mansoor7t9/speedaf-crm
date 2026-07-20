@@ -661,9 +661,31 @@ body {
             </form>
 
             {{-- Notifications --}}
+            @php
+                try {
+                    $topbarAlerts = \App\Models\Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+                        ->when(!auth()->user()->seesAllBranches(), fn($q) => $q->where('branch_id', auth()->user()->branch_id))
+                        ->where('updated_at','<',now()->subDays(2))->count();
+                } catch (\Throwable $e) { $topbarAlerts = 0; }
+            @endphp
             <a href="{{ route('notifications.index') }}" class="d-none d-sm-flex" title="Notifications"
-               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
+               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;position:relative;">
                 <i class="bi bi-bell" style="font-size:.9rem;"></i>
+                @if($topbarAlerts > 0)
+                <span style="position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;font-size:.56rem;font-weight:800;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #fff;">{{ $topbarAlerts > 9 ? '9+' : $topbarAlerts }}</span>
+                @endif
+            </a>
+
+            {{-- Messages / Complaints --}}
+            <a href="{{ route('complaints.index') }}" class="d-none d-md-flex" title="Customer Service"
+               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
+                <i class="bi bi-chat-dots" style="font-size:.85rem;"></i>
+            </a>
+
+            {{-- Calendar / Follow-ups --}}
+            <a href="{{ route('inquiries.followups') }}" class="d-none d-md-flex" title="Today's Follow-ups"
+               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
+                <i class="bi bi-calendar4-week" style="font-size:.82rem;"></i>
             </a>
 
             {{-- Fullscreen --}}

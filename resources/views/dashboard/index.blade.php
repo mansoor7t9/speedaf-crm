@@ -3,59 +3,88 @@
 @section('content')
 
 <style>
-/* ── Dashboard V2 (mockup style) ── */
+/* ── Dashboard (mockup replica) ── */
 .kpi2-card {
     background:#fff; border:1px solid #f1f5f9; border-radius:14px;
-    padding:16px 18px; height:100%;
+    padding:15px 16px; height:100%;
     box-shadow:0 1px 3px rgba(0,0,0,.04);
     transition:box-shadow .2s, transform .15s;
 }
 .kpi2-card:hover { box-shadow:0 8px 24px rgba(0,0,0,.08); transform:translateY(-2px); }
 .kpi2-icon {
-    width:40px; height:40px; border-radius:11px;
+    width:38px; height:38px; border-radius:11px;
     display:flex; align-items:center; justify-content:center;
-    font-size:1rem; color:#fff; flex-shrink:0;
-    background:linear-gradient(135deg,#ff8300,#ffb347);
-    box-shadow:0 4px 10px rgba(255,131,0,.3);
+    font-size:1rem; color:#ff8300; flex-shrink:0;
+    background:#fff3e6;
 }
-.kpi2-label { font-size:.7rem; font-weight:600; color:#64748b; }
-.kpi2-value { font-size:1.15rem; font-weight:800; color:#0f172a; letter-spacing:-.3px; line-height:1.15; }
-.kpi2-sub { font-size:.66rem; color:#94a3b8; margin-top:2px; }
+.kpi2-label { font-size:.7rem; font-weight:600; color:#64748b; line-height:1.2; }
+.kpi2-value { font-size:1.12rem; font-weight:800; color:#0f172a; letter-spacing:-.3px; }
+.trend-up   { color:#16a34a; font-size:.66rem; font-weight:700; }
+.trend-down { color:#dc2626; font-size:.66rem; font-weight:700; }
+.trend-muted{ color:#94a3b8; font-size:.66rem; font-weight:500; }
 
 .panel {
     background:#fff; border:1px solid #f1f5f9; border-radius:14px;
     box-shadow:0 1px 3px rgba(0,0,0,.04); height:100%;
     display:flex; flex-direction:column;
 }
-.panel-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 8px; }
+.panel-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 8px; gap:8px; }
 .panel-title { font-size:.9rem; font-weight:800; color:#0f172a; letter-spacing:-.2px; }
-.panel-link { font-size:.7rem; font-weight:700; color:#ff8300; text-decoration:none; }
+.panel-link { font-size:.7rem; font-weight:700; color:#ff8300; text-decoration:none; white-space:nowrap; }
 .panel-body { padding:8px 18px 16px; flex:1; }
+.pill-select {
+    font-size:.68rem; font-weight:700; color:#475569;
+    background:#fff; border:1px solid #e2e8f0; border-radius:9px;
+    padding:5px 10px; cursor:pointer; outline:none;
+}
 
 .list-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #f8fafc; }
 .list-row:last-child { border-bottom:none; }
 .avatar-sq {
     width:32px; height:32px; border-radius:9px; flex-shrink:0;
     display:flex; align-items:center; justify-content:center;
-    font-size:.68rem; font-weight:800; color:#fff;
+    font-size:.66rem; font-weight:800; color:#fff;
 }
 .status-pill { font-size:.62rem; font-weight:700; padding:3px 9px; border-radius:20px; white-space:nowrap; }
 
-.serv-bar { height:5px; border-radius:3px; background:#f1f5f9; overflow:hidden; margin-top:5px; }
+.serv-bar { height:5px; border-radius:3px; background:#f1f5f9; overflow:hidden; margin-top:6px; }
 .serv-bar > div { height:100%; border-radius:3px; background:linear-gradient(90deg,#ff8300,#ffb347); }
+.serv-icon { width:32px;height:32px;border-radius:9px;background:#fff3e6;color:#ff8300;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0; }
 
 .funnel-step {
     color:#fff; font-weight:700; font-size:.74rem;
     display:flex; justify-content:space-between; align-items:center;
-    padding:9px 16px; margin:0 auto 5px;
+    padding:10px 20px; margin:0 auto 4px;
     background:linear-gradient(90deg,#ff8300,#ff9a2e);
-    border-radius:6px;
+    clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%);
 }
-.notif-row { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid #f8fafc; align-items:flex-start; }
+.dotgrid {
+    width:110px; height:64px; margin-top:10px;
+    background-image: radial-gradient(circle, #ffb347 2.2px, transparent 2.6px);
+    background-size: 11px 11px;
+    opacity:.85;
+    -webkit-mask-image: linear-gradient(135deg, #000 55%, transparent 100%);
+    mask-image: linear-gradient(135deg, #000 55%, transparent 100%);
+}
+
+.notif-row { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid #f8fafc; align-items:flex-start; }
 .notif-row:last-child { border-bottom:none; }
-.notif-icon { width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:.8rem; flex-shrink:0; }
+.notif-icon { width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:.82rem; flex-shrink:0; color:#fff; }
 .notif-title { font-size:.74rem; font-weight:700; color:#0f172a; line-height:1.25; }
 .notif-sub { font-size:.66rem; color:#94a3b8; }
+.notif-time { font-size:.62rem; color:#cbd5e1; white-space:nowrap; margin-left:auto; }
+
+.range-pill {
+    display:inline-flex; align-items:center; gap:8px;
+    background:#fff; border:1px solid #e2e8f0; border-radius:10px;
+    padding:7px 13px; font-size:.72rem; font-weight:700; color:#475569;
+}
+.filter-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    background:#fff7ed; border:1.5px solid #ff8300; border-radius:10px;
+    padding:6px 12px; font-size:.72rem; font-weight:800; color:#ff8300;
+    cursor:pointer; outline:none;
+}
 </style>
 
 @php
@@ -70,32 +99,52 @@ $pillFor = function($status) use ($statusColors) {
     [$bg,$fg] = $statusColors[$status] ?? ['#e0f2fe','#075985'];
     return '<span class="status-pill" style="background:'.$bg.';color:'.$fg.';">'.ucwords($s).'</span>';
 };
+$trendTag = function($v, $invert = false) {
+    if ($v == 0) return '<span class="trend-muted">— 0% vs last month</span>';
+    $up = $v > 0;
+    $good = $invert ? !$up : $up;
+    $cls = $good ? 'trend-up' : 'trend-down';
+    $arrow = $up ? '&#8593;' : '&#8595;';
+    return '<span class="'.$cls.'">'.$arrow.' '.abs($v).'% vs last month</span>';
+};
 $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
+$cityCode = fn($c) => strtoupper(substr(preg_replace('/[^A-Za-z]/','', $c ?: ''),0,3)) ?: null;
 @endphp
 
-{{-- ── Filter row ── --}}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div style="font-size:.72rem;color:#94a3b8;font-weight:600;">
-        <i class="bi bi-calendar3 me-1"></i>{{ $dateLabel }}
+{{-- ── Header controls (mockup: date range + This Month) ── --}}
+@php
+$range = request('range');
+$rangeLabel = $range === 'all' ? 'All Time' : ($range === 'year' ? 'This Year' : ($range === 'last_month' ? 'Last Month' : 'This Month'));
+@endphp
+<div class="d-flex justify-content-end align-items-center flex-wrap gap-2 mb-3">
+    <span class="range-pill">
+        <i class="bi bi-calendar3" style="color:#94a3b8;"></i>
+        {{ $dateFrom ? \Carbon\Carbon::parse($dateFrom)->format('d M, Y') : 'Start' }} - {{ $dateTo ? \Carbon\Carbon::parse($dateTo)->format('d M, Y') : now()->format('d M, Y') }}
+        <a href="{{ route('dashboard') }}" title="Reset" style="color:#94a3b8;"><i class="bi bi-arrow-repeat"></i></a>
+    </span>
+    <div class="dropdown">
+        <button class="filter-btn" data-bs-toggle="dropdown">
+            <i class="bi bi-funnel-fill"></i> {{ $rangeLabel }} <i class="bi bi-chevron-down" style="font-size:.6rem;"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" style="font-size:.76rem;border-radius:10px;">
+            <li><a class="dropdown-item" href="{{ route('dashboard') }}">This Month</a></li>
+            <li><a class="dropdown-item" href="{{ route('dashboard') }}?range=last_month&date_from={{ now()->subMonthNoOverflow()->startOfMonth()->format('Y-m-d') }}&date_to={{ now()->subMonthNoOverflow()->endOfMonth()->format('Y-m-d') }}">Last Month</a></li>
+            <li><a class="dropdown-item" href="{{ route('dashboard') }}?range=year&date_from={{ now()->startOfYear()->format('Y-m-d') }}&date_to={{ now()->format('Y-m-d') }}">This Year</a></li>
+            <li><a class="dropdown-item" href="{{ route('dashboard') }}?range=all">All Time</a></li>
+        </ul>
     </div>
-    <form method="GET" class="d-flex gap-2 align-items-center flex-wrap">
-        <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control form-control-sm" style="width:135px;border-radius:9px;font-size:.72rem;">
-        <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control form-control-sm" style="width:135px;border-radius:9px;font-size:.72rem;">
-        <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-size:.72rem;font-weight:700;"><i class="bi bi-funnel me-1"></i>Filter</button>
-        <a href="{{ route('dashboard') }}?range=all" class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:9px;font-size:.72rem;font-weight:700;">All Time</a>
-    </form>
 </div>
 
 {{-- ── KPI cards ── --}}
 <div class="row g-3 mb-3">
     @foreach([
-        ['bi-currency-dollar','Total Revenue',      $fmt($revenueStats['total_invoiced']), $dateLabel],
-        ['bi-truck',           'Total Shipments',   number_format($opsStats['total_orders']), 'Air + Sea orders'],
-        ['bi-people-fill',     'Active Customers',  number_format($crmStats['total_customers']), 'In selected period'],
-        ['bi-receipt',         'Outstanding',       $fmt($revenueStats['outstanding']), 'Unpaid invoices'],
-        ['bi-hourglass-split', 'Pending Orders',    number_format($shipStatus['pending']), 'Awaiting processing'],
-        ['bi-graph-up-arrow',  'Profit',            $fmt($totalProfit), 'Air + Sea combined'],
-    ] as [$icon,$label,$value,$sub])
+        ['bi-currency-dollar','Total Revenue',    $fmt($revenueStats['total_invoiced']), $trends['revenue'],    false, 'revenue',    '#ff8300'],
+        ['bi-truck',          'Total Shipments',  number_format($opsStats['total_orders']), $trends['shipments'], false, 'shipments',  '#ff8300'],
+        ['bi-people-fill',    'Active Customers', number_format($crmStats['total_customers']), $trends['customers'], false, 'customers', '#ff8300'],
+        ['bi-receipt',        'Outstanding',      $fmt($revenueStats['outstanding']), $trends['outstanding'], true,  'outstanding','#ef4444'],
+        ['bi-hourglass-split','Pending Orders',   number_format($shipStatus['pending']), $trends['pending'],   true,  'pending',    '#ef4444'],
+        ['bi-graph-up-arrow', 'Profit',           $fmt($totalProfit), $trends['profit'],     false, 'profit',     '#16a34a'],
+    ] as [$icon,$label,$value,$trend,$invert,$sparkKey,$sparkColor])
     <div class="col-6 col-md-4 col-xxl-2">
         <div class="kpi2-card">
             <div class="d-flex align-items-center gap-2 mb-2">
@@ -103,7 +152,10 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
                 <div class="kpi2-label">{{ $label }}</div>
             </div>
             <div class="kpi2-value">{{ $value }}</div>
-            <div class="kpi2-sub">{{ $sub }}</div>
+            <div class="d-flex align-items-end justify-content-between gap-1 mt-1">
+                <div>{!! $trendTag($trend, $invert) !!}</div>
+                <canvas class="spark" data-key="{{ $sparkKey }}" data-color="{{ $sparkColor }}" width="70" height="30" style="width:70px;height:30px;flex-shrink:0;"></canvas>
+            </div>
         </div>
     </div>
     @endforeach
@@ -116,22 +168,28 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
             <div class="panel-head">
                 <div>
                     <div class="panel-title">Revenue Overview</div>
-                    <div style="font-size:1.15rem;font-weight:800;color:#0f172a;margin-top:4px;">{{ $fmt(array_sum($revDaily)) }}</div>
+                    <div style="font-size:1.2rem;font-weight:800;color:#0f172a;margin-top:4px;">
+                        {{ $fmt(array_sum($revDaily)) }}
+                        <span style="margin-left:6px;">{!! $trendTag($trends['revenue']) !!}</span>
+                    </div>
                 </div>
-                <span class="status-pill" style="background:#fff7ed;color:#ff8300;">{{ $dateLabel }}</span>
+                <span class="pill-select">{{ $rangeLabel }} <i class="bi bi-chevron-down" style="font-size:.55rem;"></i></span>
             </div>
             <div class="panel-body"><canvas id="revChart" height="150"></canvas></div>
         </div>
     </div>
     <div class="col-12 col-md-6 col-xl-3">
         <div class="panel">
-            <div class="panel-head"><div class="panel-title">Shipments Status</div></div>
-            <div class="panel-body">
-                <div style="position:relative;max-width:170px;margin:0 auto;">
+            <div class="panel-head">
+                <div class="panel-title">Shipments Status</div>
+                <span class="pill-select">{{ $rangeLabel }} <i class="bi bi-chevron-down" style="font-size:.55rem;"></i></span>
+            </div>
+            <div class="panel-body d-flex align-items-center gap-3 flex-wrap">
+                <div style="position:relative;width:130px;flex-shrink:0;margin:0 auto;">
                     <canvas id="statusChart"></canvas>
                     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
-                        <div style="font-size:1.25rem;font-weight:800;color:#0f172a;">{{ array_sum($shipStatus) }}</div>
-                        <div style="font-size:.64rem;color:#94a3b8;font-weight:600;">Total</div>
+                        <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ array_sum($shipStatus) }}</div>
+                        <div style="font-size:.62rem;color:#94a3b8;font-weight:600;">Total</div>
                     </div>
                 </div>
                 @php
@@ -141,10 +199,10 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
                     'pending' => ['Pending','#ff8300'], 'delayed' => ['Delayed','#ef4444'],
                 ];
                 @endphp
-                <div class="mt-3">
+                <div style="flex:1;min-width:130px;">
                     @foreach($stMeta as $k => [$lbl,$clr])
-                    <div class="d-flex justify-content-between align-items-center" style="padding:4px 0;font-size:.74rem;">
-                        <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:{{ $clr }};margin-right:7px;"></span>{{ $lbl }}</span>
+                    <div class="d-flex justify-content-between align-items-center" style="padding:4px 0;font-size:.72rem;">
+                        <span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:{{ $clr }};margin-right:6px;"></span>{{ $lbl }}</span>
                         <span style="font-weight:700;color:#0f172a;">{{ $shipStatus[$k] }} <span style="color:#94a3b8;font-weight:500;">({{ round($shipStatus[$k]/$stTotal*100,1) }}%)</span></span>
                     </div>
                     @endforeach
@@ -154,30 +212,31 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
     </div>
     <div class="col-12 col-md-6 col-xl-4">
         <div class="panel">
-            <div class="panel-head"><div class="panel-title">Top Performing Services</div></div>
+            <div class="panel-head">
+                <div class="panel-title">Top Performing Services</div>
+                <span class="pill-select">{{ $rangeLabel }} <i class="bi bi-chevron-down" style="font-size:.55rem;"></i></span>
+            </div>
             <div class="panel-body">
                 @php
-                $services = [
-                    ['bi-airplane-fill','Air Freight', (float)($airStats['invoiced'] ?? 0)],
-                    ['bi-water','Sea Freight', (float)($seaKpis['invoiced'] ?? 0)],
+                $svcList = [
+                    ['bi-airplane-fill','Air Freight',       $services['air']['total'] ?? ($airStats['invoiced'] ?? 0),  $services['air']['growth'] ?? 0],
+                    ['bi-water',        'Sea Freight',       $services['sea']['total'] ?? ($seaKpis['invoiced'] ?? 0),   $services['sea']['growth'] ?? 0],
+                    ['bi-shield-check', 'Customs Clearance', $services['customs']['total'] ?? 0,     $services['customs']['growth'] ?? 0],
+                    ['bi-box-seam',     'Warehousing',       $services['warehousing']['total'] ?? 0, $services['warehousing']['growth'] ?? 0],
                 ];
-                $svcMax = max(1, max(array_column($services, 2)));
+                $svcMax = max(1, max(array_column($svcList, 2)));
                 @endphp
-                @foreach($services as [$icon,$name,$amt])
-                <div class="list-row" style="display:block;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span style="font-size:.78rem;font-weight:600;color:#0f172a;">
-                            <i class="bi {{ $icon }} me-2" style="color:#ff8300;"></i>{{ $name }}
-                        </span>
+                @foreach($svcList as [$icon,$name,$amt,$growth])
+                <div style="padding:8px 0;border-bottom:1px solid #f8fafc;">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="serv-icon"><i class="bi {{ $icon }}"></i></div>
+                        <span style="font-size:.78rem;font-weight:700;color:#0f172a;flex:1;">{{ $name }}</span>
                         <span style="font-size:.78rem;font-weight:800;color:#0f172a;">{{ $fmt($amt) }}</span>
+                        <span class="{{ $growth >= 0 ? 'trend-up' : 'trend-down' }}">{{ $growth >= 0 ? '&#8593;' : '&#8595;' }} {{ abs($growth) }}%</span>
                     </div>
                     <div class="serv-bar"><div style="width:{{ round($amt/$svcMax*100) }}%;"></div></div>
                 </div>
                 @endforeach
-                <div class="mt-3" style="font-size:.7rem;color:#94a3b8;">
-                    Profit — Air: <b style="color:#10b981;">{{ $fmt($airStats['profit'] ?? 0) }}</b>
-                    &nbsp;|&nbsp; Sea: <b style="color:#10b981;">{{ $fmt($seaKpis['profit'] ?? 0) }}</b>
-                </div>
             </div>
         </div>
     </div>
@@ -195,22 +254,29 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
                 <table class="w-100" style="font-size:.74rem;">
                     <thead>
                         <tr style="color:#94a3b8;font-size:.64rem;text-transform:uppercase;letter-spacing:.5px;">
-                            <th style="padding:6px 4px;font-weight:700;">Order / Tracking</th>
-                            <th style="padding:6px 4px;font-weight:700;">Customer</th>
+                            <th style="padding:6px 4px;font-weight:700;">Tracking No.</th>
+                            <th style="padding:6px 4px;font-weight:700;">Route</th>
                             <th style="padding:6px 4px;font-weight:700;">Status</th>
-                            <th style="padding:6px 4px;font-weight:700;">Date</th>
+                            <th style="padding:6px 4px;font-weight:700;">ETA</th>
                         </tr>
                     </thead>
                     <tbody>
                     @forelse($recentOrders->take(6) as $o)
+                        @php
+                        $org = $cityCode($o->origin_city) ?? 'CHN';
+                        $dst = $cityCode($o->destination_city) ?? ($o->branch?->code ? strtoupper(substr($o->branch->code,0,3)) : 'KHI');
+                        $eta = $o->eta_date ?? $o->delivery_date;
+                        if (!$eta && $o->created_at) $eta = $o->created_at->copy()->addDays($o->shipment_type === 'sea' ? 30 : 7);
+                        $isDelivered = ($o->shipment_type==='sea' ? $o->sea_status : $o->status) === 'delivered';
+                        @endphp
                         <tr style="border-top:1px solid #f8fafc;">
                             <td style="padding:8px 4px;">
                                 <i class="bi {{ $o->shipment_type==='sea' ? 'bi-water' : 'bi-airplane-fill' }} me-1" style="color:#ff8300;font-size:.7rem;"></i>
-                                <span style="font-weight:700;color:#0f172a;">{{ $o->order_number ?? $o->speedaf_tracking_number ?? ('#'.$o->id) }}</span>
+                                <span style="font-weight:700;color:#0f172a;">{{ $o->speedaf_tracking_number ?? $o->order_number ?? ('#'.$o->id) }}</span>
                             </td>
-                            <td style="padding:8px 4px;color:#475569;">{{ \Illuminate\Support\Str::limit($o->customer?->name ?? '—', 16) }}</td>
+                            <td style="padding:8px 4px;color:#475569;font-weight:600;">{{ $org }} <i class="bi bi-arrow-right" style="font-size:.6rem;color:#94a3b8;"></i> {{ $dst }}</td>
                             <td style="padding:8px 4px;">{!! $pillFor($o->shipment_type==='sea' ? ($o->sea_status ?? 'pending') : ($o->status ?? 'pending')) !!}</td>
-                            <td style="padding:8px 4px;color:#94a3b8;">{{ $o->created_at?->format('d M') }}</td>
+                            <td style="padding:8px 4px;color:#94a3b8;">{{ $isDelivered ? '&#10003; Done' : ($eta ? \Carbon\Carbon::parse($eta)->format('d M') : '—') }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="4" style="padding:16px;text-align:center;color:#94a3b8;">No orders yet</td></tr>
@@ -228,14 +294,16 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
             </div>
             <div class="panel-body">
                 @forelse($topCustomers as $i => $tc)
+                @php $g = $custGrowth[$tc->customer_id] ?? 0; @endphp
                 <div class="list-row">
                     <div class="avatar-sq" style="background:{{ $avatarColors[$i % count($avatarColors)] }};">
                         {{ strtoupper(substr($tc->customer?->name ?? 'NA', 0, 2)) }}
                     </div>
                     <div style="flex:1;min-width:0;">
-                        <div style="font-size:.76rem;font-weight:700;color:#0f172a;" class="text-truncate">{{ $tc->customer?->name ?? 'Unknown' }}</div>
+                        <div style="font-size:.75rem;font-weight:700;color:#0f172a;" class="text-truncate">{{ $tc->customer?->name ?? 'Unknown' }}</div>
+                        <div style="font-size:.68rem;font-weight:800;color:#475569;">{{ $fmt($tc->total) }}</div>
                     </div>
-                    <div style="font-size:.74rem;font-weight:800;color:#0f172a;white-space:nowrap;">{{ $fmt($tc->total) }}</div>
+                    <span class="{{ $g >= 0 ? 'trend-up' : 'trend-down' }}">{{ $g >= 0 ? '&#8593;' : '&#8595;' }} {{ abs($g) }}%</span>
                 </div>
                 @empty
                 <div style="text-align:center;color:#94a3b8;font-size:.76rem;padding:16px 0;">No invoices yet</div>
@@ -247,16 +315,29 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
         <div class="panel">
             <div class="panel-head">
                 <div class="panel-title">Recent Activities</div>
-                <a href="{{ \Illuminate\Support\Facades\Route::has('audit-logs.index') ? route('audit-logs.index') : '#' }}" class="panel-link">View All</a>
+                <a href="#" class="panel-link">View All</a>
             </div>
             <div class="panel-body">
+                @php
+                $actIcon = function($action) {
+                    $a = strtolower($action ?? '');
+                    if (str_contains($a,'payment')) return ['#10b981','bi-cash-stack'];
+                    if (str_contains($a,'invoice')) return ['#0ea5e9','bi-receipt'];
+                    if (str_contains($a,'order') || str_contains($a,'shipment')) return ['#ff8300','bi-truck'];
+                    if (str_contains($a,'complaint') || str_contains($a,'ticket')) return ['#8b5cf6','bi-headset'];
+                    if (str_contains($a,'customer') || str_contains($a,'inquiry') || str_contains($a,'lead')) return ['#6366f1','bi-person-plus-fill'];
+                    return ['#94a3b8','bi-activity'];
+                };
+                @endphp
                 @forelse($recentActivities as $act)
+                @php [$clr,$icn] = $actIcon($act->action); @endphp
                 <div class="notif-row">
-                    <div class="notif-icon" style="background:#fff7ed;color:#ff8300;"><i class="bi bi-activity"></i></div>
-                    <div>
+                    <div class="notif-icon" style="background:{{ $clr }};"><i class="bi {{ $icn }}"></i></div>
+                    <div style="min-width:0;">
                         <div class="notif-title">{{ ucwords(str_replace('_',' ', $act->action)) }}</div>
-                        <div class="notif-sub">by {{ $act->user_name ?? 'System' }} · {{ $act->created_at?->diffForHumans() }}</div>
+                        <div class="notif-sub">by {{ $act->user_name ?? 'System' }}</div>
                     </div>
+                    <span class="notif-time">{{ $act->created_at?->diffForHumans(null, true) }} ago</span>
                 </div>
                 @empty
                 <div style="text-align:center;color:#94a3b8;font-size:.76rem;padding:16px 0;">No activity yet</div>
@@ -271,27 +352,27 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
     <div class="col-12 col-md-6 col-xl-4">
         <div class="panel">
             <div class="panel-head"><div class="panel-title">Sales Pipeline</div></div>
-            <div class="panel-body">
-                @php
-                $fMax = max(1, $funnel['inquiries']);
-                $steps = [
-                    ['Inquiries', $funnel['inquiries'], 100],
-                    ['Quotations', $funnel['quotations'], 82],
-                    ['Negotiations', $funnel['negotiations'], 64],
-                    ['Won Deals', $funnel['won'], 46],
-                ];
-                @endphp
-                @foreach($steps as [$lbl,$val,$w])
-                <div class="funnel-step" style="width:{{ $w }}%;">
-                    <span>{{ $lbl }}</span><span>{{ number_format($val) }}</span>
-                </div>
-                @endforeach
-                <div class="d-flex align-items-center gap-3 mt-3">
-                    <div>
-                        <div style="font-size:.68rem;color:#94a3b8;font-weight:600;">Conversion Rate</div>
-                        <div style="font-size:1.4rem;font-weight:800;color:#0f172a;">{{ $conversionRate }}%</div>
+            <div class="panel-body d-flex gap-3 flex-wrap">
+                <div style="flex:1.3;min-width:180px;">
+                    @php
+                    $steps = [
+                        ['Inquiries', $funnel['inquiries'], 100],
+                        ['Quotations', $funnel['quotations'], 84],
+                        ['Negotiations', $funnel['negotiations'], 68],
+                        ['Won Deals', $funnel['won'], 52],
+                    ];
+                    @endphp
+                    @foreach($steps as [$lbl,$val,$w])
+                    <div class="funnel-step" style="width:{{ $w }}%;">
+                        <span>{{ $lbl }}</span><span>{{ number_format($val) }}</span>
                     </div>
-                    <div style="font-size:.68rem;color:#94a3b8;">Inquiries → Won deals</div>
+                    @endforeach
+                </div>
+                <div style="flex:1;min-width:120px;">
+                    <div style="font-size:.72rem;color:#64748b;font-weight:600;">Conversion Rate</div>
+                    <div style="font-size:1.5rem;font-weight:800;color:#0f172a;">{{ $conversionRate }}%</div>
+                    <div>{!! $trendTag($trends['revenue']) !!}</div>
+                    <div class="dotgrid"></div>
                 </div>
             </div>
         </div>
@@ -300,49 +381,56 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
         <div class="panel">
             <div class="panel-head">
                 <div class="panel-title">Monthly Revenue Comparison</div>
-                <span class="status-pill" style="background:#fff7ed;color:#ff8300;">{{ now()->year }} vs {{ now()->year - 1 }}</span>
+                <span class="pill-select">This Year <i class="bi bi-chevron-down" style="font-size:.55rem;"></i></span>
             </div>
             <div class="panel-body"><canvas id="monthlyChart" height="170"></canvas></div>
         </div>
     </div>
     <div class="col-12 col-xl-3">
         <div class="panel">
-            <div class="panel-head"><div class="panel-title">Notifications</div></div>
+            <div class="panel-head">
+                <div class="panel-title">Notifications</div>
+                <a href="{{ route('notifications.index') }}" class="panel-link">Mark all as read</a>
+            </div>
             <div class="panel-body">
                 @if($delayedCount > 0)
                 <div class="notif-row">
-                    <div class="notif-icon" style="background:#fee2e2;color:#ef4444;"><i class="bi bi-exclamation-triangle-fill"></i></div>
-                    <div>
-                        <div class="notif-title">{{ $delayedCount }} shipment{{ $delayedCount>1?'s':'' }} delayed</div>
-                        <div class="notif-sub">No update in 2+ days — check &amp; take action</div>
+                    <div class="notif-icon" style="background:#ef4444;"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                    <div style="min-width:0;">
+                        <div class="notif-title">{{ $delayedCount }} shipment{{ $delayedCount>1?'s are':' is' }} delayed</div>
+                        <div class="notif-sub">Check and take necessary action</div>
                     </div>
+                    <span class="notif-time">now</span>
                 </div>
                 @endif
                 @if(($revenueStats['outstanding'] ?? 0) > 0)
                 <div class="notif-row">
-                    <div class="notif-icon" style="background:#fef3c7;color:#f59e0b;"><i class="bi bi-receipt"></i></div>
-                    <div>
-                        <div class="notif-title">Outstanding invoices</div>
-                        <div class="notif-sub">Total: {{ $fmt($revenueStats['outstanding']) }}</div>
+                    <div class="notif-icon" style="background:#f59e0b;"><i class="bi bi-receipt"></i></div>
+                    <div style="min-width:0;">
+                        <div class="notif-title">Invoices are overdue</div>
+                        <div class="notif-sub">Total amount: {{ $fmt($revenueStats['outstanding']) }}</div>
                     </div>
+                    <span class="notif-time">now</span>
                 </div>
                 @endif
                 @if($openTickets > 0)
                 <div class="notif-row">
-                    <div class="notif-icon" style="background:#ede9fe;color:#8b5cf6;"><i class="bi bi-headset"></i></div>
-                    <div>
+                    <div class="notif-icon" style="background:#8b5cf6;"><i class="bi bi-headset"></i></div>
+                    <div style="min-width:0;">
                         <div class="notif-title">{{ $openTickets }} open ticket{{ $openTickets>1?'s':'' }}</div>
-                        <div class="notif-sub">Support tickets in progress</div>
+                        <div class="notif-sub">Support tickets need attention</div>
                     </div>
+                    <span class="notif-time">now</span>
                 </div>
                 @endif
                 @if($todayFollowUps->count() > 0)
                 <div class="notif-row">
-                    <div class="notif-icon" style="background:#d1fae5;color:#10b981;"><i class="bi bi-telephone-fill"></i></div>
-                    <div>
-                        <div class="notif-title">{{ $todayFollowUps->count() }} follow-up{{ $todayFollowUps->count()>1?'s':'' }} today</div>
-                        <div class="notif-sub">Inquiries due for follow-up</div>
+                    <div class="notif-icon" style="background:#10b981;"><i class="bi bi-telephone-fill"></i></div>
+                    <div style="min-width:0;">
+                        <div class="notif-title">{{ $todayFollowUps->count() }} follow-up{{ $todayFollowUps->count()>1?'s':'' }} due today</div>
+                        <div class="notif-sub">Inquiries waiting for follow-up</div>
                     </div>
+                    <span class="notif-time">today</span>
                 </div>
                 @endif
                 @if($delayedCount == 0 && ($revenueStats['outstanding'] ?? 0) == 0 && $openTickets == 0 && $todayFollowUps->count() == 0)
@@ -366,6 +454,18 @@ const revData   = {!! json_encode(array_values($revDaily)) !!};
 const stData    = {!! json_encode(array_values($shipStatus)) !!};
 const mThis     = {!! json_encode(array_values($monthlyThisYear)) !!};
 const mLast     = {!! json_encode(array_values($monthlyLastYear)) !!};
+const sparks    = {!! json_encode($sparks) !!};
+
+// KPI mini sparklines
+document.querySelectorAll('canvas.spark').forEach(cv => {
+    const data = sparks[cv.dataset.key] || [];
+    if (!data.length) return;
+    new Chart(cv, {
+        type:'line',
+        data:{ labels:data.map((_,i)=>i), datasets:[{ data:data, borderColor:cv.dataset.color, borderWidth:1.6, pointRadius:0, tension:.45, fill:false }] },
+        options:{ plugins:{legend:{display:false},tooltip:{enabled:false}}, scales:{x:{display:false},y:{display:false}}, responsive:false, maintainAspectRatio:false, animation:false }
+    });
+});
 
 // Revenue area chart
 const revCtx = document.getElementById('revChart');
@@ -374,7 +474,7 @@ if (revCtx) {
     g.addColorStop(0,'rgba(255,131,0,.30)'); g.addColorStop(1,'rgba(255,131,0,0)');
     new Chart(revCtx, {
         type:'line',
-        data:{ labels:revLabels, datasets:[{ data:revData, borderColor:'#ff8300', backgroundColor:g, fill:true, tension:.4, pointRadius:2, pointBackgroundColor:'#ff8300', borderWidth:2 }] },
+        data:{ labels:revLabels, datasets:[{ data:revData, borderColor:'#ff8300', backgroundColor:g, fill:true, tension:.4, pointRadius:2.5, pointBackgroundColor:'#ff8300', borderWidth:2 }] },
         options:{ plugins:{legend:{display:false}}, scales:{ x:{ grid:{display:false}, ticks:{maxTicksLimit:7,font:{size:9},color:'#94a3b8'} }, y:{ grid:{color:'#f8fafc'}, ticks:{font:{size:9},color:'#94a3b8',callback:v=>v>=1e6?(v/1e6)+'M':v>=1e3?(v/1e3)+'K':v} } }, maintainAspectRatio:true, responsive:true }
     });
 }
@@ -399,7 +499,7 @@ if (mCtx) {
                 { label:'This Year', data:mThis, backgroundColor:'#ff8300', borderRadius:4, barPercentage:.55, categoryPercentage:.6 },
                 { label:'Last Year', data:mLast, backgroundColor:'#e2e8f0', borderRadius:4, barPercentage:.55, categoryPercentage:.6 }
             ]},
-        options:{ plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:10},color:'#64748b'}}}, scales:{ x:{grid:{display:false},ticks:{font:{size:9},color:'#94a3b8'}}, y:{grid:{color:'#f8fafc'},ticks:{font:{size:9},color:'#94a3b8',callback:v=>v>=1e6?(v/1e6)+'M':v>=1e3?(v/1e3)+'K':v}} }, maintainAspectRatio:true, responsive:true }
+        options:{ plugins:{legend:{position:'top',align:'start',labels:{boxWidth:10,font:{size:10},color:'#64748b'}}}, scales:{ x:{grid:{display:false},ticks:{font:{size:9},color:'#94a3b8'}}, y:{grid:{color:'#f8fafc'},ticks:{font:{size:9},color:'#94a3b8',callback:v=>v>=1e6?(v/1e6)+'M':v>=1e3?(v/1e3)+'K':v}} }, maintainAspectRatio:true, responsive:true }
     });
 }
 </script>

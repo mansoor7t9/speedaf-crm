@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "ext-gd": "*",
         "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0"
@@ -82,7 +83,8 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.3.31"
+            "php": "8.3.31",
+            "ext-gd": "8.3.31"
         }
     },
     "minimum-stability": "stable",

@@ -189,11 +189,80 @@ class DashboardController extends Controller
             $dateLabel = date('d M', strtotime($dateFrom)) . ' — ' . date('d M Y', strtotime($dateTo));
         }
 
+        // ── DASHBOARD V2 (mockup) DATA ────────────────
+        // Monthly revenue: this year vs last year
+        $monthlyThisYear = array_fill(1, 12, 0); $monthlyLastYear = array_fill(1, 12, 0);
+        try {
+            $rows = Invoice::selectRaw('MONTH(invoice_date) as m, YEAR(invoice_date) as y, SUM(total_amount) as t')
+                ->whereYear('invoice_date', '>=', now()->year - 1)
+                ->groupBy('y','m')->get();
+            foreach ($rows as $r) {
+                if ((int)$r->y === (int)now()->year) $monthlyThisYear[(int)$r->m] = (float)$r->t;
+                elseif ((int)$r->y === (int)now()->year - 1) $monthlyLastYear[(int)$r->m] = (float)$r->t;
+            }
+        } catch (\Throwable $e) {}
+
+        // Daily revenue for selected range (default: this month)
+        $revDaily = [];
+        try {
+            $rFrom = $dateFrom ?: now()->subDays(29)->format('Y-m-d');
+            $rTo   = $dateTo   ?: now()->format('Y-m-d');
+            $daily = Invoice::selectRaw('DATE(invoice_date) as d, SUM(total_amount) as t')
+                ->whereDate('invoice_date','>=',$rFrom)->whereDate('invoice_date','<=',$rTo)
+                ->groupBy('d')->orderBy('d')->pluck('t','d');
+            $cur = \Carbon\Carbon::parse($rFrom); $end = \Carbon\Carbon::parse($rTo);
+            while ($cur <= $end) {
+                $revDaily[$cur->format('d M')] = (float)($daily[$cur->format('Y-m-d')] ?? 0);
+                $cur->addDay();
+            }
+        } catch (\Throwable $e) {}
+
+        // Shipments status donut
+        $delayedCount = 0;
+        try {
+            $delayedCount = Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+                ->when(!$user->seesAllBranches(), $branchFilter)
+                ->where('updated_at','<',now()->subDays(2))->count();
+        } catch (\Throwable $e) {}
+        $shipStatus = [
+            'delivered' => ($opsStats['delivered'] ?? 0) + ($seaStats['delivered'] ?? 0),
+            'transit'   => max(0, ($airStats['active'] ?? 0) + ($seaKpis['active'] ?? 0) - $delayedCount),
+            'pending'   => ($opsStats['pending'] ?? 0) + ($seaStats['pending'] ?? 0),
+            'delayed'   => $delayedCount,
+        ];
+
+        // Top customers by invoiced amount
+        $topCustomers = collect();
+        try {
+            $topCustomers = Invoice::selectRaw('customer_id, SUM(total_amount) as total')
+                ->whereNotNull('customer_id')
+                ->groupBy('customer_id')->orderByDesc('total')
+                ->with('customer')->limit(5)->get();
+        } catch (\Throwable $e) {}
+
+        // Sales pipeline funnel
+        $funnel = ['inquiries'=>0,'quotations'=>0,'negotiations'=>0,'won'=>0];
+        try {
+            $funnel['inquiries']    = Inquiry::count();
+            $funnel['quotations']   = \App\Models\Quotation::count();
+            $funnel['negotiations'] = Inquiry::where('status','negotiating')->count();
+            $funnel['won']          = Inquiry::where('status','confirmed')->count();
+        } catch (\Throwable $e) {}
+        $conversionRate = $funnel['inquiries'] > 0 ? round($funnel['won'] / $funnel['inquiries'] * 100, 1) : 0;
+
+        // Recent activities
+        $recentActivities = collect();
+        try {
+            $recentActivities = \App\Models\AuditLog::latest()->limit(6)->get();
+        } catch (\Throwable $e) {}
+
         return view('dashboard.index', compact(
             'opsStats','crmStats','revenueStats','airStats','seaStats','seaKpis',
             'leaderboard','todayFollowUps','recentOrders',
             'urgentOrders','openTickets','isAdmin',
-            'dateFrom','dateTo','dateLabel','isAllTime'
+            'dateFrom','dateTo','dateLabel','isAllTime',
+            'monthlyThisYear','monthlyLastYear','revDaily','shipStatus',
+            'topCustomers','funnel','conversionRate','recentActivities','delayedCount'
         ));
     }
 }

@@ -3,6 +3,6 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.speedaf.crm",
-    "sha256_cert_fingerprints": ["PLACEHOLDER_WILL_BE_REPLACED_AFTER_APK_SIGNING"]
+    "sha256_cert_fingerprints": ["F6:04:E4:D0:A9:D9:08:86:AC:4E:3C:37:BA:45:98:3D:EF:86:20:91:B8:4A:5E:AA:C7:53:7C:4C:B2:7B:6C:A2"]
   }
 }]

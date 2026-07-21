@@ -3,31 +3,38 @@
 @section('content')
 
 <style>
-.bs-type-btn { flex:1;padding:16px;border-radius:12px;border:2px solid #e2e8f0;background:#fff;text-align:center;cursor:pointer;transition:.15s;position:relative; }
+.bs-num { width:26px;height:26px;border-radius:50%;background:#ff8300;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;flex-shrink:0;margin-right:8px; }
+.bs-step-label { font-size:.86rem;font-weight:800;color:#0f172a;display:flex;align-items:center;margin-bottom:12px; }
+
+.bs-type-btn { flex:1;padding:18px;border-radius:12px;border:2px solid #e2e8f0;background:#fff;text-align:center;cursor:pointer;transition:.15s;position:relative; }
 .bs-type-btn.active { border-color:#ff8300;background:#fff7ed; }
-.bs-type-btn i { font-size:1.6rem;color:#94a3b8; }
+.bs-type-btn i { font-size:1.7rem;color:#94a3b8; }
 .bs-type-btn.active i { color:#ff8300; }
 .bs-type-check { position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:#ff8300;color:#fff;display:none;align-items:center;justify-content:center;font-size:.65rem; }
 .bs-type-btn.active .bs-type-check { display:flex; }
 
 .bs-panel { background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:20px; }
-.bs-step-label { font-size:.8rem;font-weight:800;color:#0f172a;margin-bottom:10px; }
-.bs-textarea { width:100%;border:2px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:.85rem;font-family:monospace;resize:vertical;min-height:120px; }
+.bs-textarea { width:100%;border:2px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:.85rem;font-family:monospace;resize:vertical;min-height:130px; }
 .bs-textarea:focus { border-color:#ff8300;outline:none;box-shadow:0 0 0 3px rgba(255,131,0,.12); }
 .bs-scan-input { width:100%;font-size:1rem;font-weight:700;border:2px solid #e2e8f0;border-radius:12px;padding:12px 14px; }
 .bs-scan-input:focus { border-color:#ff8300;outline:none;box-shadow:0 0 0 3px rgba(255,131,0,.12); }
 .bs-mode-tab { padding:6px 14px;font-size:.72rem;font-weight:700;color:#94a3b8;border-radius:8px;cursor:pointer; }
 .bs-mode-tab.active { background:#ff8300;color:#fff; }
+.bs-mode-tab.disabled { opacity:.4;pointer-events:none; }
 
-.bs-stat { background:#fff;border:1px solid #f1f5f9;border-radius:12px;padding:14px;height:100%; }
+.bs-stat { background:#fff;border:1px solid #f1f5f9;border-radius:12px;padding:16px;height:100%; }
 .bs-stat-icon { width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0; }
-.bs-stat-val { font-size:1.35rem;font-weight:800;color:#0f172a; }
-.bs-stat-label { font-size:.7rem;color:#94a3b8;font-weight:600; }
+.bs-stat-val { font-size:1.5rem;font-weight:800;color:#0f172a; }
+.bs-stat-label { font-size:.72rem;color:#94a3b8;font-weight:600; }
 
 .bs-log-row { display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f8fafc;font-size:.72rem; }
 .bs-log-row:last-child{border-bottom:none;}
 .bs-log-time { color:#94a3b8;white-space:nowrap;font-size:.66rem; }
 .bs-log-badge { font-size:.6rem;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap;margin-left:auto; }
+.bs-empty { text-align:center;padding:36px 16px;color:#94a3b8; }
+.bs-empty i { font-size:2.2rem;color:#e2e8f0;display:block;margin-bottom:10px; }
+.bs-empty .t { font-size:.86rem;font-weight:700;color:#475569; }
+.bs-empty .s { font-size:.74rem;color:#94a3b8;margin-top:2px; }
 
 .res-tabs { display:flex;gap:4px;border-bottom:1px solid #f1f5f9;padding:0 4px;overflow-x:auto; }
 .res-tab { padding:10px 14px;font-size:.76rem;font-weight:700;color:#94a3b8;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap; }
@@ -46,45 +53,52 @@
 <div class="row g-3">
     {{-- LEFT: controls --}}
     <div class="col-12 col-xl-7">
-        <div class="bs-panel mb-3">
-            <div class="bs-step-label">1. Select Shipment Type</div>
-            <div class="d-flex gap-2 mb-4">
-                <div class="bs-type-btn active" data-type="air" onclick="selectType('air')">
-                    <div class="bs-type-check"><i class="bi bi-check-lg"></i></div>
-                    <i class="bi bi-airplane-fill d-block mb-1"></i>
-                    <span style="font-size:.82rem;font-weight:700;">Air Freight</span>
+        <div class="bs-panel">
+            <div class="row g-4 mb-2">
+                <div class="col-md-6">
+                    <div class="bs-step-label"><span class="bs-num">1</span>Shipment Type</div>
+                    <div class="d-flex gap-2">
+                        <div class="bs-type-btn active" data-type="air" onclick="selectType('air')">
+                            <div class="bs-type-check"><i class="bi bi-check-lg"></i></div>
+                            <i class="bi bi-airplane-fill d-block mb-1"></i>
+                            <span style="font-size:.8rem;font-weight:700;">Air Freight</span>
+                        </div>
+                        <div class="bs-type-btn" data-type="sea" onclick="selectType('sea')">
+                            <div class="bs-type-check"><i class="bi bi-check-lg"></i></div>
+                            <i class="bi bi-water d-block mb-1"></i>
+                            <span style="font-size:.8rem;font-weight:700;">Sea Freight</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="bs-type-btn" data-type="sea" onclick="selectType('sea')">
-                    <div class="bs-type-check"><i class="bi bi-check-lg"></i></div>
-                    <i class="bi bi-water d-block mb-1"></i>
-                    <span style="font-size:.82rem;font-weight:700;">Sea Freight</span>
+                <div class="col-md-6">
+                    <div class="bs-step-label"><span class="bs-num">2</span>Update Status To</div>
+                    <select id="statusSelect" class="form-select" style="border-radius:10px;padding:10px 12px;font-size:.86rem;font-weight:700;" onchange="onStatusChange()">
+                        <option value="">— Just check current status —</option>
+                        <optgroup label="Air Freight" id="airGroup">
+                            @foreach($airStatuses as $sv => $sl)
+                            <option value="{{ $sv }}">{{ $sl }}</option>
+                            @endforeach
+                        </optgroup>
+                        <optgroup label="Sea Freight" id="seaGroup" style="display:none;">
+                            @foreach($seaStatuses as $sv => $sl)
+                            <option value="{{ $sv }}">{{ $sl }}</option>
+                            @endforeach
+                        </optgroup>
+                    </select>
+                    <div style="font-size:.66rem;color:#94a3b8;margin-top:6px;">Select the status you want to update, or leave blank to just check.</div>
                 </div>
             </div>
 
-            <div class="bs-step-label">2. Select New Status <span style="font-weight:500;color:#94a3b8;">(Optional)</span></div>
-            <select id="statusSelect" class="form-select mb-2" style="border-radius:10px;padding:10px 12px;font-size:.88rem;font-weight:700;" onchange="onStatusChange()">
-                <option value="">— Just check current status —</option>
-                <optgroup label="Air Freight" id="airGroup">
-                    @foreach($airStatuses as $sv => $sl)
-                    <option value="{{ $sv }}">{{ $sl }}</option>
-                    @endforeach
-                </optgroup>
-                <optgroup label="Sea Freight" id="seaGroup" style="display:none;">
-                    @foreach($seaStatuses as $sv => $sl)
-                    <option value="{{ $sv }}">{{ $sl }}</option>
-                    @endforeach
-                </optgroup>
-            </select>
-            <div style="font-size:.68rem;color:#94a3b8;margin-bottom:14px;">Leave blank if you just want to check current status. Statuses needing extra mandatory data (Inbound weight/pricing, TCS tracking) aren't available here — update those individually from the order page.</div>
-
-            {{-- Conditional extra fields (e.g. Sea Loading -> Container/Vessel/ETD/ETA) --}}
-            <div id="extraFieldsBox" style="display:none;background:#fff7ed;border:1px solid #ffe4c4;border-radius:12px;padding:14px;margin-bottom:14px;">
+            {{-- Conditional batch-wide extra fields (e.g. Sea Loading -> Container/Vessel/ETD/ETA) --}}
+            <div id="extraFieldsBox" style="display:none;background:#fff7ed;border:1px solid #ffe4c4;border-radius:12px;padding:14px;margin:14px 0;">
                 <div style="font-size:.76rem;font-weight:800;color:#c2410c;margin-bottom:10px;"><i class="bi bi-box-seam me-1"></i>This status needs a few details — applied to every shipment scanned below</div>
                 <div class="row g-2" id="extraFieldsRow"></div>
             </div>
 
+            <hr class="my-3" style="border-color:#f1f5f9;">
+
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="bs-step-label mb-0">3. Enter / Paste Tracking Numbers</div>
+                <div class="bs-step-label mb-0"><span class="bs-num">3</span>Enter / Paste Tracking Numbers</div>
                 <div class="d-flex gap-1">
                     <span class="bs-mode-tab active" data-mode="paste" onclick="switchMode(this)">Paste Batch</span>
                     <span class="bs-mode-tab" data-mode="live" onclick="switchMode(this)">Live Scan</span>
@@ -92,10 +106,13 @@
             </div>
 
             <div id="pasteMode">
-                <textarea id="pasteArea" class="bs-textarea" maxlength="8000" placeholder="Enter tracking numbers, order numbers or barcodes...&#10;One per line" oninput="updatePasteCount()"></textarea>
+                <textarea id="pasteArea" class="bs-textarea" maxlength="8000" placeholder="Enter tracking numbers, order numbers or barcodes..." oninput="updatePasteCount()"></textarea>
                 <div class="d-flex justify-content-between align-items-center mt-2">
-                    <span style="font-size:.68rem;color:#94a3b8;"><span id="pasteCount">0</span> / 500 &middot; you can paste up to 500 tracking numbers at once</span>
-                    <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.78rem;padding:8px 20px;" onclick="startBatchScan()" id="startBtn"><i class="bi bi-play-fill me-1"></i>Start Scan</button>
+                    <span style="font-size:.68rem;color:#94a3b8;">One per line &middot; <span id="pasteCount">0</span> / 500</span>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;font-size:.78rem;padding:8px 16px;" onclick="resetAll()"><i class="bi bi-arrow-clockwise me-1"></i>Reset</button>
+                        <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.78rem;padding:8px 20px;" onclick="startBatchScan()" id="startBtn"><i class="bi bi-play-fill me-1"></i>Start Scan</button>
+                    </div>
                 </div>
             </div>
 
@@ -109,31 +126,31 @@
     {{-- RIGHT: progress + log --}}
     <div class="col-12 col-xl-5">
         <div class="bs-panel mb-3">
-            <div style="font-size:.85rem;font-weight:800;color:#0f172a;margin-bottom:14px;">Scan Progress</div>
+            <div style="font-size:.9rem;font-weight:800;color:#0f172a;margin-bottom:14px;">Scan Progress</div>
             <div class="d-flex align-items-center gap-3">
                 <div style="position:relative;width:110px;flex-shrink:0;">
                     <canvas id="progChart"></canvas>
                     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
-                        <div style="font-size:1.3rem;font-weight:800;color:#0f172a;" id="progTotal">0</div>
-                        <div style="font-size:.62rem;color:#94a3b8;">Total</div>
+                        <div style="font-size:1.25rem;font-weight:800;color:#0f172a;" id="progPct">0%</div>
                     </div>
                 </div>
                 <div style="flex:1;">
-                    <div class="d-flex justify-content-between" style="font-size:.76rem;padding:3px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#3b82f6;margin-right:6px;"></span>Scanned</span><b id="legScanned">0 (0%)</b></div>
-                    <div class="d-flex justify-content-between" style="font-size:.76rem;padding:3px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#16a34a;margin-right:6px;"></span>Updated</span><b id="legUpdated">0 (0%)</b></div>
-                    <div class="d-flex justify-content-between" style="font-size:.76rem;padding:3px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#ef4444;margin-right:6px;"></span>Failed</span><b id="legFailed">0 (0%)</b></div>
+                    <div class="d-flex justify-content-between" style="font-size:.78rem;padding:4px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#3b82f6;margin-right:6px;"></span>Scanned</span><b id="legScanned">0 (0%)</b></div>
+                    <div class="d-flex justify-content-between" style="font-size:.78rem;padding:4px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#16a34a;margin-right:6px;"></span>Updated</span><b id="legUpdated">0 (0%)</b></div>
+                    <div class="d-flex justify-content-between" style="font-size:.78rem;padding:4px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#0ea5e9;margin-right:6px;"></span>Up to Date</span><b id="legSame">0 (0%)</b></div>
+                    <div class="d-flex justify-content-between" style="font-size:.78rem;padding:4px 0;"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#ef4444;margin-right:6px;"></span>Failed</span><b id="legFailed">0 (0%)</b></div>
                 </div>
             </div>
-            <div style="font-size:.7rem;color:#94a3b8;margin-top:10px;" id="progStatusLine"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#cbd5e1;margin-right:5px;"></span>Idle — waiting to start</div>
+            <div style="font-size:.72rem;color:#94a3b8;margin-top:12px;" id="progStatusLine"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#cbd5e1;margin-right:5px;"></span>Ready to scan</div>
         </div>
 
         <div class="bs-panel">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div style="font-size:.85rem;font-weight:800;color:#0f172a;">Scan Log</div>
+                <div style="font-size:.9rem;font-weight:800;color:#0f172a;">Scan Log</div>
                 <button class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:8px;font-size:.68rem;" onclick="clearAll()">Clear Log</button>
             </div>
-            <div id="scanLog" style="max-height:210px;overflow-y:auto;">
-                <div class="text-center py-4" style="color:#94a3b8;font-size:.78rem;" id="logEmpty">Start scanning to see live updates</div>
+            <div id="scanLog" style="max-height:230px;overflow-y:auto;">
+                <div class="bs-empty" id="logEmpty"><i class="bi bi-search"></i><div class="t">No scans yet</div><div class="s">Your scan activity will appear here</div></div>
             </div>
         </div>
     </div>
@@ -141,16 +158,16 @@
 
 {{-- Stat cards --}}
 <div class="row g-3 mt-1">
-    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex align-items-center gap-2 mb-1"><div class="bs-stat-icon" style="background:#eef2ff;color:#4f46e5;"><i class="bi bi-upc-scan"></i></div></div><div class="bs-stat-val" id="statTotal">0</div><div class="bs-stat-label">Total Scanned</div></div></div>
-    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex align-items-center gap-2 mb-1"><div class="bs-stat-icon" style="background:#d1fae5;color:#16a34a;"><i class="bi bi-arrow-repeat"></i></div></div><div class="bs-stat-val" id="statOk" style="color:#16a34a;">0</div><div class="bs-stat-label">Successfully Updated</div></div></div>
-    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex align-items-center gap-2 mb-1"><div class="bs-stat-icon" style="background:#e0f2fe;color:#0ea5e9;"><i class="bi bi-person-check"></i></div></div><div class="bs-stat-val" id="statSame" style="color:#0ea5e9;">0</div><div class="bs-stat-label">Already Up to Date</div></div></div>
-    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex align-items-center gap-2 mb-1"><div class="bs-stat-icon" style="background:#fee2e2;color:#ef4444;"><i class="bi bi-person-x"></i></div></div><div class="bs-stat-val" id="statFail" style="color:#ef4444;">0</div><div class="bs-stat-label">Failed / Not Found</div></div></div>
+    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="bs-stat-val" id="statTotal">0</div><div class="bs-stat-label">Total Scanned</div></div><div class="bs-stat-icon" style="background:#eef2ff;color:#4f46e5;"><i class="bi bi-upc-scan"></i></div></div></div></div>
+    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="bs-stat-val" id="statOk" style="color:#16a34a;">0</div><div class="bs-stat-label">Successfully Updated</div></div><div class="bs-stat-icon" style="background:#d1fae5;color:#16a34a;"><i class="bi bi-check-circle-fill"></i></div></div></div></div>
+    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="bs-stat-val" id="statSame" style="color:#0ea5e9;">0</div><div class="bs-stat-label">Up to Date</div></div><div class="bs-stat-icon" style="background:#e0f2fe;color:#0ea5e9;"><i class="bi bi-info-circle-fill"></i></div></div></div></div>
+    <div class="col-6 col-md-3"><div class="bs-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="bs-stat-val" id="statFail" style="color:#ef4444;">0</div><div class="bs-stat-label">Failed / Not Found</div></div><div class="bs-stat-icon" style="background:#fee2e2;color:#ef4444;"><i class="bi bi-x-circle-fill"></i></div></div></div></div>
 </div>
 
 {{-- Results table --}}
 <div class="card mt-3" style="border-radius:14px;overflow:hidden;">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3" style="border-bottom:1px solid #f8fafc;">
-        <div style="font-size:.9rem;font-weight:800;color:#0f172a;">Scan Results</div>
+        <div style="font-size:.9rem;font-weight:800;color:#0f172a;">Recent Scan Results</div>
         <div class="d-flex gap-2">
             <button class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:9px;font-size:.72rem;font-weight:700;" onclick="exportCsv()"><i class="bi bi-download me-1"></i>Export Results</button>
             <input type="text" id="resSearch" class="res-filter" placeholder="Search in results..." oninput="renderResults()">
@@ -166,11 +183,13 @@
         <table class="table table-sm mb-0">
             <thead>
                 <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;background:#f8fafc;">
-                    <th class="px-3 py-2">#</th><th>Tracking / Order #</th><th>Type</th><th>Current Status</th><th>New Status</th><th>Updated At</th><th>Result</th>
+                    <th class="px-3 py-2">#</th><th>Tracking / Order #</th><th>Type</th><th>Old Status</th><th>New Status</th><th>Updated At</th><th>Result</th>
                 </tr>
             </thead>
             <tbody id="resultsBody" style="font-size:.78rem;">
-                <tr><td colspan="7" class="text-center py-5" style="color:#94a3b8;">No scans yet</td></tr>
+                <tr><td colspan="7">
+                    <div class="bs-empty"><i class="bi bi-box-seam"></i><div class="t">No results to display</div><div class="s">Scan tracking numbers to see results here</div></div>
+                </td></tr>
             </tbody>
         </table>
     </div>
@@ -202,6 +221,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 const extraFieldsConfig = {!! json_encode($extraFields) !!};
+const REQUEST_TIMEOUT_MS = 25000; // hard cap so the UI can never hang forever waiting on a slow/dead request
 let currentType = 'air';
 let results = [];
 let currentTab = 'all';
@@ -209,9 +229,35 @@ let queueRunning = false;
 
 let progChart = new Chart(document.getElementById('progChart'), {
     type: 'doughnut',
-    data: { datasets: [{ data: [0,0,0], backgroundColor: ['#3b82f6','#16a34a','#ef4444'], borderWidth: 2, borderColor: '#fff' }] },
-    options: { cutout: '68%', plugins: { legend: { display: false } } }
+    data: { datasets: [{ data: [1], backgroundColor: ['#e2e8f0'], borderWidth: 0 }] },
+    options: { cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
 });
+
+// fetch wrapper with a hard timeout — this is what actually fixes the "hang" bug:
+// a dead/slow request now always fails after REQUEST_TIMEOUT_MS instead of leaving the UI stuck forever
+async function fetchJson(url, payload) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (!r.ok) {
+            let msg = 'Server error (' + r.status + ')';
+            try { const j = await r.json(); if (j.error) msg = j.error; } catch (e) {}
+            return { success: false, error: msg };
+        }
+        return await r.json();
+    } catch (e) {
+        clearTimeout(timer);
+        if (e.name === 'AbortError') return { success: false, error: 'Request timed out — please try again' };
+        return { success: false, error: 'Network error — please try again' };
+    }
+}
 
 function selectType(type) {
     currentType = type;
@@ -232,6 +278,7 @@ function onStatusChange() {
 
     const pasteTab = document.querySelector('.bs-mode-tab[data-mode="paste"]');
     const liveTab = document.querySelector('.bs-mode-tab[data-mode="live"]');
+    document.getElementById('perItemNotice')?.remove();
 
     if (cfg && cfg.scope === 'batch') {
         box.style.display = 'block';
@@ -242,22 +289,17 @@ function onStatusChange() {
                 <input type="${isDate ? 'date' : 'text'}" class="form-control form-control-sm extra-field" data-field="${field}" style="border-radius:8px;" required>
             </div>`;
         });
-        pasteTab.classList.remove('disabled'); pasteTab.style.opacity = 1; pasteTab.style.pointerEvents = 'auto';
-        document.getElementById('perItemNotice')?.remove();
+        pasteTab.classList.remove('disabled');
     } else if (cfg && cfg.scope === 'per_item') {
-        // Force Live Scan — batch paste can't handle different details per shipment
         switchMode(liveTab);
-        pasteTab.classList.add('disabled'); pasteTab.style.opacity = .4; pasteTab.style.pointerEvents = 'none';
-        if (!document.getElementById('perItemNotice')) {
-            const notice = document.createElement('div');
-            notice.id = 'perItemNotice';
-            notice.style.cssText = 'background:#fff7ed;border:1px solid #ffe4c4;border-radius:10px;padding:10px 12px;font-size:.72rem;color:#c2410c;margin-bottom:10px;';
-            notice.innerHTML = '<i class="bi bi-info-circle me-1"></i>This status asks for shipment-specific details (courier/rider, tracking #) — you\'ll be prompted after each scan. Paste Batch is disabled for this status.';
-            document.getElementById('liveMode').prepend(notice);
-        }
+        pasteTab.classList.add('disabled');
+        const notice = document.createElement('div');
+        notice.id = 'perItemNotice';
+        notice.style.cssText = 'background:#fff7ed;border:1px solid #ffe4c4;border-radius:10px;padding:10px 12px;font-size:.72rem;color:#c2410c;margin-bottom:10px;';
+        notice.innerHTML = '<i class="bi bi-info-circle me-1"></i>This status asks for shipment-specific details (courier/rider, tracking #) — you\'ll be prompted after each scan. Paste Batch is disabled for this status.';
+        document.getElementById('liveMode').prepend(notice);
     } else {
-        pasteTab.classList.remove('disabled'); pasteTab.style.opacity = 1; pasteTab.style.pointerEvents = 'auto';
-        document.getElementById('perItemNotice')?.remove();
+        pasteTab.classList.remove('disabled');
     }
 }
 
@@ -288,7 +330,7 @@ function getExtraFieldValues() {
     return { ok, data };
 }
 
-// ── Per-item modal (e.g. Last Mile: different courier/tracking per shipment) ──
+// ── Per-item modal ──
 let piResolver = null;
 function askPerItemFields(code, cfg) {
     return new Promise(resolve => {
@@ -302,9 +344,14 @@ function askPerItemFields(code, cfg) {
             </div>`;
         });
         piResolver = resolve;
-        const modalEl = document.getElementById('perItemModal');
-        new bootstrap.Modal(modalEl).show();
-        setTimeout(() => row.querySelector('input')?.focus(), 300);
+        try {
+            const modalEl = document.getElementById('perItemModal');
+            new bootstrap.Modal(modalEl).show();
+            setTimeout(() => row.querySelector('input')?.focus(), 300);
+        } catch (e) {
+            // Bootstrap failed to init for some reason — never hang, just skip this scan
+            resolve(null);
+        }
     });
 }
 function confirmPerItem() {
@@ -324,19 +371,8 @@ function cancelPerItem() {
 async function processOne(code, extraOverride) {
     const status = document.getElementById('statusSelect').value;
     const extraData = extraOverride !== undefined ? extraOverride : getExtraFieldValues().data;
-    const payload = { type: currentType, status: status, tracking_number: code, ...extraData };
-
-    try {
-        const r = await fetch('{{ route("bulk-scan.scan") }}', {
-            method: 'POST',
-            headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-            body: JSON.stringify(payload)
-        });
-        const data = await r.json();
-        addResult(data, code);
-    } catch (e) {
-        addResult({ success:false, error:'Network error, try again', code }, code);
-    }
+    const data = await fetchJson('{{ route("bulk-scan.scan") }}', { type: currentType, status, tracking_number: code, ...extraData });
+    addResult(data, code);
 }
 
 function addResult(data, code, skipRender) {
@@ -352,16 +388,14 @@ function addResult(data, code, skipRender) {
         time: timeStr, kind: kind, error: data.error || null
     });
 
-    // Log row
     const empty = document.getElementById('logEmpty');
     if (empty) empty.remove();
     const log = document.getElementById('scanLog');
     const row = document.createElement('div');
     row.className = 'bs-log-row';
     const badgeColor = kind === 'updated' ? ['#d1fae5','#065f46','Updated'] : kind === 'same' ? ['#e0f2fe','#075985','Up to Date'] : ['#fee2e2','#991b1b','Failed'];
-    row.innerHTML = `<span class="bs-log-time">${timeStr}</span><span>Scanning ${data.order_number || code}</span><span class="bs-log-badge" style="background:${badgeColor[0]};color:${badgeColor[1]};">${badgeColor[2]}</span>`;
+    row.innerHTML = `<span class="bs-log-time">${timeStr}</span><span>${data.order_number || code}</span><span class="bs-log-badge" style="background:${badgeColor[0]};color:${badgeColor[1]};">${badgeColor[2]}</span>`;
     log.insertBefore(row, log.firstChild);
-    // Cap log to last 200 rows for performance
     while (log.children.length > 200) log.removeChild(log.lastChild);
 
     if (!skipRender) {
@@ -381,12 +415,20 @@ function updateStatsAndChart() {
     document.getElementById('statSame').textContent = same;
     document.getElementById('statFail').textContent = failed;
 
-    document.getElementById('progTotal').textContent = total;
     const pct = n => total ? Math.round(n/total*100) : 0;
-    document.getElementById('legScanned').textContent = `${total} (100%)`;
+    document.getElementById('progPct').textContent = total ? pct(updated+same) + '%' : '0%';
+    document.getElementById('legScanned').textContent = `${total} (${total?100:0}%)`;
     document.getElementById('legUpdated').textContent = `${updated} (${pct(updated)}%)`;
+    document.getElementById('legSame').textContent = `${same} (${pct(same)}%)`;
     document.getElementById('legFailed').textContent = `${failed} (${pct(failed)}%)`;
-    progChart.data.datasets[0].data = [Math.max(0,total-updated-failed), updated, failed];
+
+    if (total > 0) {
+        progChart.data.datasets[0].data = [updated, same, failed].some(v => v > 0) ? [updated, same, failed] : [1];
+        progChart.data.datasets[0].backgroundColor = [updated, same, failed].some(v => v > 0) ? ['#16a34a','#0ea5e9','#ef4444'] : ['#e2e8f0'];
+    } else {
+        progChart.data.datasets[0].data = [1];
+        progChart.data.datasets[0].backgroundColor = ['#e2e8f0'];
+    }
     progChart.update();
 
     document.getElementById('tabAllCount').textContent = total;
@@ -399,6 +441,8 @@ function updateStatsAndChart() {
         line.innerHTML = '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#16a34a;margin-right:5px;"></span>Scanning in progress...';
     } else if (total > 0) {
         line.innerHTML = '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#94a3b8;margin-right:5px;"></span>Scan complete';
+    } else {
+        line.innerHTML = '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#cbd5e1;margin-right:5px;"></span>Ready to scan';
     }
 }
 
@@ -417,7 +461,7 @@ function renderResults() {
 
     const body = document.getElementById('resultsBody');
     if (!filtered.length) {
-        body.innerHTML = '<tr><td colspan="7" class="text-center py-5" style="color:#94a3b8;">No scans yet</td></tr>';
+        body.innerHTML = '<tr><td colspan="7"><div class="bs-empty"><i class="bi bi-box-seam"></i><div class="t">No results to display</div><div class="s">Scan tracking numbers to see results here</div></div></td></tr>';
         return;
     }
     body.innerHTML = filtered.map((r, i) => {
@@ -438,17 +482,22 @@ function renderResults() {
 
 function clearAll() {
     results = [];
-    document.getElementById('scanLog').innerHTML = '<div class="text-center py-4" style="color:#94a3b8;font-size:.78rem;" id="logEmpty">Start scanning to see live updates</div>';
+    document.getElementById('scanLog').innerHTML = '<div class="bs-empty" id="logEmpty"><i class="bi bi-search"></i><div class="t">No scans yet</div><div class="s">Your scan activity will appear here</div></div>';
     updateStatsAndChart();
     renderResults();
 }
 
+function resetAll() {
+    clearAll();
+    document.getElementById('pasteArea').value = '';
+    updatePasteCount();
+    document.getElementById('scanInput').value = '';
+}
+
 function exportCsv() {
     if (!results.length) { alert('No results to export yet.'); return; }
-    let csv = 'Tracking/Order#,Type,Current Status,New Status,Time,Result\n';
-    results.forEach(r => {
-        csv += `"${r.order_number}","${r.type}","${r.old_status}","${r.new_status}","${r.time}","${r.kind}"\n`;
-    });
+    let csv = 'Tracking/Order#,Type,Old Status,New Status,Time,Result\n';
+    results.forEach(r => { csv += `"${r.order_number}","${r.type}","${r.old_status}","${r.new_status}","${r.time}","${r.kind}"\n`; });
     const blob = new Blob([csv], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -456,8 +505,10 @@ function exportCsv() {
     a.click();
 }
 
-// ── Batch (paste) mode — FAST: one request for the whole batch ──
+// ── Batch (paste) mode — always releases the button in `finally`, so it can never stay stuck ──
 async function startBatchScan() {
+    if (queueRunning) return; // guard against double-click while a batch is already running
+
     const status = document.getElementById('statusSelect').value;
     const cfg = (extraFieldsConfig[currentType] || {})[status];
     if (cfg && cfg.scope === 'per_item') {
@@ -476,61 +527,49 @@ async function startBatchScan() {
     btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Scanning ${lines.length}...`;
     updateStatsAndChart();
 
-    const status = document.getElementById('statusSelect').value;
-    const payload = { type: currentType, status: status, codes: lines, ...extras.data };
-
     try {
-        const r = await fetch('{{ route("bulk-scan.scan-batch") }}', {
-            method: 'POST',
-            headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-            body: JSON.stringify(payload)
-        });
-        const data = await r.json();
+        const data = await fetchJson('{{ route("bulk-scan.scan-batch") }}', { type: currentType, status, codes: lines, ...extras.data });
         if (data.success && data.results) {
             data.results.forEach(res => addResult(res, res.code, true));
             renderResults();
         } else {
             alert(data.error || 'Batch scan failed. Please try again.');
         }
-    } catch (e) {
-        alert('Network error — batch scan failed. Please try again.');
+    } finally {
+        queueRunning = false;
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Start Scan';
+        updateStatsAndChart();
+        document.getElementById('pasteArea').value = '';
+        updatePasteCount();
     }
-
-    queueRunning = false;
-    btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Start Scan';
-    updateStatsAndChart();
-    document.getElementById('pasteArea').value = '';
-    updatePasteCount();
 }
 
-// ── Live (single scan) mode ──
+// ── Live (single scan) mode — always releases the input in `finally` ──
 document.getElementById('scanInput').addEventListener('keydown', async function(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const code = this.value.trim();
-    if (!code) return;
+    if (!code || this.disabled) return;
     this.value = '';
     this.disabled = true;
 
-    const status = document.getElementById('statusSelect').value;
-    const cfg = (extraFieldsConfig[currentType] || {})[status];
+    try {
+        const status = document.getElementById('statusSelect').value;
+        const cfg = (extraFieldsConfig[currentType] || {})[status];
 
-    if (cfg && cfg.scope === 'per_item') {
-        const data = await askPerItemFields(code, cfg);
-        if (data === null) { // skipped
-            this.disabled = false; this.focus();
-            return;
+        if (cfg && cfg.scope === 'per_item') {
+            const data = await askPerItemFields(code, cfg);
+            if (data !== null) await processOne(code, data);
+        } else {
+            const extras = getExtraFieldValues();
+            if (!extras.ok) { alert('Please fill in all required details above before scanning.'); }
+            else await processOne(code);
         }
-        await processOne(code, data);
-    } else {
-        const extras = getExtraFieldValues();
-        if (!extras.ok) { alert('Please fill in all required details above before scanning.'); this.disabled = false; this.focus(); return; }
-        await processOne(code);
+    } finally {
+        this.disabled = false;
+        this.focus();
     }
-
-    this.disabled = false;
-    this.focus();
 });
 
 onStatusChange();

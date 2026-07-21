@@ -176,6 +176,26 @@
     </div>
 </div>
 
+{{-- Per-item details modal (e.g. Last Mile courier/tracking, different per shipment) --}}
+<div class="modal fade" id="perItemModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius:14px;">
+            <div class="modal-header">
+                <h6 class="modal-title"><i class="bi bi-box-seam me-2" style="color:#ff8300;"></i>Shipment Details — <span id="piCode"></span></h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="cancelPerItem()"></button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:.72rem;color:#94a3b8;margin-bottom:12px;">This status needs a few details specific to this shipment</div>
+                <div id="piFieldsRow" class="row g-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelPerItem()" data-bs-dismiss="modal">Skip this one</button>
+                <button type="button" class="btn btn-sm" style="background:#ff8300;color:#fff;" onclick="confirmPerItem()">Confirm &amp; Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
@@ -208,17 +228,36 @@ function onStatusChange() {
     const box = document.getElementById('extraFieldsBox');
     const row = document.getElementById('extraFieldsRow');
     row.innerHTML = '';
-    if (cfg && Object.keys(cfg).length) {
+    box.style.display = 'none';
+
+    const pasteTab = document.querySelector('.bs-mode-tab[data-mode="paste"]');
+    const liveTab = document.querySelector('.bs-mode-tab[data-mode="live"]');
+
+    if (cfg && cfg.scope === 'batch') {
         box.style.display = 'block';
-        Object.entries(cfg).forEach(([field, label]) => {
+        Object.entries(cfg.fields).forEach(([field, label]) => {
             const isDate = field.includes('date');
             row.innerHTML += `<div class="col-md-6">
                 <label style="font-size:.72rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">${label}</label>
                 <input type="${isDate ? 'date' : 'text'}" class="form-control form-control-sm extra-field" data-field="${field}" style="border-radius:8px;" required>
             </div>`;
         });
+        pasteTab.classList.remove('disabled'); pasteTab.style.opacity = 1; pasteTab.style.pointerEvents = 'auto';
+        document.getElementById('perItemNotice')?.remove();
+    } else if (cfg && cfg.scope === 'per_item') {
+        // Force Live Scan — batch paste can't handle different details per shipment
+        switchMode(liveTab);
+        pasteTab.classList.add('disabled'); pasteTab.style.opacity = .4; pasteTab.style.pointerEvents = 'none';
+        if (!document.getElementById('perItemNotice')) {
+            const notice = document.createElement('div');
+            notice.id = 'perItemNotice';
+            notice.style.cssText = 'background:#fff7ed;border:1px solid #ffe4c4;border-radius:10px;padding:10px 12px;font-size:.72rem;color:#c2410c;margin-bottom:10px;';
+            notice.innerHTML = '<i class="bi bi-info-circle me-1"></i>This status asks for shipment-specific details (courier/rider, tracking #) — you\'ll be prompted after each scan. Paste Batch is disabled for this status.';
+            document.getElementById('liveMode').prepend(notice);
+        }
     } else {
-        box.style.display = 'none';
+        pasteTab.classList.remove('disabled'); pasteTab.style.opacity = 1; pasteTab.style.pointerEvents = 'auto';
+        document.getElementById('perItemNotice')?.remove();
     }
 }
 
@@ -239,7 +278,7 @@ function updatePasteCount() {
 function getExtraFieldValues() {
     const status = document.getElementById('statusSelect').value;
     const cfg = (extraFieldsConfig[currentType] || {})[status];
-    if (!cfg) return { ok: true, data: {} };
+    if (!cfg || cfg.scope !== 'batch') return { ok: true, data: {} };
     const data = {};
     let ok = true;
     document.querySelectorAll('.extra-field').forEach(inp => {
@@ -249,10 +288,43 @@ function getExtraFieldValues() {
     return { ok, data };
 }
 
-async function processOne(code) {
+// ── Per-item modal (e.g. Last Mile: different courier/tracking per shipment) ──
+let piResolver = null;
+function askPerItemFields(code, cfg) {
+    return new Promise(resolve => {
+        document.getElementById('piCode').textContent = code;
+        const row = document.getElementById('piFieldsRow');
+        row.innerHTML = '';
+        Object.entries(cfg.fields).forEach(([field, label]) => {
+            row.innerHTML += `<div class="col-12">
+                <label style="font-size:.74rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">${label}</label>
+                <input type="text" class="form-control form-control-sm pi-field" data-field="${field}" style="border-radius:8px;" required>
+            </div>`;
+        });
+        piResolver = resolve;
+        const modalEl = document.getElementById('perItemModal');
+        new bootstrap.Modal(modalEl).show();
+        setTimeout(() => row.querySelector('input')?.focus(), 300);
+    });
+}
+function confirmPerItem() {
+    const data = {};
+    let ok = true;
+    document.querySelectorAll('.pi-field').forEach(inp => { data[inp.dataset.field] = inp.value; if (!inp.value) ok = false; });
+    if (!ok) { alert('Please fill in all fields.'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('perItemModal'))?.hide();
+    if (piResolver) piResolver(data);
+    piResolver = null;
+}
+function cancelPerItem() {
+    if (piResolver) piResolver(null);
+    piResolver = null;
+}
+
+async function processOne(code, extraOverride) {
     const status = document.getElementById('statusSelect').value;
-    const extras = getExtraFieldValues();
-    const payload = { type: currentType, status: status, tracking_number: code, ...extras.data };
+    const extraData = extraOverride !== undefined ? extraOverride : getExtraFieldValues().data;
+    const payload = { type: currentType, status: status, tracking_number: code, ...extraData };
 
     try {
         const r = await fetch('{{ route("bulk-scan.scan") }}', {
@@ -386,6 +458,12 @@ function exportCsv() {
 
 // ── Batch (paste) mode — FAST: one request for the whole batch ──
 async function startBatchScan() {
+    const status = document.getElementById('statusSelect').value;
+    const cfg = (extraFieldsConfig[currentType] || {})[status];
+    if (cfg && cfg.scope === 'per_item') {
+        alert('This status needs different details per shipment. Please switch to Live Scan mode.');
+        return;
+    }
     const extras = getExtraFieldValues();
     if (!extras.ok) { alert('Please fill in all required details above before scanning.'); return; }
 
@@ -430,13 +508,27 @@ async function startBatchScan() {
 document.getElementById('scanInput').addEventListener('keydown', async function(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const extras = getExtraFieldValues();
-    if (!extras.ok) { alert('Please fill in all required details above before scanning.'); return; }
     const code = this.value.trim();
     if (!code) return;
     this.value = '';
     this.disabled = true;
-    await processOne(code);
+
+    const status = document.getElementById('statusSelect').value;
+    const cfg = (extraFieldsConfig[currentType] || {})[status];
+
+    if (cfg && cfg.scope === 'per_item') {
+        const data = await askPerItemFields(code, cfg);
+        if (data === null) { // skipped
+            this.disabled = false; this.focus();
+            return;
+        }
+        await processOne(code, data);
+    } else {
+        const extras = getExtraFieldValues();
+        if (!extras.ok) { alert('Please fill in all required details above before scanning.'); this.disabled = false; this.focus(); return; }
+        await processOne(code);
+    }
+
     this.disabled = false;
     this.focus();
 });

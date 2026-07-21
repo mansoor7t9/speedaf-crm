@@ -17,6 +17,7 @@ class BulkScanController extends Controller
         'customs'               => 'Customs',
         'khi_warehouse'         => 'Arrived KHI Warehouse',
         'payment_received'      => 'Payment Received',
+        'departed_for_tcs'      => 'Departed for TCS / Last Mile',
         'delivered'             => 'Delivered',
     ];
 
@@ -48,18 +49,37 @@ class BulkScanController extends Controller
         'delivered'             => 'delivery_date',
     ];
 
-    // Extra mandatory fields required for specific statuses, shown as a form before scanning starts.
-    // Applied to every shipment scanned in that batch (e.g. one container covers many shipments).
+    // Extra mandatory fields required for specific statuses.
+    // 'batch' scope  = one set of values applied to every shipment in the scan session (e.g. one container).
+    // 'per_item' scope = asked separately for EACH shipment as it's scanned (e.g. each parcel has its own rider/courier).
     public static $extraFields = [
         'sea' => [
             'loading' => [
-                'container_number' => 'Container Number',
-                'vessel_name'       => 'Shipping Line / Vessel Name',
-                'etd_date'          => 'ETD (Estimated Departure)',
-                'eta_date'          => 'ETA (Estimated Arrival)',
+                'scope'  => 'batch',
+                'fields' => [
+                    'container_number' => 'Container Number',
+                    'vessel_name'       => 'Shipping Line / Vessel Name',
+                    'etd_date'          => 'ETD (Estimated Departure)',
+                    'eta_date'          => 'ETA (Estimated Arrival)',
+                ],
+            ],
+            'last_mile' => [
+                'scope'  => 'per_item',
+                'fields' => [
+                    'local_courier'       => 'Last-Mile Courier / Rider',
+                    'tcs_tracking_number' => 'Local Delivery Tracking #',
+                ],
             ],
         ],
-        'air' => [],
+        'air' => [
+            'departed_for_tcs' => [
+                'scope'  => 'per_item',
+                'fields' => [
+                    'local_courier'       => 'Local Courier',
+                    'tcs_tracking_number' => 'TCS / Courier Tracking #',
+                ],
+            ],
+        ],
     ];
 
     public function index()
@@ -115,7 +135,7 @@ class BulkScanController extends Controller
         }
 
         // Validate extra fields required for this status (e.g. Sea Loading -> container/vessel/ETD/ETA)
-        $extraDef = self::$extraFields[$type][$status] ?? [];
+        $extraDef = self::$extraFields[$type][$status]['fields'] ?? [];
         $extraData = [];
         foreach ($extraDef as $field => $label) {
             if (empty($request->input($field))) {
@@ -223,8 +243,11 @@ class BulkScanController extends Controller
         if (!$checkOnly && !isset($validStatuses[$status])) {
             return response()->json(['success' => false, 'error' => 'Invalid status.'], 422);
         }
+        if (!$checkOnly && (self::$extraFields[$type][$status]['scope'] ?? null) === 'per_item') {
+            return response()->json(['success' => false, 'error' => 'This status needs different details per shipment (e.g. courier/rider). Please use Live Scan mode instead of Paste Batch.'], 422);
+        }
 
-        $extraDef = $checkOnly ? [] : (self::$extraFields[$type][$status] ?? []);
+        $extraDef = $checkOnly ? [] : (self::$extraFields[$type][$status]['fields'] ?? []);
         $extraData = [];
         foreach ($extraDef as $field => $label) {
             if (empty($request->input($field))) {

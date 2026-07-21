@@ -20,10 +20,25 @@ class WhatsAppWebhookController extends Controller
      */
     public function verify(Request $request)
     {
-        $verifyToken = config('services.whatsapp.verify_token');
+        // env() reads the live process env var directly, bypassing Laravel's
+        // config cache — so this still works even if config:cache ran before
+        // WHATSAPP_VERIFY_TOKEN was set on Railway.
+        $verifyToken = trim((string) (env('WHATSAPP_VERIFY_TOKEN') ?: config('services.whatsapp.verify_token')));
+        $sentMode    = trim((string) $request->get('hub_mode'));
+        $sentToken   = trim((string) $request->get('hub_verify_token'));
 
-        if ($request->get('hub_mode') === 'subscribe'
-            && $request->get('hub_verify_token') === $verifyToken) {
+        Log::info('WhatsApp webhook verify attempt', [
+            'mode_received'       => $sentMode,
+            'token_received_len'  => strlen($sentToken),
+            'token_configured_len'=> strlen($verifyToken),
+            'match'               => $sentMode === 'subscribe' && $sentToken === $verifyToken,
+        ]);
+
+        if ($verifyToken === '') {
+            return response('Verification failed — WHATSAPP_VERIFY_TOKEN is not set on the server.', 403);
+        }
+
+        if ($sentMode === 'subscribe' && $sentToken === $verifyToken) {
             return response($request->get('hub_challenge'), 200);
         }
 

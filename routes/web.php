@@ -26,6 +26,22 @@ Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Re
     return $request->isMethod('get') ? $controller->verify($request) : $controller->handle($request);
 })->name('whatsapp.webhook');
 
+// Safe diagnostic — shows whether env vars are visible to the running app, never the actual values
+Route::get('/whatsapp-webhook-status', function () {
+    $tok = env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token');
+    $pid = env('WHATSAPP_PHONE_NUMBER_ID') ?: config('services.whatsapp.phone_number_id');
+    $vt  = env('WHATSAPP_VERIFY_TOKEN') ?: config('services.whatsapp.verify_token');
+    return response()->json([
+        'WHATSAPP_TOKEN_set'            => !empty($tok),
+        'WHATSAPP_TOKEN_length'         => strlen((string) $tok),
+        'WHATSAPP_PHONE_NUMBER_ID_set'  => !empty($pid),
+        'WHATSAPP_PHONE_NUMBER_ID_value'=> $pid, // not secret, safe to show
+        'WHATSAPP_VERIFY_TOKEN_set'     => !empty($vt),
+        'WHATSAPP_VERIFY_TOKEN_length'  => strlen((string) $vt),
+        'deployed_at_check'             => now()->toDateTimeString(),
+    ]);
+});
+
 /*
 |--------------------------------------------------------------------------
 | Authentication Routes

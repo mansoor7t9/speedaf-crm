@@ -15,8 +15,9 @@ class WhatsAppService
 
     public function __construct()
     {
-        $this->token = config('services.whatsapp.token');
-        $this->phoneNumberId = config('services.whatsapp.phone_number_id');
+        // env() reads live process env vars, bypassing a potentially stale config cache
+        $this->token = env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token');
+        $this->phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID') ?: config('services.whatsapp.phone_number_id');
         $this->baseUrl = "https://graph.facebook.com/v20.0/{$this->phoneNumberId}";
     }
 

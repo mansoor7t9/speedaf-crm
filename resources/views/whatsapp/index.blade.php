@@ -31,7 +31,7 @@
 </style>
 
 @php
-$notConfigured = empty(config('services.whatsapp.token')) || empty(config('services.whatsapp.phone_number_id'));
+$notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token')) || empty(env('WHATSAPP_PHONE_NUMBER_ID') ?: config('services.whatsapp.phone_number_id'));
 @endphp
 
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">

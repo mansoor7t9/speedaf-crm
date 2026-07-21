@@ -16,6 +16,7 @@ class CrmTicketController extends Controller
     public function __construct()
     {
         CrmTicket::ensureColumns();
+        User::ensureColumns();
     }
 
     public function index(Request $request)
@@ -76,7 +77,7 @@ class CrmTicketController extends Controller
             $statBase()->whereBetween('created_at',[$lmS, $lmE])->whereNotNull('satisfaction_rating')->avg('satisfaction_rating') ?? 0
         );
 
-        $agents = User::whereIn('role', ['super_admin','admin'])->orWhere('can_manage_crm_tickets', 1)->get();
+        $agents = User::where(fn($q) => $q->whereIn('role', ['super_admin','admin'])->orWhere('can_manage_crm_tickets', 1))->get();
 
         // Selected ticket (right-hand full view like mockup)
         $selected = null;

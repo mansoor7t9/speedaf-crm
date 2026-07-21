@@ -5,9 +5,24 @@ namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
+    public static function ensureColumns(): void {
+        try {
+            if (!Schema::hasColumn('users', 'can_manage_crm_tickets')) {
+                Schema::table('users', fn($t) => $t->boolean('can_manage_crm_tickets')->default(false));
+            }
+            if (!Schema::hasColumn('users', 'can_manage_operations')) {
+                Schema::table('users', fn($t) => $t->boolean('can_manage_operations')->default(false));
+            }
+            if (!Schema::hasColumn('users', 'can_edit_orders')) {
+                Schema::table('users', fn($t) => $t->boolean('can_edit_orders')->default(false));
+            }
+        } catch (\Throwable $e) {}
+    }
+
     use Notifiable;
 
     protected $fillable = [

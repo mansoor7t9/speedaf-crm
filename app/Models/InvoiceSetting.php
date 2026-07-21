@@ -5,12 +5,40 @@ use Illuminate\Support\Facades\Schema;
 class InvoiceSetting extends Model {
     protected $table = 'invoice_settings';
     public $timestamps = false;
-    protected $fillable = ['company_name','company_tagline','company_address','company_city','company_country','company_phone','company_whatsapp','company_email','company_website','company_ntn','company_strn','logo_path','invoice_prefix','invoice_start_number','invoice_current_number','bank_name','account_title','account_number','iban','jazzcash_number','easypaisa_number','default_terms','default_notes','default_due_days','primary_color','secondary_color','accent_color','tax_enabled','tax_label','tax_percentage','currency','currency_symbol','invoice_footer','letterhead_enabled','letterhead_path','letterhead_margin_top','letterhead_margin_bottom','letterhead_margin_x'];
+    protected $fillable = [
+        'company_name','company_tagline','company_address','company_city','company_country',
+        'company_phone','company_whatsapp','company_email','company_website','company_ntn','company_strn',
+        'logo_path','invoice_prefix','invoice_start_number','invoice_current_number',
+        'bank_name','account_title','account_number','iban','jazzcash_number','easypaisa_number',
+        'default_terms','default_notes','default_due_days','primary_color','secondary_color','accent_color',
+        'tax_enabled','tax_label','tax_percentage','currency','currency_symbol','invoice_footer',
+        'letterhead_enabled','letterhead_path','letterhead_margin_top','letterhead_margin_bottom','letterhead_margin_x',
+        // Business details (new)
+        'state_province','postal_code','business_type','incorporation_number','incorporation_date','fbr_registered',
+        'contact_person','contact_phone','contact_email',
+        // Template settings (new)
+        'font_family','font_size',
+        'show_company_logo','show_company_address','show_contact_information','show_terms_conditions',
+        'show_payment_qr_code','show_authorized_signature','show_ntn_strn',
+    ];
+    protected $casts = ['fbr_registered'=>'boolean','incorporation_date'=>'date',
+        'show_company_logo'=>'boolean','show_company_address'=>'boolean','show_contact_information'=>'boolean',
+        'show_terms_conditions'=>'boolean','show_payment_qr_code'=>'boolean','show_authorized_signature'=>'boolean','show_ntn_strn'=>'boolean'];
+
     public static function getSettings(): self {
-        self::ensureLetterheadColumns();
-        return self::firstOrCreate([],['company_name'=>'Speedaf Logistics','invoice_prefix'=>'INV','invoice_current_number'=>1001]);
+        self::ensureColumns();
+        return self::firstOrCreate([], [
+            'company_name'=>'Speedaf Logistics (Pvt) Ltd.',
+            'company_tagline'=>'Delivering Trust, On Time, Every Time!',
+            'invoice_prefix'=>'INV', 'invoice_current_number'=>1001,
+            'primary_color'=>'#FF6A00', 'secondary_color'=>'#0F172A',
+            'font_family'=>'Inter', 'font_size'=>14,
+            'show_company_logo'=>true, 'show_company_address'=>true, 'show_contact_information'=>true,
+            'show_terms_conditions'=>true, 'show_payment_qr_code'=>false, 'show_authorized_signature'=>true, 'show_ntn_strn'=>false,
+        ]);
     }
-    public static function ensureLetterheadColumns(): void {
+
+    public static function ensureColumns(): void {
         try {
             if (!Schema::hasColumn('invoice_settings', 'letterhead_path')) {
                 Schema::table('invoice_settings', function ($table) {
@@ -21,8 +49,28 @@ class InvoiceSetting extends Model {
                     $table->unsignedSmallInteger('letterhead_margin_x')->default(12);
                 });
             }
-        } catch (\Throwable $e) {
-            // silently ignore - table may not exist yet on fresh setups
-        }
+            if (!Schema::hasColumn('invoice_settings', 'state_province')) {
+                Schema::table('invoice_settings', function ($table) {
+                    $table->string('state_province')->nullable();
+                    $table->string('postal_code', 20)->nullable();
+                    $table->string('business_type', 50)->nullable();
+                    $table->string('incorporation_number')->nullable();
+                    $table->date('incorporation_date')->nullable();
+                    $table->boolean('fbr_registered')->default(false);
+                    $table->string('contact_person')->nullable();
+                    $table->string('contact_phone', 30)->nullable();
+                    $table->string('contact_email')->nullable();
+                    $table->string('font_family', 40)->default('Inter');
+                    $table->unsignedTinyInteger('font_size')->default(14);
+                    $table->boolean('show_company_logo')->default(true);
+                    $table->boolean('show_company_address')->default(true);
+                    $table->boolean('show_contact_information')->default(true);
+                    $table->boolean('show_terms_conditions')->default(true);
+                    $table->boolean('show_payment_qr_code')->default(false);
+                    $table->boolean('show_authorized_signature')->default(true);
+                    $table->boolean('show_ntn_strn')->default(false);
+                });
+            }
+        } catch (\Throwable $e) {}
     }
 }

@@ -377,20 +377,59 @@ class InvoiceController extends Controller
     // Invoice Settings
     public function settingsIndex()
     {
+        InvoiceSetting::ensureColumns();
         $settings = InvoiceSetting::getSettings();
         return view('invoices.settings', compact('settings'));
     }
 
-    public function settingsUpdate(Request $request)
+    public function settingsDownloadSample()
     {
+        InvoiceSetting::ensureColumns();
         $settings = InvoiceSetting::getSettings();
 
-        $data = $request->except(['_token', '_method', 'logo', 'letterhead', 'remove_letterhead']);
+        // Build a throwaway in-memory sample invoice + items (not persisted)
+        $invoice = new Invoice([
+            'invoice_number' => ($settings->invoice_prefix ?: 'INV').'-'.($settings->invoice_current_number ?: 1001),
+            'invoice_date'   => now(),
+            'due_date'       => now()->addDays((int) ($settings->default_due_days ?: 15)),
+            'subtotal'       => 93000,
+            'tax_percentage' => $settings->tax_percentage ?: 18,
+            'tax_amount'     => $settings->tax_enabled ? round(93000 * ($settings->tax_percentage ?: 18) / 100) : 0,
+            'total_amount'   => 93000 + ($settings->tax_enabled ? round(93000 * ($settings->tax_percentage ?: 18) / 100) : 0),
+            'paid_amount'    => 0,
+            'currency'       => $settings->currency ?: 'PKR',
+            'currency_symbol'=> $settings->currency_symbol ?: 'PKR',
+            'notes'          => $settings->default_notes,
+        ]);
+        $invoice->balance_due = $invoice->total_amount;
+        $invoice->setRelation('customer', new Customer(['name' => 'Sample Customer', 'mobile' => '0300 1234567', 'address' => 'House # 123, Street 5', 'city' => 'Lahore']));
+        $invoice->setRelation('items', collect([
+            new InvoiceItem(['description'=>'Freight Charges (Air)','tracking_number'=>'SPD-DRD-2026-041','quantity'=>1,'unit_price'=>85000,'total'=>85000]),
+            new InvoiceItem(['description'=>'Customs Clearance','quantity'=>1,'unit_price'=>5000,'total'=>5000]),
+            new InvoiceItem(['description'=>'Handling Charges','quantity'=>1,'unit_price'=>2000,'total'=>2000]),
+            new InvoiceItem(['description'=>'Delivery Charges','quantity'=>1,'unit_price'=>1000,'total'=>1000]),
+        ]));
+
+        $pdf = Pdf::loadView('invoices.pdf', ['invoice' => $invoice, 'settings' => $settings, 'siteCode' => 'SAMPLE']);
+        $pdf->setPaper('a4', 'portrait');
+        return $pdf->download('Invoice-Sample-Preview.pdf');
+    }
+
+    public function settingsUpdate(Request $request)
+    {
+        InvoiceSetting::ensureColumns();
+        $settings = InvoiceSetting::getSettings();
+
+        $data = $request->except(['_token', '_method', 'logo', 'letterhead', 'remove_letterhead', 'remove_logo']);
 
         // Handle logo upload
         if ($request->hasFile('logo')) {
             $path = $request->file('logo')->store('invoice-logos', 'public');
             $data['logo_path'] = $path;
+        }
+        if ($request->has('remove_logo')) {
+            if ($settings->logo_path) @unlink(storage_path('app/public/' . $settings->logo_path));
+            $data['logo_path'] = null;
         }
 
         // Letterhead: checkbox (unchecked = not present in request)
@@ -410,6 +449,11 @@ class InvoiceController extends Controller
             }
             $data['letterhead_path'] = null;
             $data['letterhead_enabled'] = 0;
+        }
+
+        // Checkbox toggles — unchecked means absent from request, so default to 0
+        foreach (['fbr_registered','show_company_logo','show_company_address','show_contact_information','show_terms_conditions','show_payment_qr_code','show_authorized_signature','show_ntn_strn'] as $flag) {
+            $data[$flag] = $request->has($flag) ? 1 : 0;
         }
 
         $settings->update($data);

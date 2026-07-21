@@ -110,6 +110,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/credit-notes', [InvoiceController::class, 'creditNotesIndex'])->name('credit-notes.index');
     Route::post('/credit-notes', [InvoiceController::class, 'creditNotesStore'])->name('credit-notes.store');
     Route::get('/invoice-settings', [InvoiceController::class, 'settingsIndex'])->name('invoices.settings');
+    Route::get('/invoice-settings/sample', [InvoiceController::class, 'settingsDownloadSample'])->name('invoices.settings.sample');
     Route::put('/invoice-settings', [InvoiceController::class, 'settingsUpdate'])->name('invoices.settings.update');    
 
 // Orders

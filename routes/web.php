@@ -155,6 +155,11 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::delete('/{expense}',     [\App\Http\Controllers\ExpenseController::class, 'destroy'])->name('destroy');
         Route::patch('/{expense}/approve', [\App\Http\Controllers\ExpenseController::class, 'approve'])->name('approve');
         Route::patch('/{expense}/reject',  [\App\Http\Controllers\ExpenseController::class, 'reject'])->name('reject');
+        Route::post('/{expense}/toggle-recurring', [\App\Http\Controllers\ExpenseController::class, 'toggleRecurring'])->name('toggle-recurring');
+
+        Route::get('/budgets/list',   [\App\Http\Controllers\ExpenseController::class, 'budgets'])->name('budgets');
+        Route::post('/budgets',       [\App\Http\Controllers\ExpenseController::class, 'storeBudget'])->name('budgets.store');
+        Route::get('/cash-flow/view', [\App\Http\Controllers\ExpenseController::class, 'cashFlow'])->name('cash-flow');
 
         Route::get('/advances/list',  [\App\Http\Controllers\ExpenseController::class, 'advances'])->name('advances');
         Route::post('/advances',      [\App\Http\Controllers\ExpenseController::class, 'storeAdvance'])->name('advances.store');

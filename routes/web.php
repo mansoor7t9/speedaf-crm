@@ -28,9 +28,14 @@ Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Re
 
 // Safe diagnostic — shows whether env vars are visible to the running app, never the actual values
 Route::get('/whatsapp-webhook-status', function () {
+    \App\Models\WhatsappConversation::ensureTables();
+
     $tok = env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token');
     $pid = env('WHATSAPP_PHONE_NUMBER_ID') ?: config('services.whatsapp.phone_number_id');
     $vt  = env('WHATSAPP_VERIFY_TOKEN') ?: config('services.whatsapp.verify_token');
+
+    $lastMsg = \App\Models\WhatsappMessage::latest()->first();
+
     return response()->json([
         'WHATSAPP_TOKEN_set'            => !empty($tok),
         'WHATSAPP_TOKEN_length'         => strlen((string) $tok),
@@ -39,6 +44,14 @@ Route::get('/whatsapp-webhook-status', function () {
         'WHATSAPP_VERIFY_TOKEN_set'     => !empty($vt),
         'WHATSAPP_VERIFY_TOKEN_length'  => strlen((string) $vt),
         'deployed_at_check'             => now()->toDateTimeString(),
+        // DB-level diagnostics — do NOT expose message content, just counts/metadata
+        'conversations_count'           => \App\Models\WhatsappConversation::count(),
+        'messages_count'                => \App\Models\WhatsappMessage::count(),
+        'inbound_messages_count'        => \App\Models\WhatsappMessage::where('direction', 'inbound')->count(),
+        'outbound_messages_count'       => \App\Models\WhatsappMessage::where('direction', 'outbound')->count(),
+        'last_message_at'               => $lastMsg?->created_at?->toDateTimeString(),
+        'last_message_direction'        => $lastMsg?->direction,
+        'last_webhook_error_hint'       => 'Check Railway logs for "WhatsApp webhook payload" or any exception around handle()',
     ]);
 });
 

@@ -14,7 +14,7 @@ class CustomerLookupController extends Controller
     public function search(Request $request)
     {
         $request->validate(['query' => 'required|string|max:100']);
-        $q = trim($request->query);
+        $q = trim($request->input('query'));
 
         $customers = Customer::with(['branch'])
             ->where('mobile', 'LIKE', "%$q%")

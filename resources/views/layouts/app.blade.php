@@ -445,8 +445,11 @@ body {
     <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
         <i class="bi bi-speedometer2"></i> Dashboard
     </a>
-    <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
+    <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
         <i class="bi bi-headset"></i> Customer Service
+    </a>
+    <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
+        <i class="bi bi-chat-square-text"></i> Complaints
     </a>
     <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
         <i class="bi bi-geo-alt-fill"></i> Track Order
@@ -521,14 +524,14 @@ body {
             <i class="bi bi-person-lines-fill"></i> Customer Lookup
         </a>
         <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
-            <i class="bi bi-headset"></i> Customer Service
+            <i class="bi bi-chat-square-text"></i> Complaints
             @php try { $pendingC = \App\Models\Complaint::where('status','pending')->count(); } catch(\Exception $e) { $pendingC = 0; } @endphp
             @if($pendingC > 0)
             <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $pendingC }}</span>
             @endif
         </a>
         <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
-            <i class="bi bi-headset"></i> Support Tickets
+            <i class="bi bi-headset"></i> Customer Service
             @php try { $openT = \App\Models\CrmTicket::where('created_by',auth()->id())->whereIn('status',['open','in_progress'])->count(); } catch(\Exception $e) { $openT = 0; } @endphp
             @if($openT > 0)
             <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $openT }}</span>
@@ -676,8 +679,8 @@ body {
                 @endif
             </a>
 
-            {{-- Messages / Complaints --}}
-            <a href="{{ route('complaints.index') }}" class="d-none d-md-flex" title="Customer Service"
+            {{-- Messages / Customer Service --}}
+            <a href="{{ route('crm-tickets.index') }}" class="d-none d-md-flex" title="Customer Service"
                style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
                 <i class="bi bi-chat-dots" style="font-size:.85rem;"></i>
             </a>

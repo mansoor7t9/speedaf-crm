@@ -41,6 +41,15 @@
                 </select>
             </div>
             <div class="col-md-6">
+                <label class="form-label fw-600">Channel</label>
+                <select name="channel" class="form-select">
+                    <option value="whatsapp" {{ old('channel')==='whatsapp'?'selected':'' }}>💬 WhatsApp</option>
+                    <option value="email" {{ old('channel')==='email'?'selected':'' }}>📧 Email</option>
+                    <option value="phone" {{ old('channel')==='phone'?'selected':'' }}>📞 Phone</option>
+                    <option value="chat" {{ old('channel')==='chat'?'selected':'' }}>💻 Live Chat</option>
+                </select>
+            </div>
+            <div class="col-md-6">
                 <label class="form-label fw-600">Related Order (optional)</label>
                 <select name="order_id" class="form-select select2">
                     <option value="">— None —</option>

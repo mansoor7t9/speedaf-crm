@@ -219,6 +219,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
     Route::post('/crm-tickets/{crmTicket}/reply', [CrmTicketController::class, 'reply'])->name('crm-tickets.reply');
     Route::post('/crm-tickets/{crmTicket}/assign', [CrmTicketController::class, 'assign'])->name('crm-tickets.assign');
+    Route::post('/crm-tickets/{crmTicket}/status', [CrmTicketController::class, 'updateStatus'])->name('crm-tickets.status');
+    Route::post('/crm-tickets/{crmTicket}/escalate', [CrmTicketController::class, 'escalate'])->name('crm-tickets.escalate');
+    Route::post('/crm-tickets/{crmTicket}/merge', [CrmTicketController::class, 'merge'])->name('crm-tickets.merge');
+    Route::post('/crm-tickets/{crmTicket}/rate', [CrmTicketController::class, 'rate'])->name('crm-tickets.rate');
+    Route::post('/crm-tickets/{crmTicket}/tasks', [CrmTicketController::class, 'addTask'])->name('crm-tickets.tasks.add');
+    Route::post('/crm-ticket-tasks/{task}/toggle', [CrmTicketController::class, 'toggleTask'])->name('crm-tickets.tasks.toggle');
 // Profile
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');

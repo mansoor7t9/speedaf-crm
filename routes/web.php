@@ -26,6 +26,18 @@ Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Re
     return $request->isMethod('get') ? $controller->verify($request) : $controller->handle($request);
 })->name('whatsapp.webhook');
 
+Route::get('/privacy-policy', function () {
+    $s = \App\Models\InvoiceSetting::getSettings();
+    return view('legal.privacy-policy', [
+        'company' => [
+            'name'    => $s->company_name ?: 'Speedaf Logistics (Pvt) Ltd.',
+            'address' => trim(($s->company_address ?: '') . ' ' . ($s->company_city ?: '')),
+            'phone'   => $s->company_phone,
+            'email'   => $s->company_email,
+        ],
+    ]);
+})->name('privacy-policy');
+
 // Safe diagnostic — shows whether env vars are visible to the running app, never the actual values
 Route::get('/whatsapp-webhook-status', function () {
     \App\Models\WhatsappConversation::ensureTables();

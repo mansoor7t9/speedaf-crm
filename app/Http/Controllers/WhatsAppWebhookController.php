@@ -50,56 +50,75 @@ class WhatsAppWebhookController extends Controller
      */
     public function handle(Request $request)
     {
-        $data = $request->all();
-        Log::info('WhatsApp webhook payload', $data);
+        // Record that a POST hit this endpoint at all, BEFORE any logic that could throw —
+        // so we can tell "Meta never called us" apart from "Meta called us but we errored".
+        // Wrapped defensively: if the cache table/driver isn't available, this must never
+        // be the thing that breaks webhook processing.
+        try {
+            \Illuminate\Support\Facades\Cache::put('whatsapp_last_webhook_hit_at', now()->toDateTimeString(), now()->addDays(7));
+            \Illuminate\Support\Facades\Cache::put('whatsapp_last_webhook_raw', substr(json_encode($request->all()), 0, 2000), now()->addDays(7));
+        } catch (\Throwable $e) {}
 
-        $entry = $data['entry'][0] ?? null;
-        $change = $entry['changes'][0]['value'] ?? null;
+        try {
+            $data = $request->all();
+            Log::info('WhatsApp webhook payload', $data);
 
-        if (!$change) {
-            return response()->json(['status' => 'ignored']);
-        }
+            $entry = $data['entry'][0] ?? null;
+            $change = $entry['changes'][0]['value'] ?? null;
 
-        // Incoming customer messages
-        if (!empty($change['messages'])) {
-            foreach ($change['messages'] as $incoming) {
-                $waId = $incoming['from'];
-                $contactName = $change['contacts'][0]['profile']['name'] ?? null;
-
-                // Try to auto-link to an existing customer by mobile number
-                $normalized = preg_replace('/[^0-9]/', '', $waId);
-                $customer = \App\Models\Customer::where('mobile', 'LIKE', '%' . substr($normalized, -10))->first();
-
-                $conversation = $this->whatsapp->findOrCreateConversation(
-                    $waId, $contactName, $customer?->id, $customer?->branch_id
-                );
-
-                $body = $incoming['text']['body'] ?? null;
-                $type = $incoming['type'] ?? 'text';
-
-                WhatsappMessage::create([
-                    'conversation_id' => $conversation->id,
-                    'sent_by'         => null,
-                    'direction'       => 'inbound',
-                    'wa_message_id'   => $incoming['id'] ?? null,
-                    'type'            => in_array($type, ['text', 'image', 'document', 'audio', 'video', 'location']) ? $type : 'other',
-                    'body'            => $body,
-                    'status'          => 'delivered',
-                ]);
-
-                $conversation->increment('unread_count');
-                $conversation->update(['last_message_at' => now(), 'status' => $conversation->status === 'closed' ? 'open' : $conversation->status]);
+            if (!$change) {
+                return response()->json(['status' => 'ignored']);
             }
-        }
 
-        // Status updates for messages you sent (sent/delivered/read/failed)
-        if (!empty($change['statuses'])) {
-            foreach ($change['statuses'] as $statusUpdate) {
-                WhatsappMessage::where('wa_message_id', $statusUpdate['id'])
-                    ->update(['status' => $statusUpdate['status']]);
+            // Incoming customer messages
+            if (!empty($change['messages'])) {
+                foreach ($change['messages'] as $incoming) {
+                    $waId = $incoming['from'];
+                    $contactName = $change['contacts'][0]['profile']['name'] ?? null;
+
+                    // Try to auto-link to an existing customer by mobile number
+                    $normalized = preg_replace('/[^0-9]/', '', $waId);
+                    $customer = \App\Models\Customer::where('mobile', 'LIKE', '%' . substr($normalized, -10))->first();
+
+                    $conversation = $this->whatsapp->findOrCreateConversation(
+                        $waId, $contactName, $customer?->id, $customer?->branch_id
+                    );
+
+                    $body = $incoming['text']['body'] ?? null;
+                    $type = $incoming['type'] ?? 'text';
+
+                    WhatsappMessage::create([
+                        'conversation_id' => $conversation->id,
+                        'sent_by'         => null,
+                        'direction'       => 'inbound',
+                        'wa_message_id'   => $incoming['id'] ?? null,
+                        'type'            => in_array($type, ['text', 'image', 'document', 'audio', 'video', 'location']) ? $type : 'other',
+                        'body'            => $body,
+                        'status'          => 'delivered',
+                    ]);
+
+                    $conversation->increment('unread_count');
+                    $conversation->update(['last_message_at' => now(), 'status' => $conversation->status === 'closed' ? 'open' : $conversation->status]);
+                }
             }
-        }
 
-        return response()->json(['status' => 'ok']);
+            // Status updates for messages you sent (sent/delivered/read/failed)
+            if (!empty($change['statuses'])) {
+                foreach ($change['statuses'] as $statusUpdate) {
+                    WhatsappMessage::where('wa_message_id', $statusUpdate['id'])
+                        ->update(['status' => $statusUpdate['status']]);
+                }
+            }
+
+            try { \Illuminate\Support\Facades\Cache::forget('whatsapp_last_webhook_error'); } catch (\Throwable $e) {}
+            return response()->json(['status' => 'ok']);
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp webhook handle() failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            try {
+                \Illuminate\Support\Facades\Cache::put('whatsapp_last_webhook_error', $e->getMessage(), now()->addDays(7));
+            } catch (\Throwable $e2) {}
+            // Still return 200 so Meta doesn't endlessly retry a payload our own bug can't handle
+            return response()->json(['status' => 'error_logged']);
+        }
     }
 }

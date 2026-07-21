@@ -36,6 +36,10 @@ Route::get('/whatsapp-webhook-status', function () {
 
     $lastMsg = \App\Models\WhatsappMessage::latest()->first();
 
+    $safeCache = function ($key) {
+        try { return \Illuminate\Support\Facades\Cache::get($key); } catch (\Throwable $e) { return 'cache_unavailable: ' . $e->getMessage(); }
+    };
+
     return response()->json([
         'WHATSAPP_TOKEN_set'            => !empty($tok),
         'WHATSAPP_TOKEN_length'         => strlen((string) $tok),
@@ -51,7 +55,10 @@ Route::get('/whatsapp-webhook-status', function () {
         'outbound_messages_count'       => \App\Models\WhatsappMessage::where('direction', 'outbound')->count(),
         'last_message_at'               => $lastMsg?->created_at?->toDateTimeString(),
         'last_message_direction'        => $lastMsg?->direction,
-        'last_webhook_error_hint'       => 'Check Railway logs for "WhatsApp webhook payload" or any exception around handle()',
+        // Did a POST from Meta reach our server at all? (set the instant handle() runs, before anything risky)
+        'last_webhook_post_hit_at'      => $safeCache('whatsapp_last_webhook_hit_at'),
+        'last_webhook_raw_payload'      => $safeCache('whatsapp_last_webhook_raw'),
+        'last_webhook_error'            => $safeCache('whatsapp_last_webhook_error'),
     ]);
 });
 

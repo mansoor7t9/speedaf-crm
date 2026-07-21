@@ -105,6 +105,10 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'exportPdf'])->name('invoices.pdf');
     Route::patch('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.status');
     Route::post('/invoices/{invoice}/payment', [InvoiceController::class, 'addPayment'])->name('invoices.payment');
+    Route::post('/invoices/{invoice}/toggle-recurring', [InvoiceController::class, 'toggleRecurring'])->name('invoices.toggle-recurring');
+    Route::get('/invoices-recurring', [InvoiceController::class, 'recurringIndex'])->name('invoices.recurring');
+    Route::get('/credit-notes', [InvoiceController::class, 'creditNotesIndex'])->name('credit-notes.index');
+    Route::post('/credit-notes', [InvoiceController::class, 'creditNotesStore'])->name('credit-notes.store');
     Route::get('/invoice-settings', [InvoiceController::class, 'settingsIndex'])->name('invoices.settings');
     Route::put('/invoice-settings', [InvoiceController::class, 'settingsUpdate'])->name('invoices.settings.update');    
 

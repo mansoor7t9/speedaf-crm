@@ -2,16 +2,43 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 class Invoice extends Model {
     use SoftDeletes;
-    protected $fillable = ['invoice_number','customer_id','order_id','shipment_id','quotation_id','invoice_date','due_date','status','subtotal','discount_type','discount_value','discount_amount','tax_percentage','tax_amount','total_amount','paid_amount','balance_due','currency','currency_symbol','notes','terms','sent_at','paid_at','created_by','branch_id'];
-    protected $casts = ['invoice_date'=>'date','due_date'=>'date','sent_at'=>'datetime','paid_at'=>'datetime'];
+    protected $fillable = ['invoice_number','customer_id','order_id','shipment_id','quotation_id','invoice_date','due_date','status','subtotal','discount_type','discount_value','discount_amount','tax_percentage','tax_amount','total_amount','paid_amount','balance_due','currency','currency_symbol','notes','terms','sent_at','paid_at','created_by','branch_id','is_recurring','recurrence_interval'];
+    protected $casts = ['invoice_date'=>'date','due_date'=>'date','sent_at'=>'datetime','paid_at'=>'datetime','is_recurring'=>'boolean'];
     public function customer()  { return $this->belongsTo(Customer::class); }
     public function shipment()  { return $this->belongsTo(Shipment::class); }
     public function createdBy() { return $this->belongsTo(User::class,'created_by'); }
     public function order()     { return $this->belongsTo(\App\Models\Order::class,'order_id'); }
+    public function branch()    { return $this->belongsTo(Branch::class); }
     public function items()     { return $this->hasMany(InvoiceItem::class)->orderBy('sort_order'); }
     public function payments()  { return $this->hasMany(InvoicePayment::class)->latest(); }
+
+    public static function ensureColumns(): void {
+        try {
+            if (!Schema::hasColumn('invoices', 'is_recurring')) {
+                Schema::table('invoices', function ($t) {
+                    $t->boolean('is_recurring')->default(false);
+                    $t->string('recurrence_interval', 20)->nullable();
+                });
+            }
+            if (!Schema::hasTable('credit_notes')) {
+                Schema::create('credit_notes', function ($t) {
+                    $t->id();
+                    $t->string('credit_note_number');
+                    $t->unsignedBigInteger('invoice_id')->nullable();
+                    $t->unsignedBigInteger('customer_id')->nullable();
+                    $t->decimal('amount', 12, 2)->default(0);
+                    $t->text('reason')->nullable();
+                    $t->unsignedBigInteger('branch_id')->nullable();
+                    $t->unsignedBigInteger('created_by')->nullable();
+                    $t->timestamps();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public static function generateNumber(): string {
         $s = InvoiceSetting::first();
         $n = $s->invoice_current_number ?? 1001;
@@ -26,6 +53,16 @@ class Invoice extends Model {
     }
     public function getStatusIconAttribute(): string {
         return match($this->status){'draft'=>'Draft','sent'=>'Sent','paid'=>'Paid','partial'=>'Partial',default=>''};
+    }
+    public function getServiceTypeAttribute(): ?string {
+        return $this->order?->shipment_type;
+    }
+    public function getServiceLabelAttribute(): string {
+        return match($this->order?->shipment_type){'air'=>'Air Freight','sea'=>'Sea Freight',default=>'General'};
+    }
+    public function getDaysOverdueAttribute(): int {
+        if (!$this->due_date || $this->balance_due <= 0) return 0;
+        return max(0, (int) now()->diffInDays($this->due_date, false) * -1);
     }
     public function recalculate(): void {
         $sub = $this->items->sum('total');

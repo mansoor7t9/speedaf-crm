@@ -9,6 +9,8 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title','Speedaf') — Speedaf CRM</title>
 <link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
@@ -182,6 +184,36 @@ if (window.location.pathname === '/' || window.location.pathname === '/dashboard
 window.addEventListener('load', () => {
     setTimeout(() => window.scrollTo(0, 1), 100);
 });
+
+// ── Install App prompt (Android / Chrome) ──
+let deferredInstallPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const dismissed = localStorage.getItem('speedaf_install_dismissed');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!isStandalone && !dismissed) {
+        document.getElementById('installBanner').style.display = 'flex';
+    }
+});
+
+function installPWA() {
+    document.getElementById('installBanner').style.display = 'none';
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; });
+    }
+}
+
+function dismissInstallBanner() {
+    document.getElementById('installBanner').style.display = 'none';
+    localStorage.setItem('speedaf_install_dismissed', '1');
+}
+
+window.addEventListener('appinstalled', () => {
+    document.getElementById('installBanner').style.display = 'none';
+});
 </script>
 </head>
 <body>
@@ -244,6 +276,18 @@ document.addEventListener('click', function(e) {
     }
 });
 </script>
+
+{{-- Install App banner (shown only when installable and not already installed) --}}
+<div id="installBanner" style="display:none;background:linear-gradient(90deg,#ff8300,#ff9d33);color:#fff;padding:10px 16px;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:200;">
+    <div style="display:flex;align-items:center;gap:10px;">
+        <i class="bi bi-download" style="font-size:1.1rem;"></i>
+        <span style="font-size:.82rem;font-weight:600;">Install Speedaf CRM on your phone</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <button onclick="installPWA()" style="background:#fff;color:#ff8300;border:none;border-radius:8px;padding:6px 14px;font-size:.78rem;font-weight:700;">Install</button>
+        <button onclick="dismissInstallBanner()" style="background:transparent;color:#fff;border:none;font-size:1.1rem;padding:0 4px;">&times;</button>
+    </div>
+</div>
 
 {{-- Content --}}
 <div class="content">

@@ -1,7 +1,7 @@
 {
     "name": "Speedaf CRM",
     "short_name": "Speedaf",
-    "description": "Speedaf Logistics Management",
+    "description": "Speedaf Logistics Management — track shipments, manage orders, and handle customer service on the go.",
     "start_url": "/mobile",
     "scope": "/",
     "display": "standalone",
@@ -20,6 +20,29 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "New Order",
+            "short_name": "New Order",
+            "description": "Create a new shipment order",
+            "url": "/mobile/new-order",
+            "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Track Shipment",
+            "short_name": "Track",
+            "description": "Track a shipment by tracking number",
+            "url": "/mobile/track",
+            "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "My Orders",
+            "short_name": "Orders",
+            "description": "View all your orders",
+            "url": "/mobile/orders",
+            "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }]
         }
     ]
 }

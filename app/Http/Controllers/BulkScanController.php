@@ -48,11 +48,26 @@ class BulkScanController extends Controller
         'delivered'             => 'delivery_date',
     ];
 
+    // Extra mandatory fields required for specific statuses, shown as a form before scanning starts.
+    // Applied to every shipment scanned in that batch (e.g. one container covers many shipments).
+    public static $extraFields = [
+        'sea' => [
+            'loading' => [
+                'container_number' => 'Container Number',
+                'vessel_name'       => 'Shipping Line / Vessel Name',
+                'etd_date'          => 'ETD (Estimated Departure)',
+                'eta_date'          => 'ETA (Estimated Arrival)',
+            ],
+        ],
+        'air' => [],
+    ];
+
     public function index()
     {
         return view('orders.bulk-scan', [
             'airStatuses' => self::$airStatuses,
             'seaStatuses' => self::$seaStatuses,
+            'extraFields' => self::$extraFields,
         ]);
     }
 
@@ -60,18 +75,53 @@ class BulkScanController extends Controller
     {
         $request->validate([
             'type'            => 'required|in:air,sea',
-            'status'          => 'required|string',
+            'status'          => 'nullable|string',
             'tracking_number' => 'required|string',
         ]);
 
         $type   = $request->type;
-        $status = $request->status;
+        $status = trim((string) $request->status);
         $code   = trim($request->tracking_number);
         $user   = auth()->user();
 
         $validStatuses = $type === 'air' ? self::$airStatuses : self::$seaStatuses;
+
+        // Empty status = "check only" mode: just look up and report current status, no update
+        if ($status === '') {
+            $order = Order::with('customer')
+                ->where('shipment_type', $type)
+                ->where(function ($q) use ($code) {
+                    $q->where('speedaf_tracking_number', $code)
+                      ->orWhere('order_number', $code)
+                      ->orWhere('tcs_tracking_number', $code);
+                })
+                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+                ->first();
+            if (!$order) {
+                return response()->json(['success' => false, 'error' => "No {$type} shipment found for \"{$code}\"", 'code' => $code], 404);
+            }
+            $cur = $type === 'air' ? $order->status : ($order->sea_status ?? 'pending');
+            return response()->json([
+                'success' => true, 'check_only' => true, 'unchanged' => true,
+                'code' => $code, 'order_number' => $order->order_number, 'tracking' => $order->speedaf_tracking_number,
+                'customer' => $order->customer?->name ?? '—',
+                'old_status' => $validStatuses[$cur] ?? ($type === 'air' ? $order->status_label : ucwords(str_replace('_',' ',$cur))),
+                'new_status' => '—',
+            ]);
+        }
+
         if (!isset($validStatuses[$status])) {
             return response()->json(['success' => false, 'error' => 'Invalid status for bulk scan. Statuses requiring extra details (e.g. Inbound weight, TCS tracking) must be updated individually from the order page.'], 422);
+        }
+
+        // Validate extra fields required for this status (e.g. Sea Loading -> container/vessel/ETD/ETA)
+        $extraDef = self::$extraFields[$type][$status] ?? [];
+        $extraData = [];
+        foreach ($extraDef as $field => $label) {
+            if (empty($request->input($field))) {
+                return response()->json(['success' => false, 'error' => "\"{$label}\" is required for this status. Fill it in above before scanning.", 'code' => $code, 'missing_field' => $field], 422);
+            }
+            $extraData[$field] = $request->input($field);
         }
 
         $order = Order::with('customer')
@@ -89,11 +139,25 @@ class BulkScanController extends Controller
         }
 
         $currentStatus = $type === 'air' ? $order->status : ($order->sea_status ?? 'pending');
+
+        // Already at this status — still apply any extra field updates (e.g. correcting container #), report as "up to date"
         if ($currentStatus === $status) {
-            return response()->json(['success' => false, 'error' => "{$order->order_number} is already at this status", 'code' => $code], 409);
+            if ($extraData) {
+                DB::table('orders')->where('id', $order->id)->update($extraData);
+            }
+            return response()->json([
+                'success'      => true,
+                'unchanged'    => true,
+                'code'         => $code,
+                'order_number' => $order->order_number,
+                'tracking'     => $order->speedaf_tracking_number,
+                'customer'     => $order->customer?->name ?? '—',
+                'old_status'   => $validStatuses[$currentStatus],
+                'new_status'   => $validStatuses[$status],
+            ]);
         }
 
-        $updateData = [];
+        $updateData = $extraData;
         if ($type === 'air') {
             $updateData['status'] = $status;
         } else {
@@ -111,18 +175,21 @@ class BulkScanController extends Controller
         DB::table('orders')->where('id', $order->id)->update($updateData);
 
         try {
+            $notes = 'Bulk scan status update';
+            if ($extraData) $notes .= ' — ' . collect($extraDef)->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');
             OrderHistory::create([
                 'order_id'        => $order->id,
                 'old_status'      => $currentStatus,
                 'new_status'      => $status,
                 'tracking_number' => $code,
-                'notes'           => 'Bulk scan status update',
+                'notes'           => $notes,
                 'changed_by'      => $user->id,
             ]);
         } catch (\Throwable $e) {}
 
         return response()->json([
             'success'      => true,
+            'unchanged'    => false,
             'code'         => $code,
             'order_number' => $order->order_number,
             'tracking'     => $order->speedaf_tracking_number,

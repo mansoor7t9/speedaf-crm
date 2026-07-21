@@ -1,4 +1,3 @@
-// CRM Tickets
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -16,6 +15,16 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\CrmTicketController;
 use App\Http\Controllers\OrderController;
+
+/*
+|--------------------------------------------------------------------------
+| WhatsApp Webhook (public — Meta calls this directly, no auth/session)
+|--------------------------------------------------------------------------
+*/
+Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Request $request) {
+    $controller = app(\App\Http\Controllers\WhatsAppWebhookController::class);
+    return $request->isMethod('get') ? $controller->verify($request) : $controller->handle($request);
+})->name('whatsapp.webhook');
 
 /*
 |--------------------------------------------------------------------------
@@ -230,6 +239,13 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     Route::get('/sales-performance', [\App\Http\Controllers\SalesReportController::class, 'index'])->name('sales.performance');
     Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WhatsAppInboxController::class, 'index'])->name('index');
+        Route::post('/{conversation}/send', [\App\Http\Controllers\WhatsAppInboxController::class, 'send'])->name('send');
+        Route::post('/{conversation}/assign', [\App\Http\Controllers\WhatsAppInboxController::class, 'assign'])->name('assign');
+        Route::post('/{conversation}/status', [\App\Http\Controllers\WhatsAppInboxController::class, 'updateStatus'])->name('status');
+        Route::post('/{conversation}/link-customer', [\App\Http\Controllers\WhatsAppInboxController::class, 'linkCustomer'])->name('link-customer');
+    });
     Route::post('/crm-tickets/{crmTicket}/reply', [CrmTicketController::class, 'reply'])->name('crm-tickets.reply');
     Route::post('/crm-tickets/{crmTicket}/assign', [CrmTicketController::class, 'assign'])->name('crm-tickets.assign');
     Route::post('/crm-tickets/{crmTicket}/status', [CrmTicketController::class, 'updateStatus'])->name('crm-tickets.status');

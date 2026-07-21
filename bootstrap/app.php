@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\RestrictOfficeBoy::class,
             \App\Http\Middleware\RestrictCSDept::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'whatsapp-webhook',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

@@ -448,6 +448,13 @@ body {
     <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
         <i class="bi bi-headset"></i> Customer Service
     </a>
+    <a href="{{ route('whatsapp.index') }}" class="sidebar-link {{ request()->routeIs('whatsapp*') ? 'active' : '' }}">
+        <i class="bi bi-whatsapp"></i> WhatsApp Inbox
+        @php try { $waUnread = \App\Models\WhatsappConversation::sum('unread_count'); } catch(\Exception $e) { $waUnread = 0; } @endphp
+        @if($waUnread > 0)
+        <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread }}</span>
+        @endif
+    </a>
     <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
         <i class="bi bi-chat-square-text"></i> Complaints
     </a>
@@ -538,6 +545,13 @@ body {
             @php try { $openT = \App\Models\CrmTicket::where('created_by',auth()->id())->whereIn('status',['open','in_progress'])->count(); } catch(\Exception $e) { $openT = 0; } @endphp
             @if($openT > 0)
             <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $openT }}</span>
+            @endif
+        </a>
+        <a href="{{ route('whatsapp.index') }}" class="sidebar-link {{ request()->routeIs('whatsapp*') ? 'active' : '' }}">
+            <i class="bi bi-whatsapp"></i> WhatsApp Inbox
+            @php try { $waUnread2 = \App\Models\WhatsappConversation::sum('unread_count'); } catch(\Exception $e) { $waUnread2 = 0; } @endphp
+            @if($waUnread2 > 0)
+            <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread2 }}</span>
             @endif
         </a>
     </div>

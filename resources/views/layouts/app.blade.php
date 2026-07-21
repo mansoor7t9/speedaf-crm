@@ -520,6 +520,9 @@ body {
         <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
             <i class="bi bi-geo-alt-fill"></i> Track Shipment
         </a>
+        <a href="{{ route('bulk-scan.index') }}" class="sidebar-link {{ request()->routeIs('bulk-scan*') ? 'active' : '' }}">
+            <i class="bi bi-upc-scan"></i> Bulk Status Scan
+        </a>
         <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
             <i class="bi bi-person-lines-fill"></i> Customer Lookup
         </a>

@@ -115,6 +115,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
 // Orders
     Route::resource('orders', OrderController::class);
+    Route::get('/bulk-scan', [\App\Http\Controllers\BulkScanController::class, 'index'])->name('bulk-scan.index');
+    Route::post('/bulk-scan/scan', [\App\Http\Controllers\BulkScanController::class, 'scan'])->name('bulk-scan.scan');
     Route::patch('/orders/{order}/undo-status', [\App\Http\Controllers\OrderController::class, 'undoStatus'])->name('orders.undo-status');
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
     Route::post('/orders/{order}/items', [OrderController::class, 'addItem'])->name('orders.items.add');

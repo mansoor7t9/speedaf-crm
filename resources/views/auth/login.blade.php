@@ -190,6 +190,11 @@ body {
             </div>
             <button type="submit" class="btn-login">Sign In <i class="bi bi-arrow-right"></i></button>
         </form>
+        <div style="text-align:center;margin-top:24px;">
+            <a href="{{ route('download-app') }}" style="font-size:.78rem;color:#94a3b8;text-decoration:none;">
+                <i class="bi bi-android2 me-1"></i>Get the Android App
+            </a>
+        </div>
     </div>
 
     {{-- RIGHT: image --}}

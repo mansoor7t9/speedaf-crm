@@ -26,6 +26,10 @@ Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Re
     return $request->isMethod('get') ? $controller->verify($request) : $controller->handle($request);
 })->name('whatsapp.webhook');
 
+Route::get('/download-app', function () {
+    return view('legal.download-app');
+})->name('download-app');
+
 Route::get('/privacy-policy', function () {
     $s = \App\Models\InvoiceSetting::getSettings();
     return view('legal.privacy-policy', [

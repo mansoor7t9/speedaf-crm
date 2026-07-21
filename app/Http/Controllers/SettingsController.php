@@ -16,4 +16,45 @@ class SettingsController extends Controller {
         exec($cmd); AuditLog::log('database_backup');
         return response()->download($file)->deleteFileAfterSend();
     }
+
+    public function updateBranding(Request $request) {
+        $request->validate([
+            'app_logo'    => 'nullable|image|mimes:jpg,jpeg,png,svg|max:2048',
+            'login_bg'    => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
+            'login_headline' => 'nullable|string|max:60',
+            'login_subtext'  => 'nullable|string|max:200',
+        ]);
+
+        if ($request->hasFile('app_logo')) {
+            $old = Setting::get('app_logo_path');
+            if ($old) @unlink(storage_path('app/public/'.$old));
+            $path = $request->file('app_logo')->store('branding', 'public');
+            Setting::updateOrCreate(['key' => 'app_logo_path'], ['value' => $path]);
+        }
+        if ($request->hasFile('login_bg')) {
+            $old = Setting::get('login_bg_path');
+            if ($old) @unlink(storage_path('app/public/'.$old));
+            $path = $request->file('login_bg')->store('branding', 'public');
+            Setting::updateOrCreate(['key' => 'login_bg_path'], ['value' => $path]);
+        }
+        if ($request->filled('login_headline')) {
+            Setting::updateOrCreate(['key' => 'login_headline'], ['value' => $request->login_headline]);
+        }
+        if ($request->filled('login_subtext')) {
+            Setting::updateOrCreate(['key' => 'login_subtext'], ['value' => $request->login_subtext]);
+        }
+        if ($request->boolean('remove_logo')) {
+            $old = Setting::get('app_logo_path');
+            if ($old) @unlink(storage_path('app/public/'.$old));
+            Setting::where('key', 'app_logo_path')->delete();
+        }
+        if ($request->boolean('remove_login_bg')) {
+            $old = Setting::get('login_bg_path');
+            if ($old) @unlink(storage_path('app/public/'.$old));
+            Setting::where('key', 'login_bg_path')->delete();
+        }
+
+        AuditLog::log('branding_updated');
+        return back()->with('success', 'Branding updated successfully!');
+    }
 }

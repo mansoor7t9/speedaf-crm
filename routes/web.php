@@ -149,6 +149,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::post('/settings/branding', [SettingsController::class, 'updateBranding'])->name('settings.branding');
         Route::post('/settings/backup', [SettingsController::class, 'backup'])->name('settings.backup');
         Route::post('/settings/restore', [SettingsController::class, 'restore'])->name('settings.restore');
 

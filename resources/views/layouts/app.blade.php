@@ -415,8 +415,15 @@ body {
 
     {{-- Logo --}}
     <div class="sidebar-logo">
-        @php $appSettings = \App\Models\InvoiceSetting::getSettings(); @endphp
+        @php
+            $appSettings = \App\Models\InvoiceSetting::getSettings();
+            try { $customLogo = \App\Models\Setting::get('app_logo_path'); } catch (\Throwable $e) { $customLogo = null; }
+        @endphp
+        @if($customLogo)
+        <img src="{{ asset('storage/'.$customLogo) }}" style="width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:3px;">
+        @else
         <div class="sidebar-logo-icon">S</div>
+        @endif
         <div>
             <div class="sidebar-logo-text">Speedaf</div>
             <div class="sidebar-logo-sub">CRM System</div>

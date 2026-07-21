@@ -12,7 +12,13 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        return view('auth.login');
+        $branding = [
+            'logo'     => \App\Models\Setting::get('app_logo_path'),
+            'bg'       => \App\Models\Setting::get('login_bg_path'),
+            'headline' => \App\Models\Setting::get('login_headline'),
+            'subtext'  => \App\Models\Setting::get('login_subtext'),
+        ];
+        return view('auth.login', compact('branding'));
     }
 
     public function login(Request $request)

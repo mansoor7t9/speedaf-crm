@@ -16,219 +16,210 @@
 body {
     font-family: 'Inter', sans-serif;
     min-height: 100vh;
-    background: linear-gradient(145deg, #ff8300 0%, #ff9d33 25%, #e67600 60%, #cc5500 100%);
+    background: #f1f5f9;
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
+    padding: 24px;
+}
+
+.split-wrap {
+    width: 100%;
+    max-width: 1180px;
+    min-height: 680px;
+    background: #fff;
+    border-radius: 28px;
+    box-shadow: 0 30px 70px rgba(15,23,42,.14);
+    display: flex;
     overflow: hidden;
 }
 
-/* ── Floating Icons ── */
-.fi {
-    position: absolute;
+/* ── LEFT: form ── */
+.form-side {
+    flex: 1 1 46%;
+    padding: 56px 60px;
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
-    border-radius: 50%;
-    background: rgba(255,255,255,.1);
-    border: 1px solid rgba(255,255,255,.18);
-    color: rgba(255,255,255,.9);
-    animation: floatUp linear infinite;
-    z-index: 1;
+    min-width: 0;
+}
+.logo-area { margin-bottom: 40px; }
+.logo-img { max-height: 54px; max-width: 220px; object-fit: contain; }
+.logo-ph {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 1.7rem; font-weight: 900; color: #ff8300; letter-spacing: -.5px;
+}
+.logo-ph i { font-size: 1.5rem; }
+.logo-sub { font-size: .95rem; font-weight: 700; color: #ff8300; margin-top: -2px; margin-left: 44px; letter-spacing: .3px; }
+
+.welcome { font-size: 1.9rem; font-weight: 800; color: #0f172a; letter-spacing: -.5px; }
+.welcome span { color: #ff8300; }
+.welcome-sub { font-size: .95rem; color: #64748b; margin-top: 10px; margin-bottom: 34px; max-width: 380px; line-height: 1.5; }
+
+.err {
+    background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
+    border-radius: 10px; padding: 11px 14px; font-size: .84rem; margin-bottom: 20px;
+    display: flex; align-items: center;
 }
 
-@keyframes floatUp {
-    0%   { transform: translateY(0) rotate(0deg);   opacity: 0; }
-    8%   { opacity: .85; }
-    92%  { opacity: .7; }
-    100% { transform: translateY(-110vh) rotate(720deg); opacity: 0; }
-}
-
-/* orbs */
-.orb { position:absolute; border-radius:50%; filter:blur(70px); z-index:0; }
-.orb-1 { width:500px;height:500px;background:rgba(255,255,255,.07);top:-180px;right:-100px; }
-.orb-2 { width:400px;height:400px;background:rgba(0,0,0,.08);bottom:-130px;left:-80px; }
-
-/* Card */
-.login-card {
-    background: rgba(255,255,255,.97);
-    border-radius: 24px;
-    padding: 38px 34px;
+.form-group { margin-bottom: 18px; }
+.form-label { font-size: .8rem; font-weight: 700; color: #334155; margin-bottom: 7px; display: block; }
+.iw { position: relative; }
+.ii { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1rem; }
+.form-control {
     width: 100%;
-    max-width: 410px;
-    position: relative;
-    z-index: 10;
-    box-shadow: 0 32px 80px rgba(0,0,0,.22);
+    padding: 14px 16px 14px 46px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: .92rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    background: #fff;
 }
-.logo-area { text-align:center; margin-bottom:20px; }
-.logo-img { height:50px;width:auto;object-fit:contain;margin-bottom:8px; }
-.logo-ph { width:62px;height:62px;background:linear-gradient(135deg,#ff8300,#ffb347);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;box-shadow:0 8px 24px rgba(255,131,0,.35); }
-.logo-ph i { font-size:1.7rem;color:#fff; }
-.tagline { font-size:.72rem;color:#94a3b8;font-weight:600;letter-spacing:1.5px;text-transform:uppercase; }
-.divider { height:1px;background:linear-gradient(90deg,transparent,#e2e8f0,transparent);margin:18px 0; }
-.welcome { font-size:1.5rem;font-weight:800;color:#0f172a;text-align:center;margin-bottom:3px;letter-spacing:-.3px; }
-.welcome-sub { font-size:.82rem;color:#94a3b8;text-align:center;margin-bottom:22px; }
-.form-group { margin-bottom:13px; }
-.form-label { font-size:.78rem;font-weight:600;color:#475569;display:block;margin-bottom:5px; }
-.iw { position:relative; }
-.ii { position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:.85rem; }
-.form-control { width:100%;padding:11px 13px 11px 36px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:.88rem;font-family:'Inter',sans-serif;color:#0f172a;outline:none;background:#fafafa;transition:all .15s; }
-.form-control:focus { border-color:#ff8300;background:#fff;box-shadow:0 0 0 3px rgba(255,131,0,.1); }
-.rr { display:flex;align-items:center;gap:8px;margin-bottom:16px; }
-.rr input { width:15px;height:15px;accent-color:#ff8300;cursor:pointer; }
-.rr label { font-size:.78rem;color:#64748b;cursor:pointer; }
-.btn-login { width:100%;padding:13px;background:linear-gradient(135deg,#ff8300,#e67600);color:#fff;border:none;border-radius:10px;font-size:.92rem;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(255,131,0,.45); }
-.btn-login:hover { transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,131,0,.55); }
-.err { background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:9px 13px;font-size:.8rem;color:#dc2626;margin-bottom:13px; }
+.form-control:focus { border-color: #ff8300; box-shadow: 0 0 0 4px rgba(255,131,0,.1); }
+.toggle-eye { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8; cursor: pointer; font-size: 1rem; background: none; border: none; padding: 0; }
 
-/* ── Mobile Optimized ── */
-@media (max-width: 480px) {
-    .login-card {
-        padding: 32px 22px;
-        margin: 12px;
-        border-radius: 20px;
-        max-width: 100%;
-    }
-    body {
-        align-items: flex-start;
-        padding-top: 30px;
-        min-height: 100vh;
-    }
-    .welcome { font-size: 1.3rem; }
-    .logo-ph { width:54px;height:54px; }
-    .logo-ph i { font-size:1.4rem; }
-    /* Fewer icons on mobile for performance */
-    .fi:nth-child(n+51) { display: none; }
+.rr { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 26px; }
+.rr-left { display: flex; align-items: center; gap: 8px; }
+.rr-left input[type=checkbox] { width: 18px; height: 18px; accent-color: #ff8300; cursor: pointer; }
+.rr-left label { font-size: .85rem; color: #334155; cursor: pointer; }
+.forgot-link { font-size: .85rem; color: #ff8300; font-weight: 600; text-decoration: none; background: none; border: none; cursor: pointer; }
+.forgot-link:hover { text-decoration: underline; }
+
+.btn-login {
+    width: 100%;
+    padding: 15px;
+    background: #ff8300;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: .96rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s, transform .1s;
 }
-@media (max-width: 360px) {
-    .login-card { padding: 28px 18px; margin: 8px; }
-    .fi:nth-child(n+31) { display: none; }
+.btn-login:hover { background: #e67600; }
+.btn-login:active { transform: scale(.99); }
+
+/* ── RIGHT: image panel ── */
+.image-side {
+    flex: 1 1 54%;
+    position: relative;
+    min-height: 100%;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+}
+.image-side.has-photo { background-image: linear-gradient(0deg, rgba(0,0,0,.15), rgba(0,0,0,0) 40%), var(--bg-url); }
+.image-side.fallback {
+    background: linear-gradient(150deg, #ff9433 0%, #ff8300 35%, #e56900 70%, #c85800 100%);
+    overflow: hidden;
+}
+.fallback-icon {
+    position: absolute; color: rgba(255,255,255,.16); font-size: 15rem;
+    top: 50%; left: 50%; transform: translate(-50%,-56%);
+}
+.image-caption {
+    position: relative; z-index: 2; padding: 40px 44px; color: #fff;
+}
+.image-caption h3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+.image-caption p { font-size: .85rem; opacity: .9; max-width: 340px; line-height: 1.5; }
+
+@media (max-width: 900px) {
+    .split-wrap { flex-direction: column; min-height: auto; }
+    .image-side { display: none; }
+    .form-side { padding: 40px 28px; }
 }
 </style>
 </head>
 <body>
 
-<div class="orb orb-1"></div>
-<div class="orb orb-2"></div>
+<div class="split-wrap">
 
-<script>
-// Generate 100 floating icons dynamically
-const icons = [
-    'bi-airplane-fill','bi-airplane-fill','bi-airplane-fill',
-    'bi-ship-fill','bi-ship-fill','bi-ship-fill',
-    'bi-truck-fill','bi-truck-fill','bi-truck-fill',
-    'bi-truck-front-fill','bi-truck-front-fill',
-    'bi-box-seam-fill','bi-box-seam-fill','bi-box-seam-fill',
-    'bi-box2-fill','bi-box2-fill',
-    'bi-box-fill','bi-box-fill',
-    'bi-archive-fill',
-    'bi-cart-fill','bi-cart3',
-    'bi-globe','bi-globe2',
-    'bi-map-fill',
-    'bi-geo-alt-fill',
-    'bi-pin-map-fill',
-    'bi-signpost-fill','bi-signpost-2-fill',
-    'bi-building-fill',
-    'bi-hospital-fill',
-    'bi-house-fill',
-    'bi-telephone-fill',
-    'bi-bag-fill','bi-bag-check-fill',
-    'bi-handbag-fill',
-    'bi-briefcase-fill',
-    'bi-suitcase-fill','bi-suitcase-lg-fill',
-    'bi-luggage-fill',
-    'bi-send-fill',
-    'bi-arrow-up-circle-fill',
-    'bi-chevron-up',
-    'bi-chevron-double-up',
-    'bi-currency-dollar',
-    'bi-cash-coin',
-    'bi-receipt',
-    'bi-clipboard-check-fill',
-    'bi-file-earmark-fill',
-    'bi-file-text-fill',
-    'bi-upc-scan',
-    'bi-qr-code',
-    'bi-barcode',
-    'bi-speedometer2',
-    'bi-lightning-fill',
-    'bi-lightning-charge-fill',
-    'bi-wind',
-    'bi-stars',
-    'bi-star-fill',
-];
+    {{-- LEFT: form --}}
+    <div class="form-side">
+        <div class="logo-area">
+            @if($branding['logo'] ?? null)
+            <img src="{{ asset('storage/'.$branding['logo']) }}" class="logo-img" alt="Logo">
+            @else
+            <div class="logo-ph"><i class="bi bi-box-seam-fill"></i>Speedaf</div>
+            <div class="logo-sub">express</div>
+            @endif
+        </div>
 
-document.addEventListener('DOMContentLoaded', function() {
-    for (let i = 0; i < 100; i++) {
-        const icon = icons[i % icons.length];
-        const size = Math.random() * 32 + 28; // 28-60px
-        const left = Math.random() * 98;
-        const delay = Math.random() * 6;
-        const duration = Math.random() * 3 + 2.5; // 2.5-5.5s (fast!)
-        const opacity = Math.random() * 0.4 + 0.5;
+        <div class="welcome">
+            @php $headline = $branding['headline'] ?? 'Welcome Back!'; @endphp
+            @if(str_contains($headline, ' '))
+                {{ substr($headline, 0, strrpos($headline, ' ')) }} <span>{{ substr($headline, strrpos($headline, ' ')+1) }}</span>
+            @else
+                <span>{{ $headline }}</span>
+            @endif
+        </div>
+        <div class="welcome-sub">{{ $branding['subtext'] ?? 'Sign in to your account and continue managing your logistics operations.' }}</div>
 
-        const el = document.createElement('div');
-        el.className = 'fi';
-        el.style.cssText = `
-            width:${size}px;height:${size}px;
-            left:${left}%;bottom:-${size}px;
-            font-size:${size * 0.45}px;
-            animation-duration:${duration}s;
-            animation-delay:${delay}s;
-            opacity:${opacity};
-        `;
-        el.innerHTML = `<i class="bi ${icon}"></i>`;
-        document.body.insertBefore(el, document.querySelector('.login-card'));
-    }
-});
-</script>
-
-<div class="login-card">
-    <div class="logo-area">
-        @php try { $s = \App\Models\InvoiceSetting::getSettings(); } catch(\Exception $e) { $s = null; } @endphp
-        @if($s?->logo_path)
-        <img src="{{ asset('storage/'.$s->logo_path) }}" class="logo-img" alt="Speedaf">
-        @else
-        <div class="logo-ph"><i class="bi bi-box-seam-fill"></i></div>
+        @if($errors->any())
+        <div class="err"><i class="bi bi-exclamation-circle-fill me-2"></i>{{ $errors->first() }}</div>
         @endif
-        <div class="tagline">Enjoy The Speed</div>
+
+        <form method="POST" action="{{ route('login') }}">
+            @csrf
+            <div class="form-group">
+                <label class="form-label">Email address</label>
+                <div class="iw">
+                    <i class="bi bi-person ii"></i>
+                    <input type="email" name="email" class="form-control" placeholder="Email address" value="{{ old('email') }}" required autofocus>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="iw">
+                    <i class="bi bi-lock ii"></i>
+                    <input type="password" name="password" id="pwField" class="form-control" placeholder="Password" required style="padding-right:44px;">
+                    <button type="button" class="toggle-eye" onclick="togglePw()"><i class="bi bi-eye-slash" id="eyeIcon"></i></button>
+                </div>
+            </div>
+            <div class="rr">
+                <div class="rr-left">
+                    <input type="checkbox" name="remember" id="rem" checked {{ old('remember') ? 'checked' : '' }}>
+                    <label for="rem">Remember me</label>
+                </div>
+                <button type="button" class="forgot-link" onclick="alert('Please contact your system administrator to reset your password.')">Forgot password?</button>
+            </div>
+            <button type="submit" class="btn-login">Sign In <i class="bi bi-arrow-right"></i></button>
+        </form>
     </div>
 
-    <div class="divider"></div>
-
-    <div class="welcome">Welcome Back</div>
-    <div class="welcome-sub">Sign in to your account to continue</div>
-
-    @if($errors->any())
-    <div class="err"><i class="bi bi-exclamation-circle-fill me-1"></i>{{ $errors->first() }}</div>
+    {{-- RIGHT: image --}}
+    @if($branding['bg'] ?? null)
+    <div class="image-side has-photo" style="--bg-url:url('{{ asset('storage/'.$branding['bg']) }}');">
+        <div class="image-caption">
+            <h3>Delivering Trust, On Time, Every Time</h3>
+            <p>Fast, reliable air &amp; sea freight forwarding between China and Pakistan.</p>
+        </div>
+    </div>
+    @else
+    <div class="image-side fallback">
+        <i class="bi bi-airplane-fill fallback-icon"></i>
+        <div class="image-caption">
+            <h3>Delivering Trust, On Time, Every Time</h3>
+            <p>Fast, reliable air &amp; sea freight forwarding between China and Pakistan. Upload a background photo in Settings &rarr; Branding.</p>
+        </div>
+    </div>
     @endif
 
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
-        <div class="form-group">
-            <label class="form-label">Email Address</label>
-            <div class="iw">
-                <i class="bi bi-envelope ii"></i>
-                <input type="email" name="email" class="form-control" placeholder="your@email.com" value="{{ old('email') }}" required autofocus>
-            </div>
-        </div>
-        <div class="form-group">
-            <label class="form-label">Password</label>
-            <div class="iw">
-                <i class="bi bi-lock ii"></i>
-                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
-            </div>
-        </div>
-        <div class="rr">
-            <input type="checkbox" name="remember" id="rem" {{ old('remember') ? 'checked' : '' }}>
-            <label for="rem">Keep me signed in</label>
-        </div>
-        <button type="submit" class="btn-login">
-            Sign In &nbsp;<i class="bi bi-arrow-right-circle-fill"></i>
-        </button>
-    </form>
 </div>
+
+<script>
+function togglePw() {
+    const f = document.getElementById('pwField');
+    const i = document.getElementById('eyeIcon');
+    if (f.type === 'password') { f.type = 'text'; i.className = 'bi bi-eye'; }
+    else { f.type = 'password'; i.className = 'bi bi-eye-slash'; }
+}
+</script>
 
 </body>
 </html>

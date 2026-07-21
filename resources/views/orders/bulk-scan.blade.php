@@ -267,7 +267,7 @@ async function processOne(code) {
     }
 }
 
-function addResult(data, code) {
+function addResult(data, code, skipRender) {
     const now = new Date();
     const timeStr = now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
     let kind = 'failed';
@@ -289,9 +289,13 @@ function addResult(data, code) {
     const badgeColor = kind === 'updated' ? ['#d1fae5','#065f46','Updated'] : kind === 'same' ? ['#e0f2fe','#075985','Up to Date'] : ['#fee2e2','#991b1b','Failed'];
     row.innerHTML = `<span class="bs-log-time">${timeStr}</span><span>Scanning ${data.order_number || code}</span><span class="bs-log-badge" style="background:${badgeColor[0]};color:${badgeColor[1]};">${badgeColor[2]}</span>`;
     log.insertBefore(row, log.firstChild);
+    // Cap log to last 200 rows for performance
+    while (log.children.length > 200) log.removeChild(log.lastChild);
 
-    updateStatsAndChart();
-    renderResults();
+    if (!skipRender) {
+        updateStatsAndChart();
+        renderResults();
+    }
 }
 
 function updateStatsAndChart() {
@@ -380,7 +384,7 @@ function exportCsv() {
     a.click();
 }
 
-// ── Batch (paste) mode ──
+// ── Batch (paste) mode — FAST: one request for the whole batch ──
 async function startBatchScan() {
     const extras = getExtraFieldValues();
     if (!extras.ok) { alert('Please fill in all required details above before scanning.'); return; }
@@ -389,17 +393,34 @@ async function startBatchScan() {
     if (!lines.length) { alert('Paste at least one tracking number.'); return; }
 
     queueRunning = true;
-    document.getElementById('startBtn').disabled = true;
-    document.getElementById('startBtn').innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Scanning...';
+    const btn = document.getElementById('startBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Scanning ${lines.length}...`;
+    updateStatsAndChart();
 
-    for (const code of lines) {
-        await processOne(code);
-        await new Promise(res => setTimeout(res, 120)); // gentle pacing
+    const status = document.getElementById('statusSelect').value;
+    const payload = { type: currentType, status: status, codes: lines, ...extras.data };
+
+    try {
+        const r = await fetch('{{ route("bulk-scan.scan-batch") }}', {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+            body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        if (data.success && data.results) {
+            data.results.forEach(res => addResult(res, res.code, true));
+            renderResults();
+        } else {
+            alert(data.error || 'Batch scan failed. Please try again.');
+        }
+    } catch (e) {
+        alert('Network error — batch scan failed. Please try again.');
     }
 
     queueRunning = false;
-    document.getElementById('startBtn').disabled = false;
-    document.getElementById('startBtn').innerHTML = '<i class="bi bi-play-fill me-1"></i>Start Scan';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Start Scan';
     updateStatsAndChart();
     document.getElementById('pasteArea').value = '';
     updatePasteCount();

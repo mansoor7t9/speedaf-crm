@@ -198,4 +198,132 @@ class BulkScanController extends Controller
             'new_status'   => $validStatuses[$status],
         ]);
     }
+
+    /**
+     * Fast path: process an entire pasted batch (up to 500 codes) in ONE request.
+     * Fetches all matching orders in a single query, then loops in-memory —
+     * avoids one HTTP round-trip + one SELECT per code (which was the slow part).
+     */
+    public function scanBatch(Request $request)
+    {
+        $request->validate([
+            'type'   => 'required|in:air,sea',
+            'status' => 'nullable|string',
+            'codes'  => 'required|array|min:1|max:500',
+            'codes.*'=> 'required|string',
+        ]);
+
+        $type    = $request->type;
+        $status  = trim((string) $request->status);
+        $codes   = array_values(array_unique(array_map('trim', $request->codes)));
+        $user    = auth()->user();
+        $checkOnly = $status === '';
+        $validStatuses = $type === 'air' ? self::$airStatuses : self::$seaStatuses;
+
+        if (!$checkOnly && !isset($validStatuses[$status])) {
+            return response()->json(['success' => false, 'error' => 'Invalid status.'], 422);
+        }
+
+        $extraDef = $checkOnly ? [] : (self::$extraFields[$type][$status] ?? []);
+        $extraData = [];
+        foreach ($extraDef as $field => $label) {
+            if (empty($request->input($field))) {
+                return response()->json(['success' => false, 'error' => "\"{$label}\" is required for this status."], 422);
+            }
+            $extraData[$field] = $request->input($field);
+        }
+
+        // ONE query to fetch every matching order for the whole batch
+        $orders = Order::with('customer')
+            ->where('shipment_type', $type)
+            ->where(function ($q) use ($codes) {
+                $q->whereIn('speedaf_tracking_number', $codes)
+                  ->orWhereIn('order_number', $codes)
+                  ->orWhereIn('tcs_tracking_number', $codes);
+            })
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
+
+        // Index found orders by every code that could reference them
+        $byCode = [];
+        foreach ($orders as $o) {
+            foreach ([$o->speedaf_tracking_number, $o->order_number, $o->tcs_tracking_number] as $k) {
+                if ($k) $byCode[$k] = $o;
+            }
+        }
+
+        $results = [];
+        $historyRows = [];
+        $now = now();
+
+        foreach ($codes as $code) {
+            $order = $byCode[$code] ?? null;
+
+            if (!$order) {
+                $results[] = ['success' => false, 'error' => "No {$type} shipment found for \"{$code}\"", 'code' => $code];
+                continue;
+            }
+
+            $currentStatus = $type === 'air' ? $order->status : ($order->sea_status ?? 'pending');
+
+            if ($checkOnly) {
+                $results[] = [
+                    'success' => true, 'check_only' => true, 'unchanged' => true, 'code' => $code,
+                    'order_number' => $order->order_number, 'tracking' => $order->speedaf_tracking_number,
+                    'customer' => $order->customer?->name ?? '—',
+                    'old_status' => $type === 'air' ? $order->status_label : ($validStatuses[$currentStatus] ?? ucwords(str_replace('_',' ',$currentStatus))),
+                    'new_status' => '—',
+                ];
+                continue;
+            }
+
+            if ($currentStatus === $status) {
+                if ($extraData) DB::table('orders')->where('id', $order->id)->update($extraData);
+                $results[] = [
+                    'success' => true, 'unchanged' => true, 'code' => $code,
+                    'order_number' => $order->order_number, 'tracking' => $order->speedaf_tracking_number,
+                    'customer' => $order->customer?->name ?? '—',
+                    'old_status' => $validStatuses[$currentStatus], 'new_status' => $validStatuses[$status],
+                ];
+                continue;
+            }
+
+            $updateData = $extraData;
+            if ($type === 'air') {
+                $updateData['status'] = $status;
+            } else {
+                $updateData['sea_status'] = $status;
+                $updateData['status'] = self::$seaToMainStatus[$status] ?? $order->status;
+            }
+            if (isset(self::$dateFieldMap[$status])) $updateData[self::$dateFieldMap[$status]] = $now->toDateString();
+            if ($status === 'payment_received') {
+                $updateData['payment_received']    = true;
+                $updateData['payment_received_at'] = $now;
+            }
+
+            DB::table('orders')->where('id', $order->id)->update($updateData);
+
+            $notes = 'Bulk scan status update';
+            if ($extraData) $notes .= ' — ' . collect($extraDef)->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');
+            $historyRows[] = [
+                'order_id' => $order->id, 'old_status' => $currentStatus, 'new_status' => $status,
+                'tracking_number' => $code, 'notes' => $notes, 'changed_by' => $user->id, 'created_at' => $now,
+            ];
+
+            $results[] = [
+                'success' => true, 'unchanged' => false, 'code' => $code,
+                'order_number' => $order->order_number, 'tracking' => $order->speedaf_tracking_number,
+                'customer' => $order->customer?->name ?? '—',
+                'old_status' => $validStatuses[$currentStatus] ?? ($type === 'air' ? $order->status_label : ucwords(str_replace('_',' ',$currentStatus))),
+                'new_status' => $validStatuses[$status],
+            ];
+        }
+
+        // One bulk insert for all history rows instead of N separate inserts
+        if ($historyRows) {
+            try { OrderHistory::insert($historyRows); } catch (\Throwable $e) {}
+        }
+
+        return response()->json(['success' => true, 'results' => $results]);
+    }
 }

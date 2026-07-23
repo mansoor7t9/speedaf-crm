@@ -51,6 +51,41 @@ $vars = \App\Models\EmailNotificationSetting::$variableDescriptions;
     @endif
 </div>
 
+{{-- Email Header Logo --}}
+<div class="card mb-3" style="border-radius:14px;padding:18px 20px;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width:56px;height:56px;border-radius:10px;background:#f8fafc;border:1px dashed #e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+                @if($emailLogo)
+                <img src="{{ asset('storage/'.$emailLogo) }}" style="max-width:100%;max-height:100%;object-fit:contain;">
+                @else
+                <i class="bi bi-image" style="color:#cbd5e1;font-size:1.3rem;"></i>
+                @endif
+            </div>
+            <div>
+                <div style="font-size:.86rem;font-weight:800;color:#0f172a;">Email Header Logo</div>
+                <div style="font-size:.72rem;color:#94a3b8;">
+                    @if($emailLogo)Shown at the top of every automated email, instead of the "Speedaf Express" text.@else No logo uploaded — emails currently show "Speedaf Express" as plain text at the top.@endif
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <form method="POST" action="{{ route('emails.logo') }}" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                @csrf
+                <input type="file" name="email_logo" accept="image/png,image/jpeg" class="form-control form-control-sm" style="max-width:220px;">
+                <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:8px;font-weight:700;font-size:.76rem;white-space:nowrap;">Upload</button>
+            </form>
+            @if($emailLogo)
+            <form method="POST" action="{{ route('emails.logo') }}">
+                @csrf
+                <input type="hidden" name="remove_logo" value="1">
+                <button class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border-radius:8px;font-weight:700;font-size:.76rem;">Remove</button>
+            </form>
+            @endif
+        </div>
+    </div>
+</div>
+
 <div class="row g-3">
     {{-- LEFT: status list --}}
     <div class="col-12 col-xl-3">

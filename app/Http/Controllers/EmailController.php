@@ -83,7 +83,9 @@ class EmailController extends Controller
             ? EmailNotificationSetting::find($selectedId)
             : $air->first();
 
-        return view('emails.settings', compact('air', 'sea', 'selected'));
+        $emailLogo = \App\Models\Setting::get('email_logo_path');
+
+        return view('emails.settings', compact('air', 'sea', 'selected', 'emailLogo'));
     }
 
     public function updateSettings(Request $request)
@@ -120,5 +122,28 @@ class EmailController extends Controller
             ]);
         }
         return back()->with('success', 'Reset to default text.');
+    }
+
+    public function updateLogo(Request $request)
+    {
+        $request->validate([
+            'email_logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ]);
+
+        if ($request->boolean('remove_logo')) {
+            $old = \App\Models\Setting::get('email_logo_path');
+            if ($old) @unlink(storage_path('app/public/' . $old));
+            \App\Models\Setting::where('key', 'email_logo_path')->delete();
+            return back()->with('success', 'Email logo removed — emails will show the text header again.');
+        }
+
+        if ($request->hasFile('email_logo')) {
+            $old = \App\Models\Setting::get('email_logo_path');
+            if ($old) @unlink(storage_path('app/public/' . $old));
+            $path = $request->file('email_logo')->store('branding', 'public');
+            \App\Models\Setting::updateOrCreate(['key' => 'email_logo_path'], ['value' => $path]);
+        }
+
+        return back()->with('success', 'Email logo updated!');
     }
 }

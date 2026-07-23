@@ -356,6 +356,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::post('/settings', [\App\Http\Controllers\EmailController::class, 'updateSettings'])->name('settings.update');
         Route::post('/settings/{setting}/toggle', [\App\Http\Controllers\EmailController::class, 'toggleSetting'])->name('settings.toggle');
         Route::post('/settings/{setting}/reset', [\App\Http\Controllers\EmailController::class, 'resetSetting'])->name('settings.reset');
+        Route::post('/logo', [\App\Http\Controllers\EmailController::class, 'updateLogo'])->name('logo');
     });
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsAppInboxController::class, 'index'])->name('index');

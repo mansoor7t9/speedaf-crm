@@ -5,13 +5,18 @@
 @php
 $o = $order;
 $s = \App\Models\InvoiceSetting::getSettings();
+$emailLogo = \App\Models\Setting::get('email_logo_path');
 @endphp
 <table role="presentation" width="100%" style="background:#f1f5f9;padding:24px 0;">
 <tr><td align="center">
 <table role="presentation" width="600" style="background:#fff;border-radius:14px;overflow:hidden;">
 
     <tr><td style="background:linear-gradient(90deg,#ff8300,#ff9d33);padding:22px 28px;">
+        @if($emailLogo)
+        <img src="{{ asset('storage/'.$emailLogo) }}" style="max-height:42px;max-width:220px;" alt="{{ $s->company_name ?? 'Speedaf Express' }}">
+        @else
         <span style="font-size:1.3rem;font-weight:800;color:#fff;">Speedaf <span style="font-weight:400;">Express</span></span>
+        @endif
     </td></tr>
 
     <tr><td style="padding:28px;">

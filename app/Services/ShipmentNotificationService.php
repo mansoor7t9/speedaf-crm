@@ -53,8 +53,14 @@ class ShipmentNotificationService
                 default => new ShipmentStatusMail($order, $newStatus),
             };
 
-            $setting = EmailNotificationSetting::getFor($type, $newStatus);
-            $subjectForLog = $setting ? str_replace('{order_number}', $order->order_number, $setting->subject_template ?? '') : "Update on Shipment {$order->order_number}";
+            if (property_exists($mailable, 'subjectLine') && $mailable->subjectLine) {
+                $subjectForLog = $mailable->subjectLine;
+            } else {
+                $setting = EmailNotificationSetting::getFor($type, $newStatus);
+                $subjectForLog = $setting
+                    ? str_replace('{order_number}', $order->order_number, $setting->subject_template ?? '')
+                    : "Update on Shipment {$order->order_number}";
+            }
 
             Mail::to($email)->send($mailable);
 

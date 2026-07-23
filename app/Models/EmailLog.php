@@ -17,6 +17,22 @@ class EmailLog extends Model
 
     public function order() { return $this->belongsTo(Order::class); }
 
+    public function getDisplayTypeAttribute(): string
+    {
+        return EmailNotificationSetting::$displayMeta[$this->status_trigger]['type'] ?? 'General Info';
+    }
+
+    public function getDisplayColorAttribute(): string
+    {
+        return EmailNotificationSetting::$displayMeta[$this->status_trigger]['color'] ?? '#64748b';
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        $catalog = EmailNotificationSetting::$catalog[$this->shipment_type] ?? [];
+        return $catalog[$this->status_trigger]['label'] ?? ucwords(str_replace('_', ' ', $this->status_trigger ?? ''));
+    }
+
     public static function ensureTable(): void
     {
         try {

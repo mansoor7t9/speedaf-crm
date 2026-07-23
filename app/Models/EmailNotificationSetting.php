@@ -37,6 +37,22 @@ class EmailNotificationSetting extends Model
         ],
     ];
 
+    // Display metadata for the redesigned UI — category label + color + icon per status
+    public static $displayMeta = [
+        'inbound'               => ['type' => 'General Info',        'color' => '#8b5cf6', 'icon' => 'bi-house-door-fill'],
+        'loading'               => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-box-seam-fill'],
+        'arrived'               => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-geo-alt-fill'],
+        'clearance_in_process'  => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-file-earmark-check-fill'],
+        'delivery_to_airport'   => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-airplane-fill'],
+        'flight_departed'       => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-airplane-engines-fill'],
+        'customs'               => ['type' => 'Exception Alert',     'color' => '#ef4444', 'icon' => 'bi-shield-exclamation'],
+        'khi_warehouse'         => ['type' => 'General Info',        'color' => '#8b5cf6', 'icon' => 'bi-building-fill'],
+        'payment_received'      => ['type' => 'Payment Confirmation','color' => '#16a34a', 'icon' => 'bi-cash-coin'],
+        'departed_for_tcs'      => ['type' => 'Delivery Update',     'color' => '#16a34a', 'icon' => 'bi-truck'],
+        'last_mile'             => ['type' => 'Delivery Update',     'color' => '#16a34a', 'icon' => 'bi-truck'],
+        'delivered'             => ['type' => 'Delivery Update',     'color' => '#16a34a', 'icon' => 'bi-check-circle-fill'],
+    ];
+
     public static function ensureTable(): void
     {
         try {

@@ -144,6 +144,32 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {
+        // Quick mail config test — sends a real test email via the configured SMTP to confirm it works
+        Route::get('/test-mail', function () {
+            try {
+                \Illuminate\Support\Facades\Mail::raw(
+                    "This is a test email from your Speedaf CRM.\n\nIf you're reading this, your SMTP configuration (MAIL_HOST/MAIL_USERNAME/MAIL_PASSWORD) is working correctly!\n\nSent at: " . now(),
+                    function ($msg) {
+                        $to = request('to', config('mail.from.address'));
+                        $msg->to($to)->subject('Speedaf CRM — Test Email');
+                    }
+                );
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Test email sent (or queued) successfully via ' . config('mail.mailers.smtp.host', 'unknown host'),
+                    'mailer'  => config('mail.default'),
+                    'from'    => config('mail.from.address'),
+                ]);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'success' => false,
+                    'error'   => $e->getMessage(),
+                    'mailer'  => config('mail.default'),
+                    'host'    => config('mail.mailers.smtp.host'),
+                ], 500);
+            }
+        })->name('test-mail');
+
         // Employee Management
         Route::resource('employees', EmployeeController::class);
     Route::post('/employees/{employee}/reset-password', [\App\Http\Controllers\EmployeeController::class, 'resetPassword'])->name('employees.reset-password');

@@ -92,6 +92,57 @@ class EmailNotificationSetting extends Model
         }
     }
 
+    // Every variable available in subject/message templates, built from a live Order.
+    // Single source of truth — used by ShipmentStatusMail, ShipmentInboundMail, and
+    // ShipmentLoadingMail, and mirrored (for display + click-to-insert) in the settings UI.
+    public static $variableDescriptions = [
+        '{order_number}'          => 'Order Number',
+        '{customer_name}'         => 'Customer Name',
+        '{tracking_number}'       => 'Speedaf Tracking Number',
+        '{speedaf_tracking_number}' => 'Speedaf Tracking Number',
+        '{cn_tracking_number}'    => 'China (CN) Tracking Number',
+        '{tcs_tracking_number}'   => 'TCS / Last-Mile Tracking Number',
+        '{status}'                => 'Current Status',
+        '{date}'                  => 'Current Date',
+        '{time}'                  => 'Current Time',
+        '{gross_weight}'          => 'Gross Weight (kg)',
+        '{charge_weight}'         => 'Chargeable Weight (kg)',
+        '{total_cbm}'             => 'Total CBM',
+        '{rate}'                  => 'Rate (per kg or per CBM)',
+        '{container_number}'      => 'Container Number (Sea)',
+        '{vessel_name}'           => 'Shipping Line / Vessel (Sea)',
+        '{flight_number}'         => 'Flight Number (Air)',
+        '{etd_date}'              => 'ETD (Departure Date)',
+        '{eta_date}'              => 'ETA (Arrival Date)',
+    ];
+
+    public static function buildVars(\App\Models\Order $order, string $statusLabel = ''): array
+    {
+        $order->loadMissing(['customer', 'items']);
+        $firstItem = $order->items->first();
+
+        return [
+            '{order_number}'            => $order->order_number,
+            '{customer_name}'           => $order->customer?->name ?? 'Customer',
+            '{tracking_number}'         => $order->speedaf_tracking_number ?? '',
+            '{speedaf_tracking_number}' => $order->speedaf_tracking_number ?? '',
+            '{cn_tracking_number}'      => $firstItem?->china_tracking_number ?? '',
+            '{tcs_tracking_number}'     => $order->tcs_tracking_number ?? '',
+            '{status}'                  => $statusLabel,
+            '{date}'                    => now()->format('d M Y'),
+            '{time}'                    => now()->format('h:i A'),
+            '{gross_weight}'            => $order->total_weight_kg ? number_format($order->total_weight_kg, 2) : '',
+            '{charge_weight}'           => $order->total_chargeable_weight ? number_format($order->total_chargeable_weight, 2) : '',
+            '{total_cbm}'               => $order->total_cbm ? number_format($order->total_cbm, 3) : '',
+            '{rate}'                    => $order->rate_per_kg ? number_format($order->rate_per_kg, 2) : ($order->rate_per_cbm ? number_format($order->rate_per_cbm, 2) : ''),
+            '{container_number}'        => $order->container_number ?? '',
+            '{vessel_name}'             => $order->vessel_name ?? '',
+            '{flight_number}'           => $order->flight_number ?? '',
+            '{etd_date}'                => $order->etd_date ? \Carbon\Carbon::parse($order->etd_date)->format('d M Y') : '',
+            '{eta_date}'                => $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '',
+        ];
+    }
+
     public static function getFor(string $type, string $status): ?self
     {
         try {

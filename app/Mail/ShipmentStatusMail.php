@@ -30,7 +30,13 @@ class ShipmentStatusMail extends Mailable
     public function build()
     {
         $setting = EmailNotificationSetting::getFor($this->order->shipment_type, $this->statusKey);
-        $subject = str_replace('{order_number}', $this->order->order_number, $setting->subject_template ?? "Update on Your Shipment {$this->order->order_number}");
+        $vars = EmailNotificationSetting::buildVars($this->order, $this->statusLabel);
+
+        $subjectTemplate = $setting->subject_template ?? "Update on Your Shipment {order_number}";
+        $introTemplate   = $setting->intro_message ?? 'Your shipment status has been updated.';
+
+        $subject = strtr($subjectTemplate, $vars);
+        $this->introMessage = strtr($introTemplate, $vars);
 
         return $this->subject($subject)->view('emails.shipment-status');
     }

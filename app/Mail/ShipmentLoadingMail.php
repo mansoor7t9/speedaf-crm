@@ -23,14 +23,7 @@ class ShipmentLoadingMail extends Mailable
         $setting = EmailNotificationSetting::getFor('sea', 'loading');
         $default = EmailNotificationSetting::$catalog['sea']['loading'];
 
-        $vars = [
-            '{order_number}'  => $this->order->order_number,
-            '{customer_name}' => $this->order->customer?->name ?? 'Customer',
-            '{tracking_number}' => $this->order->speedaf_tracking_number ?? '',
-            '{status}'        => 'Loading',
-            '{date}'          => now()->format('d M Y'),
-            '{time}'          => now()->format('h:i A'),
-        ];
+        $vars = EmailNotificationSetting::buildVars($this->order, 'Loading');
 
         $this->subjectLine = strtr($setting->subject_template ?: $default['subject'], $vars);
         $this->introText   = strtr($setting->intro_message ?: $default['intro'], $vars);

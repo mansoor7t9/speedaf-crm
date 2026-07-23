@@ -32,14 +32,7 @@
 </style>
 
 @php
-$vars = [
-    '{order_number}'    => 'Order Number',
-    '{customer_name}'   => 'Customer Name',
-    '{tracking_number}' => 'Tracking Number',
-    '{status}'          => 'Current Status',
-    '{date}'            => 'Current Date',
-    '{time}'            => 'Current Time',
-];
+$vars = \App\Models\EmailNotificationSetting::$variableDescriptions;
 @endphp
 
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
@@ -193,8 +186,13 @@ $vars = [
 @push('scripts')
 <script>
 const sampleData = {
-    '{order_number}': 'SP-2507-1024', '{customer_name}': 'Muhammad Ali', '{tracking_number}': 'SPD-AIR-2026-0745',
-    '{status}': '{{ $selected->label ?? "" }}', '{date}': '{{ now()->format("d M Y") }}', '{time}': '{{ now()->format("h:i A") }}'
+    '{order_number}': 'SP-2507-1024', '{customer_name}': 'Muhammad Ali',
+    '{tracking_number}': 'SPD-AIR-2026-0745', '{speedaf_tracking_number}': 'SPD-AIR-2026-0745',
+    '{cn_tracking_number}': 'CN9988776655', '{tcs_tracking_number}': 'TCS4433221100',
+    '{status}': '{{ $selected->label ?? "" }}', '{date}': '{{ now()->format("d M Y") }}', '{time}': '{{ now()->format("h:i A") }}',
+    '{gross_weight}': '128.50', '{charge_weight}': '135.00', '{total_cbm}': '0.850', '{rate}': '650.00',
+    '{container_number}': 'MSKU1234567', '{vessel_name}': 'MSC Aries', '{flight_number}': 'PK-302',
+    '{etd_date}': '{{ now()->addDays(3)->format("d M Y") }}', '{eta_date}': '{{ now()->addDays(25)->format("d M Y") }}'
 };
 
 function fmt(cmd) { document.execCommand(cmd, false, null); syncHidden(); }

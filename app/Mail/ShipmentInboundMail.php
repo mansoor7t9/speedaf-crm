@@ -23,14 +23,7 @@ class ShipmentInboundMail extends Mailable
         $setting = EmailNotificationSetting::getFor('sea', 'inbound');
         $default = EmailNotificationSetting::$catalog['sea']['inbound'];
 
-        $vars = [
-            '{order_number}'  => $this->order->order_number,
-            '{customer_name}' => $this->order->customer?->name ?? 'Customer',
-            '{tracking_number}' => $this->order->speedaf_tracking_number ?? '',
-            '{status}'        => 'Inbound',
-            '{date}'          => now()->format('d M Y'),
-            '{time}'          => now()->format('h:i A'),
-        ];
+        $vars = EmailNotificationSetting::buildVars($this->order, 'Inbound');
 
         $this->subjectLine = strtr($setting->subject_template ?: $default['subject'], $vars);
         $this->introText   = strtr($setting->intro_message ?: $default['intro'], $vars);

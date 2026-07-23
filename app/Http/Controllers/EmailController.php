@@ -8,23 +8,6 @@ use Illuminate\Http\Request;
 
 class EmailController extends Controller
 {
-    // Visual category derived from the status trigger — purely cosmetic grouping, no DB column needed
-    public static $typeMap = [
-        'clearance_in_process' => ['Shipment Update', '#0ea5e9'],
-        'delivery_to_airport'  => ['Shipment Update', '#0ea5e9'],
-        'flight_departed'      => ['Shipment Update', '#0ea5e9'],
-        'inbound'              => ['General Info',    '#8b5cf6'],
-        'loading'              => ['Shipment Update', '#0ea5e9'],
-        'arrived'              => ['Shipment Update', '#0ea5e9'],
-        'customs'              => ['Exception Alert',  '#ef4444'],
-        'khi_warehouse'        => ['Shipment Update', '#0ea5e9'],
-        'payment_received'     => ['Payment Confirmation', '#16a34a'],
-        'departed_for_tcs'     => ['Delivery Update', '#16a34a'],
-        'last_mile'            => ['Delivery Update', '#16a34a'],
-        'out_for_delivery'     => ['Delivery Update', '#16a34a'],
-        'delivered'            => ['Delivery Update', '#16a34a'],
-    ];
-
     public function __construct()
     {
         EmailLog::ensureTable();
@@ -79,7 +62,7 @@ class EmailController extends Controller
             foreach ($logs as $log) {
                 fputcsv($out, [
                     $log->order_number, $log->customer_name, $log->customer_email,
-                    self::$typeMap[$log->status_trigger][0] ?? 'General Info',
+                    $log->display_type,
                     $log->status_trigger, $log->subject,
                     $log->sent_at?->format('d M Y, h:i A'), ucfirst($log->sent_status),
                 ]);

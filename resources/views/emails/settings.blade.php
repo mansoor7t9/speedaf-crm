@@ -32,21 +32,6 @@
 </style>
 
 @php
-$statusMeta = [
-    'clearance_in_process' => 'bi-hourglass-split',
-    'delivery_to_airport'  => 'bi-airplane-fill',
-    'flight_departed'      => 'bi-send-fill',
-    'inbound'              => 'bi-house-door-fill',
-    'loading'              => 'bi-box-seam-fill',
-    'arrived'              => 'bi-geo-alt-fill',
-    'customs'              => 'bi-shield-check',
-    'khi_warehouse'        => 'bi-building',
-    'payment_received'     => 'bi-cash-coin',
-    'departed_for_tcs'     => 'bi-truck',
-    'last_mile'            => 'bi-truck',
-    'out_for_delivery'     => 'bi-truck',
-    'delivered'            => 'bi-check-circle-fill',
-];
 $vars = [
     '{order_number}'    => 'Order Number',
     '{customer_name}'   => 'Customer Name',
@@ -86,7 +71,7 @@ $vars = [
             <a href="{{ route('emails.settings', ['id'=>$row->id]) }}" class="es-list-item {{ $selected && $selected->id===$row->id ? 'active' : '' }}">
                 <div class="d-flex align-items-center gap-2">
                     <div class="es-icon" style="background:{{ $row->enabled ? '#fff7ed' : '#f1f5f9' }};color:{{ $row->enabled ? '#ff8300' : '#94a3b8' }};">
-                        <i class="bi {{ $statusMeta[$row->status] ?? 'bi-envelope' }}"></i>
+                        <i class="bi {{ \App\Models\EmailNotificationSetting::$displayMeta[$row->status]['icon'] ?? 'bi-envelope' }}"></i>
                     </div>
                     <div style="flex:1;min-width:0;">
                         <div style="font-size:.82rem;font-weight:700;color:#0f172a;" class="text-truncate">{{ $row->label }}</div>

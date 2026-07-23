@@ -103,9 +103,6 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
             </thead>
             <tbody>
                 @forelse($logs as $i => $log)
-                @php
-                [$typeLabel, $typeColor] = $log->sent_status === 'skipped' ? ['Skipped', '#94a3b8'] : (\App\Http\Controllers\EmailController::$typeMap[$log->status_trigger] ?? ['General Info', '#8b5cf6']);
-                @endphp
                 <tr style="font-size:.8rem;">
                     <td class="px-3 py-2 fw-700">{{ $log->order_number ?? '—' }}</td>
                     <td>
@@ -115,7 +112,7 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
                         </div>
                     </td>
                     <td style="color:#64748b;">{{ $log->customer_email ?? '—' }}</td>
-                    <td><span class="type-badge" style="background:{{ $typeColor }}1a;color:{{ $typeColor }};">{{ $typeLabel }}</span></td>
+                    <td><span class="type-badge" style="background:{{ $log->sent_status==='skipped' ? '#f1f5f9' : $log->display_color.'1a' }};color:{{ $log->sent_status==='skipped' ? '#64748b' : $log->display_color }};">{{ $log->sent_status==='skipped' ? 'Skipped' : $log->display_type }}</span></td>
                     <td style="color:#64748b;">{{ ucwords(str_replace('_',' ', $log->status_trigger ?? '')) }}</td>
                     <td style="max-width:200px;" class="text-truncate">{{ $log->subject }}</td>
                     <td style="color:#94a3b8;white-space:nowrap;">{{ $log->sent_at?->format('d M Y, h:i A') }}</td>

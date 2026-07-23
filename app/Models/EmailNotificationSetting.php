@@ -16,6 +16,7 @@ class EmailNotificationSetting extends Model
     // Every status that CAN trigger an email, with a sensible default subject/intro and default enabled state.
     public static $catalog = [
         'air' => [
+            'shipment_inbound'     => ['label' => 'Shipment Inbound (Warehouse)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived at Our Warehouse', 'intro' => 'Your shipment has arrived at our warehouse and been checked in.'],
             'clearance_in_process' => ['label' => 'Clearance in Process',    'enabled' => false, 'subject' => 'Your Shipment {order_number} — Clearance in Process',    'intro' => 'Your shipment is now going through clearance.'],
             'delivery_to_airport'  => ['label' => 'Delivery to Airport',     'enabled' => false, 'subject' => 'Your Shipment {order_number} — Heading to the Airport',   'intro' => 'Your shipment is on its way to the airport for departure.'],
             'flight_departed'      => ['label' => 'Flight Departed',        'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Departed',              'intro' => 'Good news! Your shipment has departed and is in the air.'],
@@ -40,6 +41,7 @@ class EmailNotificationSetting extends Model
     // Display metadata for the redesigned UI — category label + color + icon per status
     public static $displayMeta = [
         'inbound'               => ['type' => 'General Info',        'color' => '#8b5cf6', 'icon' => 'bi-house-door-fill'],
+        'shipment_inbound'      => ['type' => 'General Info',        'color' => '#8b5cf6', 'icon' => 'bi-house-door-fill'],
         'loading'               => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-box-seam-fill'],
         'arrived'               => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-geo-alt-fill'],
         'clearance_in_process'  => ['type' => 'Shipment Update',     'color' => '#0ea5e9', 'icon' => 'bi-file-earmark-check-fill'],

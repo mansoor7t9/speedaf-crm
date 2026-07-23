@@ -4,64 +4,53 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\EmailLog;
-use App\Models\EmailNotificationSetting;
+use App\Models\EmailTemplate;
 use App\Mail\ShipmentInboundMail;
 use App\Mail\ShipmentLoadingMail;
-use App\Mail\ShipmentStatusMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
 class ShipmentNotificationService
 {
     /**
-     * Send the appropriate customer email for a shipment status change, IF that
-     * status is enabled in Email Notification Settings. Every attempt (sent,
-     * failed, or skipped) is recorded to the Emails log. Never throws — a
-     * failed/disabled email must never block a status update.
+     * Send the appropriate customer email for a sea shipment status change.
+     * Safe to call unconditionally — silently skips if no customer email,
+     * or if the template is disabled — and never throws (a failed email
+     * must never block a status update). Every attempt is logged.
      */
     public static function notify(Order $order, string $newStatus): void
     {
-        EmailNotificationSetting::ensureTable();
         EmailLog::ensureTable();
-
-        $type = $order->shipment_type;
         $order->loadMissing('customer');
         $email = $order->customer?->email;
 
-        $logBase = [
-            'order_id'       => $order->id,
-            'order_number'   => $order->order_number,
-            'shipment_type'  => $type,
-            'status_trigger' => $newStatus,
-            'customer_name'  => $order->customer?->name,
-            'customer_email' => $email,
-        ];
+        // No email on file — nothing to log, nothing to send
+        if (!$email) return;
 
-        if (!EmailNotificationSetting::isEnabled($type, $newStatus)) {
-            return; // status not enabled for email — silently do nothing, no log noise
-        }
+        $template = EmailTemplate::forStatus($newStatus);
+        if (!$template->enabled) return;
 
-        if (!$email) {
-            try { EmailLog::create($logBase + ['subject' => null, 'sent_status' => 'skipped', 'error_message' => 'Customer has no email on file.', 'sent_at' => now()]); } catch (\Throwable $e) {}
-            return;
-        }
+        $mailableClass = match ($newStatus) {
+            'inbound' => ShipmentInboundMail::class,
+            'loading' => ShipmentLoadingMail::class,
+            default   => null,
+        };
+        if (!$mailableClass) return;
 
+        $subject = null;
         try {
-            $mailable = match (true) {
-                $type === 'sea' && $newStatus === 'inbound' => new ShipmentInboundMail($order),
-                $type === 'sea' && $newStatus === 'loading' => new ShipmentLoadingMail($order),
-                default => new ShipmentStatusMail($order, $newStatus),
-            };
-
-            $setting = EmailNotificationSetting::getFor($type, $newStatus);
-            $subjectForLog = $setting ? str_replace('{order_number}', $order->order_number, $setting->subject_template ?? '') : "Update on Shipment {$order->order_number}";
-
+            $mailable = new $mailableClass($order);
+            $subject  = $mailable->subjectLine ?? null;
             Mail::to($email)->send($mailable);
 
-            EmailLog::create($logBase + [
-                'subject'    => $subjectForLog,
-                'sent_status'=> 'sent',
-                'sent_at'    => now(),
+            EmailLog::create([
+                'status_key'   => $newStatus,
+                'order_id'     => $order->id,
+                'customer_id'  => $order->customer_id,
+                'recipient'    => $email,
+                'subject'      => $subject,
+                'success'      => true,
+                'sent_by'      => auth()->id(),
             ]);
         } catch (\Throwable $e) {
             Log::error('Shipment notification email failed', [
@@ -70,11 +59,15 @@ class ShipmentNotificationService
                 'error'    => $e->getMessage(),
             ]);
             try {
-                EmailLog::create($logBase + [
-                    'subject'       => null,
-                    'sent_status'   => 'failed',
+                EmailLog::create([
+                    'status_key'    => $newStatus,
+                    'order_id'      => $order->id,
+                    'customer_id'   => $order->customer_id,
+                    'recipient'     => $email,
+                    'subject'       => $subject,
+                    'success'       => false,
                     'error_message' => $e->getMessage(),
-                    'sent_at'       => now(),
+                    'sent_by'       => auth()->id(),
                 ]);
             } catch (\Throwable $e2) {}
         }

@@ -192,6 +192,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('/settings/branding', [SettingsController::class, 'updateBranding'])->name('settings.branding');
+        Route::prefix('emails')->name('emails.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\EmailSettingsController::class, 'index'])->name('index');
+            Route::post('/{statusKey}/update', [\App\Http\Controllers\EmailSettingsController::class, 'updateTemplate'])->name('update-template');
+            Route::post('/{statusKey}/toggle', [\App\Http\Controllers\EmailSettingsController::class, 'toggleTemplate'])->name('toggle-template');
+            Route::post('/{statusKey}/reset', [\App\Http\Controllers\EmailSettingsController::class, 'resetTemplate'])->name('reset-template');
+        });
         Route::post('/settings/backup', [SettingsController::class, 'backup'])->name('settings.backup');
         Route::post('/settings/restore', [SettingsController::class, 'restore'])->name('settings.restore');
 

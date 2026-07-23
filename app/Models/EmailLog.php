@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\Schema;
 class EmailLog extends Model
 {
     protected $fillable = [
-        'order_id', 'order_number', 'shipment_type', 'status_trigger',
-        'customer_name', 'customer_email', 'subject', 'sent_status',
-        'error_message', 'sent_at',
+        'status_key', 'order_id', 'customer_id', 'recipient', 'subject',
+        'success', 'error_message', 'sent_by',
     ];
 
-    protected $casts = ['sent_at' => 'datetime'];
+    protected $casts = ['success' => 'boolean'];
 
-    public function order() { return $this->belongsTo(Order::class); }
+    public function order()    { return $this->belongsTo(Order::class); }
+    public function customer() { return $this->belongsTo(Customer::class); }
 
     public static function ensureTable(): void
     {
@@ -23,21 +23,23 @@ class EmailLog extends Model
             if (!Schema::hasTable('email_logs')) {
                 Schema::create('email_logs', function ($t) {
                     $t->id();
+                    $t->string('status_key', 50);
                     $t->unsignedBigInteger('order_id')->nullable();
-                    $t->string('order_number')->nullable();
-                    $t->enum('shipment_type', ['air', 'sea'])->nullable();
-                    $t->string('status_trigger', 50)->nullable();
-                    $t->string('customer_name')->nullable();
-                    $t->string('customer_email')->nullable();
+                    $t->unsignedBigInteger('customer_id')->nullable();
+                    $t->string('recipient');
                     $t->string('subject')->nullable();
-                    $t->enum('sent_status', ['sent', 'failed', 'skipped'])->default('sent');
+                    $t->boolean('success')->default(true);
                     $t->text('error_message')->nullable();
-                    $t->timestamp('sent_at')->nullable();
+                    $t->unsignedBigInteger('sent_by')->nullable();
                     $t->timestamps();
-                    $t->index(['shipment_type', 'status_trigger']);
-                    $t->index('order_id');
+                    $t->index(['status_key', 'created_at']);
                 });
             }
         } catch (\Throwable $e) {}
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return EmailTemplate::$statusLabels[$this->status_key] ?? ucwords(str_replace('_', ' ', $this->status_key));
     }
 }

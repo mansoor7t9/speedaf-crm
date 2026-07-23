@@ -607,9 +607,6 @@ body {
         <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
             <i class="bi bi-sliders"></i> Invoice Settings
         </a>
-        <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
-            <i class="bi bi-envelope-paper-fill"></i> Email Notifications
-        </a>
         <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
             <i class="bi bi-gear-fill"></i> Settings
         </a>
@@ -628,9 +625,6 @@ body {
         </a>
         <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
             <i class="bi bi-sliders"></i> Invoice Settings
-        </a>
-        <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
-            <i class="bi bi-envelope-paper-fill"></i> Email Notifications
         </a>
         <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
             <i class="bi bi-gear-fill"></i> Settings

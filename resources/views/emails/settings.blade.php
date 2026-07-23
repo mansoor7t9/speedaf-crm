@@ -133,7 +133,7 @@ $vars = \App\Models\EmailNotificationSetting::$variableDescriptions;
                         <button type="button" class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:8px;font-size:.72rem;font-weight:700;" onclick="scrollToPreview()"><i class="bi bi-eye me-1"></i>Preview</button>
                     </div>
                 </div>
-                <div id="editorBody" class="es-editor-body" contenteditable="true">{{ $selected->intro_message }}</div>
+                <div id="editorBody" class="es-editor-body" contenteditable="true">{!! $selected->intro_message !!}</div>
                 <textarea name="intro_message" id="introHidden" style="display:none;"></textarea>
                 <div class="d-flex justify-content-between mt-2">
                     <small class="text-muted">Tip: Click on Variables to insert dynamic values</small>
@@ -207,20 +207,20 @@ function insertVar(code) {
 function syncHidden() {
     const editor = document.getElementById('editorBody');
     const hidden = document.getElementById('introHidden');
-    hidden.value = editor.innerText;
+    hidden.value = editor.innerHTML;
     document.getElementById('charCount').textContent = 'Characters: ' + editor.innerText.length;
     updatePreview();
 }
 
 function updatePreview() {
     let subj = document.getElementById('subjectInput')?.value || '';
-    let body = document.getElementById('editorBody')?.innerText || '';
+    let body = document.getElementById('editorBody')?.innerHTML || '';
     Object.keys(sampleData).forEach(k => {
         subj = subj.split(k).join(sampleData[k]);
         body = body.split(k).join(sampleData[k]);
     });
     document.getElementById('pvSubject').textContent = subj;
-    document.getElementById('pvBody').innerHTML = body.replace(/\n/g, '<br>');
+    document.getElementById('pvBody').innerHTML = body;
 }
 
 function switchPreview(el) {

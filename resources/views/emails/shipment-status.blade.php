@@ -16,7 +16,7 @@ $s = \App\Models\InvoiceSetting::getSettings();
 
     <tr><td style="padding:28px;">
         <div style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:4px;">Hi {{ $o->customer?->name ?? 'Customer' }},</div>
-        <p style="font-size:.92rem;color:#475569;line-height:1.6;margin:0 0 20px;">{{ $introMessage }}</p>
+        <p style="font-size:.92rem;color:#475569;line-height:1.6;margin:0 0 20px;">{!! $introMessage !!}</p>
 
         <table role="presentation" width="100%" style="background:#f8fafc;border-radius:10px;">
             <tr><td style="padding:14px 18px;">

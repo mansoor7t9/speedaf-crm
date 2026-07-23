@@ -18,15 +18,27 @@ $s = \App\Models\InvoiceSetting::getSettings();
         <div style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:4px;">Hi {{ $o->customer?->name ?? 'Customer' }},</div>
         <p style="font-size:.92rem;color:#475569;line-height:1.6;margin:0 0 20px;">{!! $introMessage !!}</p>
 
-        <table role="presentation" width="100%" style="background:#f8fafc;border-radius:10px;">
-            <tr><td style="padding:14px 18px;">
-                <table role="presentation" width="100%" style="font-size:.86rem;color:#334155;">
-                    <tr><td style="padding:6px 0;color:#94a3b8;">Order Number</td><td style="padding:6px 0;text-align:right;font-weight:700;">{{ $o->order_number }}</td></tr>
-                    <tr><td style="padding:6px 0;color:#94a3b8;">Service</td><td style="padding:6px 0;text-align:right;font-weight:700;">{{ strtoupper($o->shipment_type) }} Freight</td></tr>
-                    <tr><td style="padding:6px 0;color:#94a3b8;">Current Status</td><td style="padding:6px 0;text-align:right;">
-                        <span style="background:#fff7ed;color:#c2410c;font-weight:700;font-size:.78rem;padding:3px 10px;border-radius:20px;">{{ $statusLabel }}</span>
-                    </td></tr>
-                    @if($o->speedaf_tracking_number)<tr><td style="padding:6px 0;color:#94a3b8;">Tracking Number</td><td style="padding:6px 0;text-align:right;font-weight:700;">{{ $o->speedaf_tracking_number }}</td></tr>@endif
+        <table role="presentation" width="100%" style="background:linear-gradient(135deg,#fff7ed,#fffbf5);border:1px solid #ffe4c4;border-radius:12px;">
+            <tr><td style="padding:18px 20px;">
+                <table role="presentation" width="100%">
+                    <tr>
+                        <td style="padding-bottom:12px;">
+                            <span style="font-size:.68rem;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.5px;">Current Status</span><br>
+                            <span style="background:#ff8300;color:#fff;font-weight:700;font-size:.86rem;padding:5px 14px;border-radius:20px;display:inline-block;margin-top:6px;">{{ $statusLabel }}</span>
+                        </td>
+                    </tr>
+                </table>
+                <table role="presentation" width="100%" style="font-size:.84rem;color:#334155;border-top:1px solid #ffe4c4;padding-top:2px;">
+                    <tr>
+                        <td style="padding:8px 0;color:#94a3b8;">&#128230;&nbsp; Service</td>
+                        <td style="padding:8px 0;text-align:right;font-weight:700;">{{ strtoupper($o->shipment_type) }} Freight</td>
+                    </tr>
+                    @if($o->speedaf_tracking_number)
+                    <tr>
+                        <td style="padding:8px 0;color:#94a3b8;">&#128205;&nbsp; Tracking Number</td>
+                        <td style="padding:8px 0;text-align:right;font-weight:700;">{{ $o->speedaf_tracking_number }}</td>
+                    </tr>
+                    @endif
                 </table>
             </td></tr>
         </table>

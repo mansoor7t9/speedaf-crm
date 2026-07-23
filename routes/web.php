@@ -144,6 +144,25 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {
+        // Diagnostic — confirms the deployed code version and DB seeding state for email statuses
+        Route::get('/email-settings-status', function () {
+            \App\Models\EmailNotificationSetting::ensureTable();
+            $err = null;
+            try {
+                \App\Models\EmailNotificationSetting::ensureTable();
+            } catch (\Throwable $e) {
+                $err = $e->getMessage();
+            }
+            return response()->json([
+                'catalog_has_air_shipment_inbound' => isset(\App\Models\EmailNotificationSetting::$catalog['air']['shipment_inbound']),
+                'db_has_air_shipment_inbound_row'  => \App\Models\EmailNotificationSetting::where('shipment_type','air')->where('status','shipment_inbound')->exists(),
+                'all_air_statuses_in_db'           => \App\Models\EmailNotificationSetting::where('shipment_type','air')->pluck('status'),
+                'all_air_statuses_in_catalog'       => array_keys(\App\Models\EmailNotificationSetting::$catalog['air'] ?? []),
+                'ensure_table_error'                => $err,
+                'deployed_at_check'                 => now()->toDateTimeString(),
+            ]);
+        });
+
         // Quick mail config test — sends a real test email via the configured SMTP to confirm it works
         Route::get('/test-mail', function () {
             // Force-refresh the mail config from live env vars, bypassing any stale cached config

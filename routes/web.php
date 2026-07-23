@@ -146,26 +146,38 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::middleware('admin')->group(function () {
         // Quick mail config test — sends a real test email via the configured SMTP to confirm it works
         Route::get('/test-mail', function () {
+            // Force-refresh the mail config from live env vars, bypassing any stale cached config
+            $resendKey = env('RESEND_API_KEY') ?: env('RESEND_KEY');
+            if ($resendKey) {
+                config(['services.resend.key' => $resendKey]);
+            }
+            if (env('MAIL_MAILER')) config(['mail.default' => env('MAIL_MAILER')]);
+            if (env('MAIL_FROM_ADDRESS')) config(['mail.from.address' => env('MAIL_FROM_ADDRESS')]);
+            if (env('MAIL_FROM_NAME')) config(['mail.from.name' => env('MAIL_FROM_NAME')]);
+
             try {
                 \Illuminate\Support\Facades\Mail::raw(
-                    "This is a test email from your Speedaf CRM.\n\nIf you're reading this, your SMTP configuration (MAIL_HOST/MAIL_USERNAME/MAIL_PASSWORD) is working correctly!\n\nSent at: " . now(),
+                    "This is a test email from your Speedaf CRM.\n\nIf you're reading this, your mail configuration is working correctly!\n\nSent at: " . now(),
                     function ($msg) {
                         $to = request('to', config('mail.from.address'));
                         $msg->to($to)->subject('Speedaf CRM — Test Email');
                     }
                 );
                 return response()->json([
-                    'success' => true,
-                    'message' => 'Test email sent (or queued) successfully via ' . config('mail.mailers.smtp.host', 'unknown host'),
-                    'mailer'  => config('mail.default'),
-                    'from'    => config('mail.from.address'),
+                    'success'          => true,
+                    'message'          => 'Test email sent successfully via ' . config('mail.default'),
+                    'mailer'           => config('mail.default'),
+                    'from'             => config('mail.from.address'),
+                    'resend_key_set'   => !empty($resendKey),
+                    'resend_key_length'=> strlen((string) $resendKey),
                 ]);
             } catch (\Throwable $e) {
                 return response()->json([
-                    'success' => false,
-                    'error'   => $e->getMessage(),
-                    'mailer'  => config('mail.default'),
-                    'host'    => config('mail.mailers.smtp.host'),
+                    'success'          => false,
+                    'error'            => $e->getMessage(),
+                    'mailer'           => config('mail.default'),
+                    'resend_key_set'   => !empty($resendKey),
+                    'resend_key_length'=> strlen((string) $resendKey),
                 ], 500);
             }
         })->name('test-mail');

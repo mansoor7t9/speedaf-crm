@@ -194,9 +194,7 @@ class BulkScanController extends Controller
 
         DB::table('orders')->where('id', $order->id)->update($updateData);
 
-        if ($type === 'sea' && $status === 'loading') {
-            \App\Services\ShipmentNotificationService::notify($order->fresh(), 'loading');
-        }
+        \App\Services\ShipmentNotificationService::notify($order->fresh(), $status);
 
         try {
             $notes = 'Bulk scan status update';
@@ -330,9 +328,7 @@ class BulkScanController extends Controller
 
             DB::table('orders')->where('id', $order->id)->update($updateData);
 
-            if ($type === 'sea' && $status === 'loading') {
-                \App\Services\ShipmentNotificationService::notify($order->fresh(), 'loading');
-            }
+            \App\Services\ShipmentNotificationService::notify($order->fresh(), $status);
 
             $notes = 'Bulk scan status update';
             if ($extraData) $notes .= ' — ' . collect($extraDef)->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');

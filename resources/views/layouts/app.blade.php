@@ -462,6 +462,9 @@ body {
         <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread }}</span>
         @endif
     </a>
+    <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
+        <i class="bi bi-envelope-fill"></i> Emails
+    </a>
     <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
         <i class="bi bi-chat-square-text"></i> Complaints
     </a>
@@ -560,6 +563,9 @@ body {
             @if($waUnread2 > 0)
             <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread2 }}</span>
             @endif
+        </a>
+        <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
+            <i class="bi bi-envelope-fill"></i> Emails
         </a>
     </div>
 

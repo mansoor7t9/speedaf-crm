@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
+
+class EmailLog extends Model
+{
+    protected $fillable = [
+        'order_id', 'order_number', 'shipment_type', 'status_trigger',
+        'customer_name', 'customer_email', 'subject', 'sent_status',
+        'error_message', 'sent_at',
+    ];
+
+    protected $casts = ['sent_at' => 'datetime'];
+
+    public function order() { return $this->belongsTo(Order::class); }
+
+    public static function ensureTable(): void
+    {
+        try {
+            if (!Schema::hasTable('email_logs')) {
+                Schema::create('email_logs', function ($t) {
+                    $t->id();
+                    $t->unsignedBigInteger('order_id')->nullable();
+                    $t->string('order_number')->nullable();
+                    $t->enum('shipment_type', ['air', 'sea'])->nullable();
+                    $t->string('status_trigger', 50)->nullable();
+                    $t->string('customer_name')->nullable();
+                    $t->string('customer_email')->nullable();
+                    $t->string('subject')->nullable();
+                    $t->enum('sent_status', ['sent', 'failed', 'skipped'])->default('sent');
+                    $t->text('error_message')->nullable();
+                    $t->timestamp('sent_at')->nullable();
+                    $t->timestamps();
+                    $t->index(['shipment_type', 'status_trigger']);
+                    $t->index('order_id');
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+}

@@ -522,6 +522,11 @@ public function show(Order $order)
             ]);
         } catch (\Exception $e) {}
 
+        // Email the customer if this status is enabled in Email Notification Settings
+        if ($newStatus !== $old) {
+            \App\Services\ShipmentNotificationService::notify($order->fresh(), $newStatus);
+        }
+
         return response()->json([
             'success' => true,
             'status'  => $order->fresh()->status_label,

@@ -330,6 +330,11 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     Route::get('/sales-performance', [\App\Http\Controllers\SalesReportController::class, 'index'])->name('sales.performance');
     Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
+    Route::prefix('emails')->name('emails.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\EmailController::class, 'index'])->name('index');
+        Route::get('/settings', [\App\Http\Controllers\EmailController::class, 'settings'])->name('settings');
+        Route::post('/settings', [\App\Http\Controllers\EmailController::class, 'updateSettings'])->name('settings.update');
+    });
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsAppInboxController::class, 'index'])->name('index');
         Route::post('/{conversation}/send', [\App\Http\Controllers\WhatsAppInboxController::class, 'send'])->name('send');

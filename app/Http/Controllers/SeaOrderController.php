@@ -462,8 +462,8 @@ class SeaOrderController extends Controller
             'created_at' => now(),
         ]);
 
-        // Email the customer a summary (Inbound) or ETD/ETA update (Loading) — never blocks the response
-        if (in_array($newStatus, ['inbound', 'loading']) && $newStatus !== $old) {
+        // Email the customer if this status is enabled in Email Notification Settings
+        if ($newStatus !== $old) {
             \App\Services\ShipmentNotificationService::notify($sea->fresh(), $newStatus);
         }
 

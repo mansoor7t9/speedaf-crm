@@ -360,10 +360,19 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     });
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsAppInboxController::class, 'index'])->name('index');
+        Route::get('/analytics', [\App\Http\Controllers\WhatsAppInboxController::class, 'analytics'])->name('analytics');
+        Route::get('/settings', [\App\Http\Controllers\WhatsAppInboxController::class, 'settings'])->name('settings');
+        Route::post('/settings', [\App\Http\Controllers\WhatsAppInboxController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/canned-replies', [\App\Http\Controllers\WhatsAppInboxController::class, 'cannedReplies'])->name('canned-replies');
+        Route::post('/canned-replies', [\App\Http\Controllers\WhatsAppInboxController::class, 'storeCannedReply'])->name('canned-replies.store');
+        Route::delete('/canned-replies/{cannedReply}', [\App\Http\Controllers\WhatsAppInboxController::class, 'deleteCannedReply'])->name('canned-replies.delete');
+        Route::post('/tags', [\App\Http\Controllers\WhatsAppInboxController::class, 'storeTag'])->name('tags.store');
         Route::post('/{conversation}/send', [\App\Http\Controllers\WhatsAppInboxController::class, 'send'])->name('send');
         Route::post('/{conversation}/assign', [\App\Http\Controllers\WhatsAppInboxController::class, 'assign'])->name('assign');
         Route::post('/{conversation}/status', [\App\Http\Controllers\WhatsAppInboxController::class, 'updateStatus'])->name('status');
         Route::post('/{conversation}/link-customer', [\App\Http\Controllers\WhatsAppInboxController::class, 'linkCustomer'])->name('link-customer');
+        Route::post('/{conversation}/tag', [\App\Http\Controllers\WhatsAppInboxController::class, 'toggleTag'])->name('toggle-tag');
+        Route::post('/{conversation}/note', [\App\Http\Controllers\WhatsAppInboxController::class, 'addNote'])->name('add-note');
     });
     Route::post('/crm-tickets/{crmTicket}/reply', [CrmTicketController::class, 'reply'])->name('crm-tickets.reply');
     Route::post('/crm-tickets/{crmTicket}/assign', [CrmTicketController::class, 'assign'])->name('crm-tickets.assign');

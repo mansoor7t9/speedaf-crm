@@ -135,6 +135,34 @@ class WhatsAppService
             $conversation->update(['customer_name' => $customerName]);
         }
 
+        if ($conversation->wasRecentlyCreated) {
+            $this->autoAssign($conversation);
+        }
+
         return $conversation;
+    }
+
+    /**
+     * Round-robin auto-assignment for brand-new conversations.
+     * Only runs if enabled in Settings (whatsapp_auto_assign = 1).
+     * Cycles through active agents (admins + anyone with can_manage_crm_tickets),
+     * remembering the last-assigned agent so the next new chat goes to the next one.
+     */
+    protected function autoAssign(WhatsappConversation $conversation): void
+    {
+        try {
+            if (\App\Models\Setting::get('whatsapp_auto_assign', '0') !== '1') return;
+
+            $agents = \App\Models\User::where('status', 'active')
+                ->where(fn($q) => $q->whereIn('role', ['super_admin', 'admin'])->orWhere('can_manage_crm_tickets', 1))
+                ->orderBy('id')->get();
+            if ($agents->isEmpty()) return;
+
+            $lastId = (int) \App\Models\Setting::get('whatsapp_last_assigned_agent_id', 0);
+            $next = $agents->first(fn($a) => $a->id > $lastId) ?? $agents->first();
+
+            $conversation->update(['assigned_to' => $next->id]);
+            \App\Models\Setting::updateOrCreate(['key' => 'whatsapp_last_assigned_agent_id'], ['value' => $next->id]);
+        } catch (\Throwable $e) {}
     }
 }

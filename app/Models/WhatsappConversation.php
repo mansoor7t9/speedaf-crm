@@ -20,6 +20,18 @@ class WhatsappConversation extends Model
     public function assignedAgent(): BelongsTo { return $this->belongsTo(User::class, 'assigned_to'); }
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class, 'customer_id'); }
     public function lastMessage() { return $this->hasOne(WhatsappMessage::class, 'conversation_id')->latestOfMany(); }
+    public function tags() { return $this->belongsToMany(WhatsappTag::class, 'whatsapp_conversation_tag', 'conversation_id', 'tag_id'); }
+    public function notes() { return $this->hasMany(WhatsappNote::class, 'conversation_id')->latest(); }
+
+    // Response time in minutes: first inbound message -> first outbound reply after it
+    public function getFirstResponseMinutesAttribute(): ?int
+    {
+        $firstInbound = $this->messages->firstWhere('direction', 'inbound');
+        if (!$firstInbound) return null;
+        $firstReply = $this->messages->where('direction', 'outbound')->where('created_at', '>', $firstInbound->created_at)->sortBy('created_at')->first();
+        if (!$firstReply) return null;
+        return $firstInbound->created_at->diffInMinutes($firstReply->created_at);
+    }
 
     public static function ensureTables(): void
     {
@@ -51,6 +63,42 @@ class WhatsappConversation extends Model
                     $t->string('media_url')->nullable();
                     $t->enum('status', ['queued','sent','delivered','read','failed'])->default('queued');
                     $t->text('failure_reason')->nullable();
+                    $t->timestamps();
+                    $t->index('conversation_id');
+                });
+            }
+            if (!Schema::hasTable('whatsapp_tags')) {
+                Schema::create('whatsapp_tags', function ($t) {
+                    $t->id();
+                    $t->string('name');
+                    $t->string('color', 20)->default('#ff8300');
+                    $t->timestamps();
+                });
+            }
+            if (!Schema::hasTable('whatsapp_conversation_tag')) {
+                Schema::create('whatsapp_conversation_tag', function ($t) {
+                    $t->id();
+                    $t->unsignedBigInteger('conversation_id');
+                    $t->unsignedBigInteger('tag_id');
+                    $t->timestamps();
+                    $t->unique(['conversation_id', 'tag_id']);
+                });
+            }
+            if (!Schema::hasTable('whatsapp_canned_replies')) {
+                Schema::create('whatsapp_canned_replies', function ($t) {
+                    $t->id();
+                    $t->string('title');
+                    $t->text('message');
+                    $t->unsignedBigInteger('created_by')->nullable();
+                    $t->timestamps();
+                });
+            }
+            if (!Schema::hasTable('whatsapp_notes')) {
+                Schema::create('whatsapp_notes', function ($t) {
+                    $t->id();
+                    $t->unsignedBigInteger('conversation_id');
+                    $t->text('note');
+                    $t->unsignedBigInteger('created_by')->nullable();
                     $t->timestamps();
                     $t->index('conversation_id');
                 });

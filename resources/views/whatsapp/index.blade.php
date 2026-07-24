@@ -39,6 +39,11 @@ $notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token'
         <h1 class="page-title mb-0"><i class="bi bi-whatsapp me-2" style="color:#25d366;"></i>WhatsApp Inbox</h1>
         <p class="page-subtitle mb-0">All customer WhatsApp conversations in one shared team inbox</p>
     </div>
+    <div class="d-flex gap-2">
+        <a href="{{ route('whatsapp.analytics') }}" class="btn btn-sm" style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-weight:700;font-size:.78rem;"><i class="bi bi-graph-up me-1"></i>Analytics</a>
+        <a href="{{ route('whatsapp.canned-replies') }}" class="btn btn-sm" style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-weight:700;font-size:.78rem;"><i class="bi bi-chat-square-text me-1"></i>Canned Replies</a>
+        <a href="{{ route('whatsapp.settings') }}" class="btn btn-sm" style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-weight:700;font-size:.78rem;"><i class="bi bi-gear-fill me-1"></i>Settings</a>
+    </div>
 </div>
 
 @if($notConfigured)
@@ -80,9 +85,15 @@ $notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token'
                 <a href="{{ route('whatsapp.index', array_merge(request()->except('page'),['tab'=>$tk])) }}" class="wa-tab {{ $tab===$tk?'active':'' }}">{{ $tl }}</a>
                 @endforeach
             </div>
-            <form method="GET" class="p-2" style="border-bottom:1px solid #f8fafc;">
+            <form method="GET" class="p-2 d-flex gap-2" style="border-bottom:1px solid #f8fafc;">
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <input type="text" name="search" class="form-control form-control-sm" placeholder="Search name or number..." value="{{ request('search') }}" style="border-radius:9px;font-size:.8rem;" onchange="this.form.submit()">
+                <select name="tag" class="form-select form-select-sm" style="border-radius:9px;font-size:.78rem;max-width:110px;" onchange="this.form.submit()">
+                    <option value="">All Tags</option>
+                    @foreach($allTags as $t)
+                    <option value="{{ $t->id }}" {{ request('tag')==$t->id?'selected':'' }}>{{ $t->name }}</option>
+                    @endforeach
+                </select>
             </form>
             <div style="max-height:640px;overflow-y:auto;">
                 @forelse($conversations as $c)
@@ -98,6 +109,13 @@ $notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token'
                                 <span style="font-size:.72rem;color:#64748b;" class="text-truncate">{{ \Illuminate\Support\Str::limit($c->lastMessage?->body ?? 'No messages yet', 32) }}</span>
                                 @if($c->unread_count > 0)<span class="unread-badge">{{ $c->unread_count }}</span>@endif
                             </div>
+                            @if($c->tags->count())
+                            <div class="mt-1">
+                                @foreach($c->tags as $t)
+                                <span style="background:{{ $t->color }}1a;color:{{ $t->color }};font-size:.6rem;font-weight:700;padding:1px 7px;border-radius:9px;margin-right:3px;">{{ $t->name }}</span>
+                                @endforeach
+                            </div>
+                            @endif
                         </div>
                     </div>
                 </a>
@@ -142,10 +160,22 @@ $notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token'
                 <div class="text-center py-5" style="color:#667781;">No messages in this conversation yet</div>
                 @endforelse
             </div>
-            <form method="POST" action="{{ route('whatsapp.send', $selected) }}" class="d-flex gap-2 p-3" style="border-top:1px solid #f8fafc;">
+            <form method="POST" action="{{ route('whatsapp.send', $selected) }}" class="p-3" style="border-top:1px solid #f8fafc;">
                 @csrf
-                <input type="text" name="message" class="form-control" placeholder="Type a message..." required style="border-radius:20px;font-size:.84rem;" {{ $notConfigured ? 'disabled' : '' }}>
-                <button class="btn" style="background:#25d366;color:#fff;border-radius:50%;width:42px;height:42px;flex-shrink:0;" {{ $notConfigured ? 'disabled' : '' }}><i class="bi bi-send-fill"></i></button>
+                @if($cannedReplies->count())
+                <div class="mb-2">
+                    <select id="cannedPicker" class="form-select form-select-sm" style="border-radius:9px;font-size:.76rem;max-width:220px;" onchange="insertCanned(this)">
+                        <option value="">Quick reply...</option>
+                        @foreach($cannedReplies as $cr)
+                        <option value="{{ addslashes($cr->message) }}">{{ $cr->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
+                <div class="d-flex gap-2">
+                    <input type="text" id="msgInput" name="message" class="form-control" placeholder="Type a message..." required style="border-radius:20px;font-size:.84rem;" {{ $notConfigured ? 'disabled' : '' }}>
+                    <button class="btn" style="background:#25d366;color:#fff;border-radius:50%;width:42px;height:42px;flex-shrink:0;" {{ $notConfigured ? 'disabled' : '' }}><i class="bi bi-send-fill"></i></button>
+                </div>
             </form>
         </div>
     </div>
@@ -177,6 +207,49 @@ $notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token'
                     <button class="btn btn-sm" style="background:{{ $selected->status===$sv ? '#25d366' : '#f1f5f9' }};color:{{ $selected->status===$sv ? '#fff' : '#475569' }};border-radius:8px;font-size:.74rem;font-weight:700;">{{ $sl }}</button>
                 </form>
                 @endforeach
+            </div>
+        </div>
+
+        <div class="side-card">
+            <div class="side-card-title">Tags</div>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                @forelse($allTags as $t)
+                @php $has = $selected->tags->contains($t->id); @endphp
+                <form method="POST" action="{{ route('whatsapp.toggle-tag', $selected) }}">
+                    @csrf<input type="hidden" name="tag_id" value="{{ $t->id }}">
+                    <button type="submit" style="background:{{ $has ? $t->color : '#f1f5f9' }};color:{{ $has ? '#fff' : '#64748b' }};border:none;font-size:.68rem;font-weight:700;padding:4px 10px;border-radius:9px;">
+                        {{ $has ? '✓ ' : '' }}{{ $t->name }}
+                    </button>
+                </form>
+                @empty
+                <span style="font-size:.74rem;color:#94a3b8;">No tags yet</span>
+                @endforelse
+            </div>
+            <button type="button" class="btn btn-sm w-100" style="background:#f8fafc;border:1px dashed #e2e8f0;border-radius:8px;font-size:.72rem;color:#475569;" onclick="document.getElementById('newTagRow').classList.toggle('d-none')"><i class="bi bi-plus"></i> New Tag</button>
+            <form method="POST" action="{{ route('whatsapp.tags.store') }}" id="newTagRow" class="d-none mt-2 d-flex gap-1">
+                @csrf
+                <input type="text" name="name" class="form-control form-control-sm" placeholder="Tag name" required style="border-radius:8px;">
+                <input type="color" name="color" value="#ff8300" class="form-control form-control-sm" style="width:40px;padding:2px;border-radius:8px;">
+                <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:8px;">Add</button>
+            </form>
+        </div>
+
+        <div class="side-card">
+            <div class="side-card-title">Internal Notes <span style="font-size:.66rem;color:#94a3b8;font-weight:500;">(not visible to customer)</span></div>
+            <form method="POST" action="{{ route('whatsapp.add-note', $selected) }}" class="d-flex gap-1 mb-2">
+                @csrf
+                <textarea name="note" rows="2" class="form-control form-control-sm" placeholder="Add a note for your team..." required style="border-radius:8px;font-size:.78rem;"></textarea>
+                <button class="btn btn-sm" style="background:#f1f5f9;border-radius:8px;flex-shrink:0;"><i class="bi bi-plus-lg"></i></button>
+            </form>
+            <div style="max-height:180px;overflow-y:auto;">
+                @forelse($selected->notes as $n)
+                <div style="background:#fefce8;border:1px solid #fef08a;border-radius:8px;padding:8px 10px;margin-bottom:6px;">
+                    <div style="font-size:.76rem;color:#713f12;">{{ $n->note }}</div>
+                    <div style="font-size:.62rem;color:#a16207;margin-top:3px;">{{ $n->createdBy?->name ?? 'System' }} &middot; {{ $n->created_at->diffForHumans() }}</div>
+                </div>
+                @empty
+                <span style="font-size:.74rem;color:#94a3b8;">No notes yet</span>
+                @endforelse
             </div>
         </div>
 
@@ -212,5 +285,12 @@ $notConfigured = empty(env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token'
 <script>
 const chatBody = document.getElementById('chatBody');
 if (chatBody) chatBody.scrollTop = chatBody.scrollHeight;
+
+function insertCanned(el) {
+    if (!el.value) return;
+    const input = document.getElementById('msgInput');
+    if (input) { input.value = el.value; input.focus(); }
+    el.selectedIndex = 0;
+}
 </script>
 @endpush

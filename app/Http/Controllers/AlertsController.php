@@ -44,8 +44,8 @@ class AlertsController extends Controller
 
         // ── SEA ORDERS ──────────────────────────────────
         $seaStatusLabels = [
-            'pending'=>'Pending','inbound'=>'Inbound','loading'=>'Loading',
-            'arrived'=>'Arrived','customs'=>'Customs','khi_warehouse'=>'Karachi WH','last_mile'=>'Last Mile'
+            'pending'=>'Pickup','inbound'=>'Picked up','loading'=>'Departed',
+            'arrived'=>'Arrived','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile'
         ];
         $activeSeaStatuses = array_keys($seaStatusLabels);
 

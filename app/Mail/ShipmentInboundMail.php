@@ -23,7 +23,7 @@ class ShipmentInboundMail extends Mailable
         $setting = EmailNotificationSetting::getFor('sea', 'inbound');
         $default = EmailNotificationSetting::$catalog['sea']['inbound'];
 
-        $vars = EmailNotificationSetting::buildVars($this->order, 'Inbound');
+        $vars = EmailNotificationSetting::buildVars($this->order, 'Picked up');
 
         $this->subjectLine = strtr($setting->subject_template ?: $default['subject'], $vars);
         $this->introText   = strtr($setting->intro_message ?: $default['intro'], $vars);

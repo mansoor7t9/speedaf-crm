@@ -2,9 +2,22 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 
 class Order extends Model {
     use SoftDeletes;
+
+    public static function ensureSelfReceiveColumns(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'self_received')) {
+                Schema::table('orders', function ($t) {
+                    $t->boolean('self_received')->default(false);
+                    $t->string('received_name')->nullable();
+                    $t->string('received_number')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
 
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
@@ -22,6 +35,7 @@ class Order extends Model {
         'speedaf_tracking_number',
         'tcs_tracking_number','local_courier',
         'payment_received','payment_received_at',
+        'self_received','received_name','received_number',
         'invoice_id','assigned_to','created_by','branch_id'
     ];
 

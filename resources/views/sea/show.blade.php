@@ -21,6 +21,7 @@
             <span style="background:{{ $sc }};color:#fff;padding:4px 12px;border-radius:6px;font-size:.78rem;font-weight:700;">{{ $currentLabel }}</span>
             <span style="background:rgba(14,165,233,.1);color:#0ea5e9;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-water me-1"></i>SEA CARGO</span>
             @if($sea->payment_received)<span style="background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>@endif
+            @if($sea->self_received ?? false)<span style="background:rgba(139,92,246,.1);color:#8b5cf6;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;" title="{{ $sea->received_name }} — {{ $sea->received_number }}"><i class="bi bi-person-check-fill me-1"></i>Self-Received: {{ $sea->received_name }}</span>@endif
         </div>
         <p class="page-subtitle">{{ $sea->customer->name ?? 'Deleted Customer' }} &nbsp;·&nbsp; {{ $sea->created_at->format('d M Y') }}</p>
     </div>
@@ -337,6 +338,35 @@
     </div>
 </div>
 
+{{-- Last Mile: courier delivery vs customer self-pickup from warehouse --}}
+<div class="modal fade" id="seaShowDeliveryModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(139,92,246,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">How is this shipment being delivered?</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+
+                <button class="btn btn-outline-secondary w-100 mb-3 text-start d-flex align-items-center gap-2" style="border-radius:10px;padding:12px 14px;" onclick="confirmSeaCourier()">
+                    <i class="bi bi-truck" style="font-size:1.2rem;color:#8b5cf6;"></i>
+                    <div>
+                        <div class="fw-700" style="font-size:.85rem;">Send via Courier</div>
+                        <div style="font-size:.72rem;color:#94a3b8;">Moves to Last Mile — a courier company will deliver it</div>
+                    </div>
+                </button>
+
+                <hr class="my-2">
+                <div class="fw-700 mb-2" style="font-size:.82rem;"><i class="bi bi-person-check me-1" style="color:#10b981;"></i>Customer Self-Pickup</div>
+                <div style="font-size:.72rem;color:#94a3b8;margin-bottom:10px;">Customer received it themselves from the warehouse — this marks the shipment Delivered directly.</div>
+                <input type="text" id="ss_received_name" class="form-control form-control-sm mb-2" placeholder="Receiver's full name">
+                <input type="text" id="ss_received_number" class="form-control form-control-sm mb-3" placeholder="Receiver's phone number">
+                <button class="btn btn-success btn-sm w-100 fw-600" onclick="confirmSeaSelfReceive()"><i class="bi bi-check2-circle me-1"></i>Mark as Delivered (Self-Received)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
 const seaId = {{ $sea->id }};
@@ -375,11 +405,32 @@ function triggerSeaNext(nextStatus) {
         new bootstrap.Modal(document.getElementById('seaShowBookingModal')).show();
     } else if (nextStatus === 'payment_received') {
         new bootstrap.Modal(document.getElementById('seaShowPayModal')).show();
+    } else if (nextStatus === 'last_mile') {
+        new bootstrap.Modal(document.getElementById('seaShowDeliveryModal')).show();
     } else {
         const btn = document.getElementById('seaShowNextBtn');
         if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
         doSeaUpdate(nextStatus, {});
     }
+}
+
+function confirmSeaCourier() {
+    bootstrap.Modal.getInstance(document.getElementById('seaShowDeliveryModal'))?.hide();
+    const btn = document.getElementById('seaShowNextBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
+    doSeaUpdate('last_mile', { delivery_method: 'courier' });
+}
+
+function confirmSeaSelfReceive() {
+    const name = document.getElementById('ss_received_name').value.trim();
+    const number = document.getElementById('ss_received_number').value.trim();
+    if (!name) { alert('Receiver ka naam likhna zaroori hai!'); return; }
+    if (!number) { alert('Receiver ka phone number likhna zaroori hai!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('seaShowDeliveryModal'))?.hide();
+    const btn = document.getElementById('seaShowNextBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
+    // Note: backend converts this straight to 'delivered' status when delivery_method=self
+    doSeaUpdate('last_mile', { delivery_method: 'self', received_name: name, received_number: number });
 }
 
 

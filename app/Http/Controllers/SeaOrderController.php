@@ -13,26 +13,28 @@ use App\Models\InvoiceSetting;
 class SeaOrderController extends Controller
 {
     public static $seaStatuses = [
-        'pending'       => ['label'=>'Pending',    'color'=>'secondary', 'step'=>1],
-        'inbound'       => ['label'=>'Inbound',    'color'=>'warning',   'step'=>2],
-        'loading'       => ['label'=>'Loading',    'color'=>'info',      'step'=>3],
-        'arrived'       => ['label'=>'Arrived',    'color'=>'success',   'step'=>4],
-        'customs'       => ['label'=>'Customs',    'color'=>'warning',   'step'=>5],
-        'khi_warehouse' => ['label'=>'Karachi WH', 'color'=>'success',   'step'=>6],
-        'last_mile'     => ['label'=>'Last Mile',  'color'=>'purple',    'step'=>7],
-        'delivered'     => ['label'=>'Delivered',  'color'=>'success',   'step'=>8],
+        'pending'          => ['label'=>'Pickup',      'color'=>'secondary', 'step'=>1],
+        'inbound'          => ['label'=>'Picked up',   'color'=>'warning',   'step'=>2],
+        'loading'          => ['label'=>'Departed',    'color'=>'info',      'step'=>3],
+        'arrived'          => ['label'=>'Arrived',     'color'=>'success',   'step'=>4],
+        'customs'          => ['label'=>'PK Customs',  'color'=>'warning',   'step'=>5],
+        'khi_warehouse'    => ['label'=>'KHI WH',      'color'=>'success',   'step'=>6],
+        'payment_received' => ['label'=>'Payment',     'color'=>'success',   'step'=>7],
+        'last_mile'        => ['label'=>'Last Mile',   'color'=>'purple',    'step'=>8],
+        'delivered'        => ['label'=>'Delivered',   'color'=>'success',   'step'=>9],
     ];
 
     public static function nextSeaStatus(string $current): ?string
     {
         $flow = [
-            'pending'       => 'inbound',
-            'inbound'       => 'loading',
-            'loading'       => 'arrived',
-            'arrived'       => 'customs',
-            'customs'       => 'khi_warehouse',
-            'khi_warehouse' => 'last_mile',
-            'last_mile'     => 'delivered',
+            'pending'          => 'inbound',
+            'inbound'          => 'loading',
+            'loading'          => 'customs',       // Arrived removed from the main flow
+            'arrived'          => 'customs',       // still honoured for older orders sitting on this status
+            'customs'          => 'khi_warehouse',
+            'khi_warehouse'    => 'payment_received',
+            'payment_received' => 'last_mile',
+            'last_mile'        => 'delivered',
         ];
         return $flow[$current] ?? null;
     }
@@ -199,6 +201,7 @@ class SeaOrderController extends Controller
 
     public function show(Order $sea)
     {
+        Order::ensureSelfReceiveColumns();
         try {
             $sea->load(['customer','items','history.changedBy','assignedTo']);
         } catch (\Exception $e) {
@@ -303,10 +306,29 @@ class SeaOrderController extends Controller
             ]);
         }
 
+        // Delivery branch: courier (Last Mile as usual) vs customer self-pickup (skip straight to Delivered)
+        $selfReceiveData = [];
+        if ($newStatus === 'last_mile' && $request->get('delivery_method') === 'self') {
+            $request->validate([
+                'received_name'   => 'required|string|max:120',
+                'received_number' => 'required|string|max:30',
+            ], [
+                'received_name.required'   => 'Jis ne shipment receive ki uska naam likhna zaroori hai.',
+                'received_number.required' => 'Receiver ka phone number likhna zaroori hai.',
+            ]);
+            Order::ensureSelfReceiveColumns();
+            $newStatus = 'delivered';
+            $selfReceiveData = [
+                'self_received'    => true,
+                'received_name'    => $request->received_name,
+                'received_number'  => $request->received_number,
+            ];
+        }
+
         // Force update sea_status directly first
         \DB::table('orders')->where('id', $sea->id)->update(['sea_status' => $newStatus]);
 
-        $updateData = ['sea_status' => $newStatus];
+        $updateData = array_merge(['sea_status' => $newStatus], $selfReceiveData);
 
         if ($request->hasFile('packing_list')) {
             $path = $request->file('packing_list')->store('packing-lists', 'public');
@@ -315,14 +337,15 @@ class SeaOrderController extends Controller
 
         // Also update main status for compatibility
         $statusMap = [
-            'pending'      => 'pending',
-            'inbound'      => 'shipment_inbound',
-            'loading'      => 'clearance_in_process',
-            'arrived'      => 'customs',
-            'customs'      => 'customs',
-            'khi_warehouse'=> 'khi_warehouse',
-            'last_mile'    => 'departed_for_tcs',
-            'delivered'    => 'delivered',
+            'pending'          => 'pending',
+            'inbound'          => 'shipment_inbound',
+            'loading'          => 'clearance_in_process',
+            'arrived'          => 'customs',
+            'customs'          => 'customs',
+            'khi_warehouse'    => 'khi_warehouse',
+            'payment_received' => 'payment_received',
+            'last_mile'        => 'departed_for_tcs',
+            'delivered'        => 'delivered',
         ];
         $updateData['status'] = $statusMap[$newStatus] ?? 'pending';
 

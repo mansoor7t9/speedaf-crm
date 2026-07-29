@@ -92,11 +92,11 @@
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
         @php
         $seaPipe = [
-            ['Pending',  $seaStats['pending'],      '#94a3b8', 'bi-clock',         'pending'],
-            ['Inbound',  $seaStats['inbound'],      '#ff8300', 'bi-box-seam',      'inbound'],
-            ['Loading',  $seaStats['loading'],      '#6366f1', 'bi-ship',          'loading'],
+            ['Pickup',    $seaStats['pending'],      '#94a3b8', 'bi-clock',         'pending'],
+            ['Picked up', $seaStats['inbound'],      '#ff8300', 'bi-box-seam',      'inbound'],
+            ['Departed',  $seaStats['loading'],      '#6366f1', 'bi-ship',          'loading'],
             ['Arrived',  $seaStats['arrived'],      '#10b981', 'bi-anchor',        'arrived'],
-            ['Customs',  $seaStats['customs'],      '#f59e0b', 'bi-shield-check',  'customs'],
+            ['PK Customs', $seaStats['customs'],      '#f59e0b', 'bi-shield-check',  'customs'],
             ['KHI WH',   $seaStats['khi_warehouse'],'#10b981', 'bi-building',     'khi_warehouse'],
             ['Last Mile',$seaStats['last_mile'],    '#8b5cf6', 'bi-truck',         'last_mile'],
             ['Delivered',$seaStats['delivered'],    '#059669', 'bi-check-circle',  'delivered'],

@@ -27,12 +27,12 @@ class EmailNotificationSetting extends Model
             'delivered'            => ['label' => 'Delivered',              'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered. Thank you for choosing Speedaf!'],
         ],
         'sea' => [
-            'inbound'          => ['label' => 'Inbound (Warehouse Summary)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived — Summary Attached', 'intro' => 'Your sea shipment has arrived at our warehouse and been checked in.'],
-            'loading'          => ['label' => 'Loading (ETD/ETA)',          'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Loaded — ETD & ETA Inside', 'intro' => 'Your goods have been loaded onto the vessel and are on their way!'],
+            'inbound'          => ['label' => 'Picked up (Warehouse Summary)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived — Summary Attached', 'intro' => 'Your sea shipment has arrived at our warehouse and been checked in.'],
+            'loading'          => ['label' => 'Departed (ETD/ETA)',          'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Loaded — ETD & ETA Inside', 'intro' => 'Your goods have been loaded onto the vessel and are on their way!'],
             'arrived'          => ['label' => 'Arrived (Pakistan Port)',    'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Pakistan',    'intro' => 'Your shipment has arrived at the Pakistan port.'],
-            'customs'          => ['label' => 'Customs',                    'enabled' => false, 'subject' => 'Your Shipment {order_number} — In Customs',               'intro' => 'Your shipment is currently being cleared through customs.'],
-            'khi_warehouse'    => ['label' => 'Arrived KHI Warehouse',      'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse.'],
-            'payment_received' => ['label' => 'Payment Received',           'enabled' => false, 'subject' => 'Payment Received for {order_number}',                    'intro' => 'We have received your payment. Thank you!'],
+            'customs'          => ['label' => 'PK Customs',                 'enabled' => false, 'subject' => 'Your Shipment {order_number} — In Customs',               'intro' => 'Your shipment is currently being cleared through customs.'],
+            'khi_warehouse'    => ['label' => 'KHI WH',                     'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse.'],
+            'payment_received' => ['label' => 'Payment',                    'enabled' => false, 'subject' => 'Payment Received for {order_number}',                    'intro' => 'We have received your payment. Thank you!'],
             'last_mile'        => ['label' => 'Last Mile (Out for Delivery)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Is Out for Delivery',       'intro' => 'Your shipment has left our warehouse and is on its way to you.'],
             'delivered'        => ['label' => 'Delivered',                  'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered. Thank you for choosing Speedaf!'],
         ],
@@ -78,6 +78,12 @@ class EmailNotificationSetting extends Model
                         ['shipment_type' => $type, 'status' => $status],
                         ['label' => $def['label'], 'enabled' => $def['enabled'], 'subject_template' => $def['subject'], 'intro_message' => $def['intro']]
                     );
+                    // Keep the display label in sync with the catalog even for already-seeded
+                    // rows — it's purely cosmetic, unlike subject/intro which admins customize
+                    // and which must never be silently overwritten here.
+                    self::where('shipment_type', $type)->where('status', $status)
+                        ->where('label', '!=', $def['label'])
+                        ->update(['label' => $def['label']]);
                 }
             }
         } catch (\Throwable $e) {}

@@ -29,7 +29,6 @@ class EmailNotificationSetting extends Model
         'sea' => [
             'inbound'          => ['label' => 'Picked up (Warehouse Summary)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived — Summary Attached', 'intro' => 'Your sea shipment has arrived at our warehouse and been checked in.'],
             'loading'          => ['label' => 'Departed (ETD/ETA)',          'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Loaded — ETD & ETA Inside', 'intro' => 'Your goods have been loaded onto the vessel and are on their way!'],
-            'arrived'          => ['label' => 'Arrived (Pakistan Port)',    'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Pakistan',    'intro' => 'Your shipment has arrived at the Pakistan port.'],
             'customs'          => ['label' => 'PK Customs',                 'enabled' => false, 'subject' => 'Your Shipment {order_number} — In Customs',               'intro' => 'Your shipment is currently being cleared through customs.'],
             'khi_warehouse'    => ['label' => 'KHI WH',                     'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse.'],
             'payment_received' => ['label' => 'Payment',                    'enabled' => false, 'subject' => 'Payment Received for {order_number}',                    'intro' => 'We have received your payment. Thank you!'],

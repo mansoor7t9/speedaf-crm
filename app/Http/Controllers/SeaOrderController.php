@@ -16,12 +16,11 @@ class SeaOrderController extends Controller
         'pending'          => ['label'=>'Pickup',      'color'=>'secondary', 'step'=>1],
         'inbound'          => ['label'=>'Picked up',   'color'=>'warning',   'step'=>2],
         'loading'          => ['label'=>'Departed',    'color'=>'info',      'step'=>3],
-        'arrived'          => ['label'=>'Arrived',     'color'=>'success',   'step'=>4],
-        'customs'          => ['label'=>'PK Customs',  'color'=>'warning',   'step'=>5],
-        'khi_warehouse'    => ['label'=>'KHI WH',      'color'=>'success',   'step'=>6],
-        'payment_received' => ['label'=>'Payment',     'color'=>'success',   'step'=>7],
-        'last_mile'        => ['label'=>'Last Mile',   'color'=>'purple',    'step'=>8],
-        'delivered'        => ['label'=>'Delivered',   'color'=>'success',   'step'=>9],
+        'customs'          => ['label'=>'PK Customs',  'color'=>'warning',   'step'=>4],
+        'khi_warehouse'    => ['label'=>'KHI WH',      'color'=>'success',   'step'=>5],
+        'payment_received' => ['label'=>'Payment',     'color'=>'success',   'step'=>6],
+        'last_mile'        => ['label'=>'Last Mile',   'color'=>'purple',    'step'=>7],
+        'delivered'        => ['label'=>'Delivered',   'color'=>'success',   'step'=>8],
     ];
 
     public static function nextSeaStatus(string $current): ?string
@@ -29,8 +28,8 @@ class SeaOrderController extends Controller
         $flow = [
             'pending'          => 'inbound',
             'inbound'          => 'loading',
-            'loading'          => 'customs',       // Arrived removed from the main flow
-            'arrived'          => 'customs',       // still honoured for older orders sitting on this status
+            'loading'          => 'customs',
+            'arrived'          => 'customs', // safety valve only — retired status, no order can reach it anymore
             'customs'          => 'khi_warehouse',
             'khi_warehouse'    => 'payment_received',
             'payment_received' => 'last_mile',

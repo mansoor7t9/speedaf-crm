@@ -23,7 +23,6 @@ class BulkScanController extends Controller
 
     public static $seaStatuses = [
         'loading'       => 'Departed',
-        'arrived'       => 'Arrived',
         'customs'       => 'PK Customs',
         'khi_warehouse' => 'KHI WH',
         'last_mile'     => 'Last Mile',

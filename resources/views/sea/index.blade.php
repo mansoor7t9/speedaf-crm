@@ -27,7 +27,7 @@
     @php $isAll = !request('status'); @endphp
     @php
     $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
-    $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Picked up','loading'=>'Departed','arrived'=>'Arrived','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
+    $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Picked up','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
     @endphp
     @foreach($stats as $status => $count)
     @php $color = $seaColors[$status] ?? '#94a3b8'; $isActive = request('status')===$status; @endphp

@@ -325,6 +325,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     Route::get('/tracking', [\App\Http\Controllers\TrackingController::class, 'index'])->name('tracking.index');
     Route::post('/tracking', [\App\Http\Controllers\TrackingController::class, 'search'])->name('tracking.search');
+    Route::get('/tracking/{order}/pdf', [\App\Http\Controllers\TrackingController::class, 'exportPdf'])->name('tracking.export-pdf');
 
     Route::prefix('complaints')->name('complaints.')->group(function() {
         Route::get('/',        [\App\Http\Controllers\ComplaintController::class, 'index'])->name('index');

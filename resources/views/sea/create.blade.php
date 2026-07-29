@@ -154,6 +154,29 @@
     </div>
 </div>
 
+{{-- SHIPPING INFORMATION (Sender / Shipper details in China) --}}
+<div class="card step-card">
+    <div class="step-header"><i class="bi bi-box-seam"></i> Shipping Information (Sender)</div>
+    <div class="row g-3 p-3">
+        <div class="col-md-6">
+            <label class="field-label">Shipper Name</label>
+            <input type="text" name="shipper_name" class="form-control" placeholder="e.g. Fan Danping">
+        </div>
+        <div class="col-md-6">
+            <label class="field-label">Shipper Telephone</label>
+            <input type="text" name="shipper_phone" class="form-control" placeholder="e.g. 13560129365">
+        </div>
+        <div class="col-md-6">
+            <label class="field-label">Shipper E-mail (optional)</label>
+            <input type="email" name="shipper_email" class="form-control" placeholder="e.g. sender@example.com">
+        </div>
+        <div class="col-md-6">
+            <label class="field-label">Shipper Address</label>
+            <input type="text" name="shipper_address" class="form-control" placeholder="Full pickup address in China">
+        </div>
+    </div>
+</div>
+
 {{-- STEP 4: ITEMS & CN TRACKING --}}
 <div class="card step-card">
     <div class="step-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">

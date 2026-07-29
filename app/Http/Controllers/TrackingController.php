@@ -14,6 +14,7 @@ class TrackingController extends Controller
 
     public function search(Request $request)
     {
+        Order::ensureShipperColumns();
         $request->validate(['query' => 'required|string|max:100']);
         $q = trim($request->input('query'));
 

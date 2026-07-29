@@ -19,6 +19,19 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    public static function ensureShipperColumns(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'shipper_name')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('shipper_name')->nullable();
+                    $t->string('shipper_phone')->nullable();
+                    $t->string('shipper_email')->nullable();
+                    $t->text('shipper_address')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
@@ -36,6 +49,7 @@ class Order extends Model {
         'tcs_tracking_number','local_courier',
         'payment_received','payment_received_at',
         'self_received','received_name','received_number',
+        'shipper_name','shipper_phone','shipper_email','shipper_address',
         'invoice_id','assigned_to','created_by','branch_id'
     ];
 

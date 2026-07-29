@@ -82,6 +82,33 @@
         </div>
     </div>
 
+    {{-- Shipping Information (Sender) --}}
+    <div class="card mb-4">
+        <div class="card-header py-3 px-4">
+            <h6 class="mb-0 fw-600"><i class="bi bi-box-seam me-2 text-primary"></i>Shipping Information (Sender)</h6>
+        </div>
+        <div class="card-body px-4 py-3">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-600">Shipper Name</label>
+                    <input type="text" name="shipper_name" class="form-control" value="{{ old('shipper_name', $order->shipper_name) }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-600">Shipper Telephone</label>
+                    <input type="text" name="shipper_phone" class="form-control" value="{{ old('shipper_phone', $order->shipper_phone) }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-600">Shipper E-mail</label>
+                    <input type="email" name="shipper_email" class="form-control" value="{{ old('shipper_email', $order->shipper_email) }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-600">Shipper Address</label>
+                    <input type="text" name="shipper_address" class="form-control" value="{{ old('shipper_address', $order->shipper_address) }}">
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Items with Weight & Rate --}}
     <div class="card mb-4">
         <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center">

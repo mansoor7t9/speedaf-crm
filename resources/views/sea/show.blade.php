@@ -360,8 +360,31 @@
                 <div class="fw-700 mb-2" style="font-size:.82rem;"><i class="bi bi-person-check me-1" style="color:#10b981;"></i>Customer Self-Pickup</div>
                 <div style="font-size:.72rem;color:#94a3b8;margin-bottom:10px;">Customer received it themselves from the warehouse — this marks the shipment Delivered directly.</div>
                 <input type="text" id="ss_received_name" class="form-control form-control-sm mb-2" placeholder="Receiver's full name">
-                <input type="text" id="ss_received_number" class="form-control form-control-sm mb-3" placeholder="Receiver's phone number">
+                <input type="text" id="ss_received_number" class="form-control form-control-sm mb-2" placeholder="Receiver's phone number">
+                <label style="font-size:.72rem;color:#94a3b8;display:block;margin-bottom:2px;">Delivery Date</label>
+                <input type="date" id="ss_delivery_date" class="form-control form-control-sm mb-3" value="{{ now()->format('Y-m-d') }}">
                 <button class="btn btn-success btn-sm w-100 fw-600" onclick="confirmSeaSelfReceive()"><i class="bi bi-check2-circle me-1"></i>Mark as Delivered (Self-Received)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Confirm final delivery (courier already delivered it) --}}
+<div class="modal fade" id="seaShowDeliveredModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(16,185,129,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Confirm Delivery</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <input type="text" id="sd_received_name" class="form-control form-control-sm mb-2" placeholder="Receiver's full name">
+                <label style="font-size:.72rem;color:#94a3b8;display:block;margin-bottom:2px;">Delivery Date</label>
+                <input type="date" id="sd_delivery_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success btn-sm fw-600" onclick="confirmSeaDelivered()"><i class="bi bi-check2-circle me-1"></i>Mark as Delivered</button>
             </div>
         </div>
     </div>
@@ -407,6 +430,8 @@ function triggerSeaNext(nextStatus) {
         new bootstrap.Modal(document.getElementById('seaShowPayModal')).show();
     } else if (nextStatus === 'last_mile') {
         new bootstrap.Modal(document.getElementById('seaShowDeliveryModal')).show();
+    } else if (nextStatus === 'delivered') {
+        new bootstrap.Modal(document.getElementById('seaShowDeliveredModal')).show();
     } else {
         const btn = document.getElementById('seaShowNextBtn');
         if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
@@ -424,13 +449,26 @@ function confirmSeaCourier() {
 function confirmSeaSelfReceive() {
     const name = document.getElementById('ss_received_name').value.trim();
     const number = document.getElementById('ss_received_number').value.trim();
+    const date = document.getElementById('ss_delivery_date').value;
     if (!name) { alert('Receiver ka naam likhna zaroori hai!'); return; }
     if (!number) { alert('Receiver ka phone number likhna zaroori hai!'); return; }
+    if (!date) { alert('Delivery ki date likhna zaroori hai!'); return; }
     bootstrap.Modal.getInstance(document.getElementById('seaShowDeliveryModal'))?.hide();
     const btn = document.getElementById('seaShowNextBtn');
     if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
     // Note: backend converts this straight to 'delivered' status when delivery_method=self
-    doSeaUpdate('last_mile', { delivery_method: 'self', received_name: name, received_number: number });
+    doSeaUpdate('last_mile', { delivery_method: 'self', received_name: name, received_number: number, delivery_date: date });
+}
+
+function confirmSeaDelivered() {
+    const name = document.getElementById('sd_received_name').value.trim();
+    const date = document.getElementById('sd_delivery_date').value;
+    if (!name) { alert('Receiver ka naam likhna zaroori hai!'); return; }
+    if (!date) { alert('Delivery ki date likhna zaroori hai!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('seaShowDeliveredModal'))?.hide();
+    const btn = document.getElementById('seaShowNextBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
+    doSeaUpdate('delivered', { received_name: name, delivery_date: date });
 }
 
 

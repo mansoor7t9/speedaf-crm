@@ -134,7 +134,7 @@ $waybillNo = $order->speedaf_tracking_number ?: $order->order_number;
                 <div class="row g-3">
                     <div class="col-6"><div class="tk-info-label">Name</div><div class="tk-info-value">{{ $order->shipper_name ?? '—' }}</div></div>
                     <div class="col-6"><div class="tk-info-label">Telephone</div><div class="tk-info-value">{{ $order->shipper_phone ?? '—' }}</div></div>
-                    <div class="col-6"><div class="tk-info-label">E-mail</div><div class="tk-info-value">—</div></div>
+                    <div class="col-6"><div class="tk-info-label">E-mail</div><div class="tk-info-value">{{ $order->shipper_email ?? '—' }}</div></div>
                     <div class="col-6"><div class="tk-info-label">Country / City</div><div class="tk-info-value">China / {{ $order->origin_city ?: '—' }}</div></div>
                     <div class="col-12"><div class="tk-info-label">Address</div><div class="tk-info-value" style="font-weight:600;font-size:.82rem;">{{ $order->shipper_address ?? '—' }}</div></div>
                 </div>

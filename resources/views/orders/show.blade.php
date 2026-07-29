@@ -383,6 +383,26 @@
     </div>
 </div>
 
+<div class="modal fade" id="showDeliveredModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(16,185,129,.05);border-radius:16px 16px 0 0;">
+                <h6 class="modal-title fw-700">Confirm Delivery</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <input type="text" id="sd_received_name" class="form-control form-control-sm mb-2" placeholder="Receiver's full name">
+                <label style="font-size:.72rem;color:#94a3b8;display:block;margin-bottom:2px;">Delivery Date</label>
+                <input type="date" id="sd_delivery_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-success btn-sm fw-600" onclick="confirmShowDelivered()"><i class="bi bi-check2-circle me-1"></i>Mark as Delivered</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
 const showOrderId   = {{ $order->id }};
@@ -395,11 +415,24 @@ function triggerNextFromShow(orderId, nextStatus) {
         new bootstrap.Modal(document.getElementById('showPayModal')).show();
     } else if (nextStatus === 'departed_for_tcs') {
         new bootstrap.Modal(document.getElementById('showTcsModal')).show();
+    } else if (nextStatus === 'delivered') {
+        new bootstrap.Modal(document.getElementById('showDeliveredModal')).show();
     } else {
         const btn = document.getElementById('showNextBtn');
         if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
         doShowUpdate(orderId, nextStatus, {});
     }
+}
+
+function confirmShowDelivered() {
+    const name = document.getElementById('sd_received_name').value.trim();
+    const date = document.getElementById('sd_delivery_date').value;
+    if (!name) { alert('Receiver ka naam likhna zaroori hai!'); return; }
+    if (!date) { alert('Delivery ki date likhna zaroori hai!'); return; }
+    bootstrap.Modal.getInstance(document.getElementById('showDeliveredModal'))?.hide();
+    const btn = document.getElementById('showNextBtn');
+    if (btn) { btn.disabled=true; btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Updating...'; }
+    doShowUpdate(showOrderId, 'delivered', { received_name: name, delivery_date: date });
 }
 
 function autoSpdShow() {

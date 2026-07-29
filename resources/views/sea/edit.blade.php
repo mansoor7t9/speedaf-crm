@@ -46,6 +46,28 @@
     </div>
 
     <div class="card mb-3" style="border-radius:12px;overflow:hidden;">
+        <div class="px-3 py-2" style="background:#f8fafc;font-weight:800;font-size:.82rem;color:#0f172a;"><i class="bi bi-box-seam me-2" style="color:#ff8300;"></i>Shipping Information (Sender)</div>
+        <div class="row g-3 p-3">
+            <div class="col-md-6">
+                <label class="form-label fw-600" style="font-size:.78rem;">Shipper Name</label>
+                <input type="text" name="shipper_name" class="form-control form-control-sm" value="{{ $sea->shipper_name }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-600" style="font-size:.78rem;">Shipper Telephone</label>
+                <input type="text" name="shipper_phone" class="form-control form-control-sm" value="{{ $sea->shipper_phone }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-600" style="font-size:.78rem;">Shipper E-mail</label>
+                <input type="email" name="shipper_email" class="form-control form-control-sm" value="{{ $sea->shipper_email }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-600" style="font-size:.78rem;">Shipper Address</label>
+                <input type="text" name="shipper_address" class="form-control form-control-sm" value="{{ $sea->shipper_address }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3" style="border-radius:12px;overflow:hidden;">
         <div class="card-header py-2 px-4 d-flex justify-content-between align-items-center" style="background:#f8fafc;">
             <h6 class="mb-0 fw-600" style="font-size:.82rem;">Items</h6>
             <button type="button" onclick="addItem()" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.75rem;"><i class="bi bi-plus me-1"></i>Add</button>

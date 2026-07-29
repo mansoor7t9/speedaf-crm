@@ -133,6 +133,7 @@ class SeaOrderController extends Controller
 
     public function store(Request $request)
     {
+        Order::ensureShipperColumns();
         $request->validate([
             'customer_id'  => 'required_without:new_customer|nullable',
             'assigned_to'  => 'required',
@@ -168,6 +169,10 @@ class SeaOrderController extends Controller
             'status'         => 'pending',
             'origin_city'    => $request->origin_city ?? 'China',
             'destination_city'=> $request->destination_city ?? 'Karachi',
+            'shipper_name'    => $request->shipper_name,
+            'shipper_phone'   => $request->shipper_phone,
+            'shipper_email'   => $request->shipper_email,
+            'shipper_address' => $request->shipper_address,
             'cargo_description'=> $request->cargo_description,
             'vessel_name'    => $request->vessel_name,
             'etd_date'       => $request->etd_date,
@@ -264,12 +269,17 @@ class SeaOrderController extends Controller
 
     public function update(Request $request, Order $sea)
     {
+        Order::ensureShipperColumns();
         $sea->update([
             'cargo_description' => $request->cargo_description,
             'origin_city'       => $request->origin_city,
             'destination_city'  => $request->destination_city,
             'eta_date'          => $request->eta_date,
             'assigned_to'       => $request->assigned_to,
+            'shipper_name'      => $request->shipper_name,
+            'shipper_phone'     => $request->shipper_phone,
+            'shipper_email'     => $request->shipper_email,
+            'shipper_address'   => $request->shipper_address,
         ]);
 
         // Update items
@@ -311,9 +321,11 @@ class SeaOrderController extends Controller
             $request->validate([
                 'received_name'   => 'required|string|max:120',
                 'received_number' => 'required|string|max:30',
+                'delivery_date'   => 'required|date',
             ], [
                 'received_name.required'   => 'Jis ne shipment receive ki uska naam likhna zaroori hai.',
                 'received_number.required' => 'Receiver ka phone number likhna zaroori hai.',
+                'delivery_date.required'   => 'Delivery ki date likhna zaroori hai.',
             ]);
             Order::ensureSelfReceiveColumns();
             $newStatus = 'delivered';
@@ -321,6 +333,23 @@ class SeaOrderController extends Controller
                 'self_received'    => true,
                 'received_name'    => $request->received_name,
                 'received_number'  => $request->received_number,
+                'delivery_date'    => $request->delivery_date,
+            ];
+        }
+
+        // Courier-confirmed delivery (not self-pickup) still requires who received it + the actual delivery date
+        if ($newStatus === 'delivered' && empty($selfReceiveData)) {
+            $request->validate([
+                'received_name' => 'required|string|max:120',
+                'delivery_date' => 'required|date',
+            ], [
+                'received_name.required' => 'Jis ne shipment receive ki uska naam likhna zaroori hai.',
+                'delivery_date.required' => 'Delivery ki date likhna zaroori hai.',
+            ]);
+            Order::ensureSelfReceiveColumns();
+            $selfReceiveData = [
+                'received_name' => $request->received_name,
+                'delivery_date' => $request->delivery_date,
             ];
         }
 

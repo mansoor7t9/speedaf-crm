@@ -21,19 +21,19 @@ class EmailNotificationSetting extends Model
             'delivery_to_airport'  => ['label' => 'Delivery to Airport',     'enabled' => false, 'subject' => 'Your Shipment {order_number} — Heading to the Airport',   'intro' => 'Your shipment is on its way to the airport for departure.'],
             'flight_departed'      => ['label' => 'Flight Departed',        'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Departed',              'intro' => 'Good news! Your shipment has departed and is in the air.'],
             'customs'              => ['label' => 'Customs',                'enabled' => true,  'subject' => 'Your Shipment {order_number} — In Customs',               'intro' => 'Your shipment has arrived and is currently being cleared through customs.'],
-            'khi_warehouse'        => ['label' => 'Arrived KHI Warehouse',   'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse.'],
+            'khi_warehouse'        => ['label' => 'Arrived KHI Warehouse',   'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse. Invoice amount: PKR {invoice_amount} (Outstanding: PKR {balance_due}).'],
             'payment_received'     => ['label' => 'Payment Received',       'enabled' => false, 'subject' => 'Payment Received for {order_number}',                    'intro' => 'We have received your payment. Thank you!'],
             'departed_for_tcs'     => ['label' => 'Departed for Last Mile', 'enabled' => true,  'subject' => 'Your Shipment {order_number} Is Out for Delivery',       'intro' => 'Your shipment has left our warehouse and is on its way to you.'],
-            'delivered'            => ['label' => 'Delivered',              'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered. Thank you for choosing Speedaf!'],
+            'delivered'            => ['label' => 'Delivered',              'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered to {received_name} on {delivery_date}. Thank you for choosing Speedaf!'],
         ],
         'sea' => [
             'inbound'          => ['label' => 'Picked up (Warehouse Summary)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived — Summary Attached', 'intro' => 'Your sea shipment has arrived at our warehouse and been checked in.'],
             'loading'          => ['label' => 'Departed (ETD/ETA)',          'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Loaded — ETD & ETA Inside', 'intro' => 'Your goods have been loaded onto the vessel and are on their way!'],
             'customs'          => ['label' => 'PK Customs',                 'enabled' => false, 'subject' => 'Your Shipment {order_number} — In Customs',               'intro' => 'Your shipment is currently being cleared through customs.'],
-            'khi_warehouse'    => ['label' => 'KHI WH',                     'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse.'],
+            'khi_warehouse'    => ['label' => 'KHI WH',                     'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse. Invoice amount: PKR {invoice_amount} (Outstanding: PKR {balance_due}).'],
             'payment_received' => ['label' => 'Payment',                    'enabled' => false, 'subject' => 'Payment Received for {order_number}',                    'intro' => 'We have received your payment. Thank you!'],
             'last_mile'        => ['label' => 'Last Mile (Out for Delivery)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Is Out for Delivery',       'intro' => 'Your shipment has left our warehouse and is on its way to you.'],
-            'delivered'        => ['label' => 'Delivered',                  'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered. Thank you for choosing Speedaf!'],
+            'delivered'        => ['label' => 'Delivered',                  'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered to {received_name} on {delivery_date}. Thank you for choosing Speedaf!'],
         ],
     ];
 
@@ -119,12 +119,17 @@ class EmailNotificationSetting extends Model
         '{flight_number}'         => 'Flight Number (Air)',
         '{etd_date}'              => 'ETD (Departure Date)',
         '{eta_date}'              => 'ETA (Arrival Date)',
+        '{received_name}'         => 'Receiver Name (who received the shipment)',
+        '{delivery_date}'         => 'Delivery Date',
+        '{invoice_amount}'        => 'Total Invoice Amount (PKR)',
+        '{balance_due}'           => 'Outstanding Balance Due (PKR)',
     ];
 
     public static function buildVars(\App\Models\Order $order, string $statusLabel = ''): array
     {
-        $order->loadMissing(['customer', 'items']);
+        $order->loadMissing(['customer', 'items', 'invoice']);
         $firstItem = $order->items->first();
+        $invoice = $order->invoice;
 
         return [
             '{order_number}'            => $order->order_number,
@@ -145,6 +150,10 @@ class EmailNotificationSetting extends Model
             '{flight_number}'           => $order->flight_number ?? '',
             '{etd_date}'                => $order->etd_date ? \Carbon\Carbon::parse($order->etd_date)->format('d M Y') : '',
             '{eta_date}'                => $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '',
+            '{received_name}'           => $order->received_name ?? '',
+            '{delivery_date}'           => $order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('d M Y') : '',
+            '{invoice_amount}'          => $invoice ? number_format($invoice->total_amount, 2) : number_format($order->total_amount ?? 0, 2),
+            '{balance_due}'             => $invoice ? number_format($invoice->balance_due, 2) : '',
         ];
     }
 

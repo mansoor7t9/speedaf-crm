@@ -138,6 +138,33 @@
     </div>
 </div>
 
+{{-- Shipping Information (Sender) — optional --}}
+<div class="card step-card">
+    <div class="step-header" style="background:linear-gradient(135deg,#64748b,#475569);">
+        <h6 class="step-title" style="color:#fff;margin:0;"><i class="bi bi-box-seam me-1"></i>Shipping Information (Sender) — Optional</h6>
+    </div>
+    <div class="card-body px-4 py-3" style="background:#fffdfb;">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="field-label">Shipper Name</label>
+                <input type="text" name="shipper_name" class="form-control" placeholder="Sender's name in China">
+            </div>
+            <div class="col-md-6">
+                <label class="field-label">Shipper Telephone</label>
+                <input type="text" name="shipper_phone" class="form-control" placeholder="Sender's phone number">
+            </div>
+            <div class="col-md-6">
+                <label class="field-label">Shipper E-mail</label>
+                <input type="email" name="shipper_email" class="form-control" placeholder="Optional">
+            </div>
+            <div class="col-md-6">
+                <label class="field-label">Shipper Address</label>
+                <input type="text" name="shipper_address" class="form-control" placeholder="Pickup address in China">
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- STEP 3: ITEMS & CN TRACKING --}}
 <div class="card step-card">
     <div class="step-header d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#0ea5e9,#0284c7);">

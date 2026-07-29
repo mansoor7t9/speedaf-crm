@@ -111,6 +111,7 @@ class OrderController extends Controller
 
     public function store(Request $request)
     {
+        Order::ensureShipperColumns();
         $request->validate([
             'shipment_type' => 'required|in:air,sea',
             'origin_city'   => 'required|string',
@@ -152,6 +153,10 @@ class OrderController extends Controller
             'shipment_type'          => $request->shipment_type,
             'origin_city'            => $request->origin_city,
             'destination_city'       => $request->destination_city ?? 'Karachi',
+            'shipper_name'           => $request->shipper_name,
+            'shipper_phone'          => $request->shipper_phone,
+            'shipper_email'          => $request->shipper_email,
+            'shipper_address'        => $request->shipper_address,
             'cargo_description'      => $request->cargo_description,
             'special_instructions'   => $request->special_instructions,
             'rate_per_kg'            => $request->rate_per_kg ?? 0,
@@ -205,6 +210,7 @@ public function show(Order $order)
 
     public function update(Request $request, Order $order)
     {
+        Order::ensureShipperColumns();
         $order->update($request->only([
             'customer_id','shipment_type','origin_city','destination_city',
             'cargo_description','special_instructions',
@@ -212,6 +218,7 @@ public function show(Order $order)
             'additional_charges','additional_charges_note',
             'customs_charges','handling_charges','delivery_charges',
             'assigned_to','flight_number','inbound_date',
+            'shipper_name','shipper_phone','shipper_email','shipper_address',
         ]));
 
         if ($request->items) {
@@ -331,7 +338,21 @@ public function show(Order $order)
         $newStatus = $request->status;
         $old       = $order->status;
 
+        // Delivered now always requires who received it + the actual delivery date
+        if ($newStatus === 'delivered') {
+            $request->validate([
+                'received_name' => 'required|string|max:120',
+            ], [
+                'received_name.required' => 'Jis ne shipment receive ki uska naam likhna zaroori hai.',
+            ]);
+            \App\Models\Order::ensureSelfReceiveColumns();
+        }
+
         $updateData = ['status' => $newStatus];
+
+        if ($newStatus === 'delivered') {
+            $updateData['received_name'] = $request->received_name;
+        }
 
         // Save inbound_date from request
         if ($request->inbound_date) {
@@ -347,7 +368,7 @@ public function show(Order $order)
             'delivered'             => 'delivery_date',
         ];
         if (isset($dateMap[$newStatus])) {
-            $updateData[$dateMap[$newStatus]] = now()->toDateString();
+            $updateData[$dateMap[$newStatus]] = $request->delivery_date ?: now()->toDateString();
         }
 
         // Inbound - weight, rate, speedaf tracking

@@ -4,7 +4,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Customer extends Model {
     use SoftDeletes;
-    protected $fillable = ['customer_code','name','company_name','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','created_by','branch_id'];
+    protected $fillable = ['customer_code','name','company_name','name_chinese','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','created_by','branch_id','contract_start_date','contract_end_date','customer_label','customer_category'];
+    protected $casts = ['contract_start_date' => 'date', 'contract_end_date' => 'date'];
+
+    public static function ensureExtraColumns(): void {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('customers', 'name_chinese')) {
+                \Illuminate\Support\Facades\Schema::table('customers', function ($t) {
+                    $t->string('name_chinese')->nullable();
+                    $t->date('contract_start_date')->nullable();
+                    $t->date('contract_end_date')->nullable();
+                    $t->string('customer_label')->nullable();
+                    $t->string('customer_category')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public function assignedTo() { return $this->belongsTo(User::class,'assigned_to'); }
     public function createdBy()  { return $this->belongsTo(User::class,'created_by'); }
     public function branch()      { return $this->belongsTo(Branch::class); }

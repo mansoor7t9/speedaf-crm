@@ -9,6 +9,11 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
+    public function __construct()
+    {
+        Customer::ensureExtraColumns();
+    }
+
     public function index(Request $request)
     {
         $user  = auth()->user();
@@ -29,6 +34,7 @@ class CustomerController extends Controller
             $query->where(fn($q) => $q
                 ->where('name', 'LIKE', "%$search%")
                 ->orWhere('company_name', 'LIKE', "%$search%")
+                ->orWhere('name_chinese', 'LIKE', "%$search%")
                 ->orWhere('mobile', 'LIKE', "%$search%")
                 ->orWhere('email', 'LIKE', "%$search%")
                 ->orWhere('city', 'LIKE', "%$search%")
@@ -55,25 +61,36 @@ class CustomerController extends Controller
         return view('customers.create', compact('employees'));
     }
 
-    public function store(Request $request)
+    protected function validatedData(Request $request, bool $isUpdate = false): array
     {
         // An "Unassigned" selection submits an empty string, not null —
         // normalize it so 'nullable|exists:users,id' can't silently reject it
         $request->merge(['assigned_to' => $request->assigned_to ?: null]);
 
-        $data = $request->validate([
-            'name'         => 'required|string|max:100',
-            'company_name' => 'nullable|string|max:150',
-            'mobile'       => 'required|string|max:20',
-            'whatsapp'     => 'nullable|string|max:20',
-            'email'        => 'nullable|email|max:150',
-            'city'         => 'nullable|string|max:100',
-            'address'      => 'nullable|string',
-            'service_type' => 'required|in:air_cargo,sea_cargo,both',
-            'source'       => 'required|in:online,offline',
-            'notes'        => 'nullable|string',
-            'assigned_to'  => 'nullable|exists:users,id',
+        return $request->validate([
+            'name'                 => 'required|string|max:100',
+            'name_chinese'         => 'nullable|string|max:150',
+            'company_name'         => 'nullable|string|max:150',
+            'mobile'               => 'required|string|max:20',
+            'whatsapp'             => 'nullable|string|max:20',
+            'email'                => 'nullable|email|max:150',
+            'city'                 => 'nullable|string|max:100',
+            'address'              => 'nullable|string|max:100',
+            'service_type'         => 'required|in:air_cargo,sea_cargo,both',
+            'source'               => 'required|in:online,offline',
+            'notes'                => 'nullable|string|max:300',
+            'assigned_to'          => 'nullable|exists:users,id',
+            'contract_start_date'  => 'nullable|date',
+            'contract_end_date'    => 'nullable|date|after_or_equal:contract_start_date',
+            'customer_label'       => 'nullable|string|max:50',
+            'customer_category'    => 'nullable|string|max:50',
+            'status'               => 'required|in:active,inactive',
         ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validatedData($request);
 
         $data['customer_code'] = Customer::generateCode(auth()->user()->branch_id);
         $data['created_by']    = auth()->id();
@@ -89,7 +106,8 @@ class CustomerController extends Controller
     public function show(Customer $customer)
     {
         $customer->load(['inquiries.assignedTo', 'quotations', 'shipments', 'assignedTo', 'orders.items']);
-        return view('customers.show', compact('customer'));
+        $employees = User::where('status', 'active')->get();
+        return view('customers.show', compact('customer', 'employees'));
     }
 
     public function edit(Customer $customer)
@@ -100,30 +118,13 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer)
     {
-        // An "Unassigned" selection submits an empty string, not null —
-        // normalize it so 'nullable|exists:users,id' can't silently reject it
-        $request->merge(['assigned_to' => $request->assigned_to ?: null]);
-
-        $data = $request->validate([
-            'name'         => 'required|string|max:100',
-            'company_name' => 'nullable|string|max:150',
-            'mobile'       => 'required|string|max:20',
-            'whatsapp'     => 'nullable|string|max:20',
-            'email'        => 'nullable|email|max:150',
-            'city'         => 'nullable|string|max:100',
-            'address'      => 'nullable|string',
-            'service_type' => 'required|in:air_cargo,sea_cargo,both',
-            'source'       => 'required|in:online,offline',
-            'notes'        => 'nullable|string',
-            'assigned_to'  => 'nullable|exists:users,id',
-            'status'       => 'required|in:active,inactive',
-        ]);
+        $data = $this->validatedData($request);
 
         $old = $customer->toArray();
         $customer->update($data);
         AuditLog::log('customer_updated', $customer, $old, $data);
 
-        return redirect()->route('customers.show', $customer)->with('success', 'Customer updated.');
+        return redirect()->back()->with('success', 'Customer updated.');
     }
 
     public function destroy(Customer $customer)

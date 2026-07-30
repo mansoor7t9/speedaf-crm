@@ -18,9 +18,10 @@
         <a href="{{ route('inquiries.create') }}?customer_id={{ $customer->id }}" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-plus me-1"></i>New Inquiry
         </a>
-        <a href="{{ route('customers.edit', $customer) }}" class="btn btn-crm btn-sm">
+        <button type="button" class="btn btn-crm btn-sm"
+                onclick='openEditCustomerModal(@json($customer->only(["id","name","name_chinese","company_name","mobile","whatsapp","email","city","address","service_type","source","notes","assigned_to","status","customer_label","customer_category"])), @json(optional($customer->contract_start_date)->format("Y-m-d")), @json(optional($customer->contract_end_date)->format("Y-m-d")))'>
             <i class="bi bi-pencil me-1"></i>Edit
-        </a>
+        </button>
     </div>
 </div>
 
@@ -265,6 +266,9 @@ function switchFilter(type) {
     });
 }
 </script>
+@include('customers._modal_scripts')
 @endpush
+
+@include('customers._modal')
 
 @endsection

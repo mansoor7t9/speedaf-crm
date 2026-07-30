@@ -7,9 +7,9 @@
         <h1 class="page-title">Customers</h1>
         <p class="page-subtitle">{{ $customers->total() }} total customers registered</p>
     </div>
-    <a href="{{ route('customers.create') }}" class="btn btn-crm">
+    <button type="button" class="btn btn-crm" onclick="openCreateCustomerModal()">
         <i class="bi bi-person-plus-fill me-2"></i>Add Customer
-    </a>
+    </button>
 </div>
 
 {{-- Filters --}}
@@ -129,9 +129,10 @@
                             <a href="{{ route('customers.show', $cust) }}" class="btn btn-sm btn-outline-primary" title="View">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <a href="{{ route('customers.edit', $cust) }}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" title="Edit"
+                                    onclick='openEditCustomerModal(@json($cust->only(["id","name","name_chinese","company_name","mobile","whatsapp","email","city","address","service_type","source","notes","assigned_to","status","customer_label","customer_category"])), @json(optional($cust->contract_start_date)->format("Y-m-d")), @json(optional($cust->contract_end_date)->format("Y-m-d")))'>
                                 <i class="bi bi-pencil"></i>
-                            </a>
+                            </button>
                             <form action="{{ route('customers.destroy', $cust) }}" method="POST"
                                   onsubmit="return confirm('Delete {{ $cust->name }}?')">
                                 @csrf @method('DELETE')
@@ -147,7 +148,7 @@
                     <td colspan="8" class="text-center py-5">
                         <i class="bi bi-people" style="font-size:2.5rem;color:#cbd5e1;display:block;margin-bottom:10px;"></i>
                         <div style="font-size:.9rem;color:var(--crm-muted);">No customers found</div>
-                        <a href="{{ route('customers.create') }}" class="btn btn-crm btn-sm mt-3">Add First Customer</a>
+                        <button type="button" class="btn btn-crm btn-sm mt-3" onclick="openCreateCustomerModal()">Add First Customer</button>
                     </td>
                 </tr>
                 @endforelse
@@ -163,4 +164,11 @@
     </div>
     @endif
 </div>
+
+@include('customers._modal')
+
 @endsection
+
+@push('scripts')
+@include('customers._modal_scripts')
+@endpush

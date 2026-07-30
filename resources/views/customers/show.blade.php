@@ -1,6 +1,12 @@
 @extends('layouts.app')
 @section('title', $customer->name)
 
+@php
+    $custJson = $customer->only(['id','name','name_chinese','company_name','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','customer_label','customer_category']);
+    $custStart = optional($customer->contract_start_date)->format('Y-m-d');
+    $custEnd = optional($customer->contract_end_date)->format('Y-m-d');
+@endphp
+
 @section('content')
 <div class="page-header">
     <div class="d-flex align-items-center gap-3">
@@ -19,7 +25,7 @@
             <i class="bi bi-plus me-1"></i>New Inquiry
         </a>
         <button type="button" class="btn btn-crm btn-sm"
-                onclick='openEditCustomerModal(@json($customer->only(["id","name","name_chinese","company_name","mobile","whatsapp","email","city","address","service_type","source","notes","assigned_to","status","customer_label","customer_category"])), @json(optional($customer->contract_start_date)->format("Y-m-d")), @json(optional($customer->contract_end_date)->format("Y-m-d")))'>
+                onclick='openEditCustomerModal(@json($custJson), @json($custStart), @json($custEnd))'>
             <i class="bi bi-pencil me-1"></i>Edit
         </button>
     </div>

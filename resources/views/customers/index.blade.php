@@ -73,6 +73,11 @@
             </thead>
             <tbody>
                 @forelse($customers as $cust)
+                @php
+                    $custJson = $cust->only(['id','name','name_chinese','company_name','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','customer_label','customer_category']);
+                    $custStart = optional($cust->contract_start_date)->format('Y-m-d');
+                    $custEnd = optional($cust->contract_end_date)->format('Y-m-d');
+                @endphp
                 <tr>
                     <td>
                         <div class="d-flex align-items-center gap-3">
@@ -130,7 +135,7 @@
                                 <i class="bi bi-eye"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-outline-secondary" title="Edit"
-                                    onclick='openEditCustomerModal(@json($cust->only(["id","name","name_chinese","company_name","mobile","whatsapp","email","city","address","service_type","source","notes","assigned_to","status","customer_label","customer_category"])), @json(optional($cust->contract_start_date)->format("Y-m-d")), @json(optional($cust->contract_end_date)->format("Y-m-d")))'>
+                                    onclick='openEditCustomerModal(@json($custJson), @json($custStart), @json($custEnd))'>
                                 <i class="bi bi-pencil"></i>
                             </button>
                             <form action="{{ route('customers.destroy', $cust) }}" method="POST"

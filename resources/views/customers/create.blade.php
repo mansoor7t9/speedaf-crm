@@ -14,6 +14,18 @@
 
 <form action="{{ route('customers.store') }}" method="POST">
 @csrf
+
+@if($errors->any())
+<div class="alert alert-danger" style="border-radius:12px;">
+    <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Please fix the following:</strong>
+    <ul class="mb-0 mt-1">
+        @foreach($errors->all() as $error)
+        <li>{{ $error }}</li>
+        @endforeach
+    </ul>
+</div>
+@endif
+
 <div class="row g-4">
     <div class="col-lg-8">
 

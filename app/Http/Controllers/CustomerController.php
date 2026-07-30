@@ -57,6 +57,10 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
+        // An "Unassigned" selection submits an empty string, not null —
+        // normalize it so 'nullable|exists:users,id' can't silently reject it
+        $request->merge(['assigned_to' => $request->assigned_to ?: null]);
+
         $data = $request->validate([
             'name'         => 'required|string|max:100',
             'company_name' => 'nullable|string|max:150',
@@ -96,6 +100,10 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer)
     {
+        // An "Unassigned" selection submits an empty string, not null —
+        // normalize it so 'nullable|exists:users,id' can't silently reject it
+        $request->merge(['assigned_to' => $request->assigned_to ?: null]);
+
         $data = $request->validate([
             'name'         => 'required|string|max:100',
             'company_name' => 'nullable|string|max:150',

@@ -21,6 +21,24 @@ use App\Http\Controllers\OrderController;
 | WhatsApp Webhook (public — Meta calls this directly, no auth/session)
 |--------------------------------------------------------------------------
 */
+/*
+|--------------------------------------------------------------------------
+| Storage file server (fallback for when the public/storage symlink
+| doesn't get created on Railway's start command — serves files straight
+| from storage/app/public via the 'public' disk instead of relying on
+| the symlink working)
+|--------------------------------------------------------------------------
+*/
+Route::get('/storage/{path}', function (string $path) {
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    if (! $disk->exists($path)) {
+        abort(404);
+    }
+    $fullPath = $disk->path($path);
+    $mime = @mime_content_type($fullPath) ?: 'application/octet-stream';
+    return response()->file($fullPath, ['Content-Type' => $mime, 'Cache-Control' => 'public, max-age=31536000']);
+})->where('path', '.*')->name('storage.local');
+
 Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Request $request) {
     $controller = app(\App\Http\Controllers\WhatsAppWebhookController::class);
     return $request->isMethod('get') ? $controller->verify($request) : $controller->handle($request);

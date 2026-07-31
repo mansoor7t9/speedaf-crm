@@ -59,7 +59,10 @@ class SeaCostingController extends Controller
 
         $queries = $query->latest()->paginate(15)->withQueryString();
 
-        $customers = Customer::orderBy('name')->get();
+        // Only what the "Existing Customer" dropdown actually needs — selecting
+        // full rows for every customer on every page load was the main reason
+        // this page felt slow
+        $customers = Customer::orderBy('name')->limit(300)->get(['id', 'name', 'customer_code', 'mobile', 'email']);
 
         return view('sea-costing.index', compact('counts', 'queries', 'view', 'customers'));
     }
@@ -209,7 +212,7 @@ class SeaCostingController extends Controller
 
         SeaCostingActivity::log($sq->id, 'created', 'Query created by ' . auth()->user()->name);
 
-        return redirect()->route('sea-costing.show', $sq)->with('success', "Sea Costing Query {$sq->query_id} created!");
+        return redirect()->route('sea-costing.index')->with('success', "Sea Costing Query {$sq->query_id} created!");
     }
 
     public function show(SeaCostingQuery $seaCosting)
@@ -277,7 +280,7 @@ class SeaCostingController extends Controller
     // Pending -> Info Incomplete (Costing Team flags missing info)
     public function markInfoIncomplete(Request $request, SeaCostingQuery $seaCosting)
     {
-        abort_unless($seaCosting->status === 'pending', 403);
+        abort_unless(in_array($seaCosting->status, ['pending', 'info_incomplete']), 403);
         $request->validate(['rejected_reason' => 'required|string|max:500']);
         $seaCosting->update(['status' => 'info_incomplete', 'rejected_reason' => $request->rejected_reason]);
         SeaCostingActivity::log($seaCosting->id, 'info_incomplete', auth()->user()->name . ' flagged missing info: ' . $request->rejected_reason);

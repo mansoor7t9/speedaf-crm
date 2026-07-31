@@ -501,11 +501,14 @@ body {
     {{-- OPERATIONS --}}
     <div class="sidebar-group" data-category="operations">
         <div class="sidebar-section-label">Operations</div>
-        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea*') ? 'active' : '' }}">
+        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea.*') ? 'active' : '' }}">
             <i class="bi bi-airplane-fill"></i> By Air Orders
         </a>
-        <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea*') ? 'active' : '' }}">
+        <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea.*') ? 'active' : '' }}">
             <i class="bi bi-water"></i> By Sea Orders
+        </a>
+        <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.*') ? 'active' : '' }}">
+            <i class="bi bi-calculator-fill"></i> Sea Costing
         </a>
     </div>
 

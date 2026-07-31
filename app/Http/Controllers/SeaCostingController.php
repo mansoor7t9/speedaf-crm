@@ -79,20 +79,22 @@ class SeaCostingController extends Controller
             'customer_email'  => 'nullable|email|max:150',
             'origin_city'     => 'nullable|string|max:100',
             'items'           => 'required|array|min:1',
-            'items.*.goods_name'   => 'required|string|max:150',
-            'items.*.pieces'       => 'nullable|integer|min:0',
-            'items.*.cartons'      => 'nullable|integer|min:0',
-            'items.*.gross_weight' => 'nullable|numeric|min:0',
-            'items.*.cbm'          => 'nullable|numeric|min:0',
-            'items.*.value'        => 'nullable|numeric|min:0',
+            'items.*.goods_name'      => 'required|string|max:150',
+            'items.*.quantity'        => 'nullable|integer|min:0',
+            'items.*.gross_weight'    => 'nullable|numeric|min:0',
+            'items.*.cbm'             => 'nullable|numeric|min:0',
+            'items.*.value'           => 'nullable|numeric|min:0',
+            'items.*.purpose_of_use'  => 'nullable|string|max:150',
+            'items.*.material'        => 'nullable|string|max:150',
+            'items.*.packing_list'    => 'nullable|file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
+            'items.*.product_picture' => 'nullable|image|max:5120',
         ]);
 
-        $totalPieces  = collect($request->items)->sum('pieces');
-        $totalCartons = collect($request->items)->sum('cartons');
-        $totalWeight  = collect($request->items)->sum('gross_weight');
-        $totalCbm     = collect($request->items)->sum('cbm');
+        $totalQuantity = collect($request->items)->sum('quantity');
+        $totalWeight   = collect($request->items)->sum('gross_weight');
+        $totalCbm      = collect($request->items)->sum('cbm');
         // Standard sea freight W/M rule: chargeable = greater of (weight in tons) or CBM, at 1000kg = 1 revenue ton
-        $chargeable   = max($totalWeight / 1000, $totalCbm);
+        $chargeable    = max($totalWeight / 1000, $totalCbm);
 
         $sq = SeaCostingQuery::create([
             'query_id'          => SeaCostingQuery::generateQueryId(),
@@ -104,24 +106,36 @@ class SeaCostingController extends Controller
             'destination_city'  => $request->destination_city ?: 'Karachi',
             'status'            => 'draft',
             'sales_person_id'   => auth()->id(),
-            'total_pieces'      => $totalPieces,
-            'total_cartons'     => $totalCartons,
+            'total_pieces'      => $totalQuantity,
             'total_gross_weight'=> $totalWeight,
             'total_cbm'         => $totalCbm,
             'chargeable_weight' => $chargeable,
             'notes'             => $request->notes,
         ]);
 
-        foreach ($request->items as $item) {
+        foreach ($request->items as $i => $item) {
             if (empty($item['goods_name'])) continue;
+
+            $packingListPath = null;
+            if ($request->hasFile("items.$i.packing_list")) {
+                $packingListPath = $request->file("items.$i.packing_list")->store('sea-costing/packing-lists', 'public');
+            }
+            $picturePath = null;
+            if ($request->hasFile("items.$i.product_picture")) {
+                $picturePath = $request->file("items.$i.product_picture")->store('sea-costing/product-pictures', 'public');
+            }
+
             SeaCostingItem::create([
-                'query_id'     => $sq->id,
-                'goods_name'   => $item['goods_name'],
-                'pieces'       => $item['pieces'] ?? 0,
-                'cartons'      => $item['cartons'] ?? 0,
-                'gross_weight' => $item['gross_weight'] ?? 0,
-                'cbm'          => $item['cbm'] ?? 0,
-                'value'        => $item['value'] ?? 0,
+                'query_id'              => $sq->id,
+                'goods_name'            => $item['goods_name'],
+                'quantity'              => $item['quantity'] ?? 0,
+                'gross_weight'          => $item['gross_weight'] ?? 0,
+                'cbm'                   => $item['cbm'] ?? 0,
+                'value'                 => $item['value'] ?? 0,
+                'purpose_of_use'        => $item['purpose_of_use'] ?? null,
+                'material'              => $item['material'] ?? null,
+                'packing_list_path'     => $packingListPath,
+                'product_picture_path'  => $picturePath,
             ]);
         }
 

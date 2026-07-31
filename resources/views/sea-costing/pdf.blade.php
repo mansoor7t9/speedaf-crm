@@ -36,13 +36,13 @@ td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; font-size: 10px; }
 
 <div class="section-title">Goods Details</div>
 <table>
-    <thead><tr><th>Goods Name</th><th>Pieces</th><th>Cartons</th><th>Gross Weight</th><th>CBM</th></tr></thead>
+    <thead><tr><th>Goods Name</th><th>Qty</th><th>Purpose</th><th>Gross Weight</th><th>CBM</th></tr></thead>
     <tbody>
         @foreach($q->items as $item)
         <tr>
             <td>{{ $item->goods_name }}</td>
-            <td>{{ $item->pieces }}</td>
-            <td>{{ $item->cartons }}</td>
+            <td>{{ $item->quantity ?: $item->pieces ?: '—' }}</td>
+            <td>{{ $item->purpose_of_use ?? '—' }}</td>
             <td>{{ number_format($item->gross_weight,2) }} kg</td>
             <td>{{ number_format($item->cbm,3) }} m³</td>
         </tr>

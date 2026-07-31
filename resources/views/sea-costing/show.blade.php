@@ -49,8 +49,8 @@ $canSales   = $user->isSales() || $user->isAdmin();
         <div class="sc-card">
             <div class="sc-card-title"><i class="bi bi-info-circle-fill" style="color:#ff8300;"></i>Shipment Summary</div>
             <div class="row g-3">
-                <div class="col-6 col-md-3"><div class="sc-field-label">Total Pieces</div><div class="sc-field-value">{{ number_format($q->total_pieces) }}</div></div>
-                <div class="col-6 col-md-3"><div class="sc-field-label">Total Cartons</div><div class="sc-field-value">{{ number_format($q->total_cartons) }}</div></div>
+                <div class="col-6 col-md-3"><div class="sc-field-label">Total Quantity</div><div class="sc-field-value">{{ number_format($q->total_pieces) }}</div></div>
+                <div class="col-6 col-md-3"><div class="sc-field-label">Total Items</div><div class="sc-field-value">{{ $q->items->count() }}</div></div>
                 <div class="col-6 col-md-3"><div class="sc-field-label">Gross Weight</div><div class="sc-field-value">{{ number_format($q->total_gross_weight,2) }} kg</div></div>
                 <div class="col-6 col-md-3"><div class="sc-field-label">Total CBM</div><div class="sc-field-value">{{ number_format($q->total_cbm,3) }} m³</div></div>
                 <div class="col-6 col-md-3"><div class="sc-field-label">Chargeable (W/M)</div><div class="sc-field-value" style="color:#ff8300;">{{ number_format($q->chargeable_weight,3) }} R.Ton</div></div>
@@ -65,16 +65,21 @@ $canSales   = $user->isSales() || $user->isAdmin();
             <div class="sc-card-title"><i class="bi bi-box-seam-fill" style="color:#ff8300;"></i>Goods</div>
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead><tr style="font-size:.66rem;color:#94a3b8;text-transform:uppercase;"><th>Goods Name</th><th>Pcs</th><th>Cartons</th><th>Gross Wt</th><th>CBM</th><th>Value</th></tr></thead>
+                    <thead><tr style="font-size:.64rem;color:#94a3b8;text-transform:uppercase;"><th>Goods Name</th><th>Qty</th><th>Purpose</th><th>Material</th><th>Gross Wt</th><th>CBM</th><th>Declared Value</th><th>Files</th></tr></thead>
                     <tbody>
                         @foreach($q->items as $item)
-                        <tr style="font-size:.82rem;">
+                        <tr style="font-size:.8rem;">
                             <td class="fw-600">{{ $item->goods_name }}</td>
-                            <td>{{ $item->pieces }}</td>
-                            <td>{{ $item->cartons }}</td>
+                            <td>{{ $item->quantity ?: $item->pieces ?: '—' }}</td>
+                            <td style="color:#64748b;">{{ $item->purpose_of_use ?? '—' }}</td>
+                            <td style="color:#64748b;">{{ $item->material ?? '—' }}</td>
                             <td>{{ number_format($item->gross_weight,2) }} kg</td>
                             <td>{{ number_format($item->cbm,3) }}</td>
                             <td>PKR {{ number_format($item->value,2) }}</td>
+                            <td>
+                                @if($item->packing_list_path)<a href="{{ asset('storage/'.$item->packing_list_path) }}" target="_blank" class="me-2" title="Packing List"><i class="bi bi-file-earmark-text"></i></a>@endif
+                                @if($item->product_picture_path)<a href="{{ asset('storage/'.$item->product_picture_path) }}" target="_blank" title="Product Picture"><i class="bi bi-image"></i></a>@endif
+                            </td>
                         </tr>
                         @endforeach
                     </tbody>

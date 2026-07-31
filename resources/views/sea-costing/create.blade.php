@@ -6,7 +6,7 @@
 .step-card { border-radius:16px; overflow:hidden; border:none; box-shadow:0 2px 12px rgba(15,23,42,.06); margin-bottom:16px; }
 .step-header { padding:14px 22px; display:flex; align-items:center; gap:10px; background:linear-gradient(135deg,#ff8300,#ff9d33); color:#fff; font-weight:700; font-size:.9rem; }
 .field-label { font-size:.74rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
-.goods-row { background:#f8fafc; border-radius:10px; padding:12px; margin-bottom:8px; }
+.goods-item-card { background:#f8fafc; border:1px solid #f1f5f9; border-radius:12px; padding:14px; margin-bottom:10px; }
 </style>
 
 <div class="page-header mb-3">
@@ -23,7 +23,7 @@
 </div>
 @endif
 
-<form method="POST" action="{{ route('sea-costing.store') }}">
+<form method="POST" action="{{ route('sea-costing.store') }}" enctype="multipart/form-data">
 @csrf
 
 <div class="card step-card">
@@ -64,16 +64,26 @@
 <div class="card step-card">
     <div class="step-header d-flex justify-content-between align-items-center">
         <span><i class="bi bi-box-seam-fill"></i> Goods Details</span>
-        <button type="button" onclick="addGoodsRow()" class="btn btn-sm py-1 px-3" style="background:rgba(255,255,255,.2);color:#fff;border:none;font-weight:600;font-size:.75rem;"><i class="bi bi-plus me-1"></i>Add Item</button>
+        <button type="button" onclick="addGoodsRow()" class="btn btn-sm py-1 px-3" style="background:rgba(255,255,255,.2);color:#fff;border:none;font-weight:600;font-size:.75rem;"><i class="bi bi-plus me-1"></i>Add Another Item</button>
     </div>
     <div class="p-3" id="goodsWrap">
-        <div class="goods-row row g-2 align-items-end">
-            <div class="col-md-3"><label class="field-label">Goods Name</label><input type="text" name="items[0][goods_name]" class="form-control form-control-sm" required></div>
-            <div class="col-md-1"><label class="field-label">Pcs</label><input type="number" name="items[0][pieces]" class="form-control form-control-sm"></div>
-            <div class="col-md-2"><label class="field-label">Cartons</label><input type="number" name="items[0][cartons]" class="form-control form-control-sm"></div>
-            <div class="col-md-2"><label class="field-label">Gross Wt (kg)</label><input type="number" step="0.01" name="items[0][gross_weight]" class="form-control form-control-sm"></div>
-            <div class="col-md-2"><label class="field-label">CBM</label><input type="number" step="0.001" name="items[0][cbm]" class="form-control form-control-sm"></div>
-            <div class="col-md-2"><label class="field-label">Value (PKR)</label><input type="number" step="0.01" name="items[0][value]" class="form-control form-control-sm"></div>
+        <div class="goods-item-card" data-idx="0">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="goods-item-title" style="font-size:.8rem;font-weight:800;color:#ff8300;">Item #1</span>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-4"><label class="field-label">Goods Name <span class="text-danger">*</span></label><input type="text" name="items[0][goods_name]" class="form-control form-control-sm" required></div>
+                <div class="col-md-2"><label class="field-label">Quantity</label><input type="number" name="items[0][quantity]" class="form-control form-control-sm"></div>
+                <div class="col-md-3"><label class="field-label">Purpose of Use</label><input type="text" name="items[0][purpose_of_use]" class="form-control form-control-sm" placeholder="e.g. Resale, Personal use"></div>
+                <div class="col-md-3"><label class="field-label">Material <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input type="text" name="items[0][material]" class="form-control form-control-sm" placeholder="e.g. Cotton, Plastic"></div>
+
+                <div class="col-md-4"><label class="field-label">Total CBM</label><input type="number" step="0.001" name="items[0][cbm]" class="form-control form-control-sm"></div>
+                <div class="col-md-4"><label class="field-label">Gross Weight (kg)</label><input type="number" step="0.01" name="items[0][gross_weight]" class="form-control form-control-sm"></div>
+                <div class="col-md-4"><label class="field-label">Declared Total Value (PKR)</label><input type="number" step="0.01" name="items[0][value]" class="form-control form-control-sm"></div>
+
+                <div class="col-md-6"><label class="field-label">Packing List <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input type="file" name="items[0][packing_list]" class="form-control form-control-sm" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png"></div>
+                <div class="col-md-6"><label class="field-label">Picture of Product <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input type="file" name="items[0][product_picture]" class="form-control form-control-sm" accept="image/*"></div>
+            </div>
         </div>
     </div>
 </div>
@@ -99,15 +109,26 @@ let rowIdx = 1;
 function addGoodsRow() {
     const wrap = document.getElementById('goodsWrap');
     const div = document.createElement('div');
-    div.className = 'goods-row row g-2 align-items-end';
+    div.className = 'goods-item-card';
+    div.dataset.idx = rowIdx;
     div.innerHTML = `
-        <div class="col-md-3"><label class="field-label">Goods Name</label><input type="text" name="items[${rowIdx}][goods_name]" class="form-control form-control-sm"></div>
-        <div class="col-md-1"><label class="field-label">Pcs</label><input type="number" name="items[${rowIdx}][pieces]" class="form-control form-control-sm"></div>
-        <div class="col-md-2"><label class="field-label">Cartons</label><input type="number" name="items[${rowIdx}][cartons]" class="form-control form-control-sm"></div>
-        <div class="col-md-2"><label class="field-label">Gross Wt (kg)</label><input type="number" step="0.01" name="items[${rowIdx}][gross_weight]" class="form-control form-control-sm"></div>
-        <div class="col-md-2"><label class="field-label">CBM</label><input type="number" step="0.001" name="items[${rowIdx}][cbm]" class="form-control form-control-sm"></div>
-        <div class="col-md-1"><label class="field-label">Value</label><input type="number" step="0.01" name="items[${rowIdx}][value]" class="form-control form-control-sm"></div>
-        <div class="col-md-1"><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.goods-row').remove()"><i class="bi bi-trash"></i></button></div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span style="font-size:.8rem;font-weight:800;color:#ff8300;">Item #${rowIdx + 1}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.goods-item-card').remove()"><i class="bi bi-trash"></i></button>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-4"><label class="field-label">Goods Name <span class="text-danger">*</span></label><input type="text" name="items[${rowIdx}][goods_name]" class="form-control form-control-sm" required></div>
+            <div class="col-md-2"><label class="field-label">Quantity</label><input type="number" name="items[${rowIdx}][quantity]" class="form-control form-control-sm"></div>
+            <div class="col-md-3"><label class="field-label">Purpose of Use</label><input type="text" name="items[${rowIdx}][purpose_of_use]" class="form-control form-control-sm" placeholder="e.g. Resale, Personal use"></div>
+            <div class="col-md-3"><label class="field-label">Material <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input type="text" name="items[${rowIdx}][material]" class="form-control form-control-sm" placeholder="e.g. Cotton, Plastic"></div>
+
+            <div class="col-md-4"><label class="field-label">Total CBM</label><input type="number" step="0.001" name="items[${rowIdx}][cbm]" class="form-control form-control-sm"></div>
+            <div class="col-md-4"><label class="field-label">Gross Weight (kg)</label><input type="number" step="0.01" name="items[${rowIdx}][gross_weight]" class="form-control form-control-sm"></div>
+            <div class="col-md-4"><label class="field-label">Declared Total Value (PKR)</label><input type="number" step="0.01" name="items[${rowIdx}][value]" class="form-control form-control-sm"></div>
+
+            <div class="col-md-6"><label class="field-label">Packing List <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input type="file" name="items[${rowIdx}][packing_list]" class="form-control form-control-sm" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png"></div>
+            <div class="col-md-6"><label class="field-label">Picture of Product <span style="font-weight:400;color:#94a3b8;">(optional)</span></label><input type="file" name="items[${rowIdx}][product_picture]" class="form-control form-control-sm" accept="image/*"></div>
+        </div>
     `;
     wrap.appendChild(div);
     rowIdx++;

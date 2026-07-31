@@ -117,16 +117,16 @@ class SeaCostingController extends Controller
         $counts = [
             'all'             => (clone $base)->count(),
             'pending'         => (clone $base)->where('status', 'pending')->count(),
-            'rates_received'  => (clone $base)->where('status', 'rates_received')->count(),
-            'ready_to_give'   => (clone $base)->where('status', 'ready_to_give')->count(),
             'info_incomplete' => (clone $base)->where('status', 'info_incomplete')->count(),
+            'completed'       => (clone $base)->whereIn('status', ['rates_received', 'ready_to_give', 'converted'])->count(),
         ];
 
         $view = $request->get('view', 'pending'); // default tab — queries needing costing attention
         $query = (clone $base)->with(['salesPerson', 'costingCompletedBy', 'branch', 'items']);
-        if (in_array($view, ['pending', 'rates_received', 'ready_to_give', 'info_incomplete'])) {
-            $query->where('status', $view);
-        }
+        if ($view === 'pending')         $query->where('status', 'pending');
+        elseif ($view === 'info_incomplete') $query->where('status', 'info_incomplete');
+        elseif ($view === 'completed')   $query->whereIn('status', ['rates_received', 'ready_to_give', 'converted']);
+        // 'all' -> no extra filter
 
         $queries = $query->latest()->paginate(20)->withQueryString();
         $branches = \App\Models\Branch::orderBy('name')->get();

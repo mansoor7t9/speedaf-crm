@@ -547,7 +547,7 @@ body {
         </a>
         @if(auth()->user()->isCostingTeam() || auth()->user()->isAdmin())
         <a href="{{ route('sea-costing.workspace') }}" class="sidebar-link {{ request()->routeIs('sea-costing.workspace') ? 'active' : '' }}">
-            <i class="bi bi-clipboard-data-fill"></i> Sea Costing Workspace
+            <i class="bi bi-clipboard-data-fill"></i> Sea Costing
         </a>
         @endif
         <a href="{{ route('sea-costing.lookup') }}" class="sidebar-link {{ request()->routeIs('sea-costing.lookup') ? 'active' : '' }}">

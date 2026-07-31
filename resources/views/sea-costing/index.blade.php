@@ -98,6 +98,31 @@ $pipes = [
                     </div>
                     @endif
                 </div>
+
+                @if($q->costingCompletedBy || $q->freight_rate_per_kg)
+                @php
+                    $viewData = [
+                        'query_id' => $q->query_id,
+                        'costed_by' => $q->costingCompletedBy?->name,
+                        'costed_at' => $q->costing_completed_at?->format('d M Y, h:i A'),
+                        'rate_per_kg' => $q->freight_rate_per_kg,
+                        'hs_code' => $q->hs_code,
+                        'valuation_ruling' => $q->valuation_ruling,
+                        'duty_percent' => $q->duty_percent,
+                    ];
+                @endphp
+                <div class="mt-2 d-flex align-items-center flex-wrap gap-2">
+                    @if($q->costingCompletedBy)
+                    <span class="sc-badge" style="background:rgba(139,92,246,.1);color:#8b5cf6;"><i class="bi bi-person-check-fill me-1"></i>Costed by {{ $q->costingCompletedBy->name }}</span>
+                    @endif
+                    @if($q->freight_rate_per_kg)
+                    <span class="sc-badge" style="background:rgba(255,131,0,.1);color:#ff8300;"><i class="bi bi-cash-coin me-1"></i>PKR {{ number_format($q->freight_rate_per_kg,2) }} / kg</span>
+                    @endif
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius:6px;font-size:.72rem;" onclick='openSeaQueryDetails(@json($viewData))' title="View costing details">
+                        <i class="bi bi-eye-fill"></i>
+                    </button>
+                </div>
+                @endif
             </div>
             <div class="d-flex gap-2 flex-shrink-0">
                 @if($q->status === 'info_incomplete' && (auth()->user()->isSales() || auth()->user()->isAdmin()))
@@ -139,6 +164,19 @@ $pipes = [
     </div>
 </div>
 
+{{-- Costing Details Popup --}}
+<div class="modal fade" id="scDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header" style="border-bottom:1px solid #f1f5f9;">
+                <h6 class="modal-title fw-800" id="sdmTitle">Costing Details</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="sdmBody" style="padding:20px 24px;"></div>
+        </div>
+    </div>
+</div>
+
 @include('sea-costing._create_modal')
 
 @endsection
@@ -148,6 +186,31 @@ $pipes = [
 function openSeaQueryLightbox(src) {
     document.getElementById('scLightboxImg').src = src;
     new bootstrap.Modal(document.getElementById('scImgLightbox')).show();
+}
+
+function openSeaQueryDetails(d) {
+    document.getElementById('sdmTitle').textContent = 'Costing Details — ' + d.query_id;
+    let html = '';
+    if (d.costed_by) {
+        html += `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #f8fafc;font-size:.84rem;"><span style="color:#64748b;">Costed By</span><span style="font-weight:700;color:#0f172a;">${d.costed_by}</span></div>`;
+        html += `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #f8fafc;font-size:.84rem;"><span style="color:#64748b;">Completed On</span><span style="font-weight:700;color:#0f172a;">${d.costed_at || '—'}</span></div>`;
+    }
+    if (d.rate_per_kg) {
+        html += `<div style="background:#fff7ed;border-radius:10px;padding:12px 16px;margin:12px 0;text-align:center;">
+            <div style="font-size:.68rem;font-weight:700;color:#c2410c;text-transform:uppercase;">Per KG Cost</div>
+            <div style="font-size:1.3rem;font-weight:800;color:#c2410c;">PKR ${Number(d.rate_per_kg).toFixed(2)}</div>
+        </div>`;
+    }
+    const rows = [
+        ['HS Code', d.hs_code || '—'],
+        ['Valuation Ruling (VR)', d.valuation_ruling || '—'],
+        ['Duty %', d.duty_percent ? d.duty_percent + '%' : '—'],
+    ];
+    rows.forEach(([label, val]) => {
+        html += `<div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #f8fafc;font-size:.84rem;"><span style="color:#64748b;">${label}</span><span style="font-weight:700;color:#0f172a;">${val}</span></div>`;
+    });
+    document.getElementById('sdmBody').innerHTML = html;
+    new bootstrap.Modal(document.getElementById('scDetailsModal')).show();
 }
 </script>
 @include('sea-costing._create_modal_scripts')

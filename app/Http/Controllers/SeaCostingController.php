@@ -68,8 +68,8 @@ class SeaCostingController extends Controller
 
     public function create()
     {
-        $customers = Customer::orderBy('name')->get();
-        return view('sea-costing.create', compact('customers'));
+        // The old dedicated page has been replaced by a modal on the dashboard
+        return redirect()->route('sea-costing.index');
     }
 
     public function store(Request $request)

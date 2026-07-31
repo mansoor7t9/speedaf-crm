@@ -84,12 +84,21 @@ class SeaCostingController extends Controller
         if ($s = $request->get('search')) {
             $searched = true;
             $query = $this->scopedQuery()->with('items');
-            $query->where(function ($q) use ($s) {
-                $q->where('query_id', 'LIKE', "%$s%")
-                  ->orWhere('customer_name', 'LIKE', "%$s%")
-                  ->orWhereHas('customer', fn($c) => $c->where('company_name', 'LIKE', "%$s%"))
-                  ->orWhereHas('items', fn($i) => $i->where('goods_name', 'LIKE', "%$s%"));
+
+            // Split into individual keywords so searching "SCQ-2026 Cotton" (query ID
+            // AND goods name together) finds a match on EITHER — broader OR-matching
+            // means more relevant results show up, not fewer.
+            $terms = array_filter(preg_split('/\s+/', trim($s)));
+
+            $query->where(function ($outer) use ($terms) {
+                foreach ($terms as $term) {
+                    $outer->orWhere('query_id', 'LIKE', "%$term%")
+                          ->orWhere('customer_name', 'LIKE', "%$term%")
+                          ->orWhereHas('customer', fn($c) => $c->where('company_name', 'LIKE', "%$term%"))
+                          ->orWhereHas('items', fn($i) => $i->where('goods_name', 'LIKE', "%$term%"));
+                }
             });
+
             $results = $query->latest()->limit(50)->get();
         }
 

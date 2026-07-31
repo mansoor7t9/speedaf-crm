@@ -484,10 +484,10 @@ body {
         <a href="{{ route('customers.index') }}" class="sidebar-link {{ request()->routeIs('customers*') ? 'active' : '' }}">
             <i class="bi bi-people-fill"></i> Customers
         </a>
+        {{-- Hidden from menu on request — data & pages still intact, just re-uncomment to bring back
         <a href="{{ route('inquiries.index') }}" class="sidebar-link {{ request()->routeIs('inquiries*') ? 'active' : '' }}">
             <i class="bi bi-chat-dots-fill"></i> Inquiries
         </a>
-        {{-- Hidden from menu on request — data & pages still intact, just re-uncomment to bring back
         <a href="{{ route('quotations.index') }}" class="sidebar-link {{ request()->routeIs('quotations*') ? 'active' : '' }}">
             <i class="bi bi-file-text-fill"></i> Quotations
         </a>
@@ -503,40 +503,10 @@ body {
     {{-- OPERATIONS --}}
     <div class="sidebar-group" data-category="operations">
         <div class="sidebar-section-label">Operations</div>
-        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea.*') ? 'active' : '' }}">
-            <i class="bi bi-airplane-fill"></i> By Air Orders
+        <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
+            <i class="bi bi-envelope-fill"></i> Emails
         </a>
-        <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea.*') ? 'active' : '' }}">
-            <i class="bi bi-water"></i> By Sea Orders
-        </a>
-    </div>
-
-    {{-- COSTINGS --}}
-    <div class="sidebar-group" data-category="costings">
-        <div class="sidebar-section-label">Costings</div>
-        <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.index') ? 'active' : '' }}">
-            <i class="bi bi-calculator-fill"></i> Sea Costing
-        </a>
-        <a href="{{ route('sea-costing.lookup') }}" class="sidebar-link {{ request()->routeIs('sea-costing.lookup') ? 'active' : '' }}">
-            <i class="bi bi-search"></i> Sea Query Lookup
-        </a>
-        @if(auth()->user()->isCostingTeam() || auth()->user()->isAdmin())
-        <a href="{{ route('sea-costing.workspace') }}" class="sidebar-link {{ request()->routeIs('sea-costing.workspace') ? 'active' : '' }}">
-            <i class="bi bi-clipboard-data-fill"></i> Sea Costing Workspace
-        </a>
-        @endif
-    </div>
-
-    {{-- SETTLEMENT MANAGEMENT --}}
-    <div class="sidebar-group" data-category="settlement">
-                <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
-            <i class="bi bi-truck-front-fill"></i> Shipments
-        </a>
-    </div>
-
-    {{-- CS MANAGEMENT --}}
-    <div class="sidebar-group" data-category="support">
-                @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
+        @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
         <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
             <i class="bi bi-bell-fill"></i> Alerts
             @php
@@ -552,15 +522,49 @@ body {
             @endif
         </a>
         @endif
-        <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
-            <i class="bi bi-geo-alt-fill"></i> Track Shipment
+        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea.*') ? 'active' : '' }}">
+            <i class="bi bi-airplane-fill"></i> By Air Orders
+        </a>
+        <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea.*') ? 'active' : '' }}">
+            <i class="bi bi-water"></i> By Sea Orders
         </a>
         <a href="{{ route('bulk-scan.index') }}" class="sidebar-link {{ request()->routeIs('bulk-scan*') ? 'active' : '' }}">
             <i class="bi bi-upc-scan"></i> Bulk Status Scan
         </a>
+        <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
+            <i class="bi bi-geo-alt-fill"></i> Track Shipment
+        </a>
         <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
             <i class="bi bi-person-lines-fill"></i> Customer Lookup
         </a>
+    </div>
+
+    {{-- COSTINGS --}}
+    <div class="sidebar-group" data-category="costings">
+        <div class="sidebar-section-label">Costings</div>
+        <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.index') ? 'active' : '' }}">
+            <i class="bi bi-calculator-fill"></i> Sea Costing
+        </a>
+        @if(auth()->user()->isCostingTeam() || auth()->user()->isAdmin())
+        <a href="{{ route('sea-costing.workspace') }}" class="sidebar-link {{ request()->routeIs('sea-costing.workspace') ? 'active' : '' }}">
+            <i class="bi bi-clipboard-data-fill"></i> Sea Costing Workspace
+        </a>
+        @endif
+        <a href="{{ route('sea-costing.lookup') }}" class="sidebar-link {{ request()->routeIs('sea-costing.lookup') ? 'active' : '' }}">
+            <i class="bi bi-search"></i> Sea Query Lookup
+        </a>
+    </div>
+
+    {{-- SETTLEMENT MANAGEMENT --}}
+    <div class="sidebar-group" data-category="settlement">
+                <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
+            <i class="bi bi-truck-front-fill"></i> Shipments
+        </a>
+    </div>
+
+    {{-- CUSTOMER SERVICE --}}
+    <div class="sidebar-group" data-category="support">
+        <div class="sidebar-section-label">Customer Service</div>
         <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
             <i class="bi bi-chat-square-text"></i> Complaints
             @php try { $pendingC = \App\Models\Complaint::where('status','pending')->count(); } catch(\Exception $e) { $pendingC = 0; } @endphp
@@ -582,9 +586,6 @@ body {
             <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread2 }}</span>
             @endif
         </a>
-        <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
-            <i class="bi bi-envelope-fill"></i> Emails
-        </a>
     </div>
 
     @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
@@ -598,8 +599,7 @@ body {
             <i class="bi bi-receipt-cutoff"></i> Invoices
         </a>
     </div>
-
-    {{-- MANAGEMENT --}}
+    {{-- Hidden from menu on request — data & pages still intact, just re-uncomment to bring back
     <div class="sidebar-group" data-category="management">
                 <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
             <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
@@ -608,44 +608,45 @@ body {
             <i class="bi bi-bar-chart-fill"></i> Reports
         </a>
     </div>
+    --}}
     @endif
     {{-- DATABASE (HQ / MY SITE) --}}
     @if(auth()->user()->isHQ())
     <div class="sidebar-group" data-category="hq">
         <div class="sidebar-section-label">Settings</div>
-        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
-            <i class="bi bi-diagram-3-fill"></i> Branch Management
+        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
+            <i class="bi bi-cloud-download-fill"></i> Lead Import
         </a>
         <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
             <i class="bi bi-person-badge-fill"></i> Employees
         </a>
-        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
-            <i class="bi bi-cloud-download-fill"></i> Lead Import
+        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
+            <i class="bi bi-gear-fill"></i> Settings
         </a>
         <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
             <i class="bi bi-sliders"></i> Invoice Settings
         </a>
-        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
-            <i class="bi bi-gear-fill"></i> Settings
+        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
+            <i class="bi bi-diagram-3-fill"></i> Branch Management
         </a>
     </div>
     @elseif(auth()->user()->isAdmin())
     <div class="sidebar-group" data-category="hq">
         <div class="sidebar-section-label">Settings</div>
-        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
-            <i class="bi bi-diagram-3-fill"></i> My Site Details
+        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
+            <i class="bi bi-cloud-download-fill"></i> Lead Import
         </a>
         <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
             <i class="bi bi-person-badge-fill"></i> Employees
         </a>
-        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
-            <i class="bi bi-cloud-download-fill"></i> Lead Import
+        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
+            <i class="bi bi-gear-fill"></i> Settings
         </a>
         <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
             <i class="bi bi-sliders"></i> Invoice Settings
         </a>
-        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
-            <i class="bi bi-gear-fill"></i> Settings
+        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
+            <i class="bi bi-diagram-3-fill"></i> My Site Details
         </a>
     </div>
     @endif

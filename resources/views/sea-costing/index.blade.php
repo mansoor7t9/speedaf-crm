@@ -17,7 +17,7 @@
         <p class="page-subtitle mb-0">Sales Query → Costing → Approval → Quotation → Shipment</p>
     </div>
     @if(auth()->user()->isSales() || auth()->user()->isAdmin())
-    <a href="{{ route('sea-costing.create') }}" class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.8rem;padding:9px 20px;"><i class="bi bi-plus-lg me-1"></i>New Costing Query</a>
+    <button type="button" class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.8rem;padding:9px 20px;" onclick="openSeaCostingModal()"><i class="bi bi-plus-lg me-1"></i>New Costing Query</button>
     @endif
 </div>
 
@@ -87,6 +87,8 @@
     @if($queries->hasPages())<div class="p-2">{{ $queries->links() }}</div>@endif
 </div>
 
+@include('sea-costing._create_modal')
+
 @endsection
 
 @push('scripts')
@@ -101,4 +103,5 @@ new Chart(document.getElementById('scVolChart'), {
     options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f8fafc' } } } }
 });
 </script>
+@include('sea-costing._create_modal_scripts')
 @endpush

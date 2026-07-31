@@ -61,7 +61,9 @@ class SeaCostingController extends Controller
             $daily[$day->format('d M')] = (clone $base)->whereDate('created_at', $day->toDateString())->count();
         }
 
-        return view('sea-costing.index', compact('stats', 'queries', 'daily'));
+        $customers = Customer::orderBy('name')->get();
+
+        return view('sea-costing.index', compact('stats', 'queries', 'daily', 'customers'));
     }
 
     public function create()

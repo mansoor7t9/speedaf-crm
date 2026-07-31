@@ -60,6 +60,7 @@
             'pdf_url' => route('sea-costing.pdf', $q),
             'open_url' => route('sea-costing.show', $q),
             'created_at' => $q->created_at->format('d M Y'),
+            'created_at_full' => $q->created_at->format('d M Y, h:i A'),
         ];
     @endphp
     <div class="lk-result-card" onclick='openLookupDetails(@json($detailData))'>
@@ -101,14 +102,28 @@
 <div class="modal fade" id="lkDetailsModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content" style="border-radius:16px;border:none;">
-            <div class="modal-header" style="border-bottom:1px solid #f1f5f9;">
-                <h6 class="modal-title fw-800" id="lkTitle">Query Details</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header" style="border-bottom:1px solid #f1f5f9;padding:20px 24px;">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:44px;height:44px;border-radius:10px;background:#fff7ed;color:#ff8300;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;"><i class="bi bi-file-earmark-text-fill"></i></div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="modal-title fw-800 mb-0" id="lkTitle" style="font-size:1.15rem;"></h5>
+                        <span id="lkStatusPill" class="lk-status-pill"></span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary" style="border-radius:8px;width:34px;height:34px;" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#" onclick="lkCopyQueryId(event)"><i class="bi bi-clipboard me-2"></i>Copy Query ID</a></li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
             </div>
-            <div class="modal-body" id="lkBody" style="padding:20px 24px;"></div>
+            <div class="modal-body" id="lkBody" style="padding:24px;"></div>
             <div class="modal-footer" style="border-top:1px solid #f1f5f9;">
                 <a href="#" id="lkExportBtn" class="btn btn-sm" style="background:#f1f5f9;color:#0f172a;border-radius:8px;font-weight:700;" target="_blank"><i class="bi bi-download me-1"></i>Export PDF</a>
-                <a href="#" id="lkOpenBtn" class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:8px;font-weight:700;">Open Full Query</a>
+                <a href="#" id="lkOpenBtn" class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:8px;font-weight:700;">Open Full Query <i class="bi bi-arrow-right ms-1"></i></a>
             </div>
         </div>
     </div>
@@ -128,67 +143,121 @@
 
 @push('scripts')
 <script>
+let lkCurrentQueryId = '';
+
+function lkCopyQueryId(e) {
+    e.preventDefault();
+    navigator.clipboard.writeText(lkCurrentQueryId).then(() => {
+        e.target.closest('a').innerHTML = '<i class="bi bi-check2 me-2"></i>Copied!';
+    });
+}
+
+function lkInitials(name) {
+    if (!name) return '??';
+    return name.trim().split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+}
+
 function lkOpenImage(src) {
     document.getElementById('lkLightboxImg').src = src;
     new bootstrap.Modal(document.getElementById('lkImgLightbox')).show();
 }
 
 function openLookupDetails(d) {
+    lkCurrentQueryId = d.query_id;
     document.getElementById('lkTitle').textContent = d.query_id;
+    document.getElementById('lkStatusPill').textContent = d.status_label;
+    document.getElementById('lkStatusPill').style.background = d.status_color + '1a';
+    document.getElementById('lkStatusPill').style.color = d.status_color;
     document.getElementById('lkExportBtn').href = d.pdf_url;
     document.getElementById('lkOpenBtn').href = d.open_url;
 
-    let html = `<div class="mb-3"><span class="lk-badge" style="background:${d.status_color}1a;color:${d.status_color};">${d.status_label}</span></div>`;
+    const iconRow = (icon, label, value) => `
+        <div class="d-flex align-items-start gap-2 py-2" style="border-bottom:1px solid #f8fafc;">
+            <div style="width:30px;height:30px;border-radius:8px;background:#fff7ed;color:#ff8300;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0;"><i class="bi ${icon}"></i></div>
+            <div style="flex:1;min-width:0;">
+                <div style="font-size:.7rem;color:#94a3b8;">${label}</div>
+                <div style="font-size:.84rem;font-weight:700;color:#0f172a;">${value}</div>
+            </div>
+        </div>`;
 
-    const rows = [
-        ['Site', d.site],
-        ['Sales Person', d.sales_person],
-        ['Customer', d.customer_name + (d.company_name ? ' — ' + d.company_name : '')],
-        ['Route', d.origin_city + ' → ' + d.destination_city],
-        ['Goods', d.goods],
-        ['Total CBM', d.total_cbm + ' m\u00B3'],
-        ['Gross Weight', d.total_weight + ' kg'],
-        ['Total Qty', d.total_qty],
-        ['Submitted On', d.created_at],
-    ];
-    rows.forEach(([label, val]) => {
-        html += `<div class="lk-row"><span style="color:#64748b;">${label}</span><span style="font-weight:700;color:#0f172a;text-align:right;max-width:60%;">${val}</span></div>`;
-    });
+    let html = `<div class="row g-3">
+        <div class="col-md-5">
+            ${iconRow('bi-building-fill', 'Site', d.site)}
+            ${iconRow('bi-person-fill', 'Sales Person', d.sales_person)}
+            ${iconRow('bi-person-badge-fill', 'Customer', d.customer_name + (d.company_name ? ' — ' + d.company_name : ''))}
+            ${iconRow('bi-geo-alt-fill', 'Route', d.origin_city + ' → ' + d.destination_city)}
+            ${iconRow('bi-box-seam-fill', 'Goods', d.goods)}
+        </div>
+        <div class="col-md-3">
+            ${iconRow('bi-bounding-box', 'Total CBM', d.total_cbm + ' m\u00B3')}
+            ${iconRow('bi-speedometer2', 'Gross Weight', d.total_weight + ' kg')}
+            ${iconRow('bi-boxes', 'Total Qty', d.total_qty)}
+        </div>
+        <div class="col-md-4">
+            <div class="d-flex align-items-start gap-2 py-2" style="border-bottom:1px solid #f8fafc;">
+                <div style="width:30px;height:30px;border-radius:8px;background:#fff7ed;color:#ff8300;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0;"><i class="bi bi-calendar3"></i></div>
+                <div><div style="font-size:.7rem;color:#94a3b8;">Submitted On</div><div style="font-size:.84rem;font-weight:700;color:#0f172a;">${d.created_at}</div></div>
+            </div>
+            <div class="mt-2" style="background:#f8fafc;border-radius:10px;padding:12px;">
+                <div style="font-size:.66rem;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:8px;">Created By</div>
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width:32px;height:32px;border-radius:50%;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;flex-shrink:0;">${lkInitials(d.sales_person)}</div>
+                    <div>
+                        <div style="font-size:.82rem;font-weight:700;color:#0f172a;">${d.sales_person}</div>
+                        <div style="font-size:.68rem;color:#94a3b8;">${d.created_at_full}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>`;
 
     if (d.costed_by) {
-        html += `<div class="mt-3" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 14px;font-size:.8rem;color:#166534;"><i class="bi bi-person-check-fill me-1"></i>Costed by <strong>${d.costed_by}</strong> on ${d.costed_at || '—'}</div>`;
-    }
-
-    if (d.rate_per_kg) {
-        html += `<div style="background:#fff7ed;border-radius:10px;padding:14px 16px;margin-top:12px;text-align:center;">
-            <div style="font-size:.7rem;font-weight:700;color:#c2410c;text-transform:uppercase;">Per KG Cost</div>
-            <div style="font-size:1.4rem;font-weight:800;color:#c2410c;">PKR ${Number(d.rate_per_kg).toFixed(2)}</div>
+        html += `<div class="mt-3 d-flex align-items-center gap-2" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 16px;font-size:.82rem;color:#166534;">
+            <i class="bi bi-check-circle-fill" style="color:#16a34a;"></i>
+            <span>COSTED BY <strong>${d.costed_by}</strong> on ${d.costed_at || '—'}</span>
         </div>`;
     }
 
-    html += `<div style="font-size:.76rem;font-weight:800;color:#94a3b8;text-transform:uppercase;margin:14px 0 6px;">Additional Support Info</div>`;
-    const infoRows = [
-        ['HS Code', d.hs_code || '—'],
-        ['Valuation Ruling (VR)', d.valuation_ruling || '—'],
-        ['Duty %', d.duty_percent ? d.duty_percent + '%' : '—'],
-    ];
-    infoRows.forEach(([label, val]) => {
-        html += `<div class="lk-row"><span style="color:#64748b;">${label}</span><span style="font-weight:700;color:#0f172a;">${val}</span></div>`;
-    });
+    if (d.rate_per_kg) {
+        html += `<div class="mt-3 d-flex align-items-center justify-content-between" style="background:linear-gradient(90deg,#fff7ed,#ffedd5);border-radius:12px;padding:18px 22px;">
+            <div class="d-flex align-items-center gap-3">
+                <div style="width:48px;height:48px;border-radius:12px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;"><i class="bi bi-wallet-fill"></i></div>
+                <div>
+                    <div style="font-size:.7rem;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.3px;">Per KG Cost</div>
+                    <div style="font-size:1.6rem;font-weight:800;color:#c2410c;line-height:1.1;">PKR ${Number(d.rate_per_kg).toFixed(2)}</div>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    const infoRow = (label, value) => `<div class="lk-row"><span style="color:#64748b;">${label}</span><span style="font-weight:700;color:#0f172a;">${value}</span></div>`;
+    html += `<div class="mt-3" style="border:1px solid #f1f5f9;border-radius:12px;padding:14px 18px;">
+        <div style="font-size:.72rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;">Additional Support Info</div>
+        ${infoRow('HS Code', d.hs_code || '—')}
+        ${infoRow('Valuation Ruling (VR)', d.valuation_ruling || '—')}
+        ${infoRow('Duty %', d.duty_percent ? d.duty_percent + '%' : '—')}
+    </div>`;
 
     if (d.quotation_ddp_price || d.quotation_warehouse_price || d.quotation_freight_only_price) {
-        html += `<div style="font-size:.76rem;font-weight:800;color:#94a3b8;text-transform:uppercase;margin:14px 0 6px;">Quotation Options</div>`;
-        if (d.quotation_ddp_price) html += `<div class="lk-row"><span style="color:#64748b;">DDP</span><span style="font-weight:700;color:#0f172a;">PKR ${Number(d.quotation_ddp_price).toFixed(2)}</span></div>`;
-        if (d.quotation_warehouse_price) html += `<div class="lk-row"><span style="color:#64748b;">Karachi Warehouse</span><span style="font-weight:700;color:#0f172a;">PKR ${Number(d.quotation_warehouse_price).toFixed(2)}</span></div>`;
-        if (d.quotation_freight_only_price) html += `<div class="lk-row"><span style="color:#64748b;">Freight Only</span><span style="font-weight:700;color:#0f172a;">PKR ${Number(d.quotation_freight_only_price).toFixed(2)}</span></div>`;
+        html += `<div class="mt-3" style="border:1px solid #f1f5f9;border-radius:12px;padding:14px 18px;">
+            <div style="font-size:.72rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;">Quotation Options</div>
+            ${d.quotation_ddp_price ? infoRow('DDP', 'PKR ' + Number(d.quotation_ddp_price).toFixed(2)) : ''}
+            ${d.quotation_warehouse_price ? infoRow('Karachi Warehouse', 'PKR ' + Number(d.quotation_warehouse_price).toFixed(2)) : ''}
+            ${d.quotation_freight_only_price ? infoRow('Freight Only', 'PKR ' + Number(d.quotation_freight_only_price).toFixed(2)) : ''}
+        </div>`;
     }
 
     if (d.pictures && d.pictures.length) {
-        html += `<div style="font-size:.76rem;font-weight:800;color:#94a3b8;text-transform:uppercase;margin:14px 0 6px;">Pictures</div><div class="d-flex gap-2 flex-wrap">`;
+        html += `<div class="mt-3">
+            <div style="font-size:.72rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.3px;margin-bottom:8px;">Pictures (${d.pictures.length})</div>
+            <div class="d-flex gap-2 flex-wrap">`;
         d.pictures.forEach(pic => {
-            html += `<img src="${pic}" class="lk-thumb" onclick="lkOpenImage('${pic}')">`;
+            html += `<div onclick="lkOpenImage('${pic}')" style="position:relative;width:70px;height:70px;border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid #f1f5f9;">
+                <img src="${pic}" style="width:100%;height:100%;object-fit:cover;">
+                <div style="position:absolute;top:4px;right:4px;background:rgba(255,255,255,.9);border-radius:5px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#475569;"><i class="bi bi-arrows-angle-expand"></i></div>
+            </div>`;
         });
-        html += `</div>`;
+        html += `</div></div>`;
     }
 
     document.getElementById('lkBody').innerHTML = html;

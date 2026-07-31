@@ -23,7 +23,7 @@ class SeaCostingController extends Controller
     protected function scopedQuery()
     {
         $user = auth()->user();
-        $q = SeaCostingQuery::with(['customer', 'salesPerson', 'costingUser', 'branch']);
+        $q = SeaCostingQuery::with(['customer', 'salesPerson', 'costingUser', 'costingCompletedBy', 'branch']);
 
         // Site-wise isolation: everyone sees only their own branch's queries,
         // unless they have cross-branch visibility (HQ / Finance dept — same

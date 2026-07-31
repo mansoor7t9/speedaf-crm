@@ -10,7 +10,7 @@ class SeaCostingItem extends Model
     protected $fillable = ['query_id','goods_name','pieces','cartons','gross_weight','cbm','value'];
     protected $casts = ['gross_weight' => 'decimal:2', 'cbm' => 'decimal:3', 'value' => 'decimal:2'];
 
-    public function query() { return $this->belongsTo(SeaCostingQuery::class, 'query_id'); }
+    public function costingQuery() { return $this->belongsTo(SeaCostingQuery::class, 'query_id'); }
 
     public static function ensureTable(): void
     {

@@ -555,12 +555,13 @@ body {
         </a>
     </div>
 
-    {{-- SETTLEMENT MANAGEMENT --}}
+    {{-- SETTLEMENT MANAGEMENT — Hidden from menu on request, data & page still intact
     <div class="sidebar-group" data-category="settlement">
                 <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
             <i class="bi bi-truck-front-fill"></i> Shipments
         </a>
     </div>
+    --}}
 
     {{-- CUSTOMER SERVICE --}}
     <div class="sidebar-group" data-category="support">

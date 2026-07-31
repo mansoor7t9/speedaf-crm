@@ -487,6 +487,7 @@ body {
         <a href="{{ route('inquiries.index') }}" class="sidebar-link {{ request()->routeIs('inquiries*') ? 'active' : '' }}">
             <i class="bi bi-chat-dots-fill"></i> Inquiries
         </a>
+        {{-- Hidden from menu on request — data & pages still intact, just re-uncomment to bring back
         <a href="{{ route('quotations.index') }}" class="sidebar-link {{ request()->routeIs('quotations*') ? 'active' : '' }}">
             <i class="bi bi-file-text-fill"></i> Quotations
         </a>
@@ -496,6 +497,7 @@ body {
         <a href="{{ route('queries.index','sea') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='sea' ? 'active' : '' }}">
             <i class="bi bi-water"></i> Sea Queries
         </a>
+        --}}
     </div>
 
     {{-- OPERATIONS --}}

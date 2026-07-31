@@ -46,7 +46,7 @@ class SeaCostingController extends Controller
             'info_incomplete' => (clone $base)->where('status', 'info_incomplete')->count(),
         ];
 
-        $query = $this->scopedQuery()->with('items');
+        $query = $this->scopedQuery()->with(['items', 'costingCompletedBy', 'salesPerson', 'branch', 'customer']);
         if ($s = $request->get('search')) {
             $query->where(fn($q) => $q->where('query_id', 'LIKE', "%$s%")
                 ->orWhere('customer_name', 'LIKE', "%$s%")

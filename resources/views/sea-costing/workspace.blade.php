@@ -180,24 +180,25 @@ $statusColors = \App\Models\SeaCostingQuery::$statusColors;
             <form id="rmForm" method="POST">
                 @csrf
                 <div class="modal-body" style="padding:20px 24px;" id="rmBody">
+
+                    {{-- Main rate --}}
+                    <div style="background:#fff7ed;border-radius:12px;padding:18px 20px;text-align:center;margin-bottom:20px;">
+                        <label class="ws-flabel" style="text-align:center;color:#c2410c;text-transform:uppercase;letter-spacing:.3px;">Per KG Cost (PKR)</label>
+                        <input type="number" step="0.01" name="freight_rate_per_kg" id="rm_fkg" class="form-control form-control-lg text-center fw-800" style="max-width:220px;margin:6px auto 0;font-size:1.4rem;color:#c2410c;border:2px solid #ffe4c4;">
+                    </div>
+
+                    <div style="font-size:.78rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.3px;margin-bottom:10px;">Additional Support Info</div>
                     <div class="row g-3">
                         <div class="col-md-4"><label class="ws-flabel">HS Code</label><input type="text" name="hs_code" id="rm_hs_code" class="form-control form-control-sm"></div>
-                        <div class="col-md-4"><label class="ws-flabel">Valuation Ruling (VR)</label><input type="text" name="valuation_ruling" id="rm_vr" class="form-control form-control-sm"></div>
-                        <div class="col-md-4"><label class="ws-flabel">Min Margin %</label><input type="number" step="0.01" name="min_margin_percent" id="rm_margin" class="form-control form-control-sm"></div>
-
+                        <div class="col-md-4">
+                            <label class="ws-flabel">VR (Valuation Ruling)</label>
+                            <select name="valuation_ruling" id="rm_vr" class="form-select form-select-sm">
+                                <option value="">— Select —</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                        </div>
                         <div class="col-md-4"><label class="ws-flabel">Duty %</label><input type="number" step="0.01" name="duty_percent" id="rm_duty" class="form-control form-control-sm"></div>
-                        <div class="col-md-4"><label class="ws-flabel">Sales Tax %</label><input type="number" step="0.01" name="sales_tax_percent" id="rm_tax" class="form-control form-control-sm"></div>
-                        <div class="col-md-4"><label class="ws-flabel">Other Taxes (PKR)</label><input type="number" step="0.01" name="other_taxes_amount" id="rm_other" class="form-control form-control-sm"></div>
-
-                        <div class="col-md-6"><label class="ws-flabel">Freight Rate / CBM (PKR)</label><input type="number" step="0.01" name="freight_rate_per_cbm" id="rm_fcbm" class="form-control form-control-sm"></div>
-                        <div class="col-md-6"><label class="ws-flabel">Freight Rate / KG (PKR)</label><input type="number" step="0.01" name="freight_rate_per_kg" id="rm_fkg" class="form-control form-control-sm"></div>
-                    </div>
-                    <hr>
-                    <div style="font-size:.8rem;font-weight:800;color:#0f172a;margin-bottom:10px;">Quotation Options</div>
-                    <div class="row g-3">
-                        <div class="col-md-4"><label class="ws-flabel">DDP (Door Delivered)</label><input type="number" step="0.01" name="quotation_ddp_price" id="rm_ddp" class="form-control form-control-sm"></div>
-                        <div class="col-md-4"><label class="ws-flabel">Karachi Warehouse</label><input type="number" step="0.01" name="quotation_warehouse_price" id="rm_wh" class="form-control form-control-sm"></div>
-                        <div class="col-md-4"><label class="ws-flabel">Freight Only</label><input type="number" step="0.01" name="quotation_freight_only_price" id="rm_fo" class="form-control form-control-sm"></div>
                     </div>
 
                     <div id="rmIncompleteBox" class="d-none mt-3" style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px;">

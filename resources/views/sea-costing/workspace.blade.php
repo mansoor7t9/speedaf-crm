@@ -245,17 +245,10 @@ function openRatesModal(q) {
     document.getElementById('rmForm').action = q.save_url;
     currentIncompleteUrl = q.incomplete_url;
 
+    document.getElementById('rm_fkg').value = q.freight_rate_per_kg || '';
     document.getElementById('rm_hs_code').value = q.hs_code || '';
     document.getElementById('rm_vr').value = q.valuation_ruling || '';
-    document.getElementById('rm_margin').value = q.min_margin_percent || '';
     document.getElementById('rm_duty').value = q.duty_percent || '';
-    document.getElementById('rm_tax').value = q.sales_tax_percent || '';
-    document.getElementById('rm_other').value = q.other_taxes_amount || '';
-    document.getElementById('rm_fcbm').value = q.freight_rate_per_cbm || '';
-    document.getElementById('rm_fkg').value = q.freight_rate_per_kg || '';
-    document.getElementById('rm_ddp').value = q.quotation_ddp_price || '';
-    document.getElementById('rm_wh').value = q.quotation_warehouse_price || '';
-    document.getElementById('rm_fo').value = q.quotation_freight_only_price || '';
 
     document.getElementById('rmIncompleteBox').classList.add('d-none');
     document.getElementById('rm_reason').value = '';

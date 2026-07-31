@@ -88,7 +88,7 @@ $canSales   = $user->isSales() || $user->isAdmin();
         </div>
 
         {{-- Customs & Cost Breakdown --}}
-        @if(in_array($q->status, ['under_review','costing_completed']) && $canCosting)
+        @if(in_array($q->status, ['pending','rates_received','info_incomplete']) && $canCosting)
         {{-- EDITABLE costing form --}}
         <div class="sc-card">
             <div class="sc-card-title"><i class="bi bi-calculator-fill" style="color:#8b5cf6;"></i>Customs Assessment &amp; Cost Breakdown</div>
@@ -116,8 +116,11 @@ $canSales   = $user->isSales() || $user->isAdmin();
                     <div class="col-md-4"><label class="sc-field-label d-block mb-1">Freight Only</label><input type="number" step="0.01" name="quotation_freight_only_price" class="form-control form-control-sm" value="{{ old('quotation_freight_only_price',$q->quotation_freight_only_price) }}"></div>
                 </div>
 
-                <button type="submit" class="btn mt-3" style="background:#8b5cf6;color:#fff;border-radius:9px;font-weight:700;font-size:.8rem;padding:10px 24px;"><i class="bi bi-check-lg me-1"></i>Save Costing &amp; Send for Approval</button>
+                <button type="submit" class="btn mt-3" style="background:#8b5cf6;color:#fff;border-radius:9px;font-weight:700;font-size:.8rem;padding:10px 24px;"><i class="bi bi-check-lg me-1"></i>Save Rates</button>
             </form>
+            @if($q->status === 'pending' && $canCosting)
+            <button type="button" class="btn mt-3 ms-2" style="background:#fee2e2;color:#991b1b;border-radius:9px;font-weight:700;font-size:.8rem;padding:10px 24px;" data-bs-toggle="modal" data-bs-target="#infoIncompleteModal"><i class="bi bi-exclamation-triangle me-1"></i>Mark Info Incomplete</button>
+            @endif
         </div>
         @elseif($q->company_cost)
         {{-- READ-ONLY cost breakdown summary once costing is done --}}
@@ -184,49 +187,28 @@ $canSales   = $user->isSales() || $user->isAdmin();
         <div class="sc-card">
             <div class="sc-card-title"><i class="bi bi-lightning-fill" style="color:#ff8300;"></i>Actions</div>
 
-            @if($q->status === 'draft' && $canSales)
-            <form method="POST" action="{{ route('sea-costing.submit', $q) }}">
+            @if($q->status === 'pending' && $canCosting)
+            <div style="font-size:.8rem;color:#94a3b8;">Fill in the Cost Breakdown on the left and save to move this to Rates Received.</div>
+            @endif
+
+            @if($q->status === 'rates_received' && $canSales)
+            <form method="POST" action="{{ route('sea-costing.mark-ready-to-give', $q) }}">
                 @csrf
-                <button class="btn w-100" style="background:#0ea5e9;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-send-fill me-1"></i>Submit for Costing</button>
+                <button class="btn w-100" style="background:#16a34a;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-check2-circle me-1"></i>Ready to Give</button>
             </form>
             @endif
 
-            @if($q->status === 'submitted' && $canCosting)
-            <form method="POST" action="{{ route('sea-costing.claim', $q) }}">
+            @if($q->status === 'info_incomplete')
+            <div class="alert alert-danger" style="border-radius:10px;font-size:.8rem;"><strong>Info needed:</strong> {{ $q->rejected_reason }}</div>
+            @if($canSales)
+            <form method="POST" action="{{ route('sea-costing.resubmit', $q) }}">
                 @csrf
-                <button class="btn w-100" style="background:#f59e0b;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-person-check-fill me-1"></i>Claim &amp; Start Review</button>
+                <button class="btn w-100" style="background:#ef4444;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-arrow-repeat me-1"></i>Resubmit</button>
             </form>
             @endif
-
-            @if($q->status === 'costing_completed' && $canApprove)
-            <form method="POST" action="{{ route('sea-costing.approve', $q) }}" class="mb-2">
-                @csrf
-                <button class="btn w-100" style="background:#16a34a;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-check-circle-fill me-1"></i>Approve Costing</button>
-            </form>
-            <button type="button" class="btn w-100 btn-outline-danger" style="border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;" data-bs-toggle="modal" data-bs-target="#rejectModal"><i class="bi bi-x-circle me-1"></i>Send Back for Revision</button>
             @endif
 
-            @if($q->status === 'approved' && $canSales)
-            <form method="POST" action="{{ route('sea-costing.send-quotation', $q) }}">
-                @csrf
-                <label class="sc-field-label d-block mb-1">Select Quotation to Send</label>
-                <select name="selected_quotation_type" class="form-select form-select-sm mb-2" required>
-                    @if($q->quotation_ddp_price)<option value="ddp">DDP — PKR {{ number_format($q->quotation_ddp_price,0) }}</option>@endif
-                    @if($q->quotation_warehouse_price)<option value="warehouse">Warehouse — PKR {{ number_format($q->quotation_warehouse_price,0) }}</option>@endif
-                    @if($q->quotation_freight_only_price)<option value="freight_only">Freight Only — PKR {{ number_format($q->quotation_freight_only_price,0) }}</option>@endif
-                </select>
-                <button class="btn w-100" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-envelope-fill me-1"></i>Send Quotation</button>
-            </form>
-            @endif
-
-            @if($q->status === 'quotation_sent' && $canSales)
-            <form method="POST" action="{{ route('sea-costing.mark-accepted', $q) }}">
-                @csrf
-                <button class="btn w-100" style="background:#059669;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-hand-thumbs-up-fill me-1"></i>Customer Accepted</button>
-            </form>
-            @endif
-
-            @if($q->status === 'accepted' && $canSales)
+            @if($q->status === 'ready_to_give' && $canSales)
             <form method="POST" action="{{ route('sea-costing.convert', $q) }}" onsubmit="return confirm('Convert this query to an actual Sea Shipment? This cannot be undone.')">
                 @csrf
                 <button class="btn w-100" style="background:#065f46;color:#fff;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-truck me-1"></i>Convert to Sea Shipment</button>
@@ -237,14 +219,7 @@ $canSales   = $user->isSales() || $user->isAdmin();
             <a href="{{ route('sea.show', $q->convertedOrder) }}" class="btn w-100" style="background:#f1f5f9;color:#0f172a;border-radius:9px;font-weight:700;font-size:.82rem;padding:10px;"><i class="bi bi-box-arrow-up-right me-1"></i>View Shipment {{ $q->convertedOrder->order_number }}</a>
             @endif
 
-            @if(!in_array($q->status, ['converted','closed']) && $user->isAdmin())
-            <form method="POST" action="{{ route('sea-costing.close', $q) }}" class="mt-2" onsubmit="return confirm('Close this query?')">
-                @csrf
-                <button class="btn w-100 btn-outline-secondary" style="border-radius:9px;font-weight:700;font-size:.78rem;padding:8px;">Close Query</button>
-            </form>
-            @endif
-
-            @if(!$canSales && !$canCosting && !$canApprove)
+            @if(!$canSales && !$canCosting)
             <div style="font-size:.8rem;color:#94a3b8;">No actions available for your role at this stage.</div>
             @endif
         </div>
@@ -266,20 +241,20 @@ $canSales   = $user->isSales() || $user->isAdmin();
     </div>
 </div>
 
-{{-- Reject Modal --}}
-<div class="modal fade" id="rejectModal" tabindex="-1">
+{{-- Info Incomplete Modal --}}
+<div class="modal fade" id="infoIncompleteModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius:16px;">
-            <form method="POST" action="{{ route('sea-costing.reject', $q) }}">
+            <form method="POST" action="{{ route('sea-costing.mark-info-incomplete', $q) }}">
                 @csrf
-                <div class="modal-header"><h6 class="modal-title fw-700">Send Back for Revision</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header"><h6 class="modal-title fw-700">Mark Info Incomplete</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <label class="sc-field-label d-block mb-1">Reason</label>
-                    <textarea name="rejected_reason" class="form-control" rows="3" required></textarea>
+                    <label class="sc-field-label d-block mb-1">What's missing? (visible to Sales)</label>
+                    <textarea name="rejected_reason" class="form-control" rows="3" required placeholder="e.g. Need exact goods description, missing declared value..."></textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-sm" style="background:#ef4444;color:#fff;">Send Back</button>
+                    <button class="btn btn-sm" style="background:#ef4444;color:#fff;">Mark Incomplete</button>
                 </div>
             </form>
         </div>

@@ -33,28 +33,42 @@ class SeaCostingQuery extends Model
     ];
 
     public static $statusLabels = [
-        'draft'             => 'Draft',
-        'submitted'         => 'Submitted',
-        'under_review'      => 'Under Review',
-        'costing_completed' => 'Costing Completed',
-        'approved'          => 'Approved',
-        'quotation_sent'    => 'Quotation Sent',
-        'accepted'          => 'Accepted',
-        'converted'         => 'Converted',
-        'closed'            => 'Closed',
+        'pending'         => 'Pending',
+        'rates_received'  => 'Rates Received',
+        'ready_to_give'   => 'Ready to Give',
+        'info_incomplete' => 'Info Incomplete',
+        'converted'       => 'Converted',
+        // legacy statuses kept only so any old records still display something sensible
+        'draft'             => 'Pending',
+        'submitted'         => 'Pending',
+        'under_review'      => 'Pending',
+        'costing_completed' => 'Rates Received',
+        'approved'          => 'Rates Received',
+        'quotation_sent'    => 'Ready to Give',
+        'accepted'          => 'Ready to Give',
+        'closed'            => 'Info Incomplete',
     ];
 
     public static $statusColors = [
-        'draft'             => '#94a3b8',
-        'submitted'         => '#0ea5e9',
+        'pending'         => '#f59e0b',
+        'rates_received'  => '#0ea5e9',
+        'ready_to_give'   => '#16a34a',
+        'info_incomplete' => '#ef4444',
+        'converted'       => '#065f46',
+        'draft'             => '#f59e0b',
+        'submitted'         => '#f59e0b',
         'under_review'      => '#f59e0b',
-        'costing_completed' => '#8b5cf6',
-        'approved'          => '#16a34a',
-        'quotation_sent'    => '#ff8300',
-        'accepted'          => '#059669',
-        'converted'         => '#065f46',
-        'closed'            => '#64748b',
+        'costing_completed' => '#0ea5e9',
+        'approved'          => '#0ea5e9',
+        'quotation_sent'    => '#16a34a',
+        'accepted'          => '#16a34a',
+        'closed'            => '#ef4444',
     ];
+
+    public function getDaysSinceSubmittedAttribute(): int
+    {
+        return (int) $this->created_at->diffInDays(now());
+    }
 
     public function customer()     { return $this->belongsTo(Customer::class); }
     public function branch()       { return $this->belongsTo(Branch::class); }

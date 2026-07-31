@@ -357,15 +357,11 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/create', [\App\Http\Controllers\SeaCostingController::class, 'create'])->name('create');
         Route::post('/', [\App\Http\Controllers\SeaCostingController::class, 'store'])->name('store');
         Route::get('/{seaCosting}', [\App\Http\Controllers\SeaCostingController::class, 'show'])->name('show');
-        Route::post('/{seaCosting}/submit', [\App\Http\Controllers\SeaCostingController::class, 'submit'])->name('submit');
-        Route::post('/{seaCosting}/claim', [\App\Http\Controllers\SeaCostingController::class, 'claim'])->name('claim');
         Route::post('/{seaCosting}/save-costing', [\App\Http\Controllers\SeaCostingController::class, 'saveCosting'])->name('save-costing');
-        Route::post('/{seaCosting}/approve', [\App\Http\Controllers\SeaCostingController::class, 'approve'])->name('approve');
-        Route::post('/{seaCosting}/reject', [\App\Http\Controllers\SeaCostingController::class, 'reject'])->name('reject');
-        Route::post('/{seaCosting}/send-quotation', [\App\Http\Controllers\SeaCostingController::class, 'sendQuotation'])->name('send-quotation');
-        Route::post('/{seaCosting}/mark-accepted', [\App\Http\Controllers\SeaCostingController::class, 'markAccepted'])->name('mark-accepted');
+        Route::post('/{seaCosting}/mark-info-incomplete', [\App\Http\Controllers\SeaCostingController::class, 'markInfoIncomplete'])->name('mark-info-incomplete');
+        Route::post('/{seaCosting}/resubmit', [\App\Http\Controllers\SeaCostingController::class, 'resubmit'])->name('resubmit');
+        Route::post('/{seaCosting}/mark-ready-to-give', [\App\Http\Controllers\SeaCostingController::class, 'markReadyToGive'])->name('mark-ready-to-give');
         Route::post('/{seaCosting}/convert', [\App\Http\Controllers\SeaCostingController::class, 'convert'])->name('convert');
-        Route::post('/{seaCosting}/close', [\App\Http\Controllers\SeaCostingController::class, 'close'])->name('close');
         Route::get('/{seaCosting}/pdf', [\App\Http\Controllers\SeaCostingController::class, 'pdf'])->name('pdf');
     });
 

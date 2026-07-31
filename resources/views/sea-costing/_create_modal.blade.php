@@ -44,22 +44,16 @@
             <div class="col-md-4">
               <label class="scm-label">Customer Name <span class="text-danger">*</span></label>
               <input type="hidden" name="customer_id" id="scCustomerId">
+              <input type="hidden" name="customer_mobile" id="scCustomerMobile">
+              <input type="hidden" name="customer_email" id="scCustomerEmail">
               <input type="text" name="customer_name" id="scCustomerName" class="form-control" placeholder="Enter customer name" required>
+              <div style="font-size:.68rem;color:#94a3b8;margin-top:3px;">Just the name — full contact details aren't needed here, that's handled by Sales directly.</div>
             </div>
-            <div class="col-md-4">
-              <label class="scm-label">Telephone <span class="text-danger">*</span></label>
-              <input type="text" name="customer_mobile" id="scCustomerMobile" class="form-control" placeholder="Enter phone number" required>
-            </div>
-
-            <div class="col-md-4">
-              <label class="scm-label">E-mail</label>
-              <input type="email" name="customer_email" id="scCustomerEmail" class="form-control" placeholder="Enter email address">
-            </div>
-            <div class="col-md-4">
+            <div class="col-md-2">
               <label class="scm-label">Origin (China) <span class="text-danger">*</span></label>
               <input type="text" name="origin_city" class="form-control" value="Guangzhou">
             </div>
-            <div class="col-md-4">
+            <div class="col-md-2">
               <label class="scm-label">Destination <span class="text-danger">*</span></label>
               <input type="text" name="destination_city" class="form-control" value="Karachi">
             </div>

@@ -543,7 +543,7 @@ body {
     <div class="sidebar-group" data-category="costings">
         <div class="sidebar-section-label">Costings</div>
         <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.index') ? 'active' : '' }}">
-            <i class="bi bi-calculator-fill"></i> Sea Costing
+            <i class="bi bi-calculator-fill"></i> Sea Queries
         </a>
         @if(auth()->user()->isCostingTeam() || auth()->user()->isAdmin())
         <a href="{{ route('sea-costing.workspace') }}" class="sidebar-link {{ request()->routeIs('sea-costing.workspace') ? 'active' : '' }}">

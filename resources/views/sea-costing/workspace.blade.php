@@ -34,8 +34,9 @@
 $pipes = [
     ['all', 'All', $counts['all'], '#64748b'],
     ['pending', 'Pending to Quote', $counts['pending'], '#f59e0b'],
-    ['completed', 'Completed', $counts['completed'], '#16a34a'],
-    ['incomplete', 'Info Not Complete', $counts['incomplete'], '#ef4444'],
+    ['rates_received', 'Rates Received', $counts['rates_received'], '#0ea5e9'],
+    ['ready_to_give', 'Ready to Give', $counts['ready_to_give'], '#16a34a'],
+    ['info_incomplete', 'Info Incomplete', $counts['info_incomplete'], '#ef4444'],
 ];
 @endphp
 <div class="d-flex gap-2 mb-3 flex-wrap">

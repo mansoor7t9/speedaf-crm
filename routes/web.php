@@ -352,6 +352,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);
     Route::prefix('sea-costing')->name('sea-costing.')->group(function () {
         Route::get('/', [\App\Http\Controllers\SeaCostingController::class, 'index'])->name('index');
+        Route::get('/lookup', [\App\Http\Controllers\SeaCostingController::class, 'lookup'])->name('lookup');
+        Route::get('/workspace', [\App\Http\Controllers\SeaCostingController::class, 'workspace'])->name('workspace');
         Route::get('/create', [\App\Http\Controllers\SeaCostingController::class, 'create'])->name('create');
         Route::post('/', [\App\Http\Controllers\SeaCostingController::class, 'store'])->name('store');
         Route::get('/{seaCosting}', [\App\Http\Controllers\SeaCostingController::class, 'show'])->name('show');

@@ -507,9 +507,22 @@ body {
         <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea.*') ? 'active' : '' }}">
             <i class="bi bi-water"></i> By Sea Orders
         </a>
-        <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.*') ? 'active' : '' }}">
+    </div>
+
+    {{-- COSTINGS --}}
+    <div class="sidebar-group" data-category="costings">
+        <div class="sidebar-section-label">Costings</div>
+        <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.index') ? 'active' : '' }}">
             <i class="bi bi-calculator-fill"></i> Sea Costing
         </a>
+        <a href="{{ route('sea-costing.lookup') }}" class="sidebar-link {{ request()->routeIs('sea-costing.lookup') ? 'active' : '' }}">
+            <i class="bi bi-search"></i> Sea Query Lookup
+        </a>
+        @if(auth()->user()->isCostingTeam() || auth()->user()->isAdmin())
+        <a href="{{ route('sea-costing.workspace') }}" class="sidebar-link {{ request()->routeIs('sea-costing.workspace') ? 'active' : '' }}">
+            <i class="bi bi-clipboard-data-fill"></i> Sea Costing Workspace
+        </a>
+        @endif
     </div>
 
     {{-- SETTLEMENT MANAGEMENT --}}

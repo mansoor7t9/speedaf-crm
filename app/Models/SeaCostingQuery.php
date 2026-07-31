@@ -9,8 +9,9 @@ class SeaCostingQuery extends Model
 {
     protected $fillable = [
         'query_id','customer_id','customer_name','customer_mobile','customer_email',
-        'origin_city','destination_city','status',
+        'origin_city','destination_city','status','branch_id',
         'sales_person_id','costing_user_id','approved_by','approved_at','rejected_reason',
+        'costing_completed_by','costing_completed_at',
         'hs_code','valuation_ruling','duty_percent','duty_amount','sales_tax_percent','sales_tax_amount','other_taxes_amount',
         'freight_rate_per_cbm','freight_rate_per_kg',
         'total_pieces','total_cartons','total_gross_weight','total_cbm','chargeable_weight',
@@ -22,6 +23,7 @@ class SeaCostingQuery extends Model
 
     protected $casts = [
         'approved_at' => 'datetime', 'quotation_sent_at' => 'datetime', 'accepted_at' => 'datetime',
+        'costing_completed_at' => 'datetime',
         'duty_percent' => 'decimal:2', 'duty_amount' => 'decimal:2',
         'sales_tax_percent' => 'decimal:2', 'sales_tax_amount' => 'decimal:2', 'other_taxes_amount' => 'decimal:2',
         'freight_rate_per_cbm' => 'decimal:2', 'freight_rate_per_kg' => 'decimal:2',
@@ -55,8 +57,10 @@ class SeaCostingQuery extends Model
     ];
 
     public function customer()     { return $this->belongsTo(Customer::class); }
+    public function branch()       { return $this->belongsTo(Branch::class); }
     public function salesPerson()  { return $this->belongsTo(User::class, 'sales_person_id'); }
     public function costingUser()  { return $this->belongsTo(User::class, 'costing_user_id'); }
+    public function costingCompletedBy() { return $this->belongsTo(User::class, 'costing_completed_by'); }
     public function approvedBy()   { return $this->belongsTo(User::class, 'approved_by'); }
     public function items()        { return $this->hasMany(SeaCostingItem::class, 'query_id')->orderBy('id'); }
     public function convertedOrder(){ return $this->belongsTo(Order::class, 'converted_order_id'); }
@@ -101,10 +105,13 @@ class SeaCostingQuery extends Model
                     $t->string('origin_city')->nullable();
                     $t->string('destination_city')->default('Karachi');
                     $t->string('status', 30)->default('draft');
+                    $t->unsignedBigInteger('branch_id')->nullable();
                     $t->unsignedBigInteger('sales_person_id')->nullable();
                     $t->unsignedBigInteger('costing_user_id')->nullable();
                     $t->unsignedBigInteger('approved_by')->nullable();
                     $t->timestamp('approved_at')->nullable();
+                    $t->unsignedBigInteger('costing_completed_by')->nullable();
+                    $t->timestamp('costing_completed_at')->nullable();
                     $t->text('rejected_reason')->nullable();
                     // Customs assessment
                     $t->string('hs_code')->nullable();
@@ -136,6 +143,15 @@ class SeaCostingQuery extends Model
                     $t->unsignedBigInteger('converted_order_id')->nullable();
                     $t->timestamps();
                     $t->index(['status']);
+                    $t->index(['branch_id']);
+                });
+            }
+            // Migrate tables created before branch_id / costing attribution existed
+            if (!Schema::hasColumn('sea_costing_queries', 'branch_id')) {
+                Schema::table('sea_costing_queries', function ($t) {
+                    $t->unsignedBigInteger('branch_id')->nullable()->after('status');
+                    $t->unsignedBigInteger('costing_completed_by')->nullable()->after('approved_at');
+                    $t->timestamp('costing_completed_at')->nullable()->after('costing_completed_by');
                 });
             }
         } catch (\Throwable $e) {}

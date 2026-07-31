@@ -23,10 +23,13 @@ class SeaCostingController extends Controller
     protected function scopedQuery()
     {
         $user = auth()->user();
-        $q = SeaCostingQuery::with(['customer', 'salesPerson', 'costingUser']);
+        $q = SeaCostingQuery::with(['customer', 'salesPerson', 'costingUser', 'branch']);
 
-        if ($user->isSales() && !$user->isAdmin()) {
-            $q->where('sales_person_id', $user->id);
+        // Site-wise isolation: everyone sees only their own branch's queries,
+        // unless they have cross-branch visibility (HQ / Finance dept — same
+        // pattern used for Customers/Orders/Invoices elsewhere in the app)
+        if (!$user->seesAllBranches()) {
+            $q->where('branch_id', $user->branch_id);
         }
         return $q;
     }
@@ -72,6 +75,59 @@ class SeaCostingController extends Controller
         return redirect()->route('sea-costing.index');
     }
 
+    // ── Sea Query Lookup — search past queries for reference pricing ──
+    public function lookup(Request $request)
+    {
+        $results = collect();
+        $searched = false;
+
+        if ($s = $request->get('search')) {
+            $searched = true;
+            $query = $this->scopedQuery()->with('items');
+            $query->where(function ($q) use ($s) {
+                $q->where('query_id', 'LIKE', "%$s%")
+                  ->orWhere('customer_name', 'LIKE', "%$s%")
+                  ->orWhereHas('customer', fn($c) => $c->where('company_name', 'LIKE', "%$s%"))
+                  ->orWhereHas('items', fn($i) => $i->where('goods_name', 'LIKE', "%$s%"));
+            });
+            $results = $query->latest()->limit(50)->get();
+        }
+
+        return view('sea-costing.lookup', compact('results', 'searched'));
+    }
+
+    // ── Sea Costing Workspace — dedicated filtered view for the Costing Team ──
+    public function workspace(Request $request)
+    {
+        $user = auth()->user();
+        abort_unless($user->isCostingTeam() || $user->isAdmin(), 403);
+
+        // Costing is a centralized function — Costing Team can see queries from
+        // every site by default (with an optional site filter), unlike Sales
+        // Team's strict per-branch isolation on the main Sea Costing page.
+        $query = SeaCostingQuery::with(['customer', 'salesPerson', 'costingUser', 'costingCompletedBy', 'branch']);
+
+        if ($b = $request->get('branch_id'))   $query->where('branch_id', $b);
+        if ($s = $request->get('status'))      $query->where('status', $s);
+        if ($f = $request->get('date_from'))   $query->whereDate('created_at', '>=', $f);
+        if ($t = $request->get('date_to'))     $query->whereDate('created_at', '<=', $t);
+        if ($s = $request->get('search')) {
+            $query->where(fn($q) => $q->where('query_id', 'LIKE', "%$s%")->orWhere('customer_name', 'LIKE', "%$s%"));
+        }
+
+        // Default view: queries actually needing costing attention, unless a status filter overrides it
+        if (!$request->get('status') && !$request->get('show_all')) {
+            $query->whereIn('status', ['submitted', 'under_review', 'costing_completed']);
+        }
+
+        $queries = $query->latest()->paginate(20)->withQueryString();
+        $branches = \App\Models\Branch::orderBy('name')->get();
+
+        $myQueue = SeaCostingQuery::where('costing_user_id', $user->id)->whereIn('status', ['under_review'])->count();
+
+        return view('sea-costing.workspace', compact('queries', 'branches', 'myQueue'));
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -107,6 +163,7 @@ class SeaCostingController extends Controller
             'origin_city'       => $request->origin_city,
             'destination_city'  => $request->destination_city ?: 'Karachi',
             'status'            => 'draft',
+            'branch_id'         => auth()->user()->branch_id,
             'sales_person_id'   => auth()->id(),
             'total_pieces'      => $totalQuantity,
             'total_gross_weight'=> $totalWeight,
@@ -217,6 +274,8 @@ class SeaCostingController extends Controller
             'quotation_warehouse_price'   => $request->quotation_warehouse_price,
             'quotation_freight_only_price'=> $request->quotation_freight_only_price,
             'status'               => 'costing_completed',
+            'costing_completed_by' => auth()->id(),
+            'costing_completed_at' => now(),
         ]);
 
         SeaCostingActivity::log($seaCosting->id, 'costing_completed', 'Cost breakdown & pricing saved — sent for manager approval');

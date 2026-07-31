@@ -131,6 +131,15 @@ $canSales   = $user->isSales() || $user->isAdmin();
                 <div class="col-12"><hr class="my-2"></div>
                 <div class="col-6 col-md-4"><div class="sc-field-label">Total Company Cost</div><div class="sc-field-value" style="color:#ef4444;font-size:1.1rem;">PKR {{ number_format($q->company_cost,2) }}</div></div>
             </div>
+            @if($q->costingCompletedBy)
+            <div class="mt-3" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;">
+                <i class="bi bi-person-check-fill" style="color:#16a34a;font-size:1.1rem;"></i>
+                <div style="font-size:.8rem;color:#166534;">
+                    Costing prepared by <strong>{{ $q->costingCompletedBy->name }}</strong>
+                    on {{ $q->costing_completed_at?->format('d M Y, h:i A') }}
+                </div>
+            </div>
+            @endif
         </div>
 
         {{-- Profit Calculator --}}

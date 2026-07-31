@@ -60,4 +60,59 @@ document.addEventListener('DOMContentLoaded', function () {
     openSeaCostingModal();
 });
 @endif
+
+// Compress product pictures client-side before upload (large phone photos were
+// the main reason 'Create Costing Query' felt slow) + show clear loading feedback
+async function scCompressImage(file, maxWidth = 1200, quality = 0.72) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > maxWidth) {
+                    height = Math.round(height * (maxWidth / width));
+                    width = maxWidth;
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                canvas.toBlob((blob) => {
+                    resolve(blob ? new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }) : file);
+                }, 'image/jpeg', quality);
+            };
+            img.onerror = () => resolve(file);
+            img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+    });
+}
+
+document.getElementById('scCreateForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalLabel = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Uploading &amp; Creating...';
+
+    try {
+        const pictureInputs = form.querySelectorAll('input[type="file"][name*="[product_picture]"]');
+        for (const input of pictureInputs) {
+            if (input.files && input.files.length > 0 && input.files[0].size > 300 * 1024) {
+                const compressed = await scCompressImage(input.files[0]);
+                const dt = new DataTransfer();
+                dt.items.add(compressed);
+                input.files = dt.files;
+            }
+        }
+    } catch (err) {
+        // If compression fails for any reason, fall back to uploading the original file
+        console.warn('Image compression skipped:', err);
+    }
+
+    form.submit();
+});
 </script>

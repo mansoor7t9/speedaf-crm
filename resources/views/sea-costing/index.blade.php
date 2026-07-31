@@ -17,6 +17,9 @@
 .sc-mini-stat { font-size:.72rem;color:#94a3b8;margin-right:14px; }
 .sc-mini-stat strong { color:#0f172a; }
 .sc-filter { font-size:.74rem;font-weight:600;color:#475569;background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px; }
+.sc-thumb { width:34px;height:34px;border-radius:7px;object-fit:cover;border:1px solid #f1f5f9;cursor:pointer;transition:.15s; }
+.sc-thumb:hover { transform:scale(1.08);box-shadow:0 2px 8px rgba(0,0,0,.15); }
+.sc-thumb-more { width:34px;height:34px;border-radius:7px;background:#f1f5f9;color:#64748b;display:flex;align-items:center;justify-content:center;font-size:.64rem;font-weight:800; }
 </style>
 
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
@@ -66,6 +69,7 @@ $pipes = [
 @php
     $barColor = $statusColors[$q->status] ?? '#94a3b8';
     $goodsNames = $q->items->pluck('goods_name')->filter()->implode(', ');
+    $pictures = $q->items->pluck('product_picture_path')->filter()->map(fn($p) => asset('storage/'.$p))->values();
 @endphp
 <div class="sc-query-card">
     <div class="sc-card-bar" style="background:{{ $barColor }};"></div>
@@ -78,11 +82,21 @@ $pipes = [
                     <span class="sc-badge" style="background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-person-fill me-1"></i>{{ $q->customer_name }}</span>
                 </div>
                 <div class="sc-goods-line"><i class="bi bi-box-seam-fill me-1"></i>{{ $goodsNames ?: 'No goods listed' }}</div>
-                <div class="mt-2">
+                <div class="mt-2 d-flex align-items-center flex-wrap">
                     <span class="sc-mini-stat">Total CBM: <strong>{{ number_format($q->total_cbm,3) }} m&sup3;</strong></span>
                     <span class="sc-mini-stat">Total Qty: <strong>{{ number_format($q->total_pieces) }}</strong></span>
                     <span class="sc-mini-stat">Gross Weight: <strong>{{ number_format($q->total_gross_weight,1) }} kg</strong></span>
                     <span class="sc-mini-stat">Submitted: <strong>{{ $q->days_since_submitted }} day{{ $q->days_since_submitted == 1 ? '' : 's' }} ago</strong></span>
+                    @if($pictures->count())
+                    <div class="d-flex gap-1 align-items-center">
+                        @foreach($pictures->take(3) as $pic)
+                        <img src="{{ $pic }}" class="sc-thumb" onclick="openSeaQueryLightbox('{{ $pic }}')">
+                        @endforeach
+                        @if($pictures->count() > 3)
+                        <div class="sc-thumb-more">+{{ $pictures->count() - 3 }}</div>
+                        @endif
+                    </div>
+                    @endif
                 </div>
             </div>
             <div class="d-flex gap-2 flex-shrink-0">
@@ -115,10 +129,26 @@ $pipes = [
 
 @if($queries->hasPages())<div class="mt-2">{{ $queries->links() }}</div>@endif
 
+{{-- Image Lightbox --}}
+<div class="modal fade" id="scImgLightbox" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background:transparent;border:none;">
+            <button type="button" class="btn-close btn-close-white ms-auto mb-2" data-bs-dismiss="modal" style="background-color:#fff;border-radius:50%;padding:8px;"></button>
+            <img id="scLightboxImg" src="" style="width:100%;border-radius:12px;">
+        </div>
+    </div>
+</div>
+
 @include('sea-costing._create_modal')
 
 @endsection
 
 @push('scripts')
+<script>
+function openSeaQueryLightbox(src) {
+    document.getElementById('scLightboxImg').src = src;
+    new bootstrap.Modal(document.getElementById('scImgLightbox')).show();
+}
+</script>
 @include('sea-costing._create_modal_scripts')
 @endpush

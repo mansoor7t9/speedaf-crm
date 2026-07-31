@@ -9,10 +9,10 @@
 </style>
 
 <div class="modal fade" id="scCreateModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-scrollable">
-    <div class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-height:92vh;">
+    <div class="modal-content" style="border-radius:18px;border:none;overflow:hidden;max-height:92vh;">
 
-      <div class="modal-header" style="padding:20px 24px;border-bottom:1px solid #f1f5f9;">
+      <div class="modal-header" style="padding:20px 24px;border-bottom:1px solid #f1f5f9;flex-shrink:0;">
         <div class="d-flex align-items-center gap-3">
           <div class="scm-icon"><i class="bi bi-water"></i></div>
           <div>
@@ -23,10 +23,10 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
 
-      <form id="scCreateForm" method="POST" action="{{ route('sea-costing.store') }}" enctype="multipart/form-data">
+      <form id="scCreateForm" method="POST" action="{{ route('sea-costing.store') }}" enctype="multipart/form-data" style="display:flex;flex-direction:column;min-height:0;">
         @csrf
 
-        <div class="modal-body p-0">
+        <div class="modal-body p-0" style="overflow-y:auto;min-height:0;">
 
           <div id="scCreateErrors" class="alert alert-danger d-none mx-4 mt-3" style="border-radius:10px;font-size:.82rem;"></div>
 
@@ -91,7 +91,7 @@
 
         </div>
 
-        <div class="modal-footer" style="border-top:1px solid #f1f5f9;padding:16px 24px;">
+        <div class="modal-footer" style="border-top:1px solid #f1f5f9;padding:16px 24px;flex-shrink:0;">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn" style="background:#ff8300;color:#fff;font-weight:700;border-radius:9px;padding:10px 22px;"><i class="bi bi-check-lg me-1"></i>Create Costing Query</button>
         </div>

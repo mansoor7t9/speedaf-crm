@@ -111,30 +111,44 @@ class SeaCostingController extends Controller
         $user = auth()->user();
         abort_unless($user->isCostingTeam() || $user->isAdmin(), 403);
 
-        // Costing is a centralized function — Costing Team can see queries from
+        // Grouped status buckets for the filter pills
+        $statusGroups = [
+            'pending'   => ['submitted', 'under_review'],
+            'completed' => ['costing_completed', 'approved', 'quotation_sent', 'accepted', 'converted'],
+            'incomplete'=> ['draft'],
+        ];
+
+        // Costing is a centralized function — Costing Team sees queries from
         // every site by default (with an optional site filter), unlike Sales
         // Team's strict per-branch isolation on the main Sea Costing page.
-        $query = SeaCostingQuery::with(['customer', 'salesPerson', 'costingUser', 'costingCompletedBy', 'branch']);
-
-        if ($b = $request->get('branch_id'))   $query->where('branch_id', $b);
-        if ($s = $request->get('status'))      $query->where('status', $s);
-        if ($f = $request->get('date_from'))   $query->whereDate('created_at', '>=', $f);
-        if ($t = $request->get('date_to'))     $query->whereDate('created_at', '<=', $t);
+        $base = SeaCostingQuery::query();
+        if ($b = $request->get('branch_id'))   $base->where('branch_id', $b);
+        if ($f = $request->get('date_from'))   $base->whereDate('created_at', '>=', $f);
+        if ($t = $request->get('date_to'))     $base->whereDate('created_at', '<=', $t);
         if ($s = $request->get('search')) {
-            $query->where(fn($q) => $q->where('query_id', 'LIKE', "%$s%")->orWhere('customer_name', 'LIKE', "%$s%"));
+            $base->where(fn($q) => $q->where('query_id', 'LIKE', "%$s%")->orWhereHas('salesPerson', fn($sp) => $sp->where('name', 'LIKE', "%$s%")));
         }
 
-        // Default view: queries actually needing costing attention, unless a status filter overrides it
-        if (!$request->get('status') && !$request->get('show_all')) {
-            $query->whereIn('status', ['submitted', 'under_review', 'costing_completed']);
+        $counts = [
+            'all'        => (clone $base)->count(),
+            'pending'    => (clone $base)->whereIn('status', $statusGroups['pending'])->count(),
+            'completed'  => (clone $base)->whereIn('status', $statusGroups['completed'])->count(),
+            'incomplete' => (clone $base)->whereIn('status', $statusGroups['incomplete'])->count(),
+        ];
+
+        $view = $request->get('view', 'pending'); // default tab
+        $query = (clone $base)->with(['salesPerson', 'costingCompletedBy', 'branch', 'items']);
+        if (isset($statusGroups[$view])) {
+            $query->whereIn('status', $statusGroups[$view]);
         }
+        // 'all' -> no extra status filter
 
         $queries = $query->latest()->paginate(20)->withQueryString();
         $branches = \App\Models\Branch::orderBy('name')->get();
 
         $myQueue = SeaCostingQuery::where('costing_user_id', $user->id)->whereIn('status', ['under_review'])->count();
 
-        return view('sea-costing.workspace', compact('queries', 'branches', 'myQueue'));
+        return view('sea-costing.workspace', compact('queries', 'branches', 'myQueue', 'counts', 'view'));
     }
 
     public function store(Request $request)

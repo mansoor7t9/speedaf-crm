@@ -539,7 +539,7 @@ body {
         </a>
     </div>
 
-    {{-- COSTINGS --}}
+    {{-- COSTINGS — Hidden from menu on request, data & pages still intact, just re-uncomment to bring back
     <div class="sidebar-group" data-category="costings">
         <div class="sidebar-section-label">Costings</div>
         <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.index') ? 'active' : '' }}">
@@ -554,6 +554,7 @@ body {
             <i class="bi bi-search"></i> Sea Query Lookup
         </a>
     </div>
+    --}}
 
     {{-- SETTLEMENT MANAGEMENT — Hidden from menu on request, data & page still intact
     <div class="sidebar-group" data-category="settlement">
@@ -563,7 +564,7 @@ body {
     </div>
     --}}
 
-    {{-- CUSTOMER SERVICE --}}
+    {{-- CUSTOMER SERVICE — Hidden from menu on request, data & pages still intact, just re-uncomment to bring back
     <div class="sidebar-group" data-category="support">
         <div class="sidebar-section-label">Customer Service</div>
         <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
@@ -588,6 +589,7 @@ body {
             @endif
         </a>
     </div>
+    --}}
 
     @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
     {{-- FINANCE --}}

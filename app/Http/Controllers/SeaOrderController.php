@@ -134,6 +134,7 @@ class SeaOrderController extends Controller
     public function store(Request $request)
     {
         Order::ensureShipperColumns();
+        Order::ensureCpleColumn();
         $request->validate([
             'customer_id'  => 'required_without:new_customer|nullable',
             'assigned_to'  => 'required',
@@ -163,6 +164,7 @@ class SeaOrderController extends Controller
 
         $order = Order::create([
             'order_number'   => Order::generateNumber(),
+            'cple_tracking_number' => Order::generateCpleTracking('sea'),
             'customer_id'    => $customerId,
             'shipment_type'  => 'sea',
             'sea_status'     => 'pending',

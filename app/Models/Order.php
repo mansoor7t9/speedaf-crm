@@ -32,6 +32,16 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    public static function ensureCpleColumn(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'cple_tracking_number')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('cple_tracking_number')->nullable()->unique();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
@@ -45,7 +55,7 @@ class Order extends Model {
         'order_date','china_received_date','departure_date',
         'inbound_date','karachi_received_date',
         'customs_clearance_date','delivery_date','flight_number',
-        'speedaf_tracking_number',
+        'speedaf_tracking_number','cple_tracking_number',
         'tcs_tracking_number','local_courier',
         'payment_received','payment_received_at',
         'self_received','received_name','received_number',
@@ -93,6 +103,25 @@ class Order extends Model {
             $num = $seq->last_number+1;
         }
         return $prefix.'-'.$year.'-'.str_pad($num,4,'0',STR_PAD_LEFT);
+    }
+
+    // CPLE (China Pakistan Logistics Expert) brand tracking number.
+    // Air numbers start at C10000000001, Sea numbers start at C50000000001
+    // — separate counters so an Air and Sea number can never collide.
+    public static function generateCpleTracking(string $type): string {
+        $type   = strtolower($type) === 'sea' ? 'sea' : 'air';
+        $key    = 'cple_'.$type;
+        $offset = $type === 'sea' ? 50000000000 : 10000000000;
+
+        $seq = \DB::table('tracking_sequences')->where('type', $key)->where('year', 0)->first();
+        if (!$seq) {
+            \DB::table('tracking_sequences')->insert(['type' => $key, 'year' => 0, 'last_number' => $offset + 1]);
+            $num = $offset + 1;
+        } else {
+            \DB::table('tracking_sequences')->where('type', $key)->where('year', 0)->increment('last_number');
+            $num = $seq->last_number + 1;
+        }
+        return 'C'.$num;
     }
 
     // ── Status Color ───────────────────────────────

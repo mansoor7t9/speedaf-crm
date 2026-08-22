@@ -233,6 +233,13 @@
             <span style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;"><i class="bi bi-upc-scan me-1" style="color:#ff8300;"></i>Tracking</span>
         </div>
 
+        @if($order->cple_tracking_number)
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:.72rem;color:#94a3b8;">CPLE #</span>
+            <code style="font-size:.78rem;background:#eef2ff;color:#4338ca;padding:2px 8px;border-radius:4px;font-weight:700;">{{ $order->cple_tracking_number }}</code>
+        </div>
+        @endif
+
         @if($order->speedaf_tracking_number)
         <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:.72rem;color:#94a3b8;">Speedaf #</span>

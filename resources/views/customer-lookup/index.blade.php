@@ -162,20 +162,21 @@ $pillFor = function($status) use ($statusColors) {
                 <table class="table table-sm mb-0">
                     <thead>
                         <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;">
-                            <th class="px-3">Order #</th><th>Type</th><th>Status</th><th>Date</th><th class="text-end px-3">Amount</th>
+                            <th class="px-3">Order #</th><th>CPLE #</th><th>Type</th><th>Status</th><th>Date</th><th class="text-end px-3">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($orders as $o)
                         <tr style="font-size:.78rem;">
                             <td class="px-3 fw-600">{{ $o->order_number ?? $o->speedaf_tracking_number ?? ('#'.$o->id) }}</td>
+                            <td class="fw-600" style="color:#4338ca;">{{ $o->cple_tracking_number ?? '—' }}</td>
                             <td><i class="bi {{ $o->shipment_type==='sea' ? 'bi-water' : 'bi-airplane-fill' }}" style="color:#ff8300;"></i> {{ strtoupper($o->shipment_type) }}</td>
                             <td>{!! $pillFor($o->shipment_type==='sea' ? ($o->sea_status ?? 'pending') : ($o->status ?? 'pending')) !!}</td>
                             <td style="color:#94a3b8;">{{ $o->created_at?->format('d M Y') }}</td>
                             <td class="text-end px-3 fw-700">{{ $fmt($o->total_amount) }}</td>
                         </tr>
                         @empty
-                        <tr><td colspan="5" class="text-center py-4" style="color:#94a3b8;">No orders found</td></tr>
+                        <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8;">No orders found</td></tr>
                         @endforelse
                     </tbody>
                 </table>

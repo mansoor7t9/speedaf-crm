@@ -138,6 +138,9 @@ $firstItem = $order->items->first();
 
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
+                @if($order->cple_tracking_number)
+                <code style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:#eef2ff;color:#4338ca;">CPLE: {{ $order->cple_tracking_number }}</code>
+                @endif
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sc }};color:#fff;">{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(14,165,233,.1);color:#0ea5e9;"><i class="bi bi-water me-1"></i>SEA</span>
                 @if($order->branch)

@@ -112,6 +112,7 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         Order::ensureShipperColumns();
+        Order::ensureCpleColumn();
         $request->validate([
             'shipment_type' => 'required|in:air,sea',
             'origin_city'   => 'required|string',
@@ -149,6 +150,7 @@ class OrderController extends Controller
 
         $order = Order::create([
             'order_number'           => Order::generateNumber(),
+            'cple_tracking_number'   => Order::generateCpleTracking($request->shipment_type),
             'customer_id'            => $customerId,
             'shipment_type'          => $request->shipment_type,
             'origin_city'            => $request->origin_city,

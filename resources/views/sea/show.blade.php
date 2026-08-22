@@ -211,6 +211,7 @@
             ['BL Number',    $sea->bl_number ?? '—'],
             ['Vessel',       $sea->vessel_name ?? '—'],
             ['ETA',          $sea->eta_date ? \Carbon\Carbon::parse($sea->eta_date)->format('d M Y') : '—'],
+            ['CPLE #',       $sea->cple_tracking_number ?? '—'],
             ['Speedaf #',    $sea->speedaf_tracking_number ?? '—'],
         ] as [$l,$v])
         <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">

@@ -221,6 +221,9 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
             {{-- Row 1: Order# + Badges + Actions --}}
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
+                @if($order->cple_tracking_number)
+                <code style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:#eef2ff;color:#4338ca;">CPLE: {{ $order->cple_tracking_number }}</code>
+                @endif
                 <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sColor }};color:#fff;">{{ $order->status_label }}</span>
                 <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(255,131,0,.1);color:#ff8300;">
                     <i class="bi bi-airplane-fill me-1"></i>AIR

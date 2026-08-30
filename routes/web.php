@@ -98,6 +98,21 @@ Route::get('/whatsapp-webhook-status', function () {
 
 /*
 |--------------------------------------------------------------------------
+| Public Tracking API (used by cple.pk website — no auth required)
+|--------------------------------------------------------------------------
+*/
+Route::get('/api/track/{number}', [\App\Http\Controllers\TrackingApiController::class, 'track'])
+    ->where('number', '[A-Za-z0-9]+')
+    ->name('api.track');
+Route::options('/api/track/{number}', function () {
+    return response()->json([], 204)
+        ->header('Access-Control-Allow-Origin', '*')
+        ->header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+        ->header('Access-Control-Allow-Headers', 'Content-Type');
+})->where('number', '[A-Za-z0-9]+');
+
+/*
+|--------------------------------------------------------------------------
 | Authentication Routes
 |--------------------------------------------------------------------------
 */

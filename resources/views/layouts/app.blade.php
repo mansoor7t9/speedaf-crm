@@ -304,6 +304,11 @@ body {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
+    transition: box-shadow .2s, border-color .2s;
+}
+.card:hover {
+    box-shadow: var(--shadow);
+    border-color: #ffd8ad;
 }
 .card-header {
     background: #fafafa;
@@ -321,9 +326,9 @@ body {
     align-items: center;
     gap: 16px;
     box-shadow: var(--shadow-sm);
-    transition: box-shadow .2s;
+    transition: box-shadow .2s, border-color .2s, transform .2s;
 }
-.kpi-card:hover { box-shadow: var(--shadow); }
+.kpi-card:hover { box-shadow: var(--shadow-md); border-color: #ffd8ad; transform: translateY(-2px); }
 .kpi-icon {
     width: 44px; height: 44px;
     border-radius: 10px;
@@ -337,6 +342,8 @@ body {
 
 /* ── BUTTONS ──────────────────────────────── */
 .btn-crm {
+    position: relative;
+    overflow: hidden;
     background: var(--primary);
     color: #fff;
     border: none;
@@ -350,15 +357,26 @@ body {
     align-items: center;
     gap: 6px;
     text-decoration: none;
-    box-shadow: 0 2px 8px rgba(255,131,0,.25);
+    box-shadow: 0 2px 8px rgba(255,106,0,.25);
 }
+.btn-crm::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -60%;
+    width: 40%; height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-20deg);
+    transition: left .5s ease;
+    pointer-events: none;
+}
+.btn-crm:hover::after { left: 130%; }
 .btn-crm:hover {
     background: var(--primary-dark);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(255,131,0,.35);
+    box-shadow: 0 4px 12px rgba(255,106,0,.35);
     transform: translateY(-1px);
 }
-.btn-crm:active { transform: translateY(0); }
+.btn-crm:active { transform: translateY(0) scale(.97); }
 
 /* ── TABLES ───────────────────────────────── */
 .table th {
@@ -372,7 +390,7 @@ body {
     padding: 10px 12px;
 }
 .table td { border-color: #f8fafc; }
-.table-hover tbody tr:hover { background: #fafafa; }
+.table-hover tbody tr:hover { background: rgba(255,106,0,.05); }
 
 /* ── BADGES ───────────────────────────────── */
 .badge { font-weight: 600; letter-spacing: .3px; }

@@ -37,11 +37,21 @@ class TrackingApiController extends Controller
 
     public function track(Request $request, string $number): JsonResponse
     {
+        Order::ensureCpleColumn();
+
         $number = strtoupper(trim($number));
 
-        $order = Order::whereRaw('UPPER(cple_tracking_number) = ?', [$number])
-            ->orWhereRaw('UPPER(speedaf_tracking_number) = ?', [$number])
-            ->first();
+        try {
+            $order = Order::whereRaw('UPPER(cple_tracking_number) = ?', [$number])
+                ->orWhereRaw('UPPER(speedaf_tracking_number) = ?', [$number])
+                ->first();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Tracking API query failed', ['number' => $number, 'error' => $e->getMessage()]);
+            return $this->withCors(response()->json([
+                'found'   => false,
+                'message' => 'Tracking is temporarily unavailable. Please try again shortly.',
+            ], 503));
+        }
 
         if (!$order) {
             return $this->withCors(response()->json([

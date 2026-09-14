@@ -42,7 +42,8 @@ class TrackingApiController extends Controller
         $number = strtoupper(trim($number));
 
         try {
-            $order = Order::whereRaw('UPPER(cple_tracking_number) = ?', [$number])
+            $order = Order::with('customer')
+                ->whereRaw('UPPER(cple_tracking_number) = ?', [$number])
                 ->orWhereRaw('UPPER(speedaf_tracking_number) = ?', [$number])
                 ->first();
         } catch (\Throwable $e) {
@@ -97,14 +98,16 @@ class TrackingApiController extends Controller
             ];
         }
 
-        $originCity      = trim((string) ($order->origin_city ?: 'Guangzhou'));
-        $destinationCity = trim((string) ($order->destination_city ?? ''));
+        // Order.origin_city/destination_city are always the literal strings
+        // "China"/"Pakistan" (hidden fields on the order form) — the real
+        // destination city lives on the customer record instead.
+        $destinationCity = trim((string) ($order->customer?->city ?? ''));
 
         return $this->withCors(response()->json([
             'found'                 => true,
             'tracking_number'       => $order->cple_tracking_number ?: $order->speedaf_tracking_number,
             'shipment_type'         => $order->shipment_type,
-            'origin'                => $originCity . ', China',
+            'origin'                => 'Guangzhou, China',
             'destination'           => $destinationCity !== '' ? ($destinationCity . ', Pakistan') : 'Pakistan',
             'current_status'        => $currentKey,
             'current_status_label'  => $steps[$currentKey] ?? ucfirst(str_replace('_', ' ', $currentKey)),

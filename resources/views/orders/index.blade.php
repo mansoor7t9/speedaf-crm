@@ -40,6 +40,52 @@ input[type=number] { -moz-appearance:textfield; }
     transition:all .15s;min-width:72px;flex:1;
 }
 .pipe-pill:hover { transform:translateY(-1px); }
+
+/* ── Dense data table (Speedaf OPA-style) ───────────────── */
+.filter-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end; }
+.filter-field label { display:block;font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
+.filter-field .form-control,
+.filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
+.filter-actions { display:flex;gap:8px; }
+.quick-dates { display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9; }
+.quick-date-btn {
+    font-size:.72rem;padding:5px 14px;border-radius:7px;text-decoration:none;font-weight:700;
+    border:1.5px solid #e2e8f0;background:#fff;color:#64748b;transition:all .15s;
+}
+.quick-date-btn.active { background:#ff8300;color:#fff;border-color:#ff8300; }
+
+.crm-table-card { border:1px solid #f1f5f9;border-radius:12px;background:#fff;overflow:hidden; }
+.crm-table-wrap { overflow-x:auto; }
+.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1080px; }
+.crm-table thead th {
+    position:sticky;top:0;background:#fafafa;z-index:1;white-space:nowrap;
+    font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+    color:#94a3b8;padding:9px 12px;border-bottom:1px solid #e2e8f0;text-align:left;
+}
+.crm-table tbody td { padding:8px 12px;vertical-align:middle;border-bottom:1px solid #f1f5f9;white-space:nowrap; }
+.crm-table tbody tr:nth-child(even) { background:#fbfcfe; }
+.crm-table tbody tr:hover { background:#fff7ed; }
+.order-num { font-weight:700;font-size:.82rem;color:#0f172a;text-decoration:none; }
+.order-num:hover { color:#ff8300; }
+.sub-code { font-size:.65rem;color:#94a3b8;margin-top:2px; }
+.mini-badge { font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;white-space:nowrap; }
+.status-text { font-size:.76rem;font-weight:700;display:inline-flex;align-items:center;gap:5px; }
+.status-dot { width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0; }
+.cust-name { font-weight:600;font-size:.8rem;color:#0f172a; }
+.cust-sub { font-size:.68rem;color:#94a3b8; }
+.track-code { font-size:.7rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;font-family:monospace; }
+.track-more { font-size:.65rem;color:#94a3b8;margin-left:2px; }
+.row-actions { display:flex;gap:4px;align-items:center;flex-wrap:nowrap; }
+.icon-btn {
+    width:26px;height:26px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#64748b;
+    display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;
+    cursor:pointer;transition:all .15s;flex-shrink:0;
+}
+.icon-btn:hover { background:#f8fafc;color:#0f172a;border-color:#cbd5e1; }
+.icon-btn.next-icon { color:#fff;border:none;box-shadow:0 2px 6px rgba(0,0,0,.15); }
+.icon-btn.del-icon { border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444; }
+.icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }
+.crm-table-empty { padding:56px 20px;text-align:center; }
 </style>
 
 <div class="page-header">
@@ -100,96 +146,98 @@ input[type=number] { -moz-appearance:textfield; }
 
 {{-- Filters --}}
 <div class="card mb-3 p-3 filter-form">
-    <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
-        {{-- Search --}}
-        <div class="input-group" style="width:220px;flex-shrink:0;">
-            <span class="input-group-text border-end-0 bg-white" style="height:34px;"><i class="bi bi-search" style="font-size:.75rem;color:#94a3b8;"></i></span>
-            <input type="text" name="search" class="form-control border-start-0" placeholder="Order #, customer..." value="{{ request('search') }}" style="height:34px;">
+    <form method="GET" class="filter-grid">
+        <div class="filter-field" style="grid-column:span 2;">
+            <label>Search</label>
+            <div class="input-group">
+                <span class="input-group-text border-end-0 bg-white" style="height:34px;"><i class="bi bi-search" style="font-size:.75rem;color:#94a3b8;"></i></span>
+                <input type="text" name="search" class="form-control border-start-0" placeholder="Order #, customer..." value="{{ request('search') }}" style="height:34px;">
+            </div>
         </div>
-        {{-- Status --}}
-        <select name="status" class="form-select" style="width:140px;flex-shrink:0;">
-            <option value="">All Status</option>
-            @foreach([
-                'pending'=>'Pending',
-                'shipment_inbound'=>'Inbound',
-                'clearance_in_process'=>'Clearance',
-                'delivery_to_airport'=>'To Airport',
-                'flight_departed'=>'Departed',
-                'customs'=>'Customs',
-                'khi_warehouse'=>'KHI WH',
-                'payment_received'=>'Payment',
-                'departed_for_tcs'=>'TCS',
-                'delivered'=>'Delivered',
-            ] as $v=>$l)
-            <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
-            @endforeach
-        </select>
-        {{-- Date From --}}
-        <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}" style="width:130px;flex-shrink:0;">
-        {{-- Date To --}}
-        <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" style="width:130px;flex-shrink:0;">
-        {{-- Employee --}}
+        <div class="filter-field">
+            <label>Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                @foreach([
+                    'pending'=>'Pending',
+                    'shipment_inbound'=>'Inbound',
+                    'clearance_in_process'=>'Clearance',
+                    'delivery_to_airport'=>'To Airport',
+                    'flight_departed'=>'Departed',
+                    'customs'=>'Customs',
+                    'khi_warehouse'=>'KHI WH',
+                    'payment_received'=>'Payment',
+                    'departed_for_tcs'=>'TCS',
+                    'delivered'=>'Delivered',
+                ] as $v=>$l)
+                <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-field">
+            <label>Date From</label>
+            <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+        </div>
+        <div class="filter-field">
+            <label>Date To</label>
+            <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+        </div>
         @if(auth()->user()->canViewAllData())
-        <select name="employee_id" class="form-select" style="width:140px;flex-shrink:0;">
-            <option value="">All Staff</option>
-            @foreach(\App\Models\User::where('status','active')->whereNotIn('role',['super_admin'])->get() as $emp)
-            <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
-            @endforeach
-        </select>
+        <div class="filter-field">
+            <label>Staff</label>
+            <select name="employee_id" class="form-select">
+                <option value="">All Staff</option>
+                @foreach(\App\Models\User::where('status','active')->whereNotIn('role',['super_admin'])->get() as $emp)
+                <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
+                @endforeach
+            </select>
+        </div>
         @endif
-        {{-- Buttons --}}
-        <button type="submit" class="btn btn-crm">Filter</button>
-        <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-x"></i>
-        </a>
-        {{-- Quick dates --}}
-        <div class="d-flex gap-1 ms-auto flex-shrink-0">
-            @foreach([
-                ['Today',now()->format('Y-m-d'),now()->format('Y-m-d')],
-                ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
-                ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
-            ] as [$lbl,$from,$to])
-            @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
-            <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}"
-               style="font-size:.72rem;padding:5px 14px;border-radius:7px;text-decoration:none;font-weight:700;
-               background:{{ $isActive ? '#ff8300' : '#fff' }};
-               color:{{ $isActive ? '#fff' : '#64748b' }};
-               border:1.5px solid {{ $isActive ? '#ff8300' : '#e2e8f0' }};
-               transition:all .15s;">{{ $lbl }}</a>
-            @endforeach
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
+                <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
+            </div>
         </div>
     </form>
-</div>
-
-{{-- Grand Totals Bar --}}
-<div class="card mb-3" style="border:1px solid #f1f5f9;border-radius:10px;background:#fff;">
-    <div class="card-body py-2 px-3">
-        <div class="d-flex flex-wrap gap-3 align-items-center">
-            <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">
-                {{ $totals['count'] }} Shipments
-            </div>
-            <div style="width:1px;height:20px;background:#e2e8f0;"></div>
-            <div style="display:flex;align-items:center;gap:6px;">
-                <i class="bi bi-speedometer2" style="color:#ff8300;font-size:.85rem;"></i>
-                <div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;">Total Weight</div>
-                    <div style="font-size:.88rem;font-weight:800;color:#ff8300;">{{ number_format($totals['weight'],2) }} kg</div>
-                </div>
-            </div>
-            <div style="width:1px;height:20px;background:#e2e8f0;"></div>
-            <div style="display:flex;align-items:center;gap:6px;">
-                <i class="bi bi-cash-coin" style="color:#10b981;font-size:.85rem;"></i>
-                <div>
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;">Total Amount</div>
-                    <div style="font-size:.88rem;font-weight:800;color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-                </div>
-            </div>
-
+    {{-- Quick dates --}}
+    <div class="quick-dates">
+        @foreach([
+            ['Today',now()->format('Y-m-d'),now()->format('Y-m-d')],
+            ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
+            ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
+        ] as [$lbl,$from,$to])
+        @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
+        <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ $isActive?'active':'' }}">{{ $lbl }}</a>
+        @endforeach
+        <div class="ms-auto" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;align-self:center;">
+            {{ $totals['count'] }} shipments &middot;
+            <span style="color:#ff8300;">{{ number_format($totals['weight'],2) }} kg</span> &middot;
+            <span style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</span>
         </div>
     </div>
 </div>
 
-{{-- Orders --}}
+{{-- Orders Table --}}
+<div class="crm-table-card">
+<div class="crm-table-wrap">
+<table class="crm-table">
+    <thead>
+        <tr>
+            <th style="width:28px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
+            <th>Order #</th>
+            <th>Tracking</th>
+            <th>Status</th>
+            <th>Customer</th>
+            <th class="text-end">Weight</th>
+            <th class="text-end">Amount</th>
+            <th>Staff</th>
+            <th>Order Date</th>
+            <th style="width:150px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
 @forelse($orders as $order)
 @php
 $firstItem  = $order->items->first();
@@ -208,138 +256,78 @@ $statusColors = [
 $sColor = $statusColors[$order->status] ?? '#94a3b8';
 $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
 @endphp
-
-<div style="background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);border:1px solid #f1f5f9;" id="row-{{ $order->id }}"
-     data-order-id="{{ $order->id }}"
-     data-status="{{ $order->status }}"
-     data-ship-type="{{ $order->shipment_type }}"
-     data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
-    <div style="display:flex;">
-        <div style="width:4px;background:{{ $sColor }};flex-shrink:0;"></div>
-        <div style="flex:1;padding:12px 16px;">
-
-            {{-- Row 1: Order# + Badges + Actions --}}
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-                <span style="font-weight:800;font-size:.88rem;color:#0f172a;">{{ $order->order_number }}</span>
-                @if($order->cple_tracking_number)
-                <code style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:#eef2ff;color:#4338ca;">CPLE: {{ $order->cple_tracking_number }}</code>
-                @endif
-                <span style="font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;background:{{ $sColor }};color:#fff;">{{ $order->status_label }}</span>
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(255,131,0,.1);color:#ff8300;">
-                    <i class="bi bi-airplane-fill me-1"></i>AIR
-                </span>
-                @if($order->branch)
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">
-                    <i class="bi bi-geo-alt-fill me-1"></i>{{ $order->branch->code }}
-                </span>
-                @endif
-                @if($order->assignedTo)
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;">
-                    <i class="bi bi-person-badge-fill me-1"></i>{{ $order->assignedTo->name }}
-                </span>
-                @endif
-                @if($order->payment_received)
-                <span style="font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(16,185,129,.1);color:#10b981;">
-                    <i class="bi bi-check-circle-fill me-1"></i>Paid
-                </span>
-                @endif
-
-                <div style="margin-left:auto;display:flex;gap:5px;align-items:center;flex-shrink:0;">
+        <tr id="row-{{ $order->id }}"
+            data-order-id="{{ $order->id }}"
+            data-status="{{ $order->status }}"
+            data-ship-type="{{ $order->shipment_type }}"
+            data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
+            <td><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
+            <td>
+                <a href="{{ route('orders.show', $order) }}" class="order-num">{{ $order->order_number }}</a>
+                @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
+                @if($order->payment_received)<span class="mini-badge" style="background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-check-circle-fill"></i></span>@endif
+                @if($order->cple_tracking_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
+            </td>
+            <td>
+                @if($cnTracking)<code class="track-code" style="background:#f1f5f9;color:#475569;">CN: {{ $cnTracking }}</code>@endif
+                @if($spdTracking)<code class="track-code">SPD: {{ $spdTracking }}</code>@endif
+                @if($order->tcs_tracking_number)<code class="track-code" style="background:rgba(16,185,129,.08);color:#10b981;">{{ $order->local_courier ?? 'TCS' }}: {{ $order->tcs_tracking_number }}</code>@endif
+                @if($totalItems > 1)<span class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</span>@endif
+            </td>
+            <td><span class="status-text" style="color:{{ $sColor }};"><span class="status-dot" style="background:{{ $sColor }};"></span>{{ $order->status_label }}</span></td>
+            <td>
+                <div class="cust-name">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
+                <div class="cust-sub">{{ $order->customer->mobile ?? '' }}</div>
+            </td>
+            <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
+            <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
+            <td>{{ $order->assignedTo->name ?? '—' }}</td>
+            <td>{{ $order->created_at->format('d M Y') }}</td>
+            <td>
+                <div class="row-actions">
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
                     @php $canChange = auth()->user()->isOperationsRole() || auth()->user()->isSuperAdmin() || ($nextStatus === 'shipment_inbound' && auth()->user()->isSales()); @endphp
                     @if($canChange)
                     <button onclick="triggerNext({{ $order->id }}, '{{ $nextStatus }}')"
                             id="nextBtn-{{ $order->id }}"
-                            style="background:#ff8300;color:#fff;border:none;padding:5px 14px;border-radius:8px;font-size:.75rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(255,131,0,.35);display:flex;align-items:center;gap:5px;">
-                        <i class="bi bi-arrow-right-circle-fill"></i>{{ $nextLabel }}
+                            class="icon-btn next-icon"
+                            style="background:{{ $btnColor }};"
+                            title="{{ $nextLabel }}">
+                        <i class="bi bi-arrow-right-circle-fill"></i>
                     </button>
                     @endif
                     @endif
-                    <a href="{{ route('orders.show', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="View"><i class="bi bi-eye"></i></a>
-                    <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Edit"><i class="bi bi-pencil"></i></a>
+                    <a href="{{ route('orders.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
+                    <a href="{{ route('orders.edit', $order) }}" class="icon-btn" title="Edit"><i class="bi bi-pencil"></i></a>
                     @if($order->invoice_id)
-                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:.75rem;height:26px;display:flex;align-items:center;" title="Invoice"><i class="bi bi-receipt"></i></a>
+                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="icon-btn" style="color:#10b981;border-color:rgba(16,185,129,.3);" title="Invoice"><i class="bi bi-receipt"></i></a>
                     @endif
-                    <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')" class="del-btn" title="Delete"><i class="bi bi-trash3"></i></button>
+                    <button onclick="confirmDelete({{ $order->id }}, '{{ $order->order_number }}')" class="icon-btn del-icon" title="Delete"><i class="bi bi-trash3"></i></button>
                 </div>
-            </div>
-
-            {{-- Row 2: Customer | Items+Tracking | Totals --}}
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
-                {{-- Customer --}}
-                <div style="min-width:120px;flex-shrink:0;">
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Customer</div>
-                    <div style="font-weight:700;font-size:.82rem;color:#0f172a;">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
-                    @if($order->customer?->company_name)
-                    <div style="font-size:.7rem;color:#ff8300;font-weight:600;">{{ $order->customer->company_name }}</div>
-                    @endif
-                    <div style="font-size:.7rem;color:#94a3b8;">{{ $order->customer->mobile ?? '' }}</div>
-                </div>
-
-                {{-- Items with tracking --}}
-                <div style="flex:1;min-width:200px;">
-                    <div style="font-size:.65rem;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Shipments & Tracking</div>
-                    @foreach($order->items as $item)
-                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;padding:4px 8px;background:#f8fafc;border-radius:7px;border-left:3px solid #ff8300;">
-                        <span style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ $item->product_name }}</span>
-                        @if($item->china_tracking_number)
-                        <code style="font-size:.68rem;background:#f1f5f9;color:#475569;padding:1px 6px;border-radius:4px;">CN: {{ $item->china_tracking_number }}</code>
-                        @endif
-                        @if($item->speedaf_tracking_number)
-                        <code style="font-size:.68rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $item->speedaf_tracking_number }}</code>
-                        @endif
-                        @if($item->weight_kg > 0)
-                        <span style="font-size:.68rem;font-weight:600;color:#ff8300;">{{ number_format($item->weight_kg,2) }}kg</span>
-                        @endif
-                    </div>
-                    @endforeach
-                    {{-- Order level tracking --}}
-                    @if($order->speedaf_tracking_number && !$order->items->filter(fn($i) => $i->speedaf_tracking_number)->count())
-                    <div style="margin-bottom:3px;">
-                        <code style="font-size:.68rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;">SPD: {{ $order->speedaf_tracking_number }}</code>
-                    </div>
-                    @endif
-                    @if($order->tcs_tracking_number)
-                    <div style="margin-top:3px;">
-                        <code style="font-size:.68rem;background:rgba(16,185,129,.08);color:#10b981;padding:1px 6px;border-radius:4px;">{{ $order->local_courier ?? 'TCS' }}: {{ $order->tcs_tracking_number }}</code>
-                    </div>
-                    @endif
-                </div>
-
-                {{-- Totals --}}
-                <div style="text-align:right;flex-shrink:0;min-width:110px;">
-                    @if($order->total_amount > 0)
-                    <div style="font-weight:800;font-size:.95rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</div>
-                    <div style="font-size:.65rem;color:#94a3b8;margin-bottom:4px;">Grand Total</div>
-                    @endif
-                    @if($order->total_weight_kg > 0)
-                    <div style="font-size:1rem;font-weight:800;color:#6366f1;">
-                        <i class="bi bi-speedometer2" style="font-size:.75rem;"></i>
-                        {{ number_format($order->total_weight_kg,2) }}
-                        <span style="font-size:.65rem;font-weight:600;">KG</span>
-                    </div>
-                    @endif
-                    <div style="font-size:.68rem;color:#cbd5e1;margin-top:4px;">{{ $order->created_at->format('d M Y') }}</div>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</div>
+            </td>
+        </tr>
 @empty
-<div class="card text-center py-5">
-    <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
-    <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
-    <div class="mt-3"><a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">Create First Order</a></div>
-</div>
+        <tr>
+            <td colspan="10">
+                <div class="crm-table-empty">
+                    <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
+                    <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
+                    <div class="mt-3"><a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">Create First Order</a></div>
+                </div>
+            </td>
+        </tr>
 @endforelse
-
-@if($orders->hasPages())
-<div class="d-flex justify-content-between align-items-center mt-3">
-    <div style="font-size:.78rem;color:#94a3b8;">{{ $orders->total() }} total orders</div>
-    {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
+    </tbody>
+</table>
 </div>
-@endif
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+    <div style="font-size:.78rem;color:#94a3b8;">Total {{ $orders->total() }} orders</div>
+    @if($orders->hasPages())
+    {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
+    @endif
+</div>
 
 {{-- Inbound Modal --}}
 <div class="modal fade" id="inboundModal" tabindex="-1">
@@ -491,7 +479,7 @@ function triggerNext(orderId, nextStatus) {
     activeOrderId = orderId;
     const row = document.getElementById('row-' + orderId);
     activeShipType = row?.dataset.shipType || 'air';
-    const orderNum = row?.querySelector('.fw-700')?.textContent?.trim() || '';
+    const orderNum = row?.querySelector('.order-num')?.textContent?.trim() || '';
 
     if (nextStatus === 'shipment_inbound') {
         document.getElementById('inboundOrderInfo').textContent = orderNum;

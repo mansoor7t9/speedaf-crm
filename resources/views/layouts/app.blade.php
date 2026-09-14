@@ -245,10 +245,65 @@ body {
     flex-shrink: 0;
 }
 
+/* ── TOP NAV (replaces sidebar) ───────────── */
+.top-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 66px;
+    z-index: 110;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    gap: 24px;
+}
+.top-nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+.top-nav-logo-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: var(--dark); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.top-nav-logo-icon i { transform: rotate(-45deg); font-size: .85rem; }
+.top-nav-logo-text { font-weight: 800; font-size: 1.05rem; color: var(--dark); letter-spacing: -.3px; line-height: 1; }
+.top-nav-badge { display: inline-flex; align-items: center; gap: 5px; font-size: .62rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+.top-nav-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; flex-shrink: 0; }
+.top-nav-links { display: flex; align-items: center; gap: 2px; flex: 1; overflow-x: auto; }
+.top-nav-links::-webkit-scrollbar { display: none; }
+.nav-pill { position: relative; flex-shrink: 0; }
+.nav-pill > a, .nav-pill > button {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 10px;
+    color: var(--text-muted); font-weight: 700; font-size: .82rem;
+    text-decoration: none; border: none; background: transparent; cursor: pointer;
+    white-space: nowrap; font-family: var(--font);
+    transition: all .15s;
+}
+.nav-pill > a:hover, .nav-pill > button:hover { background: var(--bg); color: var(--dark); }
+.nav-pill.active > a, .nav-pill.active > button { background: var(--primary-light); color: var(--primary-dark); }
+.nav-pill > button i.bi-chevron-down { font-size: .6rem; transition: transform .15s; }
+.nav-pill.open > button i.bi-chevron-down { transform: rotate(180deg); }
+.nav-flyout {
+    position: absolute; top: calc(100% + 8px); left: 0; min-width: 230px;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow-md); padding: 8px; display: none; z-index: 120;
+}
+.nav-pill.open .nav-flyout { display: block; }
+.nav-flyout a {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 8px; color: var(--text); font-size: .82rem; font-weight: 600;
+    text-decoration: none;
+}
+.nav-flyout a:hover { background: var(--primary-light); color: var(--primary-dark); }
+.nav-flyout a i { width: 16px; text-align: center; color: var(--primary); flex-shrink: 0; }
+
 /* ── MAIN CONTENT ─────────────────────────── */
 .main-content {
-    margin-left: var(--sidebar-w);
-    min-height: 100vh;
+    margin-left: 0;
+    margin-top: 66px;
+    min-height: calc(100vh - 66px);
     display: flex;
     flex-direction: column;
 }
@@ -256,7 +311,7 @@ body {
 /* ── TOP BAR ──────────────────────────────── */
 .topbar {
     position: sticky;
-    top: 0;
+    top: 66px;
     z-index: 90;
     background: rgba(255,255,255,.92);
     backdrop-filter: blur(12px);
@@ -413,9 +468,9 @@ body {
 
 /* ── MOBILE ───────────────────────────────── */
 @media (max-width: 768px) {
-    .sidebar { transform: translateX(-100%); transition: transform .3s; box-shadow: none; }
-    .sidebar.open { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,.15); }
-    .main-content { margin-left: 0; }
+    .top-nav { padding: 0 14px; gap: 10px; }
+    .top-nav-badge { display: none; }
+    .top-nav-links { gap: 0; }
     .page-content { padding: 16px; }
     .topbar { padding: 0 16px; }
 }
@@ -428,276 +483,108 @@ body {
 </head>
 <body>
 
-{{-- ── SIDEBAR ── --}}
-<aside class="sidebar" id="sidebar">
-
-    {{-- Logo --}}
-    <div class="sidebar-logo">
-        @php
-            $appSettings = \App\Models\InvoiceSetting::getSettings();
-            try { $customLogo = \App\Models\Setting::get('app_logo_path'); } catch (\Throwable $e) { $customLogo = null; }
-        @endphp
-        @if($customLogo)
-        <img src="{{ asset('storage/'.$customLogo) }}" style="width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:3px;">
-        @else
-        <div class="sidebar-logo-icon"><i class="bi bi-send-fill"></i></div>
-        @endif
-        <div>
-            <div class="sidebar-logo-text">Speedaf</div>
-            <div class="sidebar-logo-sub">CRM System</div>
-        </div>
-    </div>
-
+{{-- ── TOP NAV ── --}}
+<nav class="top-nav" id="topNav">
     @php
-    $cat = 'home';
-    if (request()->routeIs(['orders*','sea*']) && !request()->routeIs('invoice-settings*')) $cat = 'operations';
-    elseif (request()->routeIs(['shipments*'])) $cat = 'settlement';
-    elseif (request()->routeIs(['alerts*','tracking*','customer-lookup*','complaints*','crm-tickets*'])) $cat = 'support';
-    elseif (request()->routeIs(['expenses*','invoices*']) && !request()->routeIs('invoice-settings*')) $cat = 'finance';
-    elseif (request()->routeIs(['sales*','reports*'])) $cat = 'management';
-    elseif (request()->routeIs(['branches*','employees*','lead-import*','invoice-settings*','settings*'])) $cat = 'hq';
+        try { $customLogo = \App\Models\Setting::get('app_logo_path'); } catch (\Throwable $e) { $customLogo = null; }
+        $u = auth()->user();
     @endphp
 
-    @if(auth()->user()->isOfficeBoy())
-    {{-- OFFICE BOY: Only Expenses --}}
-    <div class="sidebar-section-label">Main</div>
-    <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
-        <i class="bi bi-cash-stack"></i> My Expenses
-    </a>
-    @elseif(auth()->user()->isCustomerServiceDept())
-    {{-- CS DEPARTMENT: Only Complaints --}}
-    <div class="sidebar-section-label">Main</div>
-    <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-        <i class="bi bi-speedometer2"></i> Dashboard
-    </a>
-    <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
-        <i class="bi bi-headset"></i> Customer Service
-    </a>
-    <a href="{{ route('whatsapp.index') }}" class="sidebar-link {{ request()->routeIs('whatsapp*') ? 'active' : '' }}">
-        <i class="bi bi-whatsapp"></i> WhatsApp Inbox
-        @php try { $waUnread = \App\Models\WhatsappConversation::sum('unread_count'); } catch(\Exception $e) { $waUnread = 0; } @endphp
-        @if($waUnread > 0)
-        <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread }}</span>
+    <a href="{{ route('dashboard') }}" class="top-nav-logo">
+        @if($customLogo)
+        <img src="{{ asset('storage/'.$customLogo) }}" style="width:32px;height:32px;object-fit:contain;border-radius:10px;">
+        @else
+        <div class="top-nav-logo-icon"><i class="bi bi-send-fill"></i></div>
         @endif
-    </a>
-    <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
-        <i class="bi bi-envelope-fill"></i> Emails
-    </a>
-    <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
-        <i class="bi bi-chat-square-text"></i> Complaints
-    </a>
-    <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
-        <i class="bi bi-geo-alt-fill"></i> Track Order
-    </a>
-    <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
-        <i class="bi bi-person-lines-fill"></i> Customer Lookup
-    </a>
-    @else
-    {{-- HOME --}}
-    <div class="sidebar-group" data-category="home">
-        <div class="sidebar-section-label">Main</div>
-        <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-            <i class="bi bi-grid-1x2-fill"></i> Dashboard
-        </a>
-        <a href="{{ route('customers.index') }}" class="sidebar-link {{ request()->routeIs('customers*') ? 'active' : '' }}">
-            <i class="bi bi-people-fill"></i> Customers
-        </a>
-        {{-- Hidden from menu on request — data & pages still intact, just re-uncomment to bring back
-        <a href="{{ route('inquiries.index') }}" class="sidebar-link {{ request()->routeIs('inquiries*') ? 'active' : '' }}">
-            <i class="bi bi-chat-dots-fill"></i> Inquiries
-        </a>
-        <a href="{{ route('quotations.index') }}" class="sidebar-link {{ request()->routeIs('quotations*') ? 'active' : '' }}">
-            <i class="bi bi-file-text-fill"></i> Quotations
-        </a>
-        <a href="{{ route('queries.index','air') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='air' ? 'active' : '' }}">
-            <i class="bi bi-airplane"></i> Air Queries
-        </a>
-        <a href="{{ route('queries.index','sea') }}" class="sidebar-link {{ request()->routeIs('queries.*') && request()->route('type')==='sea' ? 'active' : '' }}">
-            <i class="bi bi-water"></i> Sea Queries
-        </a>
-        --}}
-    </div>
-
-    {{-- OPERATIONS --}}
-    <div class="sidebar-group" data-category="operations">
-        <div class="sidebar-section-label">Operations</div>
-        <a href="{{ route('emails.index') }}" class="sidebar-link {{ request()->routeIs('emails*') ? 'active' : '' }}">
-            <i class="bi bi-envelope-fill"></i> Emails
-        </a>
-        @if(!auth()->user()->isCustomerServiceDept() && !auth()->user()->isFinanceDept())
-        <a href="{{ route('alerts.index') }}" class="sidebar-link {{ request()->routeIs('alerts*') ? 'active' : '' }}">
-            <i class="bi bi-bell-fill"></i> Alerts
-            @php
-            try {
-                $alertUser = auth()->user();
-                $alertCount = \App\Models\Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
-                    ->when(!$alertUser->seesAllBranches(), fn($q) => $q->where('branch_id', $alertUser->branch_id))
-                    ->where('updated_at','<',now()->subDays(2))->count();
-            } catch(\Exception $e) { $alertCount = 0; }
-            @endphp
-            @if($alertCount > 0)
-            <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $alertCount }}</span>
-            @endif
-        </a>
-        @endif
-        <a href="{{ route('orders.index') }}" class="sidebar-link {{ request()->routeIs('orders*') && !request()->routeIs('sea.*') ? 'active' : '' }}">
-            <i class="bi bi-airplane-fill"></i> By Air Orders
-        </a>
-        <a href="{{ route('sea.index') }}" class="sidebar-link {{ request()->routeIs('sea.*') ? 'active' : '' }}">
-            <i class="bi bi-water"></i> By Sea Orders
-        </a>
-        <a href="{{ route('bulk-scan.index') }}" class="sidebar-link {{ request()->routeIs('bulk-scan*') ? 'active' : '' }}">
-            <i class="bi bi-upc-scan"></i> Bulk Status Scan
-        </a>
-        <a href="{{ route('tracking.index') }}" class="sidebar-link {{ request()->routeIs('tracking*') ? 'active' : '' }}">
-            <i class="bi bi-geo-alt-fill"></i> Track Shipment
-        </a>
-        <a href="{{ route('customer-lookup.index') }}" class="sidebar-link {{ request()->routeIs('customer-lookup*') ? 'active' : '' }}">
-            <i class="bi bi-person-lines-fill"></i> Customer Lookup
-        </a>
-    </div>
-
-    {{-- COSTINGS — Hidden from menu on request, data & pages still intact, just re-uncomment to bring back
-    <div class="sidebar-group" data-category="costings">
-        <div class="sidebar-section-label">Costings</div>
-        <a href="{{ route('sea-costing.index') }}" class="sidebar-link {{ request()->routeIs('sea-costing.index') ? 'active' : '' }}">
-            <i class="bi bi-calculator-fill"></i> Sea Queries
-        </a>
-        @if(auth()->user()->isCostingTeam() || auth()->user()->isAdmin())
-        <a href="{{ route('sea-costing.workspace') }}" class="sidebar-link {{ request()->routeIs('sea-costing.workspace') ? 'active' : '' }}">
-            <i class="bi bi-clipboard-data-fill"></i> Sea Costing
-        </a>
-        @endif
-        <a href="{{ route('sea-costing.lookup') }}" class="sidebar-link {{ request()->routeIs('sea-costing.lookup') ? 'active' : '' }}">
-            <i class="bi bi-search"></i> Sea Query Lookup
-        </a>
-    </div>
-    --}}
-
-    {{-- SETTLEMENT MANAGEMENT — Hidden from menu on request, data & page still intact
-    <div class="sidebar-group" data-category="settlement">
-                <a href="{{ route('shipments.index') }}" class="sidebar-link {{ request()->routeIs('shipments*') ? 'active' : '' }}">
-            <i class="bi bi-truck-front-fill"></i> Shipments
-        </a>
-    </div>
-    --}}
-
-    {{-- CUSTOMER SERVICE — Hidden from menu on request, data & pages still intact, just re-uncomment to bring back
-    <div class="sidebar-group" data-category="support">
-        <div class="sidebar-section-label">Customer Service</div>
-        <a href="{{ route('complaints.index') }}" class="sidebar-link {{ request()->routeIs('complaints*') ? 'active' : '' }}">
-            <i class="bi bi-chat-square-text"></i> Complaints
-            @php try { $pendingC = \App\Models\Complaint::where('status','pending')->count(); } catch(\Exception $e) { $pendingC = 0; } @endphp
-            @if($pendingC > 0)
-            <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $pendingC }}</span>
-            @endif
-        </a>
-        <a href="{{ route('crm-tickets.index') }}" class="sidebar-link {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
-            <i class="bi bi-headset"></i> Customer Service
-            @php try { $openT = \App\Models\CrmTicket::where('created_by',auth()->id())->whereIn('status',['open','in_progress'])->count(); } catch(\Exception $e) { $openT = 0; } @endphp
-            @if($openT > 0)
-            <span class="badge ms-auto" style="background:rgba(239,68,68,.9);color:#fff;font-size:.58rem;">{{ $openT }}</span>
-            @endif
-        </a>
-        <a href="{{ route('whatsapp.index') }}" class="sidebar-link {{ request()->routeIs('whatsapp*') ? 'active' : '' }}">
-            <i class="bi bi-whatsapp"></i> WhatsApp Inbox
-            @php try { $waUnread2 = \App\Models\WhatsappConversation::sum('unread_count'); } catch(\Exception $e) { $waUnread2 = 0; } @endphp
-            @if($waUnread2 > 0)
-            <span class="badge ms-auto" style="background:rgba(37,211,102,.9);color:#fff;font-size:.58rem;">{{ $waUnread2 }}</span>
-            @endif
-        </a>
-    </div>
-    --}}
-
-    @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
-    {{-- FINANCE --}}
-    <div class="sidebar-group" data-category="finance">
-        <div class="sidebar-section-label">Accounting</div>
-        <a href="{{ route('expenses.index') }}" class="sidebar-link {{ request()->routeIs('expenses*') ? 'active' : '' }}">
-            <i class="bi bi-cash-stack"></i> Expenses
-        </a>
-        <a href="{{ route('invoices.index') }}" class="sidebar-link {{ request()->routeIs('invoices*') ? 'active' : '' }}">
-            <i class="bi bi-receipt-cutoff"></i> Invoices
-        </a>
-    </div>
-    {{-- Hidden from menu on request — data & pages still intact, just re-uncomment to bring back
-    <div class="sidebar-group" data-category="management">
-                <a href="{{ route('sales.performance') }}" class="sidebar-link {{ request()->routeIs('sales*') ? 'active' : '' }}">
-            <i class="bi bi-bar-chart-line-fill"></i> Sales Performance
-        </a>
-        <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports*') ? 'active' : '' }}">
-            <i class="bi bi-bar-chart-fill"></i> Reports
-        </a>
-    </div>
-    --}}
-    @endif
-    {{-- DATABASE (HQ / MY SITE) --}}
-    @if(auth()->user()->isHQ())
-    <div class="sidebar-group" data-category="hq">
-        <div class="sidebar-section-label">Settings</div>
-        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
-            <i class="bi bi-cloud-download-fill"></i> Lead Import
-        </a>
-        <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
-            <i class="bi bi-person-badge-fill"></i> Employees
-        </a>
-        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
-            <i class="bi bi-gear-fill"></i> Settings
-        </a>
-        <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
-            <i class="bi bi-sliders"></i> Invoice Settings
-        </a>
-        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
-            <i class="bi bi-diagram-3-fill"></i> Branch Management
-        </a>
-    </div>
-    @elseif(auth()->user()->isAdmin())
-    <div class="sidebar-group" data-category="hq">
-        <div class="sidebar-section-label">Settings</div>
-        <a href="{{ route('lead-import.index') }}" class="sidebar-link {{ request()->routeIs('lead-import*') ? 'active' : '' }}">
-            <i class="bi bi-cloud-download-fill"></i> Lead Import
-        </a>
-        <a href="{{ route('employees.index') }}" class="sidebar-link {{ request()->routeIs('employees*') ? 'active' : '' }}">
-            <i class="bi bi-person-badge-fill"></i> Employees
-        </a>
-        <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings*') ? 'active' : '' }}">
-            <i class="bi bi-gear-fill"></i> Settings
-        </a>
-        <a href="{{ route('invoices.settings') }}" class="sidebar-link {{ request()->routeIs('invoice-settings*') ? 'active' : '' }}">
-            <i class="bi bi-sliders"></i> Invoice Settings
-        </a>
-        <a href="{{ route('branches.index') }}" class="sidebar-link {{ request()->routeIs('branches*') ? 'active' : '' }}">
-            <i class="bi bi-diagram-3-fill"></i> My Site Details
-        </a>
-    </div>
-    @endif
-    @endif
-
-    {{-- Need Help card --}}
-    <a href="{{ route('crm-tickets.index') }}" class="sidebar-help">
-        <i class="bi bi-headset"></i>
         <div>
-            <div class="sidebar-help-title">Need Help?</div>
-            <div class="sidebar-help-sub">Contact Support</div>
+            <div class="top-nav-logo-text">CPLE</div>
+            <div class="top-nav-badge"><span class="dot"></span> via Speedaf</div>
         </div>
     </a>
 
-    {{-- User footer --}}
-    <div class="sidebar-user">
-        <div class="d-flex align-items-center gap-2">
-            <div class="sidebar-user-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</div>
-            <div style="flex:1;min-width:0;">
-                <div class="sidebar-user-name text-truncate">{{ auth()->user()->name }}</div>
-                <div class="sidebar-user-role">{{ auth()->user()->role_label ?? 'Staff' }}</div>
+    <div class="top-nav-links">
+        @if($u->isOfficeBoy())
+            {{-- OFFICE BOY: Only Expenses --}}
+            <div class="nav-pill {{ request()->routeIs('expenses*') ? 'active' : '' }}">
+                <a href="{{ route('expenses.index') }}"><i class="bi bi-cash-stack"></i> My Expenses</a>
             </div>
-            <a href="{{ route('logout') }}" onclick="event.preventDefault();document.getElementById('lf').submit();"
-               style="color:rgba(255,255,255,.3);font-size:.85rem;" title="Logout">
-                <i class="bi bi-box-arrow-right"></i>
-            </a>
-            <form id="lf" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
-        </div>
+        @elseif($u->isCustomerServiceDept())
+            {{-- CS DEPARTMENT --}}
+            <div class="nav-pill {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Home</a>
+            </div>
+            <div class="nav-pill {{ request()->routeIs('crm-tickets*') ? 'active' : '' }}">
+                <a href="{{ route('crm-tickets.index') }}"><i class="bi bi-headset"></i> Customer Service</a>
+            </div>
+            <div class="nav-pill {{ request()->routeIs('whatsapp*') ? 'active' : '' }}">
+                <a href="{{ route('whatsapp.index') }}"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+            </div>
+            <div class="nav-pill {{ request()->routeIs('emails*') ? 'active' : '' }}">
+                <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> Emails</a>
+            </div>
+            <div class="nav-pill {{ request()->routeIs('complaints*') ? 'active' : '' }}">
+                <a href="{{ route('complaints.index') }}"><i class="bi bi-chat-square-text"></i> Complaints</a>
+            </div>
+            <div class="nav-pill {{ request()->routeIs('tracking*') ? 'active' : '' }}">
+                <a href="{{ route('tracking.index') }}"><i class="bi bi-geo-alt-fill"></i> Tracking</a>
+            </div>
+        @else
+            {{-- HOME ▾ --}}
+            <div class="nav-pill {{ request()->routeIs(['dashboard','customers*','emails*','employees*','settings*','branches*']) ? 'active' : '' }}">
+                <button type="button" onclick="toggleNavPill(this)">Home <i class="bi bi-chevron-down"></i></button>
+                <div class="nav-flyout">
+                    <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customer Management</a>
+                    <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> Emails Setup</a>
+                    @if($u->isHQ() || $u->isAdmin())
+                    <a href="{{ route('employees.index') }}"><i class="bi bi-person-badge-fill"></i> Employee Management</a>
+                    <a href="{{ route('settings.index') }}"><i class="bi bi-gear-fill"></i> Site Management</a>
+                    <a href="{{ route('branches.index') }}"><i class="bi bi-diagram-3-fill"></i> Database</a>
+                    @endif
+                </div>
+            </div>
+
+            {{-- ORDERS ▾ --}}
+            <div class="nav-pill {{ request()->routeIs(['orders*','sea*']) && !request()->routeIs('invoice-settings*') ? 'active' : '' }}">
+                <button type="button" onclick="toggleNavPill(this)">Orders <i class="bi bi-chevron-down"></i></button>
+                <div class="nav-flyout">
+                    <a href="{{ route('orders.index') }}"><i class="bi bi-airplane-fill"></i> By Air Orders</a>
+                    <a href="{{ route('sea.index') }}"><i class="bi bi-water"></i> By Sea Orders</a>
+                </div>
+            </div>
+
+            @if($u->isAdmin() || $u->isFinance())
+            {{-- FINANCE ▾ --}}
+            <div class="nav-pill {{ request()->routeIs(['expenses*','invoices*']) ? 'active' : '' }}">
+                <button type="button" onclick="toggleNavPill(this)">Finance <i class="bi bi-chevron-down"></i></button>
+                <div class="nav-flyout">
+                    <a href="{{ route('expenses.index') }}"><i class="bi bi-cash-stack"></i> Expenses</a>
+                    <a href="{{ route('invoices.index') }}"><i class="bi bi-receipt-cutoff"></i> Invoices</a>
+                    <a href="{{ route('invoices.settings') }}"><i class="bi bi-sliders"></i> Invoice Settings</a>
+                </div>
+            </div>
+            @endif
+
+            {{-- TRACKING --}}
+            <div class="nav-pill {{ request()->routeIs('tracking*') ? 'active' : '' }}">
+                <a href="{{ route('tracking.index') }}">Tracking</a>
+            </div>
+        @endif
     </div>
-</aside>
+</nav>
+<script>
+function toggleNavPill(btn) {
+    const pill = btn.closest('.nav-pill');
+    const wasOpen = pill.classList.contains('open');
+    document.querySelectorAll('.nav-pill.open').forEach(p => p.classList.remove('open'));
+    if (!wasOpen) pill.classList.add('open');
+}
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.nav-pill')) {
+        document.querySelectorAll('.nav-pill.open').forEach(p => p.classList.remove('open'));
+    }
+});
+</script>
 
 {{-- ── MAIN ── --}}
 <div class="main-content">
@@ -705,10 +592,6 @@ body {
     {{-- Topbar --}}
     <div class="topbar">
         <div class="d-flex align-items-center gap-3" style="min-width:0;flex:1;">
-            <button class="btn btn-sm d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')"
-                    style="background:rgba(255,255,255,0.5);border:1px solid rgba(203,213,225,0.5);border-radius:8px;padding:5px 9px;flex-shrink:0;">
-                <i class="bi bi-list" style="font-size:1rem;"></i>
-            </button>
             @php
                 $h = (int) now('Asia/Karachi')->format('H');
                 $greet = $h < 12 ? 'Good Morning' : ($h < 17 ? 'Good Afternoon' : 'Good Evening');

@@ -6,7 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title','Dashboard') — Speedaf CRM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
@@ -15,21 +15,21 @@
    ============================================================ */
 
 :root {
-    --primary:      #ff8300;
-    --primary-dark: #e67600;
-    --primary-light:#fff7ed;
-    --primary-50:   #fff7ed;
-    --primary-100:  #ffedd5;
-    --secondary:    #1e293b;
+    --primary:      #ff6a00;
+    --primary-dark: #cc5500;
+    --primary-light:#fff3e8;
+    --primary-50:   #fff3e8;
+    --primary-100:  #ffe0c2;
+    --secondary:    #16150f;
     --success:      #10b981;
     --warning:      #f59e0b;
     --danger:       #ef4444;
     --info:         #0ea5e9;
-    --dark:         #0f172a;
-    --text:         #1e293b;
-    --text-muted:   #64748b;
-    --border:       #e2e8f0;
-    --bg:           #f8fafc;
+    --dark:         #16150f;
+    --text:         #16150f;
+    --text-muted:   #6b6a60;
+    --border:       #e2ddd0;
+    --bg:           #f6f4ee;
     --card:         #ffffff;
     --shadow-sm:    0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
     --shadow:       0 4px 16px rgba(0,0,0,.06);
@@ -37,7 +37,7 @@
     --radius:       12px;
     --radius-sm:    8px;
     --sidebar-w:    248px;
-    --font:         'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font:         'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,7 +45,7 @@ html { font-size: 14px; }
 
 body {
     font-family: var(--font);
-    background: #f1f5f9;
+    background: var(--bg);
     color: var(--text);
     min-height: 100vh;
 }
@@ -71,7 +71,7 @@ body {
 .sidebar-logo {
     padding: 22px 20px 26px;
     border-bottom: none;
-    background: linear-gradient(135deg, #ff8300 0%, #ff9a2e 100%);
+    background: linear-gradient(135deg, #ff6a00 0%, #ff8a3d 100%);
     clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%);
     margin-bottom: 4px;
     display: flex;
@@ -80,16 +80,16 @@ body {
 }
 .sidebar-logo-icon {
     width: 34px; height: 34px;
-    background: #fff;
+    background: #16150f;
     border-radius: 9px;
     display: flex; align-items: center; justify-content: center;
-    color: #ff8300;
+    color: #ff6a00;
     font-weight: 800;
     font-size: 1.15rem;
-    font-style: italic;
     flex-shrink: 0;
     box-shadow: 0 2px 8px rgba(0,0,0,.15);
 }
+.sidebar-logo-icon i { transform: rotate(-45deg); }
 .sidebar-logo-text {
     font-size: 1.15rem;
     font-weight: 800;
@@ -136,10 +136,10 @@ body {
     color: #fff;
     background: rgba(255,255,255,.06);
 }
-.sidebar-link:hover i { color: #ff9a2e; }
+.sidebar-link:hover i { color: #ff8a3d; }
 .sidebar-link.active {
     color: #fff;
-    background: linear-gradient(90deg, #ff8300, #ff9a2e);
+    background: linear-gradient(90deg, #ff6a00, #ff8a3d);
     font-weight: 700;
     box-shadow: 0 3px 12px rgba(255,131,0,.35);
 }
@@ -158,8 +158,8 @@ body {
     gap: 10px;
     text-decoration: none;
 }
-.sidebar-help i { color: #ff9a2e; font-size: 1.2rem; }
-.sidebar-help-title { font-size: .76rem; font-weight: 700; color: #ff9a2e; line-height: 1.2; }
+.sidebar-help i { color: #ff8a3d; font-size: 1.2rem; }
+.sidebar-help-title { font-size: .76rem; font-weight: 700; color: #ff8a3d; line-height: 1.2; }
 .sidebar-help-sub { font-size: .66rem; color: rgba(255,255,255,.45); }
 
 .nav-cat-btn {
@@ -183,8 +183,8 @@ body {
     color: #0f172a;
 }
 .nav-cat-btn.active-cat {
-    background: #ff8300;
-    border-color: #ff8300;
+    background: #ff6a00;
+    border-color: #ff6a00;
     color: #fff;
     box-shadow: 0 2px 8px rgba(255,131,0,.4);
 }
@@ -218,9 +218,9 @@ body {
 }
 .history-tab:hover { background: #f1f5f9; color: #0f172a; }
 .history-tab.current-page {
-    background: #fff7ed;
+    background: #fff3e8;
     border-color: #ffd8ad;
-    color: #ff8300;
+    color: #ff6a00;
     font-weight: 700;
 }
 .history-tab i { font-size: .65rem; }
@@ -422,7 +422,7 @@ body {
         @if($customLogo)
         <img src="{{ asset('storage/'.$customLogo) }}" style="width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:3px;">
         @else
-        <div class="sidebar-logo-icon">S</div>
+        <div class="sidebar-logo-icon"><i class="bi bi-send-fill"></i></div>
         @endif
         <div>
             <div class="sidebar-logo-text">Speedaf</div>
@@ -697,7 +697,7 @@ body {
             @endphp
             <div style="flex-shrink:0;min-width:0;">
                 <div style="font-size:1rem;font-weight:800;color:#0f172a;letter-spacing:-.2px;line-height:1.2;">
-                    {{ $greet }}, <span style="color:#ff8300;">{{ explode(' ', auth()->user()->name)[0] }}!</span> 👋
+                    {{ $greet }}, <span style="color:#ff6a00;">{{ explode(' ', auth()->user()->name)[0] }}!</span> 👋
                 </div>
                 <div class="d-none d-lg-block" style="font-size:.7rem;color:#94a3b8;">@yield('title','Dashboard') — here's what's happening with your business.</div>
             </div>
@@ -756,7 +756,7 @@ body {
                 <button class="dropdown-toggle d-flex align-items-center gap-2"
                         data-bs-toggle="dropdown"
                         style="background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;height:36px;padding:0 12px;cursor:pointer;font-size:.78rem;font-weight:600;color:#0f172a;">
-                    <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
+                    <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#ff6a00,#ff8a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
                         {{ strtoupper(substr(auth()->user()->name,0,2)) }}
                     </div>
                     <div style="line-height:1;text-align:left;">
@@ -772,8 +772,8 @@ body {
                             <div style="font-size:.72rem;color:#94a3b8;">{{ auth()->user()->email }}</div>
                         </div>
                     </li>
-                    <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff8300;"></i>Profile Settings</a></li>
-                    <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff8300;"></i>App Settings</a></li>
+                    <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
+                    <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>
                     <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>
                     <li>
                         <a class="dropdown-item text-danger" href="{{ route('logout') }}"

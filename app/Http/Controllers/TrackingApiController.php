@@ -97,10 +97,15 @@ class TrackingApiController extends Controller
             ];
         }
 
+        $originCity      = trim((string) ($order->origin_city ?: 'Guangzhou'));
+        $destinationCity = trim((string) ($order->destination_city ?? ''));
+
         return $this->withCors(response()->json([
             'found'                 => true,
-            'tracking_number'       => $order->cple_tracking_number,
+            'tracking_number'       => $order->cple_tracking_number ?: $order->speedaf_tracking_number,
             'shipment_type'         => $order->shipment_type,
+            'origin'                => $originCity . ', China',
+            'destination'           => $destinationCity !== '' ? ($destinationCity . ', Pakistan') : 'Pakistan',
             'current_status'        => $currentKey,
             'current_status_label'  => $steps[$currentKey] ?? ucfirst(str_replace('_', ' ', $currentKey)),
             'steps'                 => $stepsOut,

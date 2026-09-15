@@ -226,6 +226,8 @@
             <th>CN Tracking</th>
             <th>Warehouse</th>
             <th>Container #</th>
+            <th>ETA</th>
+            <th class="text-end">Transit Days</th>
             <th>Status</th>
             <th>Customer Name</th>
             <th>Number</th>
@@ -287,11 +289,10 @@ $totalCtn = $order->items->sum('cartons');
                 <span class="track-more">—</span>
                 @endif
             </td>
+            <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '—' }}</td>
+            <td class="text-end">{{ $daysInTransit !== null ? $daysInTransit.'d' : '—' }}</td>
             <td>
                 <span class="status-text" style="color:{{ $sc }};"><span class="status-dot" style="background:{{ $sc }};"></span>{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
-                @if($daysInTransit !== null && $seaStatus !== 'delivered')
-                <div class="track-more" style="color:#d97706;"><i class="bi bi-hourglass-split"></i> {{ $daysInTransit }}{{ $daysInTransit==1?'d':'d' }} in transit</div>
-                @endif
                 @if($daysSinceLoading !== null && in_array($seaStatus, ['loading','arrived','customs']))
                 <div class="track-more" style="color:#6366f1;"><i class="bi bi-ship"></i> {{ $daysSinceLoading }}d since loading</div>
                 @endif
@@ -332,7 +333,7 @@ $totalCtn = $order->items->sum('cartons');
         </tr>
 @empty
         <tr>
-            <td colspan="21">
+            <td colspan="23">
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>

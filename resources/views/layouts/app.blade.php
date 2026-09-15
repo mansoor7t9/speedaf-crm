@@ -566,6 +566,14 @@ body {
                 </div>
             </div>
 
+            {{-- OPERATIONS ▾ --}}
+            <div class="nav-pill {{ request()->routeIs('operations*') ? 'active' : '' }}">
+                <button type="button" onclick="toggleNavPill(this)">Operations <i class="bi bi-chevron-down"></i></button>
+                <div class="nav-flyout">
+                    <a href="{{ route('operations.scanner') }}"><i class="bi bi-upc-scan"></i> Scanner Scan</a>
+                </div>
+            </div>
+
             @if($u->isAdmin() || $u->isFinance())
             {{-- FINANCE ▾ --}}
             <div class="nav-pill {{ request()->routeIs(['expenses*','invoices*']) ? 'active' : '' }}">

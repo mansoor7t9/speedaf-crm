@@ -1,0 +1,222 @@
+@extends('layouts.app')
+@section('title', 'Scanner Scan')
+@section('content')
+
+<style>
+.scn-header { margin-bottom: 20px; }
+.scn-header h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0; }
+.scn-header p { font-size: .8rem; color: #94a3b8; margin: 2px 0 0; }
+
+.scn-toggle { display:flex; gap:8px; margin-bottom:20px; }
+.scn-toggle button {
+    padding:11px 20px; border-radius:12px; border:1.5px solid #e2e8f0; background:#fff;
+    font-weight:700; font-size:.85rem; color:#475569; cursor:pointer; transition:all .15s;
+}
+.scn-toggle button.active { background:#ff8300; border-color:#ff8300; color:#fff; box-shadow:0 3px 10px rgba(255,131,0,.25); }
+
+.scn-scan-card {
+    background:#fff; border:1.5px solid #ffead1; border-radius:20px; padding:44px 48px;
+    text-align:center; box-shadow:0 4px 16px rgba(0,0,0,.04); margin-bottom:20px;
+}
+.scn-icon-circle {
+    width:72px; height:72px; border-radius:20px; background:#fff7ed; color:#ff8300;
+    display:flex; align-items:center; justify-content:center; font-size:1.9rem; margin:0 auto 16px;
+}
+.scn-input-wrap { max-width:640px; margin:0 auto; }
+#scnInput {
+    width:100%; padding:16px 20px; border-radius:14px; border:2px solid #ff8300;
+    background:#f8fafc; font-size:1rem; font-weight:600; text-align:center; color:#0f172a;
+}
+#scnInput:focus { outline:none; box-shadow:0 0 0 4px rgba(255,131,0,.12); }
+.scn-hint { font-size:.72rem; color:#94a3b8; margin-top:10px; }
+
+.scn-result { background:#fff; border:1.5px solid #d7f7e3; border-radius:18px; padding:28px 32px; margin-bottom:20px; display:none; }
+.scn-result.not-found { border-color:#fecaca; }
+.scn-result-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+.scn-result-label { font-size:.68rem; font-weight:800; letter-spacing:.5px; color:#ff8300; text-transform:uppercase; }
+.scn-badge { font-size:.68rem; font-weight:800; padding:5px 12px; border-radius:20px; background:#dcfce7; color:#0e9f6c; }
+.scn-badge.miss { background:#fee2e2; color:#b91c1c; }
+.scn-info-row { display:flex; gap:40px; flex-wrap:wrap; margin-bottom:18px; }
+.scn-info-col label { display:block; font-size:.64rem; font-weight:800; letter-spacing:.4px; color:#94a3b8; text-transform:uppercase; margin-bottom:4px; }
+.scn-info-col div { font-size:1rem; font-weight:800; color:#0f172a; }
+.scn-transition { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+.scn-pill { padding:11px 18px; border-radius:12px; font-weight:700; font-size:.82rem; background:#f8fafc; color:#64748b; }
+.scn-pill.active { background:#ff8300; color:#fff; }
+.scn-arrow { font-size:1.2rem; font-weight:800; color:#ff8300; }
+.scn-btn { padding:14px 26px; border-radius:14px; border:none; font-weight:700; font-size:.85rem; cursor:pointer; }
+.scn-btn-confirm { background:#ff8300; color:#fff; }
+.scn-btn-confirm:disabled { opacity:.6; cursor:not-allowed; }
+.scn-btn-open { background:#eef2ff; color:#4f46e5; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.scn-note { font-size:.76rem; color:#94a3b8; margin-top:4px; }
+
+.scn-recent { background:#fff; border:1px solid #f1f5f9; border-radius:16px; overflow:hidden; }
+.scn-recent-title { font-size:.7rem; font-weight:800; letter-spacing:.5px; color:#94a3b8; text-transform:uppercase; padding:18px 24px 8px; }
+.scn-recent table { width:100%; border-collapse:collapse; font-size:.8rem; }
+.scn-recent th { text-align:left; font-size:.64rem; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:.4px; padding:8px 24px; }
+.scn-recent td { padding:10px 24px; border-top:1px solid #f8fafc; color:#334155; }
+.scn-recent tr:nth-child(even) td { background:#fbfcfe; }
+.scn-recent .change { color:#ff8300; font-weight:700; }
+.scn-empty-recent { padding:40px 20px; text-align:center; color:#cbd5e1; font-size:.82rem; }
+</style>
+
+<div class="scn-header">
+    <h1><i class="bi bi-upc-scan me-2" style="color:#ff8300;"></i>Scanner Scan</h1>
+    <p>Scan a tracking number to instantly update shipment status — works for Air &amp; Sea orders.</p>
+</div>
+
+<div class="scn-toggle">
+    <button type="button" id="scnTypeAir" class="active" onclick="scnSetType('air')"><i class="bi bi-airplane-fill me-1"></i>Air Orders</button>
+    <button type="button" id="scnTypeSea" onclick="scnSetType('sea')"><i class="bi bi-water me-1"></i>Sea Orders</button>
+</div>
+
+<div class="scn-scan-card">
+    <div class="scn-icon-circle"><i class="bi bi-upc-scan"></i></div>
+    <div class="scn-input-wrap">
+        <input type="text" id="scnInput" placeholder="Scan or type tracking number... (e.g. C50000000001)" autocomplete="off" autofocus>
+        <div class="scn-hint">Works with any USB/Bluetooth barcode scanner (keyboard-wedge) or manual entry — press Enter to scan</div>
+    </div>
+</div>
+
+<div class="scn-result" id="scnResult"></div>
+
+<div class="scn-recent">
+    <div class="scn-recent-title">Recent Scans</div>
+    <div id="scnRecentBody">
+        <div class="scn-empty-recent">No scans yet this session — scan a tracking number above to get started.</div>
+    </div>
+</div>
+
+<script>
+let scnType = 'air';
+let scnLast = null; // last lookup result
+const scnRecent = [];
+
+function scnSetType(t) {
+    scnType = t;
+    document.getElementById('scnTypeAir').classList.toggle('active', t === 'air');
+    document.getElementById('scnTypeSea').classList.toggle('active', t === 'sea');
+}
+
+const scnInput = document.getElementById('scnInput');
+scnInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && scnInput.value.trim()) {
+        e.preventDefault();
+        scnLookup(scnInput.value.trim());
+    }
+});
+
+function scnLookup(number) {
+    const resEl = document.getElementById('scnResult');
+    resEl.style.display = 'block';
+    resEl.className = 'scn-result';
+    resEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:20px;"><span class="spinner-border spinner-border-sm me-2"></span>Looking up ' + number.replace(/</g,'') + '...</div>';
+
+    $.ajax({
+        url: '{{ route('operations.scanner.lookup') }}',
+        method: 'POST',
+        data: { tracking_number: number },
+        success: function(res) {
+            scnInput.value = '';
+            if (!res.found) {
+                resEl.className = 'scn-result not-found';
+                resEl.innerHTML = '<div style="text-align:center;color:#b91c1c;font-weight:700;padding:12px;"><i class="bi bi-x-circle-fill me-2"></i>' + (res.message || 'No order found for this tracking number.') + '</div>';
+                return;
+            }
+            scnLast = res;
+            scnRenderResult(res);
+        },
+        error: function() {
+            resEl.className = 'scn-result not-found';
+            resEl.innerHTML = '<div style="text-align:center;color:#b91c1c;font-weight:700;padding:12px;">Lookup failed. Please try again.</div>';
+        }
+    });
+}
+
+function scnRenderResult(r) {
+    const resEl = document.getElementById('scnResult');
+    resEl.className = 'scn-result';
+
+    let transitionHtml, actionHtml;
+
+    if (r.is_final) {
+        transitionHtml = '<div class="scn-pill active"><i class="bi bi-check-circle-fill me-1"></i>' + r.current_label + ' (final status)</div>';
+        actionHtml = '<div class="scn-note">This order has already reached its final status.</div>';
+    } else {
+        transitionHtml =
+            '<div class="scn-pill">' + r.current_label + '</div>' +
+            '<div class="scn-arrow">&rarr;</div>' +
+            '<div class="scn-pill active">' + r.next_label + ' (next)</div>';
+
+        if (r.needs_extra) {
+            actionHtml =
+                '<a href="' + r.show_url + '" class="scn-btn scn-btn-open" target="_blank">' +
+                '<i class="bi bi-box-arrow-up-right"></i> Open Full Order to Advance</a>' +
+                '<div class="scn-note">This step needs extra details (file, weight, receiver name, etc.) — complete it on the full order page.</div>';
+        } else {
+            actionHtml =
+                '<button type="button" class="scn-btn scn-btn-confirm" id="scnConfirmBtn" onclick="scnConfirmAdvance()">' +
+                '<i class="bi bi-check-lg me-1"></i>Confirm &amp; Advance Status</button>';
+        }
+    }
+
+    resEl.innerHTML =
+        '<div class="scn-result-head">' +
+            '<div class="scn-result-label">Scanned Order</div>' +
+            '<div class="scn-badge"><i class="bi bi-check-circle-fill me-1"></i>Match Found</div>' +
+        '</div>' +
+        '<div class="scn-info-row">' +
+            '<div class="scn-info-col"><label>Order #</label><div>' + r.order_number + '</div></div>' +
+            '<div class="scn-info-col"><label>Customer</label><div>' + r.customer_name + '</div></div>' +
+            '<div class="scn-info-col"><label>Type</label><div>' + r.shipment_label + '</div></div>' +
+        '</div>' +
+        '<div class="scn-transition">' + transitionHtml + '</div>' +
+        actionHtml;
+}
+
+function scnConfirmAdvance() {
+    if (!scnLast || !scnLast.next_status) return;
+    const btn = document.getElementById('scnConfirmBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...'; }
+
+    $.ajax({
+        url: scnLast.status_update_url,
+        method: 'PATCH',
+        data: { status: scnLast.next_status },
+        success: function(res) {
+            if (res.success === false) {
+                alert(res.error || 'Failed to update status.');
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Confirm &amp; Advance Status'; }
+                return;
+            }
+            scnAddRecent(scnLast);
+            document.getElementById('scnResult').style.display = 'none';
+            scnInput.focus();
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to update status.');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Confirm &amp; Advance Status'; }
+        }
+    });
+}
+
+function scnAddRecent(r) {
+    scnRecent.unshift({
+        time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
+        order: r.order_number,
+        customer: r.customer_name,
+        type: r.shipment_label,
+        change: r.current_label + ' → ' + r.next_label,
+    });
+    if (scnRecent.length > 15) scnRecent.pop();
+
+    const body = document.getElementById('scnRecentBody');
+    body.innerHTML =
+        '<table><thead><tr><th>Time</th><th>Order #</th><th>Customer</th><th>Type</th><th>Status Change</th></tr></thead><tbody>' +
+        scnRecent.map(function(row) {
+            return '<tr><td>' + row.time + '</td><td>' + row.order + '</td><td>' + row.customer + '</td><td>' + row.type + '</td><td class="change">' + row.change + '</td></tr>';
+        }).join('') +
+        '</tbody></table>';
+}
+</script>
+
+@endsection

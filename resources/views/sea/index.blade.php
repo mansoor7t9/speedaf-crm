@@ -313,15 +313,6 @@ $totalCtn = $order->items->sum('cartons');
             <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
             <td>
                 <div class="row-actions">
-                    @if($nextSt && $seaStatus !== 'delivered')
-                    <button onclick="seaTriggerNext({{ $order->id }},'{{ $nextSt }}')"
-                            id="seaNextBtn-{{ $order->id }}"
-                            class="icon-btn next-icon"
-                            style="background:#ff8300;"
-                            title="{{ $nextLabel }}">
-                        <i class="bi bi-arrow-right-circle-fill"></i>
-                    </button>
-                    @endif
                     <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
                     <a href="{{ route('sea.edit', $order) }}" class="icon-btn" title="Edit"><i class="bi bi-pencil"></i></a>
                     @if($order->invoice_id)

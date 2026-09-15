@@ -296,6 +296,11 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::delete('/{sea}',       [\App\Http\Controllers\SeaOrderController::class, 'destroy'])->name('destroy');
         Route::patch('/{sea}/undo',   [\App\Http\Controllers\SeaOrderController::class, 'undoStatus'])->name('undo');
     });
+    // Operations
+    Route::prefix('operations')->name('operations.')->group(function() {
+        Route::get('/scanner',         [\App\Http\Controllers\ScannerController::class, 'index'])->name('scanner');
+        Route::post('/scanner/lookup', [\App\Http\Controllers\ScannerController::class, 'lookup'])->name('scanner.lookup');
+    });
     // Exports
     Route::get('/export/air/pdf',   [\App\Http\Controllers\ExportController::class, 'airPdf'])->name('export.air.pdf');
     Route::get('/export/air/excel', [\App\Http\Controllers\ExportController::class, 'airExcel'])->name('export.air.excel');

@@ -109,10 +109,12 @@
               <label class="form-label">Customer Label</label>
               <select name="customer_label" id="cm_customer_label" class="form-select">
                 <option value="">— None —</option>
+                <option value="Lead">Lead</option>
                 <option value="VIP">VIP</option>
                 <option value="Regular">Regular</option>
                 <option value="New">New</option>
                 <option value="At Risk">At Risk</option>
+                <option value="Suspended">Suspended</option>
               </select>
             </div>
             <div class="col-md-4">

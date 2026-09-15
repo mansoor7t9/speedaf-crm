@@ -225,6 +225,15 @@ body {
     font-weight: 700;
 }
 .history-tab i { font-size: .65rem; }
+.history-tab .tab-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%;
+    margin-left: 2px; font-size: .6rem; color: inherit; opacity: .55;
+    transition: all .15s;
+}
+.history-tab .tab-close:hover { opacity: 1; background: rgba(0,0,0,.08); }
+.history-tab.current-page .tab-close:hover { background: rgba(255,106,0,.15); }
+.profile-avatar-btn::after { display: none !important; }
 
 /* User info at bottom */
 .sidebar-user {
@@ -558,17 +567,10 @@ body {
     <div class="top-nav-right">
         {{-- Profile Dropdown --}}
         <div class="dropdown">
-            <button class="dropdown-toggle d-flex align-items-center gap-2"
+            <button class="dropdown-toggle profile-avatar-btn"
                     data-bs-toggle="dropdown"
-                    style="background:#fff;border:1.5px solid var(--border);border-radius:10px;height:38px;padding:0 12px;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--dark);">
-                <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ff6a00,#ff8a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
-                    {{ strtoupper(substr(auth()->user()->name,0,2)) }}
-                </div>
-                <div class="d-none d-md-block" style="line-height:1;text-align:left;">
-                    <div style="font-size:.78rem;font-weight:700;color:var(--dark);">{{ explode(' ',auth()->user()->name)[0] }}</div>
-                    <div style="font-size:.62rem;color:var(--text-muted);font-weight:500;text-transform:capitalize;">{{ auth()->user()->role }}</div>
-                </div>
-                <i class="bi bi-chevron-down" style="font-size:.65rem;color:var(--text-muted);margin-left:2px;"></i>
+                    style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff6a00,#ff8a3d);border:none;padding:0;cursor:pointer;color:#fff;font-weight:800;font-size:.75rem;display:flex;align-items:center;justify-content:center;">
+                {{ strtoupper(substr(auth()->user()->name,0,2)) }}
             </button>
             <ul class="dropdown-menu dropdown-menu-end mt-1" style="font-size:.82rem;border-radius:12px;border:1px solid #f1f5f9;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.1);min-width:180px;padding:6px;">
                 <li>
@@ -647,30 +649,65 @@ $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('cont
 // Auto dismiss alerts
 setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
 
-// Recent Pages History Bar
+// Recent Pages History Bar — tabs stay in the order they were first opened,
+// each closable, current tab highlighted.
 (function() {
     const MAX_HISTORY = 8;
+    const HOME_URL = '{{ route('dashboard') }}'.replace(window.location.origin, '');
     const currentUrl = window.location.pathname + window.location.search;
     const currentTitle = document.querySelector('.topbar-title')?.textContent?.trim() || document.title;
 
     let history = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
 
-    // Remove existing entry for this exact URL (avoid duplicates), then push to front
-    history = history.filter(h => h.url !== currentUrl);
-    history.unshift({ url: currentUrl, title: currentTitle });
-    history = history.slice(0, MAX_HISTORY);
+    // Seed with a pinned Home tab if missing
+    if (!history.some(h => h.pinned)) {
+        history.unshift({ url: HOME_URL, title: 'Home', pinned: true });
+    }
+
+    // Only append the current page if it isn't already present — never reorder on revisit
+    const exists = history.some(h => h.url === currentUrl);
+    if (!exists) {
+        history.push({ url: currentUrl, title: currentTitle, pinned: currentUrl === HOME_URL });
+        // Trim oldest non-pinned, non-current tab first if over the limit
+        while (history.length > MAX_HISTORY) {
+            const idx = history.findIndex(h => !h.pinned && h.url !== currentUrl);
+            if (idx === -1) break;
+            history.splice(idx, 1);
+        }
+    }
 
     localStorage.setItem('speedafPageHistory', JSON.stringify(history));
+    renderHistoryBar(history, currentUrl);
 
-    const bar = document.getElementById('historyBar');
-    if (bar) {
-        bar.innerHTML = history.map(h => {
-            const isCurrent = h.url === currentUrl;
+    function renderHistoryBar(list, activeUrl) {
+        const bar = document.getElementById('historyBar');
+        if (!bar) return;
+        bar.innerHTML = list.map(h => {
+            const isCurrent = h.url === activeUrl;
+            const closeBtn = h.pinned ? '' :
+                '<span class="tab-close" onclick="closeHistoryTab(event, \'' + h.url.replace(/'/g, "\\'") + '\')"><i class="bi bi-x"></i></span>';
             return '<a href="' + h.url + '" class="history-tab' + (isCurrent ? ' current-page' : '') + '">' +
                    (isCurrent ? '<i class="bi bi-circle-fill"></i>' : '<i class="bi bi-clock-history"></i>') +
-                   h.title + '</a>';
+                   h.title + closeBtn + '</a>';
         }).join('');
     }
+
+    window.closeHistoryTab = function(evt, url) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        let list = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
+        const idx = list.findIndex(h => h.url === url);
+        if (idx === -1) return;
+        const wasCurrent = url === currentUrl;
+        list.splice(idx, 1);
+        localStorage.setItem('speedafPageHistory', JSON.stringify(list));
+        if (wasCurrent) {
+            const fallback = list[idx - 1] || list[0];
+            window.location.href = fallback ? fallback.url : HOME_URL;
+        } else {
+            renderHistoryBar(list, currentUrl);
+        }
+    };
 })();
 </script>
 @stack('scripts')

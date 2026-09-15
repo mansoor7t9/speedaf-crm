@@ -70,18 +70,6 @@
 .crm-table-empty { padding:56px 20px;text-align:center; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Customer Management</h1>
-        <p class="page-subtitle">All registered customers and their account details</p>
-    </div>
-    <div class="d-flex gap-2">
-        <button type="button" class="btn btn-crm btn-sm" onclick="openCreateCustomerModal()">
-            <i class="bi bi-plus me-1"></i>New Customer
-        </button>
-    </div>
-</div>
-
 {{-- Filters --}}
 <div class="card mb-3">
     <div class="card-body py-3 px-4">
@@ -107,10 +95,12 @@
                 <label>Label</label>
                 <select name="customer_label" class="form-select">
                     <option value="">All</option>
+                    <option value="Lead" {{ request('customer_label')=='Lead'?'selected':'' }}>Lead</option>
                     <option value="VIP" {{ request('customer_label')=='VIP'?'selected':'' }}>VIP</option>
                     <option value="Regular" {{ request('customer_label')=='Regular'?'selected':'' }}>Regular</option>
                     <option value="New" {{ request('customer_label')=='New'?'selected':'' }}>New</option>
                     <option value="At Risk" {{ request('customer_label')=='At Risk'?'selected':'' }}>At Risk</option>
+                    <option value="Suspended" {{ request('customer_label')=='Suspended'?'selected':'' }}>Suspended</option>
                 </select>
             </div>
             <div class="filter-field">
@@ -128,6 +118,12 @@
                     <button type="submit" class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
                     <a href="{{ route('customers.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
                 </div>
+            </div>
+            <div class="filter-field filter-actions">
+                <label>&nbsp;</label>
+                <button type="button" class="btn btn-crm" style="height:34px;white-space:nowrap;" onclick="openCreateCustomerModal()">
+                    <i class="bi bi-plus me-1"></i>New Customer
+                </button>
             </div>
         </form>
     </div>
@@ -156,9 +152,13 @@
 <div class="oa-card" style="border-radius:0 0 16px 16px;border-top:none;">
     {{-- Status pipeline --}}
     <div class="oa-pipeline">
-        <a href="{{ route('customers.index', array_merge(request()->except(['status','page']), [])) }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All</a>
-        <a href="{{ route('customers.index', array_merge(request()->except('page'), ['status'=>'active'])) }}" class="oa-tab {{ request('status')=='active' ? 'active' : '' }}">Active</a>
-        <a href="{{ route('customers.index', array_merge(request()->except('page'), ['status'=>'inactive'])) }}" class="oa-tab {{ request('status')=='inactive' ? 'active' : '' }}">Inactive</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['status','customer_label','page']), [])) }}" class="oa-tab {{ !request('status') && !request('customer_label') ? 'active' : '' }}">All</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['customer_label','page']), ['status'=>'active'])) }}" class="oa-tab {{ request('status')=='active' ? 'active' : '' }}">Active</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['status','page']), ['customer_label'=>'Lead'])) }}" class="oa-tab {{ request('customer_label')=='Lead' ? 'active' : '' }}">Lead</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['status','page']), ['customer_label'=>'VIP'])) }}" class="oa-tab {{ request('customer_label')=='VIP' ? 'active' : '' }}">VIP</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['status','page']), ['customer_label'=>'New'])) }}" class="oa-tab {{ request('customer_label')=='New' ? 'active' : '' }}">New</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['customer_label','page']), ['status'=>'inactive'])) }}" class="oa-tab {{ request('status')=='inactive' ? 'active' : '' }}">Inactive</a>
+        <a href="{{ route('customers.index', array_merge(request()->except(['status','page']), ['customer_label'=>'Suspended'])) }}" class="oa-tab {{ request('customer_label')=='Suspended' ? 'active' : '' }}">Suspended</a>
     </div>
 
     <div class="crm-table-wrap">
@@ -186,10 +186,12 @@
                     $custStart = optional($cust->contract_start_date)->format('Y-m-d');
                     $custEnd = optional($cust->contract_end_date)->format('Y-m-d');
                     $labelColors = [
-                        'VIP'     => ['bg'=>'rgba(245,158,11,.12)','fg'=>'#b45309'],
-                        'Regular' => ['bg'=>'rgba(14,165,233,.12)','fg'=>'#0369a1'],
-                        'New'     => ['bg'=>'rgba(16,185,129,.12)','fg'=>'#047857'],
-                        'At Risk' => ['bg'=>'rgba(239,68,68,.12)','fg'=>'#b91c1c'],
+                        'VIP'       => ['bg'=>'rgba(245,158,11,.12)','fg'=>'#b45309'],
+                        'Regular'   => ['bg'=>'rgba(14,165,233,.12)','fg'=>'#0369a1'],
+                        'New'       => ['bg'=>'rgba(16,185,129,.12)','fg'=>'#047857'],
+                        'At Risk'   => ['bg'=>'rgba(239,68,68,.12)','fg'=>'#b91c1c'],
+                        'Lead'      => ['bg'=>'rgba(255,106,0,.12)','fg'=>'#c2410c'],
+                        'Suspended' => ['bg'=>'rgba(100,116,139,.15)','fg'=>'#334155'],
                     ];
                     $lc = $labelColors[$cust->customer_label] ?? ['bg'=>'#f1f5f9','fg'=>'#64748b'];
                 @endphp

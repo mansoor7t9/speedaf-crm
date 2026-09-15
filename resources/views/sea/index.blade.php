@@ -71,6 +71,12 @@
 .icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }
 .crm-table-empty { padding:56px 20px;text-align:center; }
 
+/* ── New Sea Order modal: client-mode toggle + field labels ── */
+.mode-btn { flex: 1; padding: 14px 10px; border-radius: 12px; border: 2px solid #e2e8f0; background: #fff; cursor: pointer; font-weight: 700; font-size: .82rem; transition: all .15s; text-align: center; }
+.mode-btn.active-existing { border-color: #ff8300; background: #fff7ed; box-shadow: 0 3px 10px rgba(255,131,0,.15); }
+.mode-btn.active-new { border-color: #10b981; background: #f0fdf4; box-shadow: 0 3px 10px rgba(16,185,129,.15); }
+.field-label { font-size: .74rem; font-weight: 700; color: #475569; margin-bottom: 4px; display: block; }
+
 /* ── Scroll-locked page layout: only the table rows scroll ── */
 .sea-scroll-lock { display:flex; flex-direction:column; height:calc(100vh - 110px); overflow:hidden; }
 .sea-fixed-top { flex-shrink:0; }
@@ -326,9 +332,9 @@ $totalQty = $order->items->sum('quantity');
     <form action="{{ route('sea.store') }}" method="POST" class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
       @csrf
       <input type="hidden" name="customer_id" id="sm_selectedCustomerId">
-      <input type="hidden" name="is_new_customer" id="sm_isNewCustomer" value="0">
+      <input type="hidden" name="is_new_customer" id="sm_isNewCustomer" value="1">
       <input type="hidden" name="destination_city" value="Pakistan">
-      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#f0f9ff;">
+      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
         <div>
           <h6 class="modal-title fw-800" style="font-size:1.05rem;">New Sea Order</h6>
           <div style="font-size:.78rem;color:#94a3b8;">Create a China &rarr; Pakistan sea shipment</div>
@@ -337,30 +343,30 @@ $totalQty = $order->items->sum('quantity');
       </div>
       <div class="modal-body px-4 py-3" style="max-height:70vh;overflow-y:auto;">
 
-        <div style="font-size:.68rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Client</div>
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Client</div>
         <div class="d-flex gap-2 mb-3">
-          <button type="button" id="sm_btn_existing" onclick="smSetMode('existing')" class="mode-btn active-existing" style="padding:10px 12px;">
-            <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#0ea5e9;"></i>Existing Client
+          <button type="button" id="sm_btn_existing" onclick="smSetMode('existing')" class="mode-btn" style="padding:10px 12px;">
+            <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#ff8300;"></i>Existing Client
           </button>
-          <button type="button" id="sm_btn_new" onclick="smSetMode('new')" class="mode-btn" style="padding:10px 12px;">
+          <button type="button" id="sm_btn_new" onclick="smSetMode('new')" class="mode-btn active-new" style="padding:10px 12px;">
             <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1.1rem;color:#10b981;"></i>New Client
           </button>
         </div>
 
-        <div id="sm_existingSection">
+        <div id="sm_existingSection" style="display:none;">
           <div class="input-group mb-2">
             <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
             <input type="text" id="sm_customerSearch" class="form-control border-start-0" placeholder="Search by name, mobile, or company..." autocomplete="off" oninput="smSearchCustomers(this.value)">
           </div>
           <div id="sm_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
-          <div id="sm_selectedCard" style="display:none;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:12px 16px;margin-top:8px;align-items:center;gap:12px;">
-            <div id="sm_selAvatar" style="width:38px;height:38px;border-radius:10px;background:#0ea5e9;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
+          <div id="sm_selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:10px;padding:12px 16px;margin-top:8px;align-items:center;gap:12px;">
+            <div id="sm_selAvatar" style="width:38px;height:38px;border-radius:10px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
             <div style="flex:1;"><div id="sm_selName" class="fw-700" style="font-size:.85rem;"></div><div id="sm_selInfo" style="font-size:.74rem;color:#94a3b8;"></div></div>
             <button type="button" onclick="smClearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;">&times;</button>
           </div>
         </div>
 
-        <div id="sm_newSection" style="display:none;">
+        <div id="sm_newSection">
           <div class="row g-3">
             <div class="col-md-6">
               <label class="field-label">Full Name *</label>
@@ -386,7 +392,7 @@ $totalQty = $order->items->sum('quantity');
         </div>
 
         <hr class="my-3">
-
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Assignment</div>
         <div class="row g-3">
           <div class="col-md-4">
             <label class="field-label">Sales Person *</label>
@@ -399,10 +405,10 @@ $totalQty = $order->items->sum('quantity');
           </div>
           <div class="col-md-4">
             <label class="field-label">Costing Team</label>
-            <select name="costing_team_id" class="form-select">
+            <select name="costing_team" class="form-select">
               <option value="">Select costing team</option>
-              @foreach($costingTeam as $ct)
-              <option value="{{ $ct->id }}">{{ $ct->name }}</option>
+              @foreach($costingTeams as $key => $labelName)
+              <option value="{{ $key }}">{{ $labelName }}</option>
               @endforeach
             </select>
           </div>
@@ -410,6 +416,11 @@ $totalQty = $order->items->sum('quantity');
             <label class="field-label">China Warehouse *</label>
             <input type="text" name="origin_city" class="form-control" value="Yiwu" required>
           </div>
+        </div>
+
+        <hr class="my-3">
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Shipment Details</div>
+        <div class="row g-3">
           <div class="col-md-8">
             <label class="field-label">Goods Name</label>
             <input type="text" name="items[0][product_name]" class="form-control" placeholder="e.g. Garments, Electronics">
@@ -418,6 +429,11 @@ $totalQty = $order->items->sum('quantity');
             <label class="field-label">Qty</label>
             <input type="number" name="items[0][quantity]" class="form-control" value="1" min="1">
           </div>
+        </div>
+
+        <hr class="my-3">
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Charges</div>
+        <div class="row g-3">
           <div class="col-md-4">
             <label class="field-label">Charge Unit *</label>
             <select name="charge_unit" class="form-select" required>
@@ -430,6 +446,10 @@ $totalQty = $order->items->sum('quantity');
           <div class="col-md-4">
             <label class="field-label">Charge Rate (PKR) *</label>
             <input type="number" step="0.01" name="charge_rate" class="form-control" placeholder="0.00" required>
+          </div>
+          <div class="col-md-4">
+            <label class="field-label">Total Amount (PKR)</label>
+            <input type="text" class="form-control" placeholder="Auto-calculated" disabled>
           </div>
           <div class="col-12">
             <label class="field-label">Cargo Description</label>
@@ -475,7 +495,7 @@ function smSearchCustomers(q) {
     );
     if (!filtered.length) { dd.style.display = 'none'; return; }
     dd.innerHTML = filtered.map(c =>
-        '<div onclick="smSelectCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + c.mobile + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#f0f9ff\'" onmouseout="this.style.background=\'#fff\'">' +
+        '<div onclick="smSelectCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + c.mobile + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#fff7ed\'" onmouseout="this.style.background=\'#fff\'">' +
         '<div style="font-weight:700;">' + c.name + '</div>' +
         '<div style="font-size:.72rem;color:#94a3b8;">' + c.mobile + (c.company ? ' - ' + c.company : '') + '</div>' +
         '</div>'

@@ -567,10 +567,11 @@ body {
             </div>
 
             {{-- OPERATIONS ▾ --}}
-            <div class="nav-pill {{ request()->routeIs('operations*') ? 'active' : '' }}">
+            <div class="nav-pill {{ request()->routeIs(['operations*','containers*']) ? 'active' : '' }}">
                 <button type="button" onclick="toggleNavPill(this)">Operations <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
                     <a href="{{ route('operations.scanner') }}"><i class="bi bi-upc-scan"></i> Scanner Scan</a>
+                    <a href="{{ route('containers.index') }}"><i class="bi bi-box-seam-fill"></i> Containers</a>
                 </div>
             </div>
 

@@ -301,6 +301,11 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/scanner',         [\App\Http\Controllers\ScannerController::class, 'index'])->name('scanner');
         Route::post('/scanner/lookup', [\App\Http\Controllers\ScannerController::class, 'lookup'])->name('scanner.lookup');
     });
+    // Containers
+    Route::prefix('containers')->name('containers.')->group(function() {
+        Route::get('/',                [\App\Http\Controllers\ContainerController::class, 'index'])->name('index');
+        Route::get('/inbound-orders',  [\App\Http\Controllers\ContainerController::class, 'inboundOrders'])->name('inbound-orders');
+    });
     // Exports
     Route::get('/export/air/pdf',   [\App\Http\Controllers\ExportController::class, 'airPdf'])->name('export.air.pdf');
     Route::get('/export/air/excel', [\App\Http\Controllers\ExportController::class, 'airExcel'])->name('export.air.excel');

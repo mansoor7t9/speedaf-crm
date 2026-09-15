@@ -70,9 +70,20 @@
 .icon-btn.del-icon { border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444; }
 .icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }
 .crm-table-empty { padding:56px 20px;text-align:center; }
+
+/* ── Scroll-locked page layout: only the table rows scroll ── */
+.sea-scroll-lock { display:flex; flex-direction:column; height:calc(100vh - 110px); overflow:hidden; }
+.sea-fixed-top { flex-shrink:0; }
+.sea-fixed-bottom { flex-shrink:0; }
+.sea-table-card { flex:1; min-height:0; display:flex; flex-direction:column; }
+.sea-table-card .oa-pipeline { flex-shrink:0; }
+.sea-scroll-body { flex:1; min-height:0; overflow:auto; }
+.crm-table thead th { position:sticky; top:0; z-index:2; }
 </style>
 
 {{-- Summary strip (matches By Air Orders) --}}
+<div class="sea-scroll-lock">
+<div class="sea-fixed-top">
 <div class="oa-summary">
     <div class="oa-summary-item">
         <div class="oa-summary-value">{{ $totals['count'] }}</div>
@@ -159,16 +170,17 @@
                 <button type="button" onclick="openExportModal()" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;">
                     <i class="bi bi-download me-1"></i>Export
                 </button>
-                <a href="{{ route('sea.create') }}" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;">
+                <button type="button" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;" data-bs-toggle="modal" data-bs-target="#newSeaOrderModal">
                     <i class="bi bi-plus me-1"></i>New Sea Order
-                </a>
+                </button>
             </div>
         </div>
     </form>
 </div>
 
 {{-- Orders Table --}}
-<div class="crm-table-card">
+</div>
+<div class="crm-table-card sea-table-card">
     {{-- Status pipeline (matches By Air Orders) --}}
     <div class="oa-pipeline">
         @php
@@ -180,7 +192,7 @@
         <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ $label }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
         @endforeach
     </div>
-<div class="crm-table-wrap">
+<div class="crm-table-wrap sea-scroll-body">
 <table class="crm-table">
     <thead>
         <tr>
@@ -188,7 +200,10 @@
             <th>Order #</th>
             <th>Status</th>
             <th>Container / Vessel</th>
+            <th>Warehouse</th>
             <th>Customer</th>
+            <th>Goods</th>
+            <th class="text-end">Qty</th>
             <th class="text-end">CBM</th>
             <th class="text-end">Weight</th>
             <th class="text-end">Amount</th>
@@ -210,6 +225,7 @@ $inboundDt = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) 
 $daysInTransit = $inboundDt ? (int) $inboundDt->diffInDays(now()) : null;
 $loadingStartedAt = $order->history->where('new_status','loading')->sortBy('created_at')->first();
 $daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStartedAt->created_at)->diffInDays(now()) : null;
+$totalQty = $order->items->sum('quantity');
 @endphp
         <tr id="sea-row-{{ $order->id }}"
             data-packing="{{ $order->packing_list_path ? '1' : '' }}"
@@ -240,10 +256,16 @@ $daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStar
                 @if($cnTr = $firstItem->china_tracking_number ?? null)<div class="sub-code">CN: {{ $cnTr }}</div>@endif
                 @if($totalItems > 1)<span class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</span>@endif
             </td>
+            <td>{{ $order->origin_city ?? '—' }}</td>
             <td>
                 <div class="cust-name">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
                 <div class="cust-sub">{{ $order->customer->mobile ?? '' }}</div>
             </td>
+            <td>
+                {{ $firstItem->product_name ?? '—' }}
+                @if($totalItems > 1)<div class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</div>@endif
+            </td>
+            <td class="text-end">{{ $totalQty > 0 ? $totalQty : '—' }}</td>
             <td class="text-end">{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
             <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
             <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
@@ -274,7 +296,7 @@ $daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStar
         </tr>
 @empty
         <tr>
-            <td colspan="11">
+            <td colspan="14">
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>
@@ -288,11 +310,76 @@ $daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStar
 </div>
 </div>
 
+<div class="sea-fixed-bottom">
 <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
     <div style="font-size:.78rem;color:#94a3b8;">Total {{ $orders->total() }} sea orders</div>
     @if($orders->hasPages())
     {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
     @endif
+</div>
+</div>
+</div>
+
+{{-- New Sea Order Modal --}}
+<div class="modal fade" id="newSeaOrderModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:560px;">
+    <form action="{{ route('sea.store') }}" method="POST" class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
+      @csrf
+      <input type="hidden" name="is_new_customer" value="1">
+      <input type="hidden" name="destination_city" value="Pakistan">
+      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#f0f9ff;">
+        <div>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;">New Sea Order</h6>
+          <div style="font-size:.78rem;color:#94a3b8;">Create a China &rarr; Pakistan sea shipment</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="field-label">Sales Person *</label>
+            <select name="assigned_to" class="form-select" required>
+              <option value="">Select sales person</option>
+              @foreach($employees as $emp)
+              <option value="{{ $emp->id }}" {{ auth()->id()==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="field-label">China Warehouse *</label>
+            <input type="text" name="origin_city" class="form-control" value="Yiwu" required>
+          </div>
+          <div class="col-md-6">
+            <label class="field-label">Customer Name *</label>
+            <input type="text" name="new_customer[name]" class="form-control" placeholder="Customer full name" required>
+          </div>
+          <div class="col-md-6">
+            <label class="field-label">Mobile Number *</label>
+            <input type="text" name="new_customer[mobile]" class="form-control" placeholder="03XX-XXXXXXX" required>
+          </div>
+          <div class="col-md-8">
+            <label class="field-label">Goods Name</label>
+            <input type="text" name="items[0][product_name]" class="form-control" placeholder="e.g. Garments, Electronics">
+          </div>
+          <div class="col-md-4">
+            <label class="field-label">Qty</label>
+            <input type="number" name="items[0][quantity]" class="form-control" value="1" min="1">
+          </div>
+          <div class="col-12">
+            <label class="field-label">Cargo Description</label>
+            <textarea name="cargo_description" class="form-control" rows="2" placeholder="e.g. Garments, Machinery parts..."></textarea>
+          </div>
+        </div>
+        <div class="mt-3" style="font-size:.72rem;color:#94a3b8;">
+          Need shipper details, an existing customer, or multiple items? <a href="{{ route('sea.create') }}">Use the full form</a> instead.
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-crm btn-sm fw-700"><i class="bi bi-plus-circle me-1"></i>Create Sea Order</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 {{-- Loading Modal --}}

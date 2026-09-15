@@ -18,7 +18,17 @@ class AuthController extends Controller
             'headline' => \App\Models\Setting::get('login_headline'),
             'subtext'  => \App\Models\Setting::get('login_subtext'),
         ];
-        return view('auth.login', compact('branding'));
+
+        $loginStats = ['orders_per_month' => 0, 'branches' => 0];
+        try {
+            $loginStats['orders_per_month'] = \App\Models\Order::whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year)->count();
+        } catch (\Throwable $e) {}
+        try {
+            $loginStats['branches'] = \App\Models\Branch::count();
+        } catch (\Throwable $e) {}
+
+        return view('auth.login', compact('branding', 'loginStats'));
     }
 
     public function login(Request $request)

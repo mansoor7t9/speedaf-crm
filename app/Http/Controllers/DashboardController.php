@@ -358,6 +358,54 @@ class DashboardController extends Controller
         $heroBranchCount = 0;
         try { $heroBranchCount = \App\Models\Branch::count(); } catch (\Throwable $e) {}
 
+        // ── PER-MODE (AIR / SEA) CARD STATS ───────────
+        $airTotalTrend = $pct(
+            (clone $baseAirOrders)->whereBetween('created_at', [$tmS, $tmE])->count(),
+            (clone $baseAirOrders)->whereBetween('created_at', [$lmS, $lmE])->count()
+        );
+        $airInTransitTrend = $pct(
+            (clone $baseAirOrders)->whereNotIn('status', ['pending', 'delivered', 'cancelled'])->whereBetween('created_at', [$tmS, $tmE])->count(),
+            (clone $baseAirOrders)->whereNotIn('status', ['pending', 'delivered', 'cancelled'])->whereBetween('created_at', [$lmS, $lmE])->count()
+        );
+        $airDeliveredTrend = $pct(
+            (clone $baseAirOrders)->where('status', 'delivered')->whereBetween('updated_at', [$tmS, $tmE])->count(),
+            (clone $baseAirOrders)->where('status', 'delivered')->whereBetween('updated_at', [$lmS, $lmE])->count()
+        );
+
+        $seaTotalTrend = $pct(
+            (clone $baseSeaOrders)->whereBetween('created_at', [$tmS, $tmE])->count(),
+            (clone $baseSeaOrders)->whereBetween('created_at', [$lmS, $lmE])->count()
+        );
+        $seaInTransitTrend = $pct(
+            (clone $baseSeaOrders)->whereNotIn('sea_status', ['pending', 'delivered'])->whereBetween('created_at', [$tmS, $tmE])->count(),
+            (clone $baseSeaOrders)->whereNotIn('sea_status', ['pending', 'delivered'])->whereBetween('created_at', [$lmS, $lmE])->count()
+        );
+        $seaDeliveredTrend = $pct(
+            (clone $baseSeaOrders)->where('sea_status', 'delivered')->whereBetween('updated_at', [$tmS, $tmE])->count(),
+            (clone $baseSeaOrders)->where('sea_status', 'delivered')->whereBetween('updated_at', [$lmS, $lmE])->count()
+        );
+
+        $airMode = [
+            'total'            => $airStats['total'] ?? 0,
+            'total_trend'      => $airTotalTrend,
+            'in_transit'       => $airStats['active'] ?? 0,
+            'in_transit_trend' => $airInTransitTrend,
+            'delivered'        => $opsStats['delivered'] ?? 0,
+            'delivered_trend'  => $airDeliveredTrend,
+            'revenue'          => $services['air']['total'] ?? ($airStats['invoiced'] ?? 0),
+            'revenue_trend'    => $services['air']['growth'] ?? 0,
+        ];
+        $seaMode = [
+            'total'            => $seaKpis['total'] ?? 0,
+            'total_trend'      => $seaTotalTrend,
+            'in_transit'       => $seaKpis['active'] ?? 0,
+            'in_transit_trend' => $seaInTransitTrend,
+            'delivered'        => $seaStats['delivered'] ?? 0,
+            'delivered_trend'  => $seaDeliveredTrend,
+            'revenue'          => $services['sea']['total'] ?? ($seaKpis['invoiced'] ?? 0),
+            'revenue_trend'    => $services['sea']['growth'] ?? 0,
+        ];
+
         return view('dashboard.index', compact(
             'opsStats','crmStats','revenueStats','airStats','seaStats','seaKpis',
             'leaderboard','todayFollowUps','recentOrders',
@@ -367,7 +415,8 @@ class DashboardController extends Controller
             'topCustomers','funnel','conversionRate','recentActivities','delayedCount',
             'trends','sparks','services','custGrowth',
             'heroTotalOrders','heroInTransit','heroDelivered','heroRevenue','heroTrends',
-            'heroAirPct','heroSeaPct','heroBranchCount'
+            'heroAirPct','heroSeaPct','heroBranchCount',
+            'airMode','seaMode'
         ));
     }
 }

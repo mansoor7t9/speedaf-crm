@@ -13,44 +13,39 @@
 .hero-greeting { font-size:2rem; font-weight:800; color:var(--dark); letter-spacing:-.5px; line-height:1.1; }
 .hero-sub { font-size:.88rem; color:var(--text-muted); margin-top:6px; }
 
-.stat-row-card {
-    display:flex; border:1px solid var(--border); border-radius:16px; margin:28px 0;
-    overflow:hidden; background:#fff;
+/* Compact date-filter pill row */
+.dash-date-pills { display:flex; align-items:center; gap:6px; margin-top:16px; flex-wrap:wrap; }
+.dash-date-pill {
+    padding:6px 14px; border-radius:999px; border:1px solid var(--border);
+    background:#fff; color:var(--text-muted); font-size:.76rem; font-weight:700;
+    text-decoration:none; transition:all .15s; white-space:nowrap;
 }
-.stat-row-item { flex:1; padding:22px 26px; border-right:1px solid var(--border); }
-.stat-row-item:last-child { border-right:none; }
-.stat-row-value { font-size:1.7rem; font-weight:800; color:var(--dark); line-height:1; }
-.stat-row-label { font-size:.8rem; color:var(--text-muted); margin-top:8px; }
-.stat-row-label .chg { font-weight:700; margin-left:4px; }
-.stat-row-label .chg.up { color:#10b981; }
-.stat-row-label .chg.down { color:#ef4444; }
+.dash-date-pill:hover { border-color:#ffd8ad; color:var(--dark); }
+.dash-date-pill.active { background:var(--primary); border-color:var(--primary); color:#fff; }
 
-.fresh-card {
+/* Air / Sea mode cards */
+.mode-cards-row { display:flex; gap:20px; margin:28px 0; flex-wrap:wrap; }
+.mode-card {
+    flex:1 1 380px; min-width:320px;
     background:#fff; border:1px solid var(--border); border-radius:16px; padding:24px;
 }
-.fresh-card-title { font-size:1rem; font-weight:800; color:var(--dark); }
-.fresh-view-all { font-size:.8rem; font-weight:700; color:var(--primary); text-decoration:none; }
-.fresh-view-all:hover { color:var(--primary-dark); }
+.mode-card-header { font-size:1.05rem; font-weight:800; color:var(--dark); margin-bottom:16px; }
+.mode-card-stats { display:flex; }
+.mode-stat-item { flex:1; padding-right:18px; }
+.mode-stat-item + .mode-stat-item { padding-left:18px; border-left:1px solid var(--border); }
+.mode-stat-value { font-size:1.35rem; font-weight:800; color:var(--dark); line-height:1; }
+.mode-stat-label { font-size:.72rem; color:var(--text-muted); margin-top:7px; }
+.mode-stat-label .chg { font-weight:700; margin-left:2px; }
+.mode-stat-label .chg.up { color:#10b981; }
+.mode-stat-label .chg.down { color:#ef4444; }
 
-.ro-row {
-    display:flex; align-items:center; justify-content:space-between;
-    padding:14px 0; border-bottom:1px solid var(--border); text-decoration:none;
+@media (max-width: 640px) {
+    .mode-card-stats { flex-wrap:wrap; gap:14px 0; }
+    .mode-stat-item { flex:1 1 50%; padding-right:0; }
+    .mode-stat-item:nth-child(odd) { padding-right:14px; }
+    .mode-stat-item + .mode-stat-item { border-left:none; padding-left:0; }
+    .mode-stat-item:nth-child(even) { padding-left:14px; border-left:1px solid var(--border); }
 }
-.ro-row:last-child { border-bottom:none; }
-.ro-order { font-weight:700; font-size:.88rem; color:var(--dark); }
-.ro-cust { font-size:.76rem; color:var(--text-muted); margin-top:2px; }
-.ro-badge {
-    font-size:.7rem; font-weight:700; padding:5px 12px; border-radius:999px;
-    background:var(--primary-light); color:var(--primary-dark); white-space:nowrap;
-}
-
-.mix-card { background:var(--dark); border-radius:16px; padding:24px; color:#fff; height:100%; }
-.mix-title { font-size:1rem; font-weight:800; color:#fff; margin-bottom:16px; }
-.mix-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; }
-.mix-label { font-size:.85rem; color:rgba(255,255,255,.8); }
-.mix-pct { font-size:1.05rem; font-weight:800; color:var(--primary); }
-.mix-divider { border-top:1px solid rgba(255,255,255,.12); margin:6px 0 14px; }
-.mix-note { font-size:.76rem; color:rgba(255,255,255,.5); line-height:1.5; }
 </style>
 
 {{-- Hero --}}
@@ -61,62 +56,63 @@
         {{ $greet }}, {{ explode(' ', auth()->user()->name)[0] }}
     </h1>
     <p class="hero-sub">Here's how your shipments are moving today.</p>
-</div>
 
-{{-- Stat row --}}
-<div class="stat-row-card">
-    <div class="stat-row-item">
-        <div class="stat-row-value">{{ number_format($heroTotalOrders) }}</div>
-        <div class="stat-row-label">Total Orders <span class="chg {{ $heroTrends['total_orders']>=0?'up':'down' }}">{{ $heroTrends['total_orders']>=0?'+':'' }}{{ $heroTrends['total_orders'] }}%</span></div>
-    </div>
-    <div class="stat-row-item">
-        <div class="stat-row-value">{{ number_format($heroInTransit) }}</div>
-        <div class="stat-row-label">In Transit <span class="chg {{ $heroTrends['in_transit']>=0?'up':'down' }}">{{ $heroTrends['in_transit']>=0?'+':'' }}{{ $heroTrends['in_transit'] }}%</span></div>
-    </div>
-    <div class="stat-row-item">
-        <div class="stat-row-value">{{ number_format($heroDelivered) }}</div>
-        <div class="stat-row-label">Delivered <span class="chg {{ $heroTrends['delivered']>=0?'up':'down' }}">{{ $heroTrends['delivered']>=0?'+':'' }}{{ $heroTrends['delivered'] }}%</span></div>
-    </div>
-    <div class="stat-row-item">
-        <div class="stat-row-value">PKR {{ $heroRevenue >= 1000000 ? number_format($heroRevenue/1000000,1).'M' : number_format($heroRevenue) }}</div>
-        <div class="stat-row-label">Revenue <span class="chg {{ $heroTrends['revenue']>=0?'up':'down' }}">{{ $heroTrends['revenue']>=0?'+':'' }}{{ $heroTrends['revenue'] }}%</span></div>
+    {{-- Compact date filter --}}
+    <div class="dash-date-pills">
+        @php
+            $todayStr = now()->format('Y-m-d');
+            $weekStr  = now()->startOfWeek()->format('Y-m-d');
+            $monthStr = now()->startOfMonth()->format('Y-m-d');
+        @endphp
+        <a href="{{ route('dashboard') }}?date_from={{ $todayStr }}&date_to={{ now()->format('Y-m-d') }}" class="dash-date-pill {{ (!$isAllTime && $dateFrom===$todayStr) ? 'active' : '' }}">Today</a>
+        <a href="{{ route('dashboard') }}?date_from={{ $weekStr }}&date_to={{ now()->format('Y-m-d') }}" class="dash-date-pill {{ (!$isAllTime && $dateFrom===$weekStr && $dateFrom!==$todayStr) ? 'active' : '' }}">This Week</a>
+        <a href="{{ route('dashboard') }}?date_from={{ $monthStr }}&date_to={{ now()->format('Y-m-d') }}" class="dash-date-pill {{ (!$isAllTime && $dateFrom===$monthStr) ? 'active' : '' }}">This Month</a>
+        <a href="{{ route('dashboard') }}?range=all" class="dash-date-pill {{ $isAllTime ? 'active' : '' }}">All Time</a>
     </div>
 </div>
 
-{{-- Two column: Recent Orders + Shipment Mix --}}
-<div class="row g-3">
-    <div class="col-lg-8">
-        <div class="fresh-card">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="fresh-card-title">Recent Orders</div>
-                <a href="{{ route('orders.index') }}" class="fresh-view-all">View all →</a>
+{{-- Air / Sea cards --}}
+<div class="mode-cards-row">
+    <div class="mode-card">
+        <div class="mode-card-header">Air</div>
+        <div class="mode-card-stats">
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">{{ number_format($airMode['total']) }}</div>
+                <div class="mode-stat-label">Total Orders <span class="chg {{ $airMode['total_trend']>=0?'up':'down' }}">{{ $airMode['total_trend']>=0?'+':'' }}{{ $airMode['total_trend'] }}%</span></div>
             </div>
-            @forelse($recentOrders->take(5) as $order)
-            <a href="{{ route('orders.show', $order) }}" class="ro-row">
-                <div>
-                    <div class="ro-order">{{ $order->order_number }}</div>
-                    <div class="ro-cust">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
-                </div>
-                <span class="ro-badge">{{ $order->status_label }}</span>
-            </a>
-            @empty
-            <div class="text-center py-4" style="color:var(--text-muted);font-size:.85rem;">No orders yet</div>
-            @endforelse
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">{{ number_format($airMode['in_transit']) }}</div>
+                <div class="mode-stat-label">In Transit <span class="chg {{ $airMode['in_transit_trend']>=0?'up':'down' }}">{{ $airMode['in_transit_trend']>=0?'+':'' }}{{ $airMode['in_transit_trend'] }}%</span></div>
+            </div>
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">{{ number_format($airMode['delivered']) }}</div>
+                <div class="mode-stat-label">Delivered <span class="chg {{ $airMode['delivered_trend']>=0?'up':'down' }}">{{ $airMode['delivered_trend']>=0?'+':'' }}{{ $airMode['delivered_trend'] }}%</span></div>
+            </div>
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">PKR {{ $airMode['revenue'] >= 1000000 ? number_format($airMode['revenue']/1000000,1).'M' : number_format($airMode['revenue']) }}</div>
+                <div class="mode-stat-label">Revenue <span class="chg {{ $airMode['revenue_trend']>=0?'up':'down' }}">{{ $airMode['revenue_trend']>=0?'+':'' }}{{ $airMode['revenue_trend'] }}%</span></div>
+            </div>
         </div>
     </div>
-    <div class="col-lg-4">
-        <div class="mix-card">
-            <div class="mix-title">Shipment Mix</div>
-            <div class="mix-row">
-                <span class="mix-label">Air Freight</span>
-                <span class="mix-pct">{{ $heroAirPct }}%</span>
+    <div class="mode-card">
+        <div class="mode-card-header">Sea</div>
+        <div class="mode-card-stats">
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">{{ number_format($seaMode['total']) }}</div>
+                <div class="mode-stat-label">Total Orders <span class="chg {{ $seaMode['total_trend']>=0?'up':'down' }}">{{ $seaMode['total_trend']>=0?'+':'' }}{{ $seaMode['total_trend'] }}%</span></div>
             </div>
-            <div class="mix-row">
-                <span class="mix-label">Sea Freight</span>
-                <span class="mix-pct">{{ $heroSeaPct }}%</span>
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">{{ number_format($seaMode['in_transit']) }}</div>
+                <div class="mode-stat-label">In Transit <span class="chg {{ $seaMode['in_transit_trend']>=0?'up':'down' }}">{{ $seaMode['in_transit_trend']>=0?'+':'' }}{{ $seaMode['in_transit_trend'] }}%</span></div>
             </div>
-            <div class="mix-divider"></div>
-            <div class="mix-note">{{ $heroBranchCount }} branch hub{{ $heroBranchCount==1?'':'s' }} across Pakistan feeding this month's volume.</div>
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">{{ number_format($seaMode['delivered']) }}</div>
+                <div class="mode-stat-label">Delivered <span class="chg {{ $seaMode['delivered_trend']>=0?'up':'down' }}">{{ $seaMode['delivered_trend']>=0?'+':'' }}{{ $seaMode['delivered_trend'] }}%</span></div>
+            </div>
+            <div class="mode-stat-item">
+                <div class="mode-stat-value">PKR {{ $seaMode['revenue'] >= 1000000 ? number_format($seaMode['revenue']/1000000,1).'M' : number_format($seaMode['revenue']) }}</div>
+                <div class="mode-stat-label">Revenue <span class="chg {{ $seaMode['revenue_trend']>=0?'up':'down' }}">{{ $seaMode['revenue_trend']>=0?'+':'' }}{{ $seaMode['revenue_trend'] }}%</span></div>
+            </div>
         </div>
     </div>
 </div>

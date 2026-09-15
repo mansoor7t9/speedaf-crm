@@ -23,9 +23,11 @@ class TrackingApiController extends Controller
         'delivered'             => 'Delivered',
     ];
 
-    // Mirrors SeaOrderController::$seaStatuses — Sea freight status flow
+    // Mirrors SeaOrderController::$seaStatuses — Sea freight status flow.
+    // 'pending' (internal "Pickup" stage) is deliberately NOT customer-facing:
+    // nothing is shown to the client until the shipment is inbound at the China
+    // warehouse, so the public tracker's first visible step is 'inbound'.
     private const SEA_STEPS = [
-        'pending'          => 'Pickup',
         'inbound'          => 'Picked up',
         'loading'          => 'Departed',
         'customs'          => 'PK Customs',
@@ -66,9 +68,16 @@ class TrackingApiController extends Controller
         $keys        = array_keys($steps);
         $currentKey  = $isSea ? ($order->sea_status ?? 'pending') : ($order->status ?? 'pending');
         $currentIdx  = array_search($currentKey, $keys, true);
+        $notYetVisible = false;
         if ($currentIdx === false) {
-            $currentIdx = 0;
-            $currentKey = $keys[0];
+            if ($isSea && $currentKey === 'pending') {
+                // Order hasn't reached the China warehouse yet — no step is public yet.
+                $notYetVisible = true;
+                $currentIdx = -1;
+            } else {
+                $currentIdx = 0;
+                $currentKey = $keys[0];
+            }
         }
 
         // Pull real status-change timestamps from order_history for accurate dates
@@ -110,7 +119,7 @@ class TrackingApiController extends Controller
             'origin'                => 'Guangzhou, China',
             'destination'           => $destinationCity !== '' ? ($destinationCity . ', Pakistan') : 'Pakistan',
             'current_status'        => $currentKey,
-            'current_status_label'  => $steps[$currentKey] ?? ucfirst(str_replace('_', ' ', $currentKey)),
+            'current_status_label'  => $notYetVisible ? 'Order Received' : ($steps[$currentKey] ?? ucfirst(str_replace('_', ' ', $currentKey))),
             'steps'                 => $stepsOut,
         ]));
     }

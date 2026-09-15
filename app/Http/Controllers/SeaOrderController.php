@@ -182,9 +182,13 @@ class SeaOrderController extends Controller
         $quickTotalCost = in_array($chargeUnit, ['piece','all_in']) ? $costRate * $basis : 0;
         $quickProfit    = $quickTotalAmt - $quickTotalCost;
 
+        // Sea orders are identified by the CPLE tracking number (the same number
+        // the customer uses on cple.pk) instead of an internal SPD-ORD-xxxx number.
+        $cpleTracking = Order::generateCpleTracking('sea');
+
         $order = Order::create([
-            'order_number'   => Order::generateNumber(),
-            'cple_tracking_number' => Order::generateCpleTracking('sea'),
+            'order_number'   => $cpleTracking,
+            'cple_tracking_number' => $cpleTracking,
             'customer_id'    => $customerId,
             'shipment_type'  => 'sea',
             'sea_status'     => 'pending',

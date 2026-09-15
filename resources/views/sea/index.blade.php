@@ -77,39 +77,34 @@
 .mode-btn.active-new { border-color: #10b981; background: #f0fdf4; box-shadow: 0 3px 10px rgba(16,185,129,.15); }
 .field-label { font-size: .74rem; font-weight: 700; color: #475569; margin-bottom: 4px; display: block; }
 
-/* ── Scroll-locked page layout: only the table rows scroll ── */
-.sea-scroll-lock { display:flex; flex-direction:column; height:calc(100vh - 110px); overflow:hidden; }
+/* ── Scroll-locked page layout: only the table rows scroll ──
+   Height is set by JS (seaLockHeight below) instead of a hardcoded vh
+   calc, because the real offset (topbar + recent-pages bar + page
+   padding + any flash message) varies and a fixed guess let the whole
+   page scroll instead of just the table body. ── */
+.sea-scroll-lock { display:flex; flex-direction:column; overflow:hidden; }
 .sea-fixed-top { flex-shrink:0; }
 .sea-fixed-bottom { flex-shrink:0; }
 .sea-table-card { flex:1; min-height:0; display:flex; flex-direction:column; }
 .sea-table-card .oa-pipeline { flex-shrink:0; }
 .sea-scroll-body { flex:1; min-height:0; overflow:auto; }
 .crm-table thead th { position:sticky; top:0; z-index:2; }
+
+/* ── Center-align all table content ── */
+.crm-table thead th,
+.crm-table tbody td { text-align:center; }
+.crm-table tbody td .cust-name,
+.crm-table tbody td .cust-sub,
+.crm-table tbody td .track-more,
+.crm-table tbody td .sub-code,
+.crm-table tbody td .status-text { text-align:center; justify-content:center; }
+.crm-table tbody td .status-text { display:inline-flex; align-items:center; }
+.crm-table tbody td .row-actions { justify-content:center; }
 </style>
 
-{{-- Summary strip (matches By Air Orders) --}}
+{{-- Filters --}}
 <div class="sea-scroll-lock">
 <div class="sea-fixed-top">
-<div class="oa-summary">
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ $totals['count'] }}</div>
-        <div class="oa-summary-label">Total Waybills</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
-        <div class="oa-summary-label">Total Gross Weight</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
-        <div class="oa-summary-label">Total CBM</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-        <div class="oa-summary-label">Total Revenue</div>
-    </div>
-</div>
-
-{{-- Filters --}}
 <div class="card mb-3 p-3">
     <form method="GET" class="filter-grid">
         <div class="filter-field" style="grid-column:span 2;">
@@ -184,6 +179,26 @@
     </form>
 </div>
 
+{{-- Summary strip (matches By Air Orders) --}}
+<div class="oa-summary">
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ $totals['count'] }}</div>
+        <div class="oa-summary-label">Total Waybills</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
+        <div class="oa-summary-label">Total Gross Weight</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
+        <div class="oa-summary-label">Total CBM</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+        <div class="oa-summary-label">Total Revenue</div>
+    </div>
+</div>
+
 {{-- Orders Table --}}
 </div>
 <div class="crm-table-card sea-table-card">
@@ -206,6 +221,7 @@
             <th>Order #</th>
             <th>Status</th>
             <th>Container / Vessel</th>
+            <th>China Tracking</th>
             <th>Warehouse</th>
             <th>Customer</th>
             <th>Goods</th>
@@ -242,7 +258,7 @@ $totalQty = $order->items->sum('quantity');
                 <a href="{{ route('sea.show', $order) }}" class="order-num">{{ $order->order_number }}</a>
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->payment_received)<span class="mini-badge" style="background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-check-circle-fill"></i></span>@endif
-                @if($order->cple_tracking_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
+                @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
             </td>
             <td>
                 <span class="status-text" style="color:{{ $sc }};"><span class="status-dot" style="background:{{ $sc }};"></span>{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
@@ -260,8 +276,14 @@ $totalQty = $order->items->sum('quantity');
                 @else
                 <span class="track-more">—</span>
                 @endif
-                @if($cnTr = $firstItem->china_tracking_number ?? null)<div class="sub-code">CN: {{ $cnTr }}</div>@endif
                 @if($totalItems > 1)<span class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</span>@endif
+            </td>
+            <td>
+                @if($cnTr = $firstItem->china_tracking_number ?? null)
+                <code class="track-code" style="background:rgba(16,185,129,.08);color:#10b981;">{{ $cnTr }}</code>
+                @else
+                <span class="track-more">—</span>
+                @endif
             </td>
             <td>{{ $order->origin_city ?? '—' }}</td>
             <td>
@@ -275,7 +297,12 @@ $totalQty = $order->items->sum('quantity');
             <td class="text-end">{{ $totalQty > 0 ? $totalQty : '—' }}</td>
             <td class="text-end">{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
             <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
-            <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
+            <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">
+                {{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}
+                @if($order->charge_rate > 0)
+                <div class="track-more">PKR {{ number_format($order->charge_rate,2) }}/{{ ['kg'=>'kg','piece'=>'pc','cbm'=>'cbm','all_in'=>'all-in'][$order->charge_unit] ?? $order->charge_unit }}</div>
+                @endif
+            </td>
             <td>{{ $order->assignedTo->name ?? '—' }}</td>
             <td>{{ $order->costing_team ?? '—' }}</td>
             <td>
@@ -304,7 +331,7 @@ $totalQty = $order->items->sum('quantity');
         </tr>
 @empty
         <tr>
-            <td colspan="15">
+            <td colspan="16">
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>
@@ -327,6 +354,22 @@ $totalQty = $order->items->sum('quantity');
 </div>
 </div>
 </div>
+
+<script>
+(function() {
+    function seaLockHeight() {
+        var el = document.querySelector('.sea-scroll-lock');
+        if (!el) return;
+        var top = el.getBoundingClientRect().top;
+        var h = window.innerHeight - top - 16;
+        el.style.height = Math.max(h, 300) + 'px';
+    }
+    window.addEventListener('resize', seaLockHeight);
+    document.addEventListener('DOMContentLoaded', seaLockHeight);
+    seaLockHeight();
+    setTimeout(seaLockHeight, 300); // re-measure after fonts/late layout settle
+})();
+</script>
 
 {{-- New Sea Order Modal --}}
 <div class="modal fade" id="newSeaOrderModal" tabindex="-1">

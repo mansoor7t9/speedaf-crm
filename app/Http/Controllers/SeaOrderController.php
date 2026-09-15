@@ -114,8 +114,13 @@ class SeaOrderController extends Controller
 
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();
+        $customers  = Customer::where('status','active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when($user->isSales(), fn($q) => $q->where('created_by',$user->id))
+            ->get();
+        $costingTeam = User::where('role','costing_team')->where('status','active')->get();
 
-        return view('sea.index', compact('orders','stats','statuses','employees','totals','containerNumbers','vesselNames'));
+        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeam','totals','containerNumbers','vesselNames'));
     }
 
     public function create()
@@ -136,6 +141,7 @@ class SeaOrderController extends Controller
         Order::ensureShipperColumns();
         Order::ensureCpleColumn();
         Order::ensureChargeUnitColumn();
+        Order::ensureCostingTeamColumn();
         $request->validate([
             'customer_id'  => 'required_without:new_customer|nullable',
             'assigned_to'  => 'required',
@@ -184,6 +190,7 @@ class SeaOrderController extends Controller
             'rate_per_cbm'   => $request->rate_per_cbm ?? 0,
             'charge_unit'    => $request->charge_unit ?? 'kg',
             'charge_rate'    => $request->charge_rate ?? 0,
+            'costing_team_id'=> $request->costing_team_id ?: null,
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),
             'order_date'     => now()->toDateString(),

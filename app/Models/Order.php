@@ -53,12 +53,24 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    public static function ensureCostingTeamColumn(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'costing_team_id')) {
+                Schema::table('orders', function ($t) {
+                    $t->unsignedBigInteger('costing_team_id')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    public function costingTeam() { return $this->belongsTo(User::class, 'costing_team_id'); }
+
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
-        'charge_unit','charge_rate',
+        'charge_unit','charge_rate','costing_team_id',
         'additional_charges','additional_charges_note',
         'customs_charges','handling_charges','delivery_charges',
         'total_weight_kg','total_chargeable_weight','total_cbm','total_pieces',

@@ -322,10 +322,11 @@ $totalQty = $order->items->sum('quantity');
 
 {{-- New Sea Order Modal --}}
 <div class="modal fade" id="newSeaOrderModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered" style="max-width:560px;">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:640px;">
     <form action="{{ route('sea.store') }}" method="POST" class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
       @csrf
-      <input type="hidden" name="is_new_customer" value="1">
+      <input type="hidden" name="customer_id" id="sm_selectedCustomerId">
+      <input type="hidden" name="is_new_customer" id="sm_isNewCustomer" value="0">
       <input type="hidden" name="destination_city" value="Pakistan">
       <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#f0f9ff;">
         <div>
@@ -334,9 +335,60 @@ $totalQty = $order->items->sum('quantity');
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body px-4 py-3">
+      <div class="modal-body px-4 py-3" style="max-height:70vh;overflow-y:auto;">
+
+        <div style="font-size:.68rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Client</div>
+        <div class="d-flex gap-2 mb-3">
+          <button type="button" id="sm_btn_existing" onclick="smSetMode('existing')" class="mode-btn active-existing" style="padding:10px 12px;">
+            <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#0ea5e9;"></i>Existing Client
+          </button>
+          <button type="button" id="sm_btn_new" onclick="smSetMode('new')" class="mode-btn" style="padding:10px 12px;">
+            <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1.1rem;color:#10b981;"></i>New Client
+          </button>
+        </div>
+
+        <div id="sm_existingSection">
+          <div class="input-group mb-2">
+            <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
+            <input type="text" id="sm_customerSearch" class="form-control border-start-0" placeholder="Search by name, mobile, or company..." autocomplete="off" oninput="smSearchCustomers(this.value)">
+          </div>
+          <div id="sm_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
+          <div id="sm_selectedCard" style="display:none;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:12px 16px;margin-top:8px;align-items:center;gap:12px;">
+            <div id="sm_selAvatar" style="width:38px;height:38px;border-radius:10px;background:#0ea5e9;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
+            <div style="flex:1;"><div id="sm_selName" class="fw-700" style="font-size:.85rem;"></div><div id="sm_selInfo" style="font-size:.74rem;color:#94a3b8;"></div></div>
+            <button type="button" onclick="smClearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;">&times;</button>
+          </div>
+        </div>
+
+        <div id="sm_newSection" style="display:none;">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="field-label">Full Name *</label>
+              <input type="text" name="new_customer[name]" class="form-control" placeholder="Customer full name">
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Mobile Number *</label>
+              <input type="text" name="new_customer[mobile]" class="form-control" placeholder="03XX-XXXXXXX">
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Company Name</label>
+              <input type="text" name="new_customer[company_name]" class="form-control" placeholder="Optional">
+            </div>
+            <div class="col-md-6">
+              <label class="field-label">Email</label>
+              <input type="email" name="new_customer[email]" class="form-control" placeholder="Optional">
+            </div>
+            <div class="col-12">
+              <label class="field-label">Address</label>
+              <input type="text" name="new_customer[address]" class="form-control" placeholder="Street address, area...">
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+
         <div class="row g-3">
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="field-label">Sales Person *</label>
             <select name="assigned_to" class="form-select" required>
               <option value="">Select sales person</option>
@@ -345,17 +397,18 @@ $totalQty = $order->items->sum('quantity');
               @endforeach
             </select>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-4">
+            <label class="field-label">Costing Team</label>
+            <select name="costing_team_id" class="form-select">
+              <option value="">Select costing team</option>
+              @foreach($costingTeam as $ct)
+              <option value="{{ $ct->id }}">{{ $ct->name }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-4">
             <label class="field-label">China Warehouse *</label>
             <input type="text" name="origin_city" class="form-control" value="Yiwu" required>
-          </div>
-          <div class="col-md-6">
-            <label class="field-label">Customer Name *</label>
-            <input type="text" name="new_customer[name]" class="form-control" placeholder="Customer full name" required>
-          </div>
-          <div class="col-md-6">
-            <label class="field-label">Mobile Number *</label>
-            <input type="text" name="new_customer[mobile]" class="form-control" placeholder="03XX-XXXXXXX" required>
           </div>
           <div class="col-md-8">
             <label class="field-label">Goods Name</label>
@@ -365,7 +418,7 @@ $totalQty = $order->items->sum('quantity');
             <label class="field-label">Qty</label>
             <input type="number" name="items[0][quantity]" class="form-control" value="1" min="1">
           </div>
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="field-label">Charge Unit *</label>
             <select name="charge_unit" class="form-select" required>
               <option value="kg">Per KG</option>
@@ -374,7 +427,7 @@ $totalQty = $order->items->sum('quantity');
               <option value="all_in">All In (flat rate)</option>
             </select>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="field-label">Charge Rate (PKR) *</label>
             <input type="number" step="0.01" name="charge_rate" class="form-control" placeholder="0.00" required>
           </div>
@@ -384,7 +437,7 @@ $totalQty = $order->items->sum('quantity');
           </div>
         </div>
         <div class="mt-3" style="font-size:.72rem;color:#94a3b8;">
-          Need shipper details, an existing customer, or multiple items? <a href="{{ route('sea.create') }}">Use the full form</a> instead.
+          Need shipper details or multiple items? <a href="{{ route('sea.create') }}">Use the full form</a> instead.
         </div>
       </div>
       <div class="modal-footer border-0 px-4 pb-4 pt-0">
@@ -394,6 +447,63 @@ $totalQty = $order->items->sum('quantity');
     </form>
   </div>
 </div>
+
+<script>
+@php
+$smCustomerJson = $customers->map(function($c) {
+    return ['id'=>$c->id,'name'=>$c->name,'mobile'=>$c->mobile,'company'=>$c->company_name];
+})->values()->toJson();
+@endphp
+const smAllCustomers = {!! $smCustomerJson !!};
+
+function smSetMode(mode) {
+    document.getElementById('sm_existingSection').style.display = mode === 'existing' ? 'block' : 'none';
+    document.getElementById('sm_newSection').style.display      = mode === 'new'      ? 'block' : 'none';
+    document.getElementById('sm_isNewCustomer').value = mode === 'new' ? '1' : '0';
+    document.getElementById('sm_btn_existing').classList.toggle('active-existing', mode === 'existing');
+    document.getElementById('sm_btn_new').classList.toggle('active-new', mode === 'new');
+    if (mode === 'new') smClearCustomer();
+}
+
+function smSearchCustomers(q) {
+    const dd = document.getElementById('sm_customerDropdown');
+    if (!q.trim()) { dd.style.display = 'none'; return; }
+    const filtered = smAllCustomers.filter(c =>
+        c.name.toLowerCase().includes(q.toLowerCase()) ||
+        (c.mobile && c.mobile.includes(q)) ||
+        (c.company && c.company.toLowerCase().includes(q.toLowerCase()))
+    );
+    if (!filtered.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = filtered.map(c =>
+        '<div onclick="smSelectCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + c.mobile + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#f0f9ff\'" onmouseout="this.style.background=\'#fff\'">' +
+        '<div style="font-weight:700;">' + c.name + '</div>' +
+        '<div style="font-size:.72rem;color:#94a3b8;">' + c.mobile + (c.company ? ' - ' + c.company : '') + '</div>' +
+        '</div>'
+    ).join('');
+    dd.style.display = 'block';
+}
+
+function smSelectCustomer(id, name, mobile, company) {
+    document.getElementById('sm_selectedCustomerId').value = id;
+    document.getElementById('sm_customerSearch').value = name;
+    document.getElementById('sm_customerDropdown').style.display = 'none';
+    document.getElementById('sm_selAvatar').textContent = name.substring(0,2).toUpperCase();
+    document.getElementById('sm_selName').textContent = name;
+    document.getElementById('sm_selInfo').textContent = mobile + (company ? ' - ' + company : '');
+    document.getElementById('sm_selectedCard').style.display = 'flex';
+}
+
+function smClearCustomer() {
+    document.getElementById('sm_selectedCustomerId').value = '';
+    document.getElementById('sm_customerSearch').value = '';
+    document.getElementById('sm_selectedCard').style.display = 'none';
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('#sm_customerSearch') && !e.target.closest('#sm_customerDropdown'))
+        document.getElementById('sm_customerDropdown').style.display = 'none';
+});
+</script>
 
 {{-- Loading Modal --}}
 <div class="modal fade" id="seaLoadingModal" tabindex="-1">

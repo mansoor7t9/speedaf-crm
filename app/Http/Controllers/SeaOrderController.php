@@ -135,6 +135,7 @@ class SeaOrderController extends Controller
     {
         Order::ensureShipperColumns();
         Order::ensureCpleColumn();
+        Order::ensureChargeUnitColumn();
         $request->validate([
             'customer_id'  => 'required_without:new_customer|nullable',
             'assigned_to'  => 'required',
@@ -181,6 +182,8 @@ class SeaOrderController extends Controller
             'eta_date'       => $request->eta_date,
             'total_cbm'      => $request->total_cbm ?? 0,
             'rate_per_cbm'   => $request->rate_per_cbm ?? 0,
+            'charge_unit'    => $request->charge_unit ?? 'kg',
+            'charge_rate'    => $request->charge_rate ?? 0,
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),
             'order_date'     => now()->toDateString(),

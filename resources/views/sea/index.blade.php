@@ -365,6 +365,19 @@ $totalQty = $order->items->sum('quantity');
             <label class="field-label">Qty</label>
             <input type="number" name="items[0][quantity]" class="form-control" value="1" min="1">
           </div>
+          <div class="col-md-6">
+            <label class="field-label">Charge Unit *</label>
+            <select name="charge_unit" class="form-select" required>
+              <option value="kg">Per KG</option>
+              <option value="piece">Per Piece</option>
+              <option value="cbm">Per CBM</option>
+              <option value="all_in">All In (flat rate)</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="field-label">Charge Rate (PKR) *</label>
+            <input type="number" step="0.01" name="charge_rate" class="form-control" placeholder="0.00" required>
+          </div>
           <div class="col-12">
             <label class="field-label">Cargo Description</label>
             <textarea name="cargo_description" class="form-control" rows="2" placeholder="e.g. Garments, Machinery parts..."></textarea>

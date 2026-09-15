@@ -42,11 +42,23 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    public static function ensureChargeUnitColumn(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'charge_unit')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('charge_unit')->nullable()->default('kg'); // kg | piece | cbm | all_in
+                    $t->decimal('charge_rate', 12, 2)->nullable()->default(0);
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
+        'charge_unit','charge_rate',
         'additional_charges','additional_charges_note',
         'customs_charges','handling_charges','delivery_charges',
         'total_weight_kg','total_chargeable_weight','total_cbm','total_pieces',

@@ -195,6 +195,12 @@ body {
     align-items: stretch;
     background: #fff;
     border-bottom: 1px solid var(--border);
+    position: fixed;
+    top: 66px;
+    left: 0;
+    right: 0;
+    height: 44px;
+    z-index: 105;
 }
 .history-home-btn {
     display: flex; align-items: center; justify-content: center;
@@ -327,8 +333,8 @@ body {
 /* ── MAIN CONTENT ─────────────────────────── */
 .main-content {
     margin-left: 0;
-    margin-top: 66px;
-    min-height: calc(100vh - 66px);
+    margin-top: 110px;
+    min-height: calc(100vh - 110px);
     display: flex;
     flex-direction: column;
 }

@@ -120,7 +120,25 @@ class Order extends Model {
         return 'SPD-ORD-'.$year.'-'.str_pad($count,3,'0',STR_PAD_LEFT);
     }
 
+    // Lazily creates the tracking_sequences table if it doesn't exist yet
+    // (this table was never in a migration, so on any fresh/older DB it's missing).
+    public static function ensureTrackingSequencesTable(): void {
+        try {
+            if (!Schema::hasTable('tracking_sequences')) {
+                Schema::create('tracking_sequences', function ($t) {
+                    $t->id();
+                    $t->string('type');
+                    $t->integer('year')->default(0);
+                    $t->unsignedBigInteger('last_number')->default(0);
+                    $t->timestamps();
+                    $t->unique(['type','year']);
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public static function generateSpeedafTracking(string $type): string {
+        self::ensureTrackingSequencesTable();
         $year   = date('Y');
         $prefix = strtolower($type)==='air'?'SPD-AIR':'SPD-SEA';
         $seq = \DB::table('tracking_sequences')->where('type',$type)->where('year',$year)->first();
@@ -138,6 +156,7 @@ class Order extends Model {
     // Air numbers start at C10000000001, Sea numbers start at C50000000001
     // — separate counters so an Air and Sea number can never collide.
     public static function generateCpleTracking(string $type): string {
+        self::ensureTrackingSequencesTable();
         $type   = strtolower($type) === 'sea' ? 'sea' : 'air';
         $key    = 'cple_'.$type;
         $offset = $type === 'sea' ? 50000000000 : 10000000000;

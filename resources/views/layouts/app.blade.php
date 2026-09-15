@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>@yield('title','Dashboard') — Speedaf CRM</title>
-<meta name="page-title" content="@yield('title','Dashboard')">
+<title>@yield('title','Dashboard')</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -191,15 +190,30 @@ body {
     box-shadow: 0 2px 8px rgba(255,131,0,.4);
 }
 
+.history-bar-wrap {
+    display: flex;
+    align-items: stretch;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+}
+.history-home-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; flex-shrink: 0;
+    color: #64748b; text-decoration: none;
+    border-right: 1px solid var(--border);
+    transition: all .15s;
+}
+.history-home-btn:hover { background: var(--bg-tint); color: var(--dark); }
+.history-home-btn.active-home { color: #ff6a00; background: #fff3e8; }
 .history-bar {
     display: flex;
     align-items: center;
     gap: 0;
-    padding: 0 28px;
+    padding: 0 28px 0 8px;
     background: #fff;
-    border-bottom: 1px solid var(--border);
     overflow-x: auto;
     white-space: nowrap;
+    flex: 1;
 }
 .history-bar::-webkit-scrollbar { height: 3px; }
 .history-tab {
@@ -613,7 +627,10 @@ document.addEventListener('click', function(e) {
 <div class="main-content">
 
     {{-- Recent Pages History Bar --}}
-    <div class="history-bar" id="historyBar"></div>
+    <div class="history-bar-wrap">
+        <a href="{{ route('dashboard') }}" class="history-home-btn" id="historyHomeBtn" title="Home"><i class="bi bi-house-door-fill"></i></a>
+        <div class="history-bar" id="historyBar"></div>
+    </div>
 
     {{-- Page Content --}}
     <div class="page-content">
@@ -650,45 +667,40 @@ $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('cont
 // Auto dismiss alerts
 setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
 
-// Recent Pages History Bar — tabs stay in the order they were first opened,
-// each closable, current tab highlighted.
+// Recent Pages History Bar — a fixed Home button plus tabs for opened pages,
+// in the order they were first opened, each closable.
 (function() {
     const MAX_HISTORY = 8;
     const HOME_URL = '{{ route('dashboard') }}'.replace(window.location.origin, '');
     const currentUrl = window.location.pathname + window.location.search;
-    const currentTitle = document.querySelector('meta[name="page-title"]')?.content?.trim()
-        || document.querySelector('.topbar-title')?.textContent?.trim()
-        || document.title.split('—')[0].trim();
+    const currentTitle = document.title.trim();
+    const isHome = currentUrl === HOME_URL;
 
     let history = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
-
-    // Seed with a pinned Home tab if missing
-    if (!history.some(h => h.pinned)) {
-        history.unshift({ url: HOME_URL, title: 'Home', pinned: true });
-    }
+    // Drop any legacy pinned Home entry from an earlier version of this feature
+    history = history.filter(h => !h.pinned && h.url !== HOME_URL);
 
     // Only append the current page if it isn't already present — never reorder on revisit
-    const exists = history.some(h => h.url === currentUrl);
-    if (!exists) {
-        history.push({ url: currentUrl, title: currentTitle, pinned: currentUrl === HOME_URL });
-        // Trim oldest non-pinned, non-current tab first if over the limit
-        while (history.length > MAX_HISTORY) {
-            const idx = history.findIndex(h => !h.pinned && h.url !== currentUrl);
-            if (idx === -1) break;
-            history.splice(idx, 1);
+    if (!isHome) {
+        const exists = history.some(h => h.url === currentUrl);
+        if (!exists) {
+            history.push({ url: currentUrl, title: currentTitle });
+            while (history.length > MAX_HISTORY) history.shift();
         }
     }
 
     localStorage.setItem('speedafPageHistory', JSON.stringify(history));
     renderHistoryBar(history, currentUrl);
 
+    const homeBtn = document.getElementById('historyHomeBtn');
+    if (homeBtn && isHome) homeBtn.classList.add('active-home');
+
     function renderHistoryBar(list, activeUrl) {
         const bar = document.getElementById('historyBar');
         if (!bar) return;
         bar.innerHTML = list.map(h => {
             const isCurrent = h.url === activeUrl;
-            const closeBtn = h.pinned ? '' :
-                '<span class="tab-close" onclick="closeHistoryTab(event, \'' + h.url.replace(/'/g, "\\'") + '\')"><i class="bi bi-x"></i></span>';
+            const closeBtn = '<span class="tab-close" onclick="closeHistoryTab(event, \'' + h.url.replace(/'/g, "\\'") + '\')"><i class="bi bi-x"></i></span>';
             return '<a href="' + h.url + '" class="history-tab' + (isCurrent ? ' current-page' : '') + '">' +
                    '<span>' + h.title + '</span>' + closeBtn + '</a>';
         }).join('');

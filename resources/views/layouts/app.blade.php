@@ -29,7 +29,8 @@
     --text:         #16150f;
     --text-muted:   #6b6a60;
     --border:       #e2ddd0;
-    --bg:           #f6f4ee;
+    --bg:           #ffffff;
+    --bg-tint:      #f6f4ee;
     --card:         #ffffff;
     --shadow-sm:    0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
     --shadow:       0 4px 16px rgba(0,0,0,.06);
@@ -270,8 +271,9 @@ body {
 .top-nav-logo-text { font-weight: 800; font-size: 1.05rem; color: var(--dark); letter-spacing: -.3px; line-height: 1; }
 .top-nav-badge { display: inline-flex; align-items: center; gap: 5px; font-size: .62rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
 .top-nav-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; flex-shrink: 0; }
-.top-nav-links { display: flex; align-items: center; gap: 2px; flex: 1; overflow-x: auto; }
+.top-nav-links { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 1; overflow-x: auto; }
 .top-nav-links::-webkit-scrollbar { display: none; }
+.top-nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .nav-pill { position: relative; flex-shrink: 0; }
 .nav-pill > a, .nav-pill > button {
     display: flex; align-items: center; gap: 6px;
@@ -306,23 +308,6 @@ body {
     min-height: calc(100vh - 66px);
     display: flex;
     flex-direction: column;
-}
-
-/* ── TOP BAR ──────────────────────────────── */
-.topbar {
-    position: sticky;
-    top: 66px;
-    z-index: 90;
-    background: rgba(255,255,255,.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    padding: 0 28px;
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 1px 4px rgba(0,0,0,.04);
 }
 
 /* ── PAGE ─────────────────────────────────── */
@@ -472,7 +457,6 @@ body {
     .top-nav-badge { display: none; }
     .top-nav-links { gap: 0; }
     .page-content { padding: 16px; }
-    .topbar { padding: 0 16px; }
 }
 </style>
 <style>
@@ -571,7 +555,44 @@ body {
             </div>
         @endif
     </div>
+
+    <div class="top-nav-right">
+        {{-- Profile Dropdown --}}
+        <div class="dropdown">
+            <button class="dropdown-toggle d-flex align-items-center gap-2"
+                    data-bs-toggle="dropdown"
+                    style="background:#fff;border:1.5px solid var(--border);border-radius:10px;height:38px;padding:0 12px;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--dark);">
+                <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#ff6a00,#ff8a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
+                    {{ strtoupper(substr(auth()->user()->name,0,2)) }}
+                </div>
+                <div class="d-none d-md-block" style="line-height:1;text-align:left;">
+                    <div style="font-size:.78rem;font-weight:700;color:var(--dark);">{{ explode(' ',auth()->user()->name)[0] }}</div>
+                    <div style="font-size:.62rem;color:var(--text-muted);font-weight:500;text-transform:capitalize;">{{ auth()->user()->role }}</div>
+                </div>
+                <i class="bi bi-chevron-down" style="font-size:.65rem;color:var(--text-muted);margin-left:2px;"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end mt-1" style="font-size:.82rem;border-radius:12px;border:1px solid #f1f5f9;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.1);min-width:180px;padding:6px;">
+                <li>
+                    <div style="padding:10px 14px 8px;border-bottom:1px solid #f8fafc;margin-bottom:4px;">
+                        <div style="font-weight:700;font-size:.83rem;color:#0f172a;">{{ auth()->user()->name }}</div>
+                        <div style="font-size:.72rem;color:#94a3b8;">{{ auth()->user()->email }}</div>
+                    </div>
+                </li>
+                <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
+                <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>
+                <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>
+                <li>
+                    <a class="dropdown-item text-danger" href="{{ route('logout') }}"
+                       style="border-radius:8px;padding:7px 12px;"
+                       onclick="event.preventDefault();document.getElementById('lf').submit();">
+                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
 </nav>
+<form id="lf" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
 <script>
 function toggleNavPill(btn) {
     const pill = btn.closest('.nav-pill');
@@ -588,106 +609,6 @@ document.addEventListener('click', function(e) {
 
 {{-- ── MAIN ── --}}
 <div class="main-content">
-
-    {{-- Topbar --}}
-    <div class="topbar">
-        <div class="d-flex align-items-center gap-3" style="min-width:0;flex:1;">
-            @php
-                $h = (int) now('Asia/Karachi')->format('H');
-                $greet = $h < 12 ? 'Good Morning' : ($h < 17 ? 'Good Afternoon' : 'Good Evening');
-            @endphp
-            <div style="flex-shrink:0;min-width:0;">
-                <div style="font-size:1rem;font-weight:800;color:#0f172a;letter-spacing:-.2px;line-height:1.2;">
-                    {{ $greet }}, <span style="color:#ff6a00;">{{ explode(' ', auth()->user()->name)[0] }}!</span> 👋
-                </div>
-                <div class="d-none d-lg-block" style="font-size:.7rem;color:#94a3b8;">@yield('title','Dashboard') — here's what's happening with your business.</div>
-            </div>
-        </div>
-
-        <div class="topbar-actions">
-            <div class="d-flex align-items-center gap-2">
-
-            {{-- Global search --}}
-            <form action="{{ route('customers.index') }}" method="GET" class="d-none d-md-block">
-                <div style="position:relative;">
-                    <i class="bi bi-search" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:.78rem;"></i>
-                    <input type="text" name="search" placeholder="Search anything..."
-                           style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;height:36px;padding:0 12px 0 30px;font-size:.78rem;width:190px;outline:none;">
-                </div>
-            </form>
-
-            {{-- Notifications --}}
-            @php
-                try {
-                    $topbarAlerts = \App\Models\Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
-                        ->when(!auth()->user()->seesAllBranches(), fn($q) => $q->where('branch_id', auth()->user()->branch_id))
-                        ->where('updated_at','<',now()->subDays(2))->count();
-                } catch (\Throwable $e) { $topbarAlerts = 0; }
-            @endphp
-            <a href="{{ route('notifications.index') }}" class="d-none d-sm-flex" title="Notifications"
-               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;position:relative;">
-                <i class="bi bi-bell" style="font-size:.9rem;"></i>
-                @if($topbarAlerts > 0)
-                <span style="position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;font-size:.56rem;font-weight:800;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #fff;">{{ $topbarAlerts > 9 ? '9+' : $topbarAlerts }}</span>
-                @endif
-            </a>
-
-            {{-- Messages / Customer Service --}}
-            <a href="{{ route('crm-tickets.index') }}" class="d-none d-md-flex" title="Customer Service"
-               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
-                <i class="bi bi-chat-dots" style="font-size:.85rem;"></i>
-            </a>
-
-            {{-- Calendar / Follow-ups --}}
-            <a href="{{ route('inquiries.followups') }}" class="d-none d-md-flex" title="Today's Follow-ups"
-               style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;text-decoration:none;">
-                <i class="bi bi-calendar4-week" style="font-size:.82rem;"></i>
-            </a>
-
-            {{-- Fullscreen --}}
-            <button type="button" class="d-none d-sm-flex" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()" title="Fullscreen"
-                    style="width:36px;height:36px;border-radius:10px;background:#fff;border:1.5px solid #e2e8f0;align-items:center;justify-content:center;color:#475569;cursor:pointer;">
-                <i class="bi bi-arrows-fullscreen" style="font-size:.8rem;"></i>
-            </button>
-
-            <span style="font-size:1.3rem;line-height:1;" title="Pakistan">🇵🇰</span>
-
-            {{-- Profile Dropdown --}}
-            <div class="dropdown">
-                <button class="dropdown-toggle d-flex align-items-center gap-2"
-                        data-bs-toggle="dropdown"
-                        style="background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;height:36px;padding:0 12px;cursor:pointer;font-size:.78rem;font-weight:600;color:#0f172a;">
-                    <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#ff6a00,#ff8a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
-                        {{ strtoupper(substr(auth()->user()->name,0,2)) }}
-                    </div>
-                    <div style="line-height:1;text-align:left;">
-                        <div style="font-size:.78rem;font-weight:700;color:#0f172a;">{{ explode(' ',auth()->user()->name)[0] }}</div>
-                        <div style="font-size:.62rem;color:#94a3b8;font-weight:500;text-transform:capitalize;">{{ auth()->user()->role }}</div>
-                    </div>
-                    <i class="bi bi-chevron-down" style="font-size:.65rem;color:#94a3b8;margin-left:2px;"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end mt-1" style="font-size:.82rem;border-radius:12px;border:1px solid #f1f5f9;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.1);min-width:180px;padding:6px;">
-                    <li>
-                        <div style="padding:10px 14px 8px;border-bottom:1px solid #f8fafc;margin-bottom:4px;">
-                            <div style="font-weight:700;font-size:.83rem;color:#0f172a;">{{ auth()->user()->name }}</div>
-                            <div style="font-size:.72rem;color:#94a3b8;">{{ auth()->user()->email }}</div>
-                        </div>
-                    </li>
-                    <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
-                    <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>
-                    <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>
-                    <li>
-                        <a class="dropdown-item text-danger" href="{{ route('logout') }}"
-                           style="border-radius:8px;padding:7px 12px;"
-                           onclick="event.preventDefault();document.getElementById('lf').submit();">
-                            <i class="bi bi-box-arrow-right me-2"></i>Logout
-                        </a>
-                    </li>
-                </ul>
-            </div>
-            </div>{{-- end flag+profile --}}
-        </div>
-    </div>
 
     {{-- Recent Pages History Bar --}}
     <div class="history-bar" id="historyBar"></div>

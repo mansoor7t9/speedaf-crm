@@ -52,12 +52,12 @@ input[type=number] { -moz-appearance:textfield; }
     font-size:.78rem; font-weight:700; color:var(--text-muted); text-decoration:none; white-space:nowrap;
     transition:all .15s;
 }
-.oa-tab:hover { background:var(--bg); color:var(--dark); }
+.oa-tab:hover { background:var(--bg-tint); color:var(--dark); }
 .oa-tab.active { background:var(--primary); color:#fff; box-shadow:0 2px 8px rgba(255,106,0,.3); }
 .oa-tab .cnt { font-size:.68rem; opacity:.75; font-weight:700; }
 .oa-tab.active .cnt { opacity:.9; }
 
-.oa-toolbar { display:flex; align-items:center; justify-content:space-between; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg); flex-wrap:wrap; gap:10px; }
+.oa-toolbar { display:flex; align-items:center; justify-content:space-between; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg-tint); flex-wrap:wrap; gap:10px; }
 .oa-toolbar-text { font-size:.76rem; color:var(--text-muted); font-weight:600; }
 .oa-perpage { display:flex; align-items:center; gap:6px; font-size:.76rem; color:var(--text-muted); font-weight:600; }
 .oa-perpage select { height:28px; font-size:.74rem; border-radius:6px; border:1px solid var(--border); padding:0 6px; }
@@ -67,7 +67,7 @@ input[type=number] { -moz-appearance:textfield; }
 .crm-table thead th {
     white-space:nowrap;
     font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
-    color:var(--text-muted);background:var(--bg);padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;
+    color:var(--text-muted);background:var(--bg-tint);padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;
 }
 .crm-table tbody td { padding:10px 12px;vertical-align:middle;border-bottom:1px solid var(--border);white-space:nowrap; }
 .crm-table tbody tr:nth-child(even) { background:#fdfcfa; }
@@ -91,7 +91,7 @@ input[type=number] { -moz-appearance:textfield; }
     display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;
     cursor:pointer;transition:all .15s;flex-shrink:0;
 }
-.icon-btn:hover { background:var(--bg);color:var(--dark);border-color:#ffd8ad; }
+.icon-btn:hover { background:var(--bg-tint);color:var(--dark);border-color:#ffd8ad; }
 .icon-btn.next-icon { color:#fff;border:none;box-shadow:0 2px 6px rgba(0,0,0,.15); }
 .icon-btn.del-icon { border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444; }
 .icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }
@@ -118,22 +118,6 @@ input[type=number] { -moz-appearance:textfield; }
         <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">
             <i class="bi bi-plus me-1"></i>New Order
         </a>
-    </div>
-</div>
-
-{{-- Summary strip --}}
-<div class="oa-summary">
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ $totals['count'] }}</div>
-        <div class="oa-summary-label">Total Waybills</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
-        <div class="oa-summary-label">Total Charge Weight</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-        <div class="oa-summary-label">Total Revenue</div>
     </div>
 </div>
 
@@ -204,6 +188,22 @@ input[type=number] { -moz-appearance:textfield; }
         @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
         <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ $isActive?'active':'' }}">{{ $lbl }}</a>
         @endforeach
+    </div>
+</div>
+
+{{-- Summary strip --}}
+<div class="oa-summary">
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ $totals['count'] }}</div>
+        <div class="oa-summary-label">Total Waybills</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
+        <div class="oa-summary-label">Total Charge Weight</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+        <div class="oa-summary-label">Total Revenue</div>
     </div>
 </div>
 

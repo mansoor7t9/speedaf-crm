@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title','Dashboard') — Speedaf CRM</title>
+<meta name="page-title" content="@yield('title','Dashboard')">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -193,9 +194,9 @@ body {
 .history-bar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 28px;
-    background: #fafafa;
+    gap: 0;
+    padding: 0 28px;
+    background: #fff;
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
     white-space: nowrap;
@@ -204,27 +205,27 @@ body {
 .history-tab {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--border);
+    border-bottom: 2px solid transparent;
     color: #64748b;
-    font-size: .7rem;
+    font-size: .76rem;
     font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 20px;
+    padding: 11px 16px;
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
     transition: all .15s;
 }
-.history-tab:hover { background: #f1f5f9; color: #0f172a; }
+.history-tab:hover { background: var(--bg-tint); color: var(--dark); }
 .history-tab.current-page {
     background: #fff3e8;
-    border-color: #ffd8ad;
+    border-bottom-color: #ff6a00;
     color: #ff6a00;
     font-weight: 700;
 }
-.history-tab i { font-size: .65rem; }
 .history-tab .tab-close {
     display: inline-flex; align-items: center; justify-content: center;
     width: 14px; height: 14px; border-radius: 50%;
@@ -655,7 +656,9 @@ setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { boot
     const MAX_HISTORY = 8;
     const HOME_URL = '{{ route('dashboard') }}'.replace(window.location.origin, '');
     const currentUrl = window.location.pathname + window.location.search;
-    const currentTitle = document.querySelector('.topbar-title')?.textContent?.trim() || document.title;
+    const currentTitle = document.querySelector('meta[name="page-title"]')?.content?.trim()
+        || document.querySelector('.topbar-title')?.textContent?.trim()
+        || document.title.split('—')[0].trim();
 
     let history = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
 
@@ -687,8 +690,7 @@ setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { boot
             const closeBtn = h.pinned ? '' :
                 '<span class="tab-close" onclick="closeHistoryTab(event, \'' + h.url.replace(/'/g, "\\'") + '\')"><i class="bi bi-x"></i></span>';
             return '<a href="' + h.url + '" class="history-tab' + (isCurrent ? ' current-page' : '') + '">' +
-                   (isCurrent ? '<i class="bi bi-circle-fill"></i>' : '<i class="bi bi-clock-history"></i>') +
-                   h.title + closeBtn + '</a>';
+                   '<span>' + h.title + '</span>' + closeBtn + '</a>';
         }).join('');
     }
 

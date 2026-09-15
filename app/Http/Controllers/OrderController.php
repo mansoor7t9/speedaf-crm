@@ -95,6 +95,9 @@ class OrderController extends Controller
         foreach ($orders as $o) {
             if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
         }
+        if ($request->ajax()) {
+            return view('orders._results', compact('orders', 'stats', 'totals'));
+        }
         return view('orders.index', compact('orders', 'stats', 'totals'));
     }
 

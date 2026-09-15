@@ -271,8 +271,7 @@ body {
 .top-nav-logo-text { font-weight: 800; font-size: 1.05rem; color: var(--dark); letter-spacing: -.3px; line-height: 1; }
 .top-nav-badge { display: inline-flex; align-items: center; gap: 5px; font-size: .62rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
 .top-nav-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; flex-shrink: 0; }
-.top-nav-links { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 1; overflow-x: auto; }
-.top-nav-links::-webkit-scrollbar { display: none; }
+.top-nav-links { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 1; flex-wrap: wrap; overflow: visible; }
 .top-nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .nav-pill { position: relative; flex-shrink: 0; }
 .nav-pill > a, .nav-pill > button {
@@ -478,7 +477,7 @@ body {
         @if($customLogo)
         <img src="{{ asset('storage/'.$customLogo) }}" style="width:32px;height:32px;object-fit:contain;border-radius:10px;">
         @else
-        <div class="top-nav-logo-icon"><i class="bi bi-send-fill"></i></div>
+        <img src="{{ asset('images/branding/cple-logo.png') }}" style="height:32px;width:auto;max-width:120px;object-fit:contain;" alt="CPLE">
         @endif
         <div>
             <div class="top-nav-logo-text">CPLE</div>
@@ -562,7 +561,7 @@ body {
             <button class="dropdown-toggle d-flex align-items-center gap-2"
                     data-bs-toggle="dropdown"
                     style="background:#fff;border:1.5px solid var(--border);border-radius:10px;height:38px;padding:0 12px;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--dark);">
-                <div style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#ff6a00,#ff8a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
+                <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ff6a00,#ff8a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.7rem;flex-shrink:0;">
                     {{ strtoupper(substr(auth()->user()->name,0,2)) }}
                 </div>
                 <div class="d-none d-md-block" style="line-height:1;text-align:left;">

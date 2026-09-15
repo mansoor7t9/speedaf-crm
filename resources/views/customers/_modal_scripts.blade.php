@@ -15,6 +15,7 @@ function resetCustomerModalForm() {
 function openCreateCustomerModal() {
     resetCustomerModalForm();
     document.getElementById('customerModalTitle').textContent = 'New Customer';
+    document.getElementById('customerModalSubtitle').textContent = 'Create a new customer profile';
     document.getElementById('customerModalForm').action = CUSTOMER_STORE_URL;
     document.getElementById('customerModalMethod').value = 'POST';
     document.getElementById('customerModalSubmit').textContent = 'Save Customer';
@@ -24,6 +25,7 @@ function openCreateCustomerModal() {
 function openEditCustomerModal(cust, contractStart, contractEnd) {
     resetCustomerModalForm();
     document.getElementById('customerModalTitle').textContent = 'Edit Customer — ' + cust.name;
+    document.getElementById('customerModalSubtitle').textContent = 'Update this customer\'s profile';
     document.getElementById('customerModalForm').action = CUSTOMER_UPDATE_URL_TEMPLATE.replace('__ID__', cust.id);
     document.getElementById('customerModalMethod').value = 'PUT';
     document.getElementById('cm_customer_id').value = cust.id;

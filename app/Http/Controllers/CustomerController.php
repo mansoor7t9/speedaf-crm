@@ -44,11 +44,26 @@ class CustomerController extends Controller
         if ($f = $request->get('service_type')) $query->where('service_type', $f);
         if ($f = $request->get('source'))       $query->where('source', $f);
         if ($f = $request->get('status'))       $query->where('status', $f);
+        if ($f = $request->get('customer_label')) $query->where('customer_label', $f);
+        if ($f = $request->get('city'))         $query->where('city', 'LIKE', "%$f%");
+        if ($f = $request->get('assigned_to'))  $query->where('assigned_to', $f);
 
-        $customers = $query->latest()->paginate(20)->withQueryString();
+        // ── Summary stats (reflect current filter scope, same pattern as Orders) ──
+        $statsBase = clone $query;
+        $totalCustomers  = (clone $statsBase)->count();
+        $activeCustomers = (clone $statsBase)->where('status', 'active')->count();
+        $totalRevenue    = 0;
+        try {
+            $custIds = (clone $statsBase)->pluck('id');
+            $totalRevenue = \App\Models\Order::whereIn('customer_id', $custIds)->sum('total_amount');
+        } catch (\Throwable $e) {}
+
+        $customers = $query->withCount('orders')->latest()->paginate(20)->withQueryString();
         $employees = User::where('status', 'active')->get();
 
-        return view('customers.index', compact('customers', 'employees'));
+        return view('customers.index', compact(
+            'customers', 'employees', 'totalCustomers', 'activeCustomers', 'totalRevenue'
+        ));
     }
 
     public function create()

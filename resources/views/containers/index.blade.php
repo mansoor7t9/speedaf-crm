@@ -3,137 +3,172 @@
 @section('content')
 
 <style>
-.ctn-header { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
-.ctn-header h1 { font-size:1.5rem; font-weight:800; color:#0f172a; margin:0; }
-.ctn-header p { font-size:.8rem; color:#94a3b8; margin:2px 0 0; }
+/* ── Summary strip (matches By Air Orders) ─── */
+.oa-summary {
+    display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
+    background:linear-gradient(135deg, rgba(255,106,0,.07), rgba(255,106,0,.015));
+    border:1px solid var(--border);
+}
+.oa-summary-item { flex:1; padding:18px 24px; border-right:1px solid var(--border); }
+.oa-summary-item:last-child { border-right:none; }
+.oa-summary-value { font-size:1.5rem; font-weight:800; color:var(--dark); line-height:1; }
+.oa-summary-label { font-size:.66rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
 
-.ctn-filter { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; background:#fff; border:1px solid #f1f5f9; border-radius:14px; padding:16px 20px; margin-bottom:20px; }
-.ctn-filter label { display:block; font-size:.62rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px; }
-.ctn-filter select, .ctn-filter input { height:34px; font-size:.78rem; border-radius:8px; border:1px solid #e2e8f0; padding:0 12px; min-width:180px; }
+/* ── Dense data table (matches By Air Orders) ── */
+.filter-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end; }
+.filter-field label { display:block;font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
+.filter-field .form-control,
+.filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
+.filter-actions { display:flex;gap:8px; }
 
-.ctn-summary { display:flex; gap:0; margin-bottom:20px; border-radius:16px; overflow:hidden; background:linear-gradient(135deg, rgba(255,131,0,.08), rgba(255,131,0,.015)); border:1px solid #e2e8f0; }
-.ctn-summary-item { flex:1; padding:18px 24px; border-right:1px solid #e2e8f0; }
-.ctn-summary-item:last-child { border-right:none; }
-.ctn-summary-value { font-size:1.5rem; font-weight:800; color:#0f172a; line-height:1; }
-.ctn-summary-label { font-size:.66rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
+.crm-table-card { border:1px solid #f1f5f9;border-radius:12px;background:#fff;overflow:hidden; }
+.crm-table-wrap { overflow-x:auto; }
+.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1180px; }
+.crm-table thead th {
+    white-space:nowrap;
+    font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-muted);background:var(--bg-tint);padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;
+}
+.crm-table tbody td { padding:10px 12px;vertical-align:middle;border-bottom:1px solid var(--border);white-space:nowrap; }
+.crm-table tbody tr:nth-child(even) { background:#fdfcfa; }
+.crm-table tbody tr:hover { background:rgba(255,106,0,.05); }
+.order-num { font-weight:700;font-size:.82rem;color:var(--dark);text-decoration:none; }
+.order-num:hover { color:var(--primary); }
+.sub-code { font-size:.65rem;color:var(--text-muted);margin-top:2px; }
+.mini-badge { font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;white-space:nowrap; }
+.status-badge {
+    display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
+.status-badge .dot { width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0; }
+.cust-name { font-weight:700;font-size:.8rem;color:var(--dark); }
+.cust-sub { font-size:.68rem;color:var(--text-muted); }
+.track-code { font-size:.7rem;background:var(--primary-light);color:var(--primary-dark);padding:1px 6px;border-radius:4px;font-family:monospace; }
+.track-more { font-size:.65rem;color:var(--text-muted);margin-left:2px; }
+.row-actions { display:flex;gap:4px;align-items:center;flex-wrap:nowrap; }
+.icon-btn {
+    width:27px;height:27px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text-muted);
+    display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;
+    cursor:pointer;transition:all .15s;flex-shrink:0;
+}
+.icon-btn:hover { background:var(--bg-tint);color:var(--dark);border-color:#ffd8ad; }
+.crm-table-empty { padding:56px 20px;text-align:center; }
+.staff-chip { display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--dark); }
+.staff-avatar { width:20px;height:20px;border-radius:50%;background:var(--dark);color:var(--primary);font-size:.6rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
 
-.ctn-table-card { background:#fff; border:1px solid #f1f5f9; border-radius:14px; overflow:hidden; }
-.ctn-table-head { display:flex; justify-content:space-between; align-items:center; padding:18px 24px 12px; }
-.ctn-table-head .title { font-size:.86rem; font-weight:800; color:#0f172a; }
-.ctn-table-head .meta { font-size:.72rem; color:#94a3b8; }
-.ctn-table { width:100%; border-collapse:collapse; font-size:.8rem; }
-.ctn-table thead th { font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:#94a3b8; padding:9px 24px; border-bottom:1px solid #e2e8f0; text-align:center; }
-.ctn-table tbody td { padding:10px 24px; text-align:center; border-bottom:1px solid #f1f5f9; }
-.ctn-table tbody tr:nth-child(even) { background:#fbfcfe; }
-.ctn-empty { padding:56px 20px; text-align:center; color:#cbd5e1; }
+.ctn-table-meta { padding:14px 20px 0; font-size:.76rem; color:#94a3b8; }
 
 /* Modal */
 .ctn-field-label { font-size:.74rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
-.ctn-list-card { border:1px solid #e2e8f0; border-radius:12px; max-height:260px; overflow-y:auto; }
+.ctn-list-card { border:1px solid #e2e8f0; border-radius:12px; max-height:280px; overflow-y:auto; }
 .ctn-list-row { display:flex; align-items:center; gap:14px; padding:12px 16px; border-bottom:1px solid #f8fafc; cursor:pointer; }
 .ctn-list-row:last-child { border-bottom:none; }
 .ctn-list-row input[type=checkbox] { width:18px; height:18px; accent-color:#ff8300; flex-shrink:0; }
 .ctn-list-row .info { flex:1; }
 .ctn-list-row .ord { font-weight:700; font-size:.82rem; color:#0f172a; }
 .ctn-list-row .goods { font-size:.72rem; color:#94a3b8; }
-.ctn-list-row .wt { font-weight:700; font-size:.8rem; color:#475569; }
+.ctn-list-row .cn { font-size:.68rem; color:#10b981; font-weight:700; margin-top:1px; }
+.ctn-list-row .metrics { text-align:right; flex-shrink:0; }
+.ctn-list-row .metrics .wt { font-weight:700; font-size:.8rem; color:#475569; }
+.ctn-list-row .metrics .cbm { font-size:.68rem; color:#94a3b8; }
 .ctn-sel-count { font-size:.76rem; font-weight:700; color:#ff8300; margin-top:8px; }
 </style>
 
-<div class="ctn-header">
-    <div>
-        <h1><i class="bi bi-box-seam-fill me-2" style="color:#ff8300;"></i>Containers</h1>
-        <p>Search a container to see its shipments, or dispatch a new container from Inbound orders.</p>
-    </div>
-    <button type="button" class="btn btn-crm" data-bs-toggle="modal" data-bs-target="#newContainerModal">
-        <i class="bi bi-plus me-1"></i>New Container Dispatch
-    </button>
-</div>
-
-<form method="GET" class="ctn-filter">
-    <div>
-        <label>Container Number</label>
-        <select name="container_number" class="form-select" onchange="this.form.submit()">
-            <option value="">Select a container...</option>
-            @foreach($containerNumbers as $cn)
-            <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>{{ $cn }}</option>
-            @endforeach
-        </select>
-    </div>
-    <div>
-        <label>Vessel</label>
-        <select name="vessel_name" class="form-select">
-            <option value="">All Vessels</option>
-            @foreach($vesselNames as $v)
-            <option value="{{ $v }}" {{ request('vessel_name')===$v?'selected':'' }}>{{ $v }}</option>
-            @endforeach
-        </select>
-    </div>
-    <div>
-        <label>Status</label>
-        <select name="status" class="form-select">
-            <option value="">All Status</option>
-            @foreach($seaLabels as $k => $l)
-            <option value="{{ $k }}" {{ request('status')===$k?'selected':'' }}>{{ $l }}</option>
-            @endforeach
-        </select>
-    </div>
-    <div class="d-flex gap-2">
-        <button class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
-        <a href="{{ route('containers.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
+<form method="GET" class="card mb-3 p-3">
+    <div class="filter-grid">
+        <div class="filter-field">
+            <label>Container Number</label>
+            <select name="container_number" class="form-select">
+                <option value="">Select a container...</option>
+                @foreach($containerNumbers as $cn)
+                <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>{{ $cn }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-field">
+            <label>Vessel</label>
+            <select name="vessel_name" class="form-select">
+                <option value="">All Vessels</option>
+                @foreach($vesselNames as $v)
+                <option value="{{ $v }}" {{ request('vessel_name')===$v?'selected':'' }}>{{ $v }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-field">
+            <label>Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                @foreach($seaLabels as $k => $l)
+                <option value="{{ $k }}" {{ request('status')===$k?'selected':'' }}>{{ $l }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
+                <a href="{{ route('containers.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
+            </div>
+        </div>
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <button type="button" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;" data-bs-toggle="modal" data-bs-target="#newContainerModal">
+                <i class="bi bi-plus me-1"></i>New Container Dispatch
+            </button>
+        </div>
     </div>
 </form>
 
-<div class="ctn-summary">
-    <div class="ctn-summary-item">
-        <div class="ctn-summary-value">{{ $totals['count'] }}</div>
-        <div class="ctn-summary-label">Shipments in Container</div>
+<div class="oa-summary">
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ $totals['count'] }}</div>
+        <div class="oa-summary-label">Shipments in Container</div>
     </div>
-    <div class="ctn-summary-item">
-        <div class="ctn-summary-value">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
-        <div class="ctn-summary-label">Total Gross Weight</div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
+        <div class="oa-summary-label">Total Gross Weight</div>
     </div>
-    <div class="ctn-summary-item">
-        <div class="ctn-summary-value">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
-        <div class="ctn-summary-label">Total CBM</div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
+        <div class="oa-summary-label">Total CBM</div>
     </div>
-    <div class="ctn-summary-item">
-        <div class="ctn-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-        <div class="ctn-summary-label">Total Revenue</div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+        <div class="oa-summary-label">Total Revenue</div>
     </div>
 </div>
 
-<div class="ctn-table-card">
-    <div class="ctn-table-head">
-        <div class="title">{{ request('container_number') ?: 'No container selected' }}{{ $orders->count() ? ' — '.$orders->count().' Shipment'.($orders->count()>1?'s':'') : '' }}</div>
-        @if($containerMeta)
-        <div class="meta">
-            Vessel: {{ $containerMeta['vessel_name'] ?? '—' }}
-            &nbsp;•&nbsp; Dispatched {{ $containerMeta['etd_date'] ? \Carbon\Carbon::parse($containerMeta['etd_date'])->format('d M Y') : '—' }}
-            &nbsp;•&nbsp; ETA Customs {{ $containerMeta['eta_date'] ? \Carbon\Carbon::parse($containerMeta['eta_date'])->format('d M Y') : '—' }}
-        </div>
-        @endif
+<div class="crm-table-card">
+    @if($containerMeta)
+    <div class="ctn-table-meta">
+        <strong style="color:var(--dark);">{{ $containerMeta['container_number'] }}</strong>
+        &nbsp;•&nbsp; Vessel: {{ $containerMeta['vessel_name'] ?? '—' }}
+        &nbsp;•&nbsp; Dispatched {{ $containerMeta['etd_date'] ? \Carbon\Carbon::parse($containerMeta['etd_date'])->format('d M Y') : '—' }}
+        &nbsp;•&nbsp; ETA Customs {{ $containerMeta['eta_date'] ? \Carbon\Carbon::parse($containerMeta['eta_date'])->format('d M Y') : '—' }}
     </div>
+    @endif
 
     @if($orders->isEmpty())
-    <div class="ctn-empty">
-        <i class="bi bi-box-seam" style="font-size:2rem;color:#e2e8f0;"></i>
-        <p class="mt-2 mb-0">{{ request('container_number') ? 'No shipments found for this container.' : 'Select a container above to see its shipments.' }}</p>
+    <div class="crm-table-empty">
+        <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
+        <div style="color:#94a3b8;font-size:.88rem;">{{ request('container_number') ? 'No shipments found for this container.' : 'Select a container above to see its shipments.' }}</div>
     </div>
     @else
-    <div style="overflow-x:auto;">
-    <table class="ctn-table">
+    <div class="crm-table-wrap">
+    <table class="crm-table">
         <thead>
             <tr>
                 <th>Order #</th>
                 <th>CN Tracking</th>
                 <th>Customer</th>
                 <th>Goods</th>
-                <th>Qty</th>
-                <th>Weight</th>
-                <th>CBM</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Weight</th>
+                <th class="text-end">CBM</th>
                 <th>Status</th>
+                <th>Sales</th>
                 <th>ETA</th>
+                <th style="width:60px;">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -143,15 +178,31 @@
             $sc = $seaColors[$order->sea_status ?? 'pending'] ?? '#94a3b8';
         @endphp
         <tr>
-            <td><a href="{{ route('sea.show', $order) }}" class="order-num">{{ $order->order_number }}</a></td>
+            <td>
+                <a href="{{ route('sea.show', $order) }}" class="order-num">{{ $order->order_number }}</a>
+                @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
+            </td>
             <td>{{ $firstItem->china_tracking_number ?? '—' }}</td>
-            <td>{{ $order->customer->name ?? 'Deleted Customer' }}</td>
+            <td>
+                <div class="cust-name">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
+                <div class="cust-sub">{{ $order->customer->mobile ?? '' }}</div>
+            </td>
             <td>{{ $firstItem->product_name ?? '—' }}</td>
-            <td>{{ $order->items->sum('quantity') ?: '—' }}</td>
-            <td>{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
-            <td>{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
-            <td><span class="status-text" style="color:{{ $sc }};"><span class="status-dot" style="background:{{ $sc }};"></span>{{ $seaLabels[$order->sea_status ?? 'pending'] ?? $order->sea_status }}</span></td>
+            <td class="text-end">{{ $order->items->sum('quantity') ?: '—' }}</td>
+            <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
+            <td class="text-end">{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
+            <td><span class="status-badge" style="background:{{ $sc }}1a;color:{{ $sc }};"><span class="dot" style="background:{{ $sc }};"></span>{{ $seaLabels[$order->sea_status ?? 'pending'] ?? $order->sea_status }}</span></td>
+            <td>
+                @if($order->assignedTo)
+                <span class="staff-chip"><span class="staff-avatar">{{ strtoupper(substr($order->assignedTo->name,0,1)) }}</span>{{ $order->assignedTo->name }}</span>
+                @else — @endif
+            </td>
             <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '—' }}</td>
+            <td>
+                <div class="row-actions">
+                    <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
+                </div>
+            </td>
         </tr>
         @endforeach
         </tbody>
@@ -232,8 +283,12 @@ function ctnRenderList() {
     card.innerHTML = ctnInboundOrders.map(function(o) {
         return '<label class="ctn-list-row">' +
             '<input type="checkbox" value="' + o.order_number + '" onchange="ctnToggle(this)">' +
-            '<div class="info"><div class="ord">' + o.order_number + ' &bull; ' + o.customer + '</div><div class="goods">' + o.goods + '</div></div>' +
-            '<div class="wt">' + o.weight + '</div>' +
+            '<div class="info">' +
+                '<div class="ord">' + o.order_number + ' &bull; ' + o.customer + '</div>' +
+                '<div class="goods">' + o.goods + '</div>' +
+                (o.cn_tracking ? '<div class="cn">CN: ' + o.cn_tracking + '</div>' : '') +
+            '</div>' +
+            '<div class="metrics"><div class="wt">' + o.weight + '</div><div class="cbm">' + o.cbm + ' CBM</div></div>' +
         '</label>';
     }).join('');
     ctnUpdateCount();

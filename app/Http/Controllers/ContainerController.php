@@ -92,6 +92,8 @@ class ContainerController extends Controller
                     'customer'     => $o->customer->name ?? 'Deleted Customer',
                     'goods'        => $firstItem->product_name ?? '—',
                     'weight'       => $o->total_weight_kg > 0 ? number_format($o->total_weight_kg, 2) . ' kg' : '—',
+                    'cn_tracking'  => $firstItem->china_tracking_number ?? null,
+                    'cbm'          => $o->total_cbm > 0 ? number_format($o->total_cbm, 3) : '—',
                 ];
             })->values(),
         ]);

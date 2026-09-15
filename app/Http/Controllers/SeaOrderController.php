@@ -169,6 +169,19 @@ class SeaOrderController extends Controller
             $customerId = $customer->id;
         }
 
+        // Cost/Sell rate (charge-unit-wise) so profit & loss can be worked out later.
+        // For quantity-based units (piece / all_in) we already have enough info at
+        // quick-create time to compute a total + profit; kg/cbm units need the
+        // weight/CBM entered on the full edit form before a total can be known.
+        $chargeUnit = $request->charge_unit ?? 'kg';
+        $sellRate   = floatval($request->charge_rate ?? 0);
+        $costRate   = floatval($request->cost_rate ?? 0);
+        $qty        = floatval($request->input('items.0.quantity', 1)) ?: 1;
+        $basis      = $chargeUnit === 'all_in' ? 1 : $qty;
+        $quickTotalAmt  = in_array($chargeUnit, ['piece','all_in']) ? $sellRate * $basis : 0;
+        $quickTotalCost = in_array($chargeUnit, ['piece','all_in']) ? $costRate * $basis : 0;
+        $quickProfit    = $quickTotalAmt - $quickTotalCost;
+
         $order = Order::create([
             'order_number'   => Order::generateNumber(),
             'cple_tracking_number' => Order::generateCpleTracking('sea'),
@@ -188,8 +201,12 @@ class SeaOrderController extends Controller
             'eta_date'       => $request->eta_date,
             'total_cbm'      => $request->total_cbm ?? 0,
             'rate_per_cbm'   => $request->rate_per_cbm ?? 0,
-            'charge_unit'    => $request->charge_unit ?? 'kg',
-            'charge_rate'    => $request->charge_rate ?? 0,
+            'charge_unit'    => $chargeUnit,
+            'charge_rate'    => $sellRate,
+            'cost_rate'      => $costRate,
+            'total_amount'   => $quickTotalAmt,
+            'profit_amount'  => $quickProfit > 0 ? $quickProfit : 0,
+            'loss_amount'    => $quickProfit < 0 ? abs($quickProfit) : 0,
             'costing_team'   => $request->costing_team ?: null,
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),

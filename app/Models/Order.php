@@ -50,6 +50,11 @@ class Order extends Model {
                     $t->decimal('charge_rate', 12, 2)->nullable()->default(0);
                 });
             }
+            if (!Schema::hasColumn('orders', 'cost_rate')) {
+                Schema::table('orders', function ($t) {
+                    $t->decimal('cost_rate', 12, 2)->nullable()->default(0); // cost per charge_unit, for profit/loss
+                });
+            }
         } catch (\Throwable $e) {}
     }
 
@@ -70,7 +75,7 @@ class Order extends Model {
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
-        'charge_unit','charge_rate','costing_team',
+        'charge_unit','charge_rate','cost_rate','costing_team',
         'additional_charges','additional_charges_note',
         'customs_charges','handling_charges','delivery_charges',
         'total_weight_kg','total_chargeable_weight','total_cbm','total_pieces',

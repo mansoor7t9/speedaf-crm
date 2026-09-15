@@ -440,23 +440,28 @@ $totalQty = $order->items->sum('quantity');
         <hr class="my-3">
         <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Charges</div>
         <div class="row g-3">
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label class="field-label">Charge Unit *</label>
-            <select name="charge_unit" class="form-select" required>
+            <select name="charge_unit" id="sm_chargeUnit" class="form-select" required onchange="smCalcTotal()">
               <option value="kg">Per KG</option>
               <option value="piece">Per Piece</option>
               <option value="cbm">Per CBM</option>
               <option value="all_in">All In (flat rate)</option>
             </select>
           </div>
-          <div class="col-md-4">
-            <label class="field-label">Charge Rate (PKR) *</label>
-            <input type="number" step="0.01" name="charge_rate" class="form-control" placeholder="0.00" required>
+          <div class="col-md-3">
+            <label class="field-label" style="color:#ef4444;">Cost Rate (PKR)</label>
+            <input type="number" step="0.01" name="cost_rate" id="sm_costRate" class="form-control" placeholder="0.00" oninput="smCalcTotal()">
           </div>
-          <div class="col-md-4">
-            <label class="field-label">Total Amount (PKR)</label>
-            <input type="text" class="form-control" placeholder="Auto-calculated" disabled>
+          <div class="col-md-3">
+            <label class="field-label" style="color:#10b981;">Sell Rate (PKR) *</label>
+            <input type="number" step="0.01" name="charge_rate" id="sm_sellRate" class="form-control" placeholder="0.00" required oninput="smCalcTotal()">
           </div>
+          <div class="col-md-3">
+            <label class="field-label">Est. Profit (PKR)</label>
+            <input type="text" id="sm_profitPreview" class="form-control" placeholder="—" disabled>
+          </div>
+          <div class="col-12" id="sm_totalHint" style="font-size:.7rem;color:#94a3b8;"></div>
           <div class="col-12">
             <label class="field-label">Cargo Description</label>
             <textarea name="cargo_description" class="form-control" rows="2" placeholder="e.g. Garments, Machinery parts..."></textarea>
@@ -523,6 +528,27 @@ function smClearCustomer() {
     document.getElementById('sm_selectedCustomerId').value = '';
     document.getElementById('sm_customerSearch').value = '';
     document.getElementById('sm_selectedCard').style.display = 'none';
+}
+
+function smCalcTotal() {
+    const unit = document.getElementById('sm_chargeUnit').value;
+    const cost = parseFloat(document.getElementById('sm_costRate').value) || 0;
+    const sell = parseFloat(document.getElementById('sm_sellRate').value) || 0;
+    const qtyEl = document.querySelector('[name="items[0][quantity]"]');
+    const qty = parseFloat(qtyEl && qtyEl.value) || 1;
+    const profitEl = document.getElementById('sm_profitPreview');
+    const hint = document.getElementById('sm_totalHint');
+
+    if (unit === 'piece' || unit === 'all_in') {
+        const basis = unit === 'all_in' ? 1 : qty;
+        const profit = (sell - cost) * basis;
+        profitEl.value = 'PKR ' + profit.toLocaleString(undefined,{maximumFractionDigits:2});
+        profitEl.style.color = profit >= 0 ? '#10b981' : '#ef4444';
+        hint.textContent = 'Estimated on ' + (unit === 'all_in' ? 'flat rate' : (qty + ' pcs')) + '. Total & profit are saved automatically.';
+    } else {
+        profitEl.value = '—';
+        hint.textContent = 'Enter weight/CBM on the full order form to auto-calculate total & profit for ' + (unit === 'kg' ? 'per-KG' : 'per-CBM') + ' charges.';
+    }
 }
 
 document.addEventListener('click', e => {

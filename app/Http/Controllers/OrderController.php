@@ -88,7 +88,9 @@ class OrderController extends Controller
             'profit' => (clone $query)->sum('profit_amount'),
         ];
 
-        $orders = $query->latest()->paginate(20)->withQueryString();
+        $perPage = (int) $request->get('per_page', 20);
+        $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
+        $orders = $query->latest()->paginate($perPage)->withQueryString();
         // Recalculate totals for orders with zero amount
         foreach ($orders as $o) {
             if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();

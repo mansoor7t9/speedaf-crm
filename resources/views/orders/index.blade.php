@@ -7,22 +7,6 @@ input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none;margin:0; }
 input[type=number] { -moz-appearance:textfield; }
 
-.order-card {
-    background:#fff;
-    border:1px solid #f1f5f9;
-    border-radius:12px;
-    overflow:hidden;
-    transition:box-shadow .15s, transform .15s;
-    margin-bottom:8px;
-}
-.order-card:hover {
-    box-shadow:0 4px 16px rgba(0,0,0,.07);
-    transform:translateY(-1px);
-}
-.next-btn {
-    font-size:.72rem;padding:4px 12px;border-radius:20px;
-    font-weight:600;cursor:pointer;border:none;transition:all .15s;white-space:nowrap;
-}
 .del-btn {
     width:26px;height:26px;border-radius:6px;
     border:1px solid rgba(239,68,68,.3);
@@ -34,64 +18,92 @@ input[type=number] { -moz-appearance:textfield; }
 .filter-form .form-control,
 .filter-form .form-select { height:34px;font-size:.78rem;border-radius:8px; }
 .filter-form .btn { height:34px;font-size:.78rem;border-radius:8px; }
-.pipe-pill {
-    display:inline-flex;flex-direction:column;align-items:center;
-    padding:8px 6px;border-radius:10px;text-decoration:none;
-    transition:all .15s;min-width:72px;flex:1;
-}
-.pipe-pill:hover { transform:translateY(-1px); }
 
 /* ── Dense data table (Speedaf OPA-style) ───────────────── */
 .filter-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end; }
-.filter-field label { display:block;font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
+.filter-field label { display:block;font-size:.62rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
 .filter-field .form-control,
 .filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
 .filter-actions { display:flex;gap:8px; }
-.quick-dates { display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9; }
+.quick-dates { display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border); }
 .quick-date-btn {
     font-size:.72rem;padding:5px 14px;border-radius:7px;text-decoration:none;font-weight:700;
-    border:1.5px solid #e2e8f0;background:#fff;color:#64748b;transition:all .15s;
+    border:1.5px solid var(--border);background:#fff;color:var(--text-muted);transition:all .15s;
 }
-.quick-date-btn.active { background:#ff8300;color:#fff;border-color:#ff8300; }
+.quick-date-btn.active { background:var(--primary);color:#fff;border-color:var(--primary); }
 
-.crm-table-card { border:1px solid #f1f5f9;border-radius:12px;background:#fff;overflow:hidden; }
-.crm-table-wrap { overflow-x:auto; }
-.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1080px; }
-.crm-table thead th {
-    position:sticky;top:0;background:#fafafa;z-index:1;white-space:nowrap;
-    font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
-    color:#94a3b8;padding:9px 12px;border-bottom:1px solid #e2e8f0;text-align:left;
+/* ── Summary strip ─────────────────────────── */
+.oa-summary {
+    display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
+    background:linear-gradient(135deg, rgba(255,106,0,.07), rgba(255,106,0,.015));
+    border:1px solid var(--border);
 }
-.crm-table tbody td { padding:8px 12px;vertical-align:middle;border-bottom:1px solid #f1f5f9;white-space:nowrap; }
-.crm-table tbody tr:nth-child(even) { background:#fbfcfe; }
-.crm-table tbody tr:hover { background:#fff7ed; }
-.order-num { font-weight:700;font-size:.82rem;color:#0f172a;text-decoration:none; }
-.order-num:hover { color:#ff8300; }
-.sub-code { font-size:.65rem;color:#94a3b8;margin-top:2px; }
+.oa-summary-item { flex:1; padding:18px 24px; border-right:1px solid var(--border); }
+.oa-summary-item:last-child { border-right:none; }
+.oa-summary-value { font-size:1.5rem; font-weight:800; color:var(--dark); line-height:1; }
+.oa-summary-label { font-size:.66rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
+
+/* ── Unified pipeline + table card ─────────── */
+.oa-card { background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+.oa-pipeline { display:flex; gap:4px; padding:14px 20px; overflow-x:auto; border-bottom:1px solid var(--border); }
+.oa-pipeline::-webkit-scrollbar { height:0; }
+.oa-tab {
+    display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px;
+    font-size:.78rem; font-weight:700; color:var(--text-muted); text-decoration:none; white-space:nowrap;
+    transition:all .15s;
+}
+.oa-tab:hover { background:var(--bg); color:var(--dark); }
+.oa-tab.active { background:var(--primary); color:#fff; box-shadow:0 2px 8px rgba(255,106,0,.3); }
+.oa-tab .cnt { font-size:.68rem; opacity:.75; font-weight:700; }
+.oa-tab.active .cnt { opacity:.9; }
+
+.oa-toolbar { display:flex; align-items:center; justify-content:space-between; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg); flex-wrap:wrap; gap:10px; }
+.oa-toolbar-text { font-size:.76rem; color:var(--text-muted); font-weight:600; }
+.oa-perpage { display:flex; align-items:center; gap:6px; font-size:.76rem; color:var(--text-muted); font-weight:600; }
+.oa-perpage select { height:28px; font-size:.74rem; border-radius:6px; border:1px solid var(--border); padding:0 6px; }
+
+.crm-table-wrap { overflow-x:auto; }
+.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1180px; }
+.crm-table thead th {
+    white-space:nowrap;
+    font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-muted);background:var(--bg);padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;
+}
+.crm-table tbody td { padding:10px 12px;vertical-align:middle;border-bottom:1px solid var(--border);white-space:nowrap; }
+.crm-table tbody tr:nth-child(even) { background:#fdfcfa; }
+.crm-table tbody tr:hover { background:rgba(255,106,0,.05); }
+.order-num { font-weight:700;font-size:.82rem;color:var(--dark);text-decoration:none; }
+.order-num:hover { color:var(--primary); }
+.sub-code { font-size:.65rem;color:var(--text-muted);margin-top:2px; }
 .mini-badge { font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;white-space:nowrap; }
-.status-text { font-size:.76rem;font-weight:700;display:inline-flex;align-items:center;gap:5px; }
-.status-dot { width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0; }
-.cust-name { font-weight:600;font-size:.8rem;color:#0f172a; }
-.cust-sub { font-size:.68rem;color:#94a3b8; }
-.track-code { font-size:.7rem;background:#fff7ed;color:#ff8300;padding:1px 6px;border-radius:4px;font-family:monospace; }
-.track-more { font-size:.65rem;color:#94a3b8;margin-left:2px; }
+.status-badge {
+    display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
+.status-badge .dot { width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0; }
+.cust-name { font-weight:700;font-size:.8rem;color:var(--dark); }
+.cust-sub { font-size:.68rem;color:var(--text-muted); }
+.track-code { font-size:.7rem;background:var(--primary-light);color:var(--primary-dark);padding:1px 6px;border-radius:4px;font-family:monospace; }
+.track-more { font-size:.65rem;color:var(--text-muted);margin-left:2px; }
 .row-actions { display:flex;gap:4px;align-items:center;flex-wrap:nowrap; }
 .icon-btn {
-    width:26px;height:26px;border-radius:6px;border:1px solid #e2e8f0;background:#fff;color:#64748b;
+    width:27px;height:27px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text-muted);
     display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;
     cursor:pointer;transition:all .15s;flex-shrink:0;
 }
-.icon-btn:hover { background:#f8fafc;color:#0f172a;border-color:#cbd5e1; }
+.icon-btn:hover { background:var(--bg);color:var(--dark);border-color:#ffd8ad; }
 .icon-btn.next-icon { color:#fff;border:none;box-shadow:0 2px 6px rgba(0,0,0,.15); }
 .icon-btn.del-icon { border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444; }
 .icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }
 .crm-table-empty { padding:56px 20px;text-align:center; }
+.staff-chip { display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--dark); }
+.staff-avatar { width:20px;height:20px;border-radius:50%;background:var(--dark);color:var(--primary);font-size:.6rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
 </style>
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Orders</h1>
-        <p class="page-subtitle">China to Pakistan shipment management</p>
+        <h1 class="page-title">By Air Orders</h1>
+        <p class="page-subtitle">China to Pakistan air freight waybills</p>
     </div>
     <div class="d-flex gap-2">
         <div class="dropdown">
@@ -109,39 +121,20 @@ input[type=number] { -moz-appearance:textfield; }
     </div>
 </div>
 
-{{-- Pipeline Stats --}}
-<div class="d-flex gap-2 mb-4 overflow-auto pb-1">
-    @php
-    $allCount = array_sum(array_values($stats));
-    $pipes = [
-        [null,                  'All',       $allCount,                         '#0f172a'],
-        ['pending',             'Pending',   $stats['pending']??0,              '#94a3b8'],
-        ['shipment_inbound',    'Inbound',   $stats['shipment_inbound']??0,     '#ff8300'],
-        ['clearance_in_process','Clearance', $stats['clearance_in_process']??0, '#0ea5e9'],
-        ['delivery_to_airport', 'Airport',   $stats['delivery_to_airport']??0,  '#8b5cf6'],
-        ['flight_departed',     'Departed',  $stats['flight_departed']??0,      '#6366f1'],
-        ['customs',             'Customs',   $stats['customs']??0,              '#f59e0b'],
-        ['khi_warehouse',       'KHI WH',   $stats['khi_warehouse']??0,        '#10b981'],
-        ['payment_received',    'Payment',  $stats['payment_received']??0,      '#f59e0b'],
-        ['departed_for_tcs',    'TCS',      $stats['departed_for_tcs']??0,      '#8b5cf6'],
-        ['delivered',           'Delivered',$stats['delivered']??0,             '#10b981'],
-    ];
-    $activeStatus = request('status');
-    @endphp
-    @foreach($pipes as [$status,$label,$count,$color])
-    @php
-        $isActive = $status === null ? !$activeStatus : $activeStatus === $status;
-        $url      = $status ? route('orders.index').'?status='.$status : route('orders.index');
-    @endphp
-    <a href="{{ $url }}"
-       class="pipe-pill"
-       style="background:{{ $isActive ? $color : ($count>0 ? $color.'12' : '#f8fafc') }};
-              border:1.5px solid {{ $isActive ? $color : 'transparent' }};
-              box-shadow:{{ $isActive ? '0 3px 10px '.$color.'40' : 'none' }};">
-        <span style="font-size:1.3rem;font-weight:800;color:{{ $isActive ? '#fff' : ($count>0 ? $color : '#cbd5e1') }};line-height:1;">{{ $count }}</span>
-        <span style="font-size:.6rem;font-weight:700;color:{{ $isActive ? 'rgba(255,255,255,.85)' : '#94a3b8' }};text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">{{ $label }}</span>
-    </a>
-    @endforeach
+{{-- Summary strip --}}
+<div class="oa-summary">
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ $totals['count'] }}</div>
+        <div class="oa-summary-label">Total Waybills</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
+        <div class="oa-summary-label">Total Charge Weight</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+        <div class="oa-summary-label">Total Revenue</div>
+    </div>
 </div>
 
 {{-- Filters --}}
@@ -151,7 +144,7 @@ input[type=number] { -moz-appearance:textfield; }
             <label>Search</label>
             <div class="input-group">
                 <span class="input-group-text border-end-0 bg-white" style="height:34px;"><i class="bi bi-search" style="font-size:.75rem;color:#94a3b8;"></i></span>
-                <input type="text" name="search" class="form-control border-start-0" placeholder="Order #, customer..." value="{{ request('search') }}" style="height:34px;">
+                <input type="text" name="search" class="form-control border-start-0" placeholder="Waybill #, customer..." value="{{ request('search') }}" style="height:34px;">
             </div>
         </div>
         <div class="filter-field">
@@ -159,15 +152,15 @@ input[type=number] { -moz-appearance:textfield; }
             <select name="status" class="form-select">
                 <option value="">All Status</option>
                 @foreach([
-                    'pending'=>'Pending',
+                    'pending'=>'Book Parcel',
                     'shipment_inbound'=>'Inbound',
                     'clearance_in_process'=>'Clearance',
-                    'delivery_to_airport'=>'To Airport',
+                    'delivery_to_airport'=>'Outbound',
                     'flight_departed'=>'Departed',
-                    'customs'=>'Customs',
+                    'customs'=>'PK Customs',
                     'khi_warehouse'=>'KHI WH',
                     'payment_received'=>'Payment',
-                    'departed_for_tcs'=>'TCS',
+                    'departed_for_tcs'=>'Last Mile',
                     'delivered'=>'Delivered',
                 ] as $v=>$l)
                 <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
@@ -211,29 +204,71 @@ input[type=number] { -moz-appearance:textfield; }
         @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
         <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ $isActive?'active':'' }}">{{ $lbl }}</a>
         @endforeach
-        <div class="ms-auto" style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;align-self:center;">
-            {{ $totals['count'] }} shipments &middot;
-            <span style="color:#ff8300;">{{ number_format($totals['weight'],2) }} kg</span> &middot;
-            <span style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</span>
-        </div>
     </div>
 </div>
 
-{{-- Orders Table --}}
-<div class="crm-table-card">
+{{-- Unified pipeline + table card --}}
+<div class="oa-card">
+
+    {{-- Status pipeline --}}
+    <div class="oa-pipeline">
+        @php
+        $allCount = array_sum(array_values($stats));
+        $pipes = [
+            [null,                  'All',        $allCount],
+            ['pending',             'Book Parcel',$stats['pending']??0],
+            ['shipment_inbound',    'Inbound',    $stats['shipment_inbound']??0],
+            ['clearance_in_process','Clearance',  $stats['clearance_in_process']??0],
+            ['delivery_to_airport', 'Outbound',   $stats['delivery_to_airport']??0],
+            ['flight_departed',     'Departed',   $stats['flight_departed']??0],
+            ['customs',             'PK Customs', $stats['customs']??0],
+            ['khi_warehouse',       'KHI WH',     $stats['khi_warehouse']??0],
+            ['payment_received',    'Payment',    $stats['payment_received']??0],
+            ['departed_for_tcs',    'Last Mile',  $stats['departed_for_tcs']??0],
+            ['delivered',           'Delivered',  $stats['delivered']??0],
+        ];
+        $activeStatus = request('status');
+        @endphp
+        @foreach($pipes as [$status,$label,$count])
+        @php
+            $isActive = $status === null ? !$activeStatus : $activeStatus === $status;
+            $url      = $status ? route('orders.index').'?status='.$status : route('orders.index');
+        @endphp
+        <a href="{{ $url }}" class="oa-tab {{ $isActive ? 'active' : '' }}">
+            {{ $label }} <span class="cnt">{{ $count }}</span>
+        </a>
+        @endforeach
+    </div>
+
+    {{-- Toolbar --}}
+    <div class="oa-toolbar">
+        <div class="oa-toolbar-text">Showing {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} waybills</div>
+        <div class="oa-perpage">
+            Rows per page
+            <select onchange="const u=new URL(window.location);u.searchParams.set('per_page',this.value);u.searchParams.delete('page');window.location=u;">
+                @foreach([10,20,25,50,100] as $pp)
+                <option value="{{ $pp }}" {{ (int)request('per_page',20)===$pp?'selected':'' }}>{{ $pp }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
 <div class="crm-table-wrap">
 <table class="crm-table">
     <thead>
         <tr>
             <th style="width:28px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
-            <th>Order #</th>
+            <th>Waybill Number</th>
             <th>Tracking</th>
-            <th>Status</th>
-            <th>Customer</th>
-            <th class="text-end">Weight</th>
-            <th class="text-end">Amount</th>
-            <th>Staff</th>
+            <th>Waybill Status</th>
+            <th>Customer Name</th>
+            <th>Cus Acc No.</th>
             <th>Order Date</th>
+            <th>Inbound Date</th>
+            <th class="text-end">Gross Wt</th>
+            <th class="text-end">Charge Wt</th>
+            <th class="text-end">Total Amount</th>
+            <th>Sales</th>
             <th style="width:150px;">Actions</th>
         </tr>
     </thead>
@@ -252,6 +287,12 @@ $statusColors = [
     'flight_departed'=>'#6366f1','customs'=>'#f59e0b',
     'khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b',
     'departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444',
+];
+$statusLabelsShort = [
+    'pending'=>'Book Parcel','shipment_inbound'=>'Inbound','clearance_in_process'=>'Clearance',
+    'delivery_to_airport'=>'Outbound','flight_departed'=>'Departed','customs'=>'PK Customs',
+    'khi_warehouse'=>'KHI WH','payment_received'=>'Payment','departed_for_tcs'=>'Last Mile',
+    'delivered'=>'Delivered','cancelled'=>'Cancelled',
 ];
 $sColor = $statusColors[$order->status] ?? '#94a3b8';
 $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
@@ -274,15 +315,22 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                 @if($order->tcs_tracking_number)<code class="track-code" style="background:rgba(16,185,129,.08);color:#10b981;">{{ $order->local_courier ?? 'TCS' }}: {{ $order->tcs_tracking_number }}</code>@endif
                 @if($totalItems > 1)<span class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</span>@endif
             </td>
-            <td><span class="status-text" style="color:{{ $sColor }};"><span class="status-dot" style="background:{{ $sColor }};"></span>{{ $order->status_label }}</span></td>
+            <td><span class="status-badge" style="background:{{ $sColor }}1a;color:{{ $sColor }};"><span class="dot" style="background:{{ $sColor }};"></span>{{ $statusLabelsShort[$order->status] ?? $order->status_label }}</span></td>
             <td>
                 <div class="cust-name">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
                 <div class="cust-sub">{{ $order->customer->mobile ?? '' }}</div>
             </td>
+            <td>{{ $order->customer->customer_code ?? '—' }}</td>
+            <td>{{ $order->order_date ? $order->order_date->format('d M Y') : $order->created_at->format('d M Y') }}</td>
+            <td>{{ $order->inbound_date ? $order->inbound_date->format('d M Y') : '—' }}</td>
             <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
-            <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
-            <td>{{ $order->assignedTo->name ?? '—' }}</td>
-            <td>{{ $order->created_at->format('d M Y') }}</td>
+            <td class="text-end">{{ $order->total_chargeable_weight > 0 ? number_format($order->total_chargeable_weight,2).' kg' : '—' }}</td>
+            <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'var(--primary)':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
+            <td>
+                @if($order->assignedTo)
+                <span class="staff-chip"><span class="staff-avatar">{{ strtoupper(substr($order->assignedTo->name,0,1)) }}</span>{{ $order->assignedTo->name }}</span>
+                @else — @endif
+            </td>
             <td>
                 <div class="row-actions">
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
@@ -308,7 +356,7 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
         </tr>
 @empty
         <tr>
-            <td colspan="10">
+            <td colspan="13">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
@@ -320,10 +368,10 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
     </tbody>
 </table>
 </div>
-</div>
+</div>{{-- /.oa-card --}}
 
 <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
-    <div style="font-size:.78rem;color:#94a3b8;">Total {{ $orders->total() }} orders</div>
+    <div style="font-size:.78rem;color:#94a3b8;">Total {{ $orders->total() }} waybills</div>
     @if($orders->hasPages())
     {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
     @endif

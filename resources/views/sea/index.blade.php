@@ -16,7 +16,7 @@
 /* ── Summary strip (matches By Air Orders) ─── */
 .oa-summary {
     display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
-    background:linear-gradient(135deg, rgba(14,165,233,.08), rgba(14,165,233,.015));
+    background:linear-gradient(135deg, rgba(255,131,0,.08), rgba(255,131,0,.015));
     border:1px solid var(--border);
 }
 .oa-summary-item { flex:1; padding:18px 24px; border-right:1px solid var(--border); }
@@ -34,7 +34,7 @@
     transition:all .15s;
 }
 .oa-tab:hover { background:var(--bg-tint); color:var(--dark); }
-.oa-tab.active { background:#0ea5e9; color:#fff; box-shadow:0 2px 8px rgba(14,165,233,.3); }
+.oa-tab.active { background:#ff8300; color:#fff; box-shadow:0 2px 8px rgba(255,131,0,.3); }
 .oa-tab .cnt { font-size:.68rem; opacity:.75; font-weight:700; }
 .oa-tab.active .cnt { opacity:.9; }
 
@@ -96,11 +96,11 @@
         <div class="oa-summary-label">Total Waybills</div>
     </div>
     <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#0369a1;">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
+        <div class="oa-summary-value">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
         <div class="oa-summary-label">Total Gross Weight</div>
     </div>
     <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#0369a1;">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
+        <div class="oa-summary-value">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
         <div class="oa-summary-label">Total CBM</div>
     </div>
     <div class="oa-summary-item">
@@ -214,6 +214,7 @@
             <th class="text-end">Weight</th>
             <th class="text-end">Amount</th>
             <th>Staff</th>
+            <th>Costing Team</th>
             <th>ETA / Date</th>
             <th style="width:150px;">Actions</th>
         </tr>
@@ -276,6 +277,7 @@ $totalQty = $order->items->sum('quantity');
             <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
             <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
             <td>{{ $order->assignedTo->name ?? '—' }}</td>
+            <td>{{ $order->costing_team ?? '—' }}</td>
             <td>
                 @if($order->eta_date)<div>ETA {{ \Carbon\Carbon::parse($order->eta_date)->format('d M Y') }}</div>@endif
                 <div class="track-more">{{ $order->created_at->format('d M Y') }}</div>
@@ -302,7 +304,7 @@ $totalQty = $order->items->sum('quantity');
         </tr>
 @empty
         <tr>
-            <td colspan="14">
+            <td colspan="15">
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>
@@ -428,6 +430,10 @@ $totalQty = $order->items->sum('quantity');
           <div class="col-md-4">
             <label class="field-label">Qty</label>
             <input type="number" name="items[0][quantity]" class="form-control" value="1" min="1">
+          </div>
+          <div class="col-md-12">
+            <label class="field-label">Chinese Tracking Number</label>
+            <input type="text" name="items[0][china_tracking_number]" class="form-control" placeholder="e.g. SF1234567890CN">
           </div>
         </div>
 

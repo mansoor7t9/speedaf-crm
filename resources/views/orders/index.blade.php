@@ -124,27 +124,6 @@ input[type=number] { -moz-appearance:textfield; }
 @keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
 </style>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">By Air Orders</h1>
-        <p class="page-subtitle">China to Pakistan air freight waybills</p>
-    </div>
-    <div class="d-flex gap-2">
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-download me-1"></i>Export
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('export.air.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
-                <li><a class="dropdown-item" href="{{ route('export.air.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
-            </ul>
-        </div>
-        <a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">
-            <i class="bi bi-plus me-1"></i>New Order
-        </a>
-    </div>
-</div>
-
 @include('orders._results')
 
 {{-- Inbound Modal --}}

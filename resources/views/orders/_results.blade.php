@@ -56,6 +56,23 @@
                 <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary filter-clear-btn" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
             </div>
         </div>
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <div class="d-flex gap-2">
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" style="height:34px;">
+                        <i class="bi bi-download me-1"></i>Export
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('export.air.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
+                        <li><a class="dropdown-item" href="{{ route('export.air.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
+                    </ul>
+                </div>
+                <a href="{{ route('orders.create') }}" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;">
+                    <i class="bi bi-plus me-1"></i>New Order
+                </a>
+            </div>
+        </div>
     </form>
     {{-- Quick dates --}}
     <div class="quick-dates">

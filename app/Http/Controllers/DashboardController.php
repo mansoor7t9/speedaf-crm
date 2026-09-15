@@ -336,6 +336,28 @@ class DashboardController extends Controller
             }
         } catch (\Throwable $e) {}
 
+        // ── FRESH DASHBOARD HERO STATS ────────────────
+        $heroTotalOrders = (clone $baseOrders)->count();
+        $heroDelivered   = (clone $baseOrders)->where(fn($q) => $q->where('status','delivered')->orWhere('sea_status','delivered'))->count();
+        $heroInTransit   = max(0, $heroTotalOrders - $heroDelivered - (clone $baseOrders)->where(fn($q) => $q->where('status','pending')->orWhere('sea_status','pending'))->count());
+        $heroRevenue     = (clone $baseInvoice)->sum('total_amount');
+        $heroTrends = [
+            'total_orders' => $trends['shipments'] ?? 0,
+            'in_transit'   => $pct((clone $baseOrders)->whereNotIn('status',['pending','delivered','cancelled'])->whereBetween('created_at',[$tmS,$tmE])->count(),
+                                    (clone $baseOrders)->whereNotIn('status',['pending','delivered','cancelled'])->whereBetween('created_at',[$lmS,$lmE])->count()),
+            'delivered'    => $pct((clone $baseOrders)->where('status','delivered')->whereBetween('updated_at',[$tmS,$tmE])->count(),
+                                    (clone $baseOrders)->where('status','delivered')->whereBetween('updated_at',[$lmS,$lmE])->count()),
+            'revenue'      => $trends['revenue'] ?? 0,
+        ];
+
+        $heroAirCount = (clone $baseAirOrders)->count();
+        $heroSeaCount = (clone $baseSeaOrders)->count();
+        $heroShipTotal = $heroAirCount + $heroSeaCount;
+        $heroAirPct = $heroShipTotal > 0 ? round($heroAirCount / $heroShipTotal * 100) : 0;
+        $heroSeaPct = 100 - $heroAirPct;
+        $heroBranchCount = 0;
+        try { $heroBranchCount = \App\Models\Branch::count(); } catch (\Throwable $e) {}
+
         return view('dashboard.index', compact(
             'opsStats','crmStats','revenueStats','airStats','seaStats','seaKpis',
             'leaderboard','todayFollowUps','recentOrders',
@@ -343,7 +365,9 @@ class DashboardController extends Controller
             'dateFrom','dateTo','dateLabel','isAllTime',
             'monthlyThisYear','monthlyLastYear','revDaily','shipStatus',
             'topCustomers','funnel','conversionRate','recentActivities','delayedCount',
-            'trends','sparks','services','custGrowth'
+            'trends','sparks','services','custGrowth',
+            'heroTotalOrders','heroInTransit','heroDelivered','heroRevenue','heroTrends',
+            'heroAirPct','heroSeaPct','heroBranchCount'
         ));
     }
 }

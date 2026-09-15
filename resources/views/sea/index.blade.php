@@ -13,6 +13,31 @@
 .filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
 .filter-actions { display:flex;gap:8px; }
 
+/* ── Summary strip (matches By Air Orders) ─── */
+.oa-summary {
+    display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
+    background:linear-gradient(135deg, rgba(14,165,233,.08), rgba(14,165,233,.015));
+    border:1px solid var(--border);
+}
+.oa-summary-item { flex:1; padding:18px 24px; border-right:1px solid var(--border); }
+.oa-summary-item:last-child { border-right:none; }
+.oa-summary-value { font-size:1.5rem; font-weight:800; color:var(--dark); line-height:1; }
+.oa-summary-label { font-size:.66rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
+
+/* ── Unified pipeline (matches By Air Orders) ── */
+.oa-card { background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+.oa-pipeline { display:flex; gap:4px; padding:14px 20px; overflow-x:auto; border-bottom:1px solid var(--border); }
+.oa-pipeline::-webkit-scrollbar { height:0; }
+.oa-tab {
+    display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px;
+    font-size:.78rem; font-weight:700; color:var(--text-muted); text-decoration:none; white-space:nowrap;
+    transition:all .15s;
+}
+.oa-tab:hover { background:var(--bg-tint); color:var(--dark); }
+.oa-tab.active { background:#0ea5e9; color:#fff; box-shadow:0 2px 8px rgba(14,165,233,.3); }
+.oa-tab .cnt { font-size:.68rem; opacity:.75; font-weight:700; }
+.oa-tab.active .cnt { opacity:.9; }
+
 .crm-table-card { border:1px solid #f1f5f9;border-radius:12px;background:#fff;overflow:hidden; }
 .crm-table-wrap { overflow-x:auto; }
 .crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1120px; }
@@ -47,39 +72,24 @@
 .crm-table-empty { padding:56px 20px;text-align:center; }
 </style>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title"><i class="bi bi-water me-2" style="color:#0ea5e9;"></i>By Sea Orders</h1>
-        <p class="page-subtitle">Sea cargo shipment management</p>
+{{-- Summary strip (matches By Air Orders) --}}
+<div class="oa-summary">
+    <div class="oa-summary-item">
+        <div class="oa-summary-value">{{ $totals['count'] }}</div>
+        <div class="oa-summary-label">Total Waybills</div>
     </div>
-    <div class="d-flex gap-2">
-        <button onclick="openExportModal()" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-download me-1"></i>Export
-        </button>
-        <a href="{{ route('sea.create') }}" class="btn btn-crm btn-sm">
-            <i class="bi bi-plus me-1"></i>New Sea Order
-        </a>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#0369a1;">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
+        <div class="oa-summary-label">Total Gross Weight</div>
     </div>
-</div>
-
-{{-- Pipeline Stats --}}
-<div class="d-flex gap-2 mb-4 overflow-auto pb-1">
-    @php $isAll = !request('status'); @endphp
-    @php
-    $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
-    $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Picked up','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
-    @endphp
-    @foreach($stats as $status => $count)
-    @php $color = $seaColors[$status] ?? '#94a3b8'; $isActive = request('status')===$status; @endphp
-    <a href="{{ route('sea.index') }}?status={{ $status }}"
-       style="display:inline-flex;flex-direction:column;align-items:center;padding:8px 6px;border-radius:10px;text-decoration:none;min-width:66px;flex:1;
-       background:{{ $isActive ? $color : ($count>0 ? $color.'15' : '#f8fafc') }};
-       border:1.5px solid {{ $isActive ? $color : 'transparent' }};
-       box-shadow:{{ $isActive ? '0 3px 10px '.$color.'40' : 'none' }};">
-        <span style="font-size:1.2rem;font-weight:800;color:{{ $isActive ? '#fff' : ($count>0 ? $color : '#cbd5e1') }};line-height:1;">{{ $count }}</span>
-        <span style="font-size:.55rem;font-weight:700;color:{{ $isActive ? 'rgba(255,255,255,.85)' : '#94a3b8' }};text-transform:uppercase;margin-top:2px;">{{ $seaLabels[$status]??$status }}</span>
-    </a>
-    @endforeach
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#0369a1;">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
+        <div class="oa-summary-label">Total CBM</div>
+    </div>
+    <div class="oa-summary-item">
+        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+        <div class="oa-summary-label">Total Revenue</div>
+    </div>
 </div>
 
 {{-- Filters --}}
@@ -143,17 +153,33 @@
                 <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
             </div>
         </div>
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <div class="d-flex gap-2">
+                <button type="button" onclick="openExportModal()" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;">
+                    <i class="bi bi-download me-1"></i>Export
+                </button>
+                <a href="{{ route('sea.create') }}" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;">
+                    <i class="bi bi-plus me-1"></i>New Sea Order
+                </a>
+            </div>
+        </div>
     </form>
-    <div class="d-flex flex-wrap gap-3 align-items-center mt-3 pt-2" style="border-top:1px solid #f1f5f9;font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">
-        {{ $totals['count'] }} shipments &middot;
-        <span style="color:#0ea5e9;">{{ number_format($totals['cbm'],3) }} CBM</span> &middot;
-        <span style="color:#ff8300;">{{ number_format($totals['weight'],2) }} kg</span> &middot;
-        <span style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</span>
-    </div>
 </div>
 
 {{-- Orders Table --}}
 <div class="crm-table-card">
+    {{-- Status pipeline (matches By Air Orders) --}}
+    <div class="oa-pipeline">
+        @php
+        $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
+        $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Picked up','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
+        @endphp
+        <a href="{{ route('sea.index') }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All <span class="cnt">{{ $stats['total'] ?? 0 }}</span></a>
+        @foreach($seaLabels as $status => $label)
+        <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ $label }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
+        @endforeach
+    </div>
 <div class="crm-table-wrap">
 <table class="crm-table">
     <thead>

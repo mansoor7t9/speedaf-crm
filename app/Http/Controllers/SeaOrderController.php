@@ -339,14 +339,8 @@ class SeaOrderController extends Controller
         $newStatus = $request->status;
         $old       = \DB::table('orders')->where('id', $sea->id)->value('sea_status') ?? 'pending';
 
-        // Packing list is mandatory when marking Inbound (unless already uploaded before)
-        if ($newStatus === 'inbound' && !$sea->packing_list_path) {
-            $request->validate([
-                'packing_list' => 'required|file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
-            ], [
-                'packing_list.required' => 'Packing list upload karna zaroori hai Inbound mark karne se pehle.',
-            ]);
-        }
+        // NOTE: packing list is no longer required per-order at Inbound — it is now
+        // uploaded once per container at dispatch time (Containers page / BulkScanController).
 
         // Delivery branch: courier (Last Mile as usual) vs customer self-pickup (skip straight to Delivered)
         $selfReceiveData = [];

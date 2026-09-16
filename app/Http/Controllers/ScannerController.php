@@ -74,6 +74,10 @@ class ScannerController extends Controller
         $next    = ($idx !== false && isset($keys[$idx + 1])) ? $keys[$idx + 1] : null;
         $needsExtra = $next && in_array($next, $isSea ? self::SEA_NEEDS_EXTRA : self::AIR_NEEDS_EXTRA, true);
 
+        // Sea "Inbound" can be completed right here with a small popup (cartons/weight/cbm/date)
+        // instead of sending staff to the full order page.
+        $popupType = ($needsExtra && $isSea && $next === 'inbound') ? 'sea_inbound' : null;
+
         return response()->json([
             'found'            => true,
             'order_id'         => $order->id,
@@ -86,6 +90,7 @@ class ScannerController extends Controller
             'next_status'      => $next,
             'next_label'       => $next ? ($flow[$next] ?? ucfirst(str_replace('_', ' ', $next))) : null,
             'needs_extra'      => $needsExtra,
+            'popup_type'       => $popupType,
             'is_final'         => $current === 'delivered' || $next === null,
             'status_update_url'=> $isSea ? route('sea.status', $order) : route('orders.status', $order),
             'show_url'         => $isSea ? route('sea.show', $order) : route('orders.show', $order),

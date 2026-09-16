@@ -49,6 +49,10 @@
 .scn-btn-open { background:#eef2ff; color:#4f46e5; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
 .scn-note { font-size:.76rem; color:#94a3b8; margin-top:4px; }
 
+.scn-inbound-fields { max-width:520px; }
+.scn-field-label { display:block; font-size:.64rem; font-weight:800; letter-spacing:.4px; color:#94a3b8; text-transform:uppercase; margin-bottom:4px; text-align:left; }
+.scn-inbound-fields .form-control { border-radius:10px; border:1.5px solid #e2e8f0; font-weight:600; }
+
 .scn-recent { background:#fff; border:1px solid #f1f5f9; border-radius:16px; overflow:hidden; }
 .scn-recent-title { font-size:.7rem; font-weight:800; letter-spacing:.5px; color:#94a3b8; text-transform:uppercase; padding:18px 24px 8px; }
 .scn-recent table { width:100%; border-collapse:collapse; font-size:.8rem; }
@@ -147,7 +151,20 @@ function scnRenderResult(r) {
             '<div class="scn-arrow">&rarr;</div>' +
             '<div class="scn-pill active">' + r.next_label + ' (next)</div>';
 
-        if (r.needs_extra) {
+        if (r.needs_extra && r.popup_type === 'sea_inbound') {
+            var todayStr = new Date().toISOString().slice(0, 10);
+            actionHtml =
+                '<div class="scn-inbound-fields">' +
+                    '<div class="row g-2 mb-2">' +
+                        '<div class="col-6"><label class="scn-field-label">Total Cartons *</label><input type="number" min="1" step="1" id="scnCartons" class="form-control form-control-sm"></div>' +
+                        '<div class="col-6"><label class="scn-field-label">Total Gross Weight (kg) *</label><input type="number" min="0" step="0.01" id="scnWeight" class="form-control form-control-sm"></div>' +
+                        '<div class="col-6"><label class="scn-field-label">CBM *</label><input type="number" min="0" step="0.001" id="scnCbm" class="form-control form-control-sm"></div>' +
+                        '<div class="col-6"><label class="scn-field-label">Inbound Date *</label><input type="date" id="scnInboundDate" class="form-control form-control-sm" value="' + todayStr + '"></div>' +
+                    '</div>' +
+                    '<button type="button" class="scn-btn scn-btn-confirm" id="scnConfirmBtn" onclick="scnConfirmInbound()">' +
+                    '<i class="bi bi-check-lg me-1"></i>Confirm Inbound &amp; Advance</button>' +
+                '</div>';
+        } else if (r.needs_extra) {
             actionHtml =
                 '<a href="' + r.show_url + '" class="scn-btn scn-btn-open" target="_blank">' +
                 '<i class="bi bi-box-arrow-up-right"></i> Open Full Order to Advance</a>' +
@@ -195,6 +212,48 @@ function scnConfirmAdvance() {
         error: function(xhr) {
             alert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to update status.');
             if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Confirm &amp; Advance Status'; }
+        }
+    });
+}
+
+function scnConfirmInbound() {
+    if (!scnLast || !scnLast.status_update_url) return;
+    const cartons = document.getElementById('scnCartons').value.trim();
+    const weight = document.getElementById('scnWeight').value.trim();
+    const cbm = document.getElementById('scnCbm').value.trim();
+    const inboundDate = document.getElementById('scnInboundDate').value;
+
+    if (!cartons || !weight || !cbm || !inboundDate) {
+        alert('Please fill in Total Cartons, Gross Weight, CBM and Inbound Date.');
+        return;
+    }
+
+    const btn = document.getElementById('scnConfirmBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...'; }
+
+    $.ajax({
+        url: scnLast.status_update_url,
+        method: 'PATCH',
+        data: {
+            status: 'inbound',
+            total_weight_kg: weight,
+            total_cbm: cbm,
+            inbound_date: inboundDate,
+            item_data: JSON.stringify([{ cartons: cartons, weight: weight, cbm: cbm }]),
+        },
+        success: function(res) {
+            if (res.success === false) {
+                alert(res.error || 'Failed to update status.');
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Confirm Inbound &amp; Advance'; }
+                return;
+            }
+            scnAddRecent(scnLast);
+            document.getElementById('scnResult').style.display = 'none';
+            scnInput.focus();
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to update status.');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Confirm Inbound &amp; Advance'; }
         }
     });
 }

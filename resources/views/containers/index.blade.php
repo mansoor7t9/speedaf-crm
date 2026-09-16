@@ -244,6 +244,14 @@
           </div>
         </div>
 
+        <div class="row g-3 mb-1">
+          <div class="col-md-12">
+            <label class="ctn-field-label">Packing List (Container) *</label>
+            <input type="file" id="ctn_packing_list" class="form-control" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png">
+            <div style="font-size:.68rem;color:#94a3b8;margin-top:4px;">PDF, Excel or Image — required before dispatch.</div>
+          </div>
+        </div>
+
         <hr class="my-3">
         <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Select Shipments to Dispatch (Inbound only)</div>
         <div class="ctn-list-card" id="ctnListCard">
@@ -265,6 +273,7 @@ let ctnSelected = new Set();
 
 document.getElementById('newContainerModal').addEventListener('show.bs.modal', function() {
     ctnSelected = new Set();
+    document.getElementById('ctn_packing_list').value = '';
     document.getElementById('ctnListCard').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;"><span class="spinner-border spinner-border-sm me-2"></span>Loading Inbound shipments...</div>';
     $.get('{{ route('containers.inbound-orders') }}', function(res) {
         ctnInboundOrders = res.orders || [];
@@ -308,25 +317,31 @@ function ctnDispatch() {
     const vessel = document.getElementById('ctn_vessel').value.trim();
     const etd = document.getElementById('ctn_etd').value;
     const eta = document.getElementById('ctn_eta').value;
+    const packingListFile = document.getElementById('ctn_packing_list').files[0];
 
     if (!number || !vessel || !etd || !eta) { alert('Please fill in Container Number, Vessel, Dispatch Date and ETA in Customs.'); return; }
+    if (!packingListFile) { alert('Please upload the container Packing List before dispatching.'); return; }
     if (ctnSelected.size === 0) { alert('Please select at least one Inbound shipment to dispatch.'); return; }
 
     const btn = document.getElementById('ctnDispatchBtn');
     btn.disabled = true; btn.textContent = 'Dispatching...';
 
+    const fd = new FormData();
+    fd.append('type', 'sea');
+    fd.append('status', 'loading');
+    Array.from(ctnSelected).forEach(function(code) { fd.append('codes[]', code); });
+    fd.append('container_number', number);
+    fd.append('vessel_name', vessel);
+    fd.append('etd_date', etd);
+    fd.append('eta_date', eta);
+    fd.append('packing_list', packingListFile);
+
     $.ajax({
         url: '{{ route('bulk-scan.scan-batch') }}',
         method: 'POST',
-        data: {
-            type: 'sea',
-            status: 'loading',
-            codes: Array.from(ctnSelected),
-            container_number: number,
-            vessel_name: vessel,
-            etd_date: etd,
-            eta_date: eta,
-        },
+        data: fd,
+        processData: false,
+        contentType: false,
         success: function(res) {
             if (!res.success) { alert(res.error || 'Dispatch failed.'); btn.disabled = false; btn.textContent = 'Dispatch Shipments'; return; }
             const failed = (res.results || []).filter(r => !r.success);

@@ -257,6 +257,17 @@ class BulkScanController extends Controller
             $extraData[$field] = $request->input($field);
         }
 
+        // Container Packing List — required once per container before dispatch (sea "loading" batch)
+        if (!$checkOnly && $type === 'sea' && $status === 'loading') {
+            if (!$request->hasFile('packing_list')) {
+                return response()->json(['success' => false, 'error' => 'Container Packing List upload karna zaroori hai dispatch se pehle.'], 422);
+            }
+            $request->validate([
+                'packing_list' => 'file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
+            ]);
+            $extraData['packing_list_path'] = $request->file('packing_list')->store('packing-lists', 'public');
+        }
+
         // ONE query to fetch every matching order for the whole batch
         $orders = Order::with('customer')
             ->where('shipment_type', $type)

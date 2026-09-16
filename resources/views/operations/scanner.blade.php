@@ -257,16 +257,31 @@ function scnConfirmInbound() {
     const btn = document.getElementById('scnConfirmBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...'; }
 
+    // Recompute Charge / Total Amount from the order's saved Charge Unit + Charge Rate
+    // (set at order creation) so the sea table & Total Revenue don't go blank after Inbound.
+    const chargeUnit = scnLast.charge_unit || 'kg';
+    const chargeRate = parseFloat(scnLast.charge_rate) || 0;
+    const basisVal    = chargeUnit === 'cbm' ? parseFloat(cbm) : parseFloat(weight);
+    const freightAmt  = (basisVal || 0) * chargeRate;
+
+    const scnInboundData = {
+        status: 'inbound',
+        total_weight_kg: weight,
+        total_cbm: cbm,
+        inbound_date: inboundDate,
+        freight_amount: freightAmt,
+        total_amount: freightAmt,
+        item_data: JSON.stringify([{ cartons: cartons, weight: weight, cbm: cbm, sell: chargeRate, freight: freightAmt }]),
+    };
+    if (chargeUnit === 'kg') {
+        scnInboundData.rate_per_kg = chargeRate;
+        scnInboundData.selling_price_per_kg = chargeRate;
+    }
+
     $.ajax({
         url: scnLast.status_update_url,
         method: 'PATCH',
-        data: {
-            status: 'inbound',
-            total_weight_kg: weight,
-            total_cbm: cbm,
-            inbound_date: inboundDate,
-            item_data: JSON.stringify([{ cartons: cartons, weight: weight, cbm: cbm }]),
-        },
+        data: scnInboundData,
         success: function(res) {
             if (res.success === false) {
                 alert(res.error || 'Failed to update status.');

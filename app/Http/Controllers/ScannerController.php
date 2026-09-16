@@ -91,6 +91,8 @@ class ScannerController extends Controller
             'next_label'       => $next ? ($flow[$next] ?? ucfirst(str_replace('_', ' ', $next))) : null,
             'needs_extra'      => $needsExtra,
             'popup_type'       => $popupType,
+            'charge_unit'      => $order->charge_unit,
+            'charge_rate'      => $order->charge_rate,
             'is_final'         => $current === 'delivered' || $next === null,
             'status_update_url'=> $isSea ? route('sea.status', $order) : route('orders.status', $order),
             'show_url'         => $isSea ? route('sea.show', $order) : route('orders.show', $order),

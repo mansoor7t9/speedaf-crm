@@ -261,6 +261,8 @@ $totalCtn = $order->items->sum('cartons');
 @endphp
         <tr id="sea-row-{{ $order->id }}"
             data-packing="{{ $order->packing_list_path ? '1' : '' }}"
+            data-charge-rate="{{ $order->charge_rate ?? 0 }}"
+            data-charge-unit="{{ $order->charge_unit ?? 'kg' }}"
             data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
             <td><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
             <td>
@@ -941,6 +943,8 @@ function seaTriggerNext(orderId, nextStatus) {
         const orderNum = row?.querySelector('.order-num')?.textContent?.trim() || '';
         document.getElementById('seaModalOrderInfo').textContent = orderNum;
         window.seaActiveItems = row?.dataset.items ? JSON.parse(row.dataset.items) : [];
+        window.seaActiveChargeRate = parseFloat(row?.dataset.chargeRate) || 0;
+        window.seaActiveChargeUnit = row?.dataset.chargeUnit || 'kg';
         seaBuildItemsTable(row);
         document.getElementById('sea_grand').value = '';
         document.getElementById('sea_inbound').value = new Date().toISOString().split('T')[0];
@@ -970,6 +974,9 @@ function seaBuildItemsTable(row) {
     tbody.innerHTML = '';
     let items = window.seaActiveItems || [];
     if (!items.length) items = [{ name: 'Item 1', cn: '' }];
+    // Pre-fill the sell rate with the order's saved Charge Rate so Total Amount doesn't
+    // end up blank just because staff forgot to retype it while marking Inbound.
+    const defaultRate = window.seaActiveChargeRate || 0;
     items.forEach((item, idx) => {
         tbody.innerHTML += `<tr>
             <td style="padding:8px 12px;font-size:.82rem;">
@@ -984,12 +991,13 @@ function seaBuildItemsTable(row) {
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-iqty" placeholder="0" step="1" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-icbm" placeholder="0.000" step="0.001" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-ictn" placeholder="0" step="1" style="height:34px;" oninput="seaCalcTotals()"></td>
-            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-is" placeholder="0" style="height:34px;" oninput="seaCalcTotals()"></td>
+            <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-is" placeholder="0" value="${defaultRate || ''}" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-ic" placeholder="0" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-if" readonly style="height:34px;background:#f0fdf4;color:#10b981;font-weight:600;"></td>
             <td style="padding:8px 12px;"><div class="sea-ip fw-700" style="font-size:.82rem;color:#10b981;padding-top:6px;">—</div></td>
         </tr>`;
     });
+    seaCalcTotals();
 }
 
 function seaMarkFieldStatus(el) {

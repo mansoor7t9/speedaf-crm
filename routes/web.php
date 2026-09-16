@@ -196,6 +196,48 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             ]);
         });
 
+        // One-time cleanup: wipe all Air order records (and everything linked to them) so
+        // the module can start fresh with new data. Admin-only, logs a summary of what was removed.
+        Route::get('/purge-air-orders', function () {
+            $summary = [];
+            \DB::beginTransaction();
+            try {
+                $orders = \App\Models\Order::where('shipment_type', 'air')->get(['id', 'invoice_id', 'order_number']);
+                $orderIds   = $orders->pluck('id');
+                $invoiceIds = $orders->pluck('invoice_id')->filter()->unique();
+
+                $summary['orders_found'] = $orderIds->count();
+
+                $summary['email_logs_deleted'] = \App\Models\EmailLog::where('shipment_type', 'air')
+                    ->orWhereIn('order_id', $orderIds)
+                    ->delete();
+
+                $summary['order_history_deleted'] = \App\Models\OrderHistory::whereIn('order_id', $orderIds)->delete();
+
+                $summary['order_items_deleted'] = \App\Models\OrderItem::whereIn('order_id', $orderIds)->delete();
+
+                if ($invoiceIds->isNotEmpty()) {
+                    $summary['invoice_items_deleted']   = \App\Models\InvoiceItem::whereIn('invoice_id', $invoiceIds)->delete();
+                    $summary['invoice_payments_deleted'] = \App\Models\InvoicePayment::whereIn('invoice_id', $invoiceIds)->delete();
+                    $summary['invoices_deleted']         = \App\Models\Invoice::whereIn('id', $invoiceIds)->delete();
+                } else {
+                    $summary['invoice_items_deleted'] = 0;
+                    $summary['invoice_payments_deleted'] = 0;
+                    $summary['invoices_deleted'] = 0;
+                }
+
+                $summary['orders_deleted'] = \App\Models\Order::where('shipment_type', 'air')->delete();
+
+                \DB::commit();
+                $summary['success'] = true;
+            } catch (\Throwable $e) {
+                \DB::rollBack();
+                $summary['success'] = false;
+                $summary['error']   = $e->getMessage();
+            }
+            return response()->json($summary);
+        });
+
         // Quick mail config test — sends a real test email via the configured SMTP to confirm it works
         Route::get('/test-mail', function () {
             // Force-refresh the mail config from live env vars, bypassing any stale cached config

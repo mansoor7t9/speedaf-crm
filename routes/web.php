@@ -298,8 +298,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     });
     // Operations
     Route::prefix('operations')->name('operations.')->group(function() {
-        Route::get('/scanner',         [\App\Http\Controllers\ScannerController::class, 'index'])->name('scanner');
-        Route::post('/scanner/lookup', [\App\Http\Controllers\ScannerController::class, 'lookup'])->name('scanner.lookup');
+        Route::get('/scanner',                   [\App\Http\Controllers\ScannerController::class, 'index'])->name('scanner');
+        Route::post('/scanner/lookup',            [\App\Http\Controllers\ScannerController::class, 'lookup'])->name('scanner.lookup');
+        Route::post('/scanner/lookup-container',  [\App\Http\Controllers\ScannerController::class, 'lookupContainer'])->name('scanner.lookup-container');
     });
     // Containers
     Route::prefix('containers')->name('containers.')->group(function() {

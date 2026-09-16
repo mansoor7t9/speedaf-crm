@@ -96,4 +96,53 @@ class ScannerController extends Controller
             'show_url'         => $isSea ? route('sea.show', $order) : route('orders.show', $order),
         ]);
     }
+
+    // Container Scan mode: scan/type a container number, see every shipment inside it,
+    // and bulk-push them all to the same next status in one go.
+    public function lookupContainer(Request $request)
+    {
+        $request->validate(['container_number' => 'required|string|max:120']);
+        $number = trim($request->container_number);
+        $user   = auth()->user();
+
+        $orders = Order::with('customer')
+            ->where('shipment_type', 'sea')
+            ->whereRaw('UPPER(container_number) = ?', [strtoupper($number)])
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id))
+            )
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->orderBy('order_number')
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json(['found' => false, 'message' => 'No shipments found for this container number.']);
+        }
+
+        // Statuses that can be safely bulk-pushed for a whole container in one tap
+        // (excludes "loading" — that's the Container Dispatch step — and "last_mile",
+        // which needs a courier/tracking # captured per shipment).
+        $bulkStatuses = [
+            'customs'          => 'PK Customs',
+            'khi_warehouse'    => 'KHI Warehouse',
+            'payment_received' => 'Payment Received',
+            'delivered'        => 'Delivered',
+        ];
+
+        return response()->json([
+            'found'            => true,
+            'container_number' => $number,
+            'count'            => $orders->count(),
+            'bulk_statuses'    => $bulkStatuses,
+            'orders'           => $orders->map(function ($o) {
+                $st = $o->sea_status ?? 'pending';
+                return [
+                    'order_number' => $o->order_number,
+                    'customer'     => $o->customer->name ?? 'Deleted Customer',
+                    'status'       => $st,
+                    'status_label' => self::SEA_FLOW[$st] ?? ucfirst(str_replace('_', ' ', $st)),
+                ];
+            })->values(),
+        ]);
+    }
 }

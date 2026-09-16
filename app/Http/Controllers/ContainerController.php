@@ -62,7 +62,7 @@ class ContainerController extends Controller
             }
         }
 
-        $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Picked up','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
+        $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Inbound','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
         $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
 
         return view('containers.index', compact('orders', 'totals', 'containerNumbers', 'vesselNames', 'containerMeta', 'seaLabels', 'seaColors'));

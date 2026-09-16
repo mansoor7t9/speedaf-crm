@@ -14,7 +14,7 @@ class SeaOrderController extends Controller
 {
     public static $seaStatuses = [
         'pending'          => ['label'=>'Pickup',      'color'=>'secondary', 'step'=>1],
-        'inbound'          => ['label'=>'Picked up',   'color'=>'warning',   'step'=>2],
+        'inbound'          => ['label'=>'Inbound',     'color'=>'warning',   'step'=>2],
         'loading'          => ['label'=>'Departed',    'color'=>'info',      'step'=>3],
         'customs'          => ['label'=>'PK Customs',  'color'=>'warning',   'step'=>4],
         'khi_warehouse'    => ['label'=>'KHI WH',      'color'=>'success',   'step'=>5],

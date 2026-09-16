@@ -10,7 +10,7 @@ class ScannerController extends Controller
     // Mirrors SeaOrderController::$seaStatuses order — sea freight status flow.
     private const SEA_FLOW = [
         'pending'          => 'Pickup',
-        'inbound'          => 'Picked up',
+        'inbound'          => 'Inbound',
         'loading'          => 'Departed',
         'customs'          => 'PK Customs',
         'khi_warehouse'    => 'KHI WH',

@@ -28,7 +28,7 @@ class TrackingApiController extends Controller
     // nothing is shown to the client until the shipment is inbound at the China
     // warehouse, so the public tracker's first visible step is 'inbound'.
     private const SEA_STEPS = [
-        'inbound'          => 'Picked up',
+        'inbound'          => 'Inbound',
         'loading'          => 'Departed',
         'customs'          => 'PK Customs',
         'khi_warehouse'    => 'KHI WH',

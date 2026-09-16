@@ -93,7 +93,7 @@
         @php
         $seaPipe = [
             ['Pickup',    $seaStats['pending'],      '#94a3b8', 'bi-clock',         'pending'],
-            ['Picked up', $seaStats['inbound'],      '#ff8300', 'bi-box-seam',      'inbound'],
+            ['Inbound', $seaStats['inbound'],      '#ff8300', 'bi-box-seam',      'inbound'],
             ['Departed',  $seaStats['loading'],      '#6366f1', 'bi-ship',          'loading'],
             ['PK Customs', $seaStats['customs'],      '#f59e0b', 'bi-shield-check',  'customs'],
             ['KHI WH',   $seaStats['khi_warehouse'],'#10b981', 'bi-building',     'khi_warehouse'],

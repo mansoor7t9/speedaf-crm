@@ -27,7 +27,7 @@ class EmailNotificationSetting extends Model
             'delivered'            => ['label' => 'Delivered',              'enabled' => true,  'subject' => 'Your Shipment {order_number} Has Been Delivered',        'intro' => 'Your shipment has been delivered to {received_name} on {delivery_date}. Thank you for choosing Speedaf!'],
         ],
         'sea' => [
-            'inbound'          => ['label' => 'Picked up (Warehouse Summary)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived — Summary Attached', 'intro' => 'Your sea shipment has arrived at our warehouse and been checked in.'],
+            'inbound'          => ['label' => 'Inbound (Warehouse Summary)', 'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived — Summary Attached', 'intro' => 'Your sea shipment has arrived at our warehouse and been checked in.'],
             'loading'          => ['label' => 'Departed (ETD/ETA)',          'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Been Loaded — ETD & ETA Inside', 'intro' => 'Your goods have been loaded onto the vessel and are on their way!'],
             'customs'          => ['label' => 'PK Customs',                 'enabled' => false, 'subject' => 'Your Shipment {order_number} — In Customs',               'intro' => 'Your shipment is currently being cleared through customs.'],
             'khi_warehouse'    => ['label' => 'KHI WH',                     'enabled' => false, 'subject' => 'Your Shipment {order_number} Has Arrived in Karachi',     'intro' => 'Your shipment has arrived at our Karachi warehouse. Invoice amount: PKR {invoice_amount} (Outstanding: PKR {balance_due}).'],

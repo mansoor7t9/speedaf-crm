@@ -283,6 +283,33 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             return response()->json($summary);
         });
 
+        // Diagnostic: dump the raw pricing fields for specific sea orders (by order_number,
+        // cple_tracking_number, or numeric id) to see why Total Amount stayed blank.
+        // Usage: /debug-sea-order?codes=C50000000008,SPD-ORD-2026-093,94
+        Route::get('/debug-sea-order', function (\Illuminate\Http\Request $request) {
+            $codes = array_filter(array_map('trim', explode(',', (string) $request->query('codes', ''))));
+            if (!$codes) {
+                return response()->json(['error' => 'Pass ?codes=order_number_or_cple_tracking_or_id,...']);
+            }
+            $orders = \App\Models\Order::where('shipment_type', 'sea')
+                ->where(function ($q) use ($codes) {
+                    foreach ($codes as $code) {
+                        $q->orWhere('order_number', $code)
+                          ->orWhere('cple_tracking_number', $code)
+                          ->orWhere('id', is_numeric($code) ? $code : 0);
+                    }
+                })
+                ->get([
+                    'id', 'order_number', 'cple_tracking_number', 'sea_status',
+                    'charge_unit', 'charge_rate', 'cost_rate',
+                    'total_weight_kg', 'total_cbm', 'total_pieces',
+                    'freight_amount', 'total_amount',
+                    'customs_charges', 'handling_charges', 'delivery_charges', 'additional_charges',
+                    'container_number',
+                ]);
+            return response()->json(['found' => $orders->count(), 'orders' => $orders]);
+        });
+
         // Quick mail config test — sends a real test email via the configured SMTP to confirm it works
         Route::get('/test-mail', function () {
             // Force-refresh the mail config from live env vars, bypassing any stale cached config

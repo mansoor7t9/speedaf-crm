@@ -977,6 +977,7 @@ function seaBuildItemsTable(row) {
     // Pre-fill the sell rate with the order's saved Charge Rate so Total Amount doesn't
     // end up blank just because staff forgot to retype it while marking Inbound.
     const defaultRate = window.seaActiveChargeRate || 0;
+    const defaultBasis = window.seaActiveChargeUnit === 'cbm' ? 'cbm' : (window.seaActiveChargeUnit === 'piece' ? 'piece' : 'kg');
     items.forEach((item, idx) => {
         tbody.innerHTML += `<tr>
             <td style="padding:8px 12px;font-size:.82rem;">
@@ -984,8 +985,9 @@ function seaBuildItemsTable(row) {
                 ${item.cn ? `<code style="font-size:.72rem;background:#f1f5f9;padding:1px 5px;border-radius:3px;">${item.cn}</code>` : ''}
             </td>
             <td style="padding:8px 12px;"><select class="form-select form-select-sm sea-basis" style="height:34px;font-size:.75rem;" onchange="seaCalcTotals()">
-                <option value="kg">Per KG</option>
-                <option value="piece">Per Piece</option>
+                <option value="kg" ${defaultBasis === 'kg' ? 'selected' : ''}>Per KG</option>
+                <option value="cbm" ${defaultBasis === 'cbm' ? 'selected' : ''}>Per CBM</option>
+                <option value="piece" ${defaultBasis === 'piece' ? 'selected' : ''}>Per Piece</option>
             </select></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-iw" placeholder="0.00" step="0.01" style="height:34px;" oninput="seaCalcTotals()"></td>
             <td style="padding:8px 12px;"><input type="number" class="form-control form-control-sm sea-iqty" placeholder="0" step="1" style="height:34px;" oninput="seaCalcTotals()"></td>
@@ -1020,7 +1022,7 @@ function seaCalcTotals() {
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
         const s   = parseFloat(sellEl?.value)||0;
         const co  = parseFloat(costEl?.value)||0;
-        const basisVal = basis === 'piece' ? qty : w;
+        const basisVal = basis === 'piece' ? qty : (basis === 'cbm' ? cbm : w);
         const f = basisVal * s;
         const pr = (s - co) * basisVal;
         const fe=document.querySelectorAll('.sea-if')[i];
@@ -1063,7 +1065,7 @@ function seaConfirmBooking() {
         const ctn = parseFloat(document.querySelectorAll('.sea-ictn')[i]?.value)||0;
         const s   = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
         const co  = parseFloat(document.querySelectorAll('.sea-ic')[i]?.value)||0;
-        const basisVal = basis === 'piece' ? qty : w;
+        const basisVal = basis === 'piece' ? qty : (basis === 'cbm' ? cbm : w);
         const f = basisVal * s;
         const pr = (s - co) * basisVal;
         tw+=w; tqty+=qty;
@@ -1086,7 +1088,7 @@ function seaConfirmBooking() {
         const rowBasis = document.querySelectorAll('.sea-basis')[i]?.value || 'kg';
         const rowQty   = parseFloat(document.querySelectorAll('.sea-iqty')[i]?.value)||0;
         const rowSell  = parseFloat(document.querySelectorAll('.sea-is')[i]?.value)||0;
-        const rowVal   = rowBasis === 'piece' ? rowQty : (parseFloat(el.value)||0);
+        const rowVal   = rowBasis === 'piece' ? rowQty : (rowBasis === 'cbm' ? (parseFloat(document.querySelectorAll('.sea-icbm')[i]?.value)||0) : (parseFloat(el.value)||0));
         itemDataArr.push({
             name:    itemsRef[i]?.name || '',
             basis:   rowBasis,

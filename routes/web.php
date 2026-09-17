@@ -238,6 +238,51 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             return response()->json($summary);
         });
 
+        // One-time backfill: recompute total_amount (and freight_amount) for sea orders that
+        // have a charge_rate/weight/cbm on file but total_amount is still 0/blank — this happens
+        // for orders that went through Inbound before the auto-calc fix was deployed.
+        Route::get('/backfill-sea-totals', function () {
+            $summary = ['updated' => 0, 'skipped_no_basis' => 0, 'rows' => []];
+            $orders = \App\Models\Order::where('shipment_type', 'sea')
+                ->where(function ($q) {
+                    $q->whereNull('total_amount')->orWhere('total_amount', 0);
+                })
+                ->where('charge_rate', '>', 0)
+                ->get();
+
+            foreach ($orders as $order) {
+                $rate = floatval($order->charge_rate);
+                $basisVal = match ($order->charge_unit) {
+                    'cbm'    => floatval($order->total_cbm),
+                    'piece'  => floatval($order->total_pieces),
+                    'all_in' => 1,
+                    default  => floatval($order->total_weight_kg), // kg
+                };
+
+                if ($basisVal <= 0) {
+                    $summary['skipped_no_basis']++;
+                    continue;
+                }
+
+                $freight = $order->charge_unit === 'all_in' ? $rate : ($basisVal * $rate);
+                $total   = $freight
+                    + floatval($order->customs_charges ?? 0)
+                    + floatval($order->handling_charges ?? 0)
+                    + floatval($order->delivery_charges ?? 0)
+                    + floatval($order->additional_charges ?? 0);
+
+                \DB::table('orders')->where('id', $order->id)->update([
+                    'freight_amount' => $freight,
+                    'total_amount'   => $total,
+                ]);
+
+                $summary['updated']++;
+                $summary['rows'][] = ['order_number' => $order->order_number, 'charge_unit' => $order->charge_unit, 'rate' => $rate, 'basis' => $basisVal, 'total_amount' => $total];
+            }
+
+            return response()->json($summary);
+        });
+
         // Quick mail config test — sends a real test email via the configured SMTP to confirm it works
         Route::get('/test-mail', function () {
             // Force-refresh the mail config from live env vars, bypassing any stale cached config

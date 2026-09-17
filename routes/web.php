@@ -353,6 +353,30 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/employees/{employee}/toggle-status', [EmployeeController::class, 'toggleStatus'])->name('employees.toggle');
         Route::post('/employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
 
+        // One-time cleanup: permanently remove old inactive employee accounts that are just
+        // stale/test data. Admin-only, never touches the currently logged-in admin or any
+        // active/super_admin account. Visit this URL once in the browser to run it.
+        Route::get('/purge-inactive-employees', function () {
+            $summary = ['deleted' => 0, 'skipped_self' => 0, 'skipped_super_admin' => 0, 'rows' => []];
+            $me = auth()->id();
+
+            $employees = \App\Models\User::where('status', 'inactive')
+                ->where('role', '!=', 'super_admin')
+                ->get(['id', 'name', 'email', 'employee_code', 'status']);
+
+            foreach ($employees as $emp) {
+                if ($emp->id === $me) {
+                    $summary['skipped_self']++;
+                    continue;
+                }
+                $summary['rows'][] = ['id' => $emp->id, 'name' => $emp->name, 'email' => $emp->email, 'employee_code' => $emp->employee_code];
+                $emp->delete();
+                $summary['deleted']++;
+            }
+
+            return response()->json($summary);
+        });
+
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');

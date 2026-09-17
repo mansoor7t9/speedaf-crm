@@ -652,19 +652,19 @@ document.addEventListener('click', function(e) {
 
         {{-- Flash messages --}}
         @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert" style="border-radius:12px;">
+        <div class="alert alert-success alert-dismissible fade show mb-4 flash-alert" role="alert" style="border-radius:12px;">
             <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         @endif
         @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert" style="border-radius:12px;">
+        <div class="alert alert-danger alert-dismissible fade show mb-4 flash-alert" role="alert" style="border-radius:12px;">
             <i class="bi bi-exclamation-circle-fill me-2"></i>{{ session('error') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         @endif
         @if(session('info'))
-        <div class="alert alert-info alert-dismissible fade show mb-4" role="alert" style="border-radius:12px;">
+        <div class="alert alert-info alert-dismissible fade show mb-4 flash-alert" role="alert" style="border-radius:12px;">
             <i class="bi bi-info-circle-fill me-2"></i>{{ session('info') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
@@ -680,7 +680,11 @@ document.addEventListener('click', function(e) {
 // CSRF for AJAX
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 // Auto dismiss alerts
-setTimeout(() => { document.querySelectorAll('.alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
+// Only auto-dismiss real flash-message banners (session success/error/info) — NOT every
+// element that happens to use Bootstrap's .alert classes, like hidden error boxes inside
+// modals (e.g. #employeeModalErrors, #customerModalErrors), which Bootstrap's Alert.close()
+// permanently removes from the DOM the first time this fires, breaking those modals forever.
+setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
 
 // Recent Pages History Bar — a fixed Home button plus tabs for opened pages,
 // in the order they were first opened, each closable.

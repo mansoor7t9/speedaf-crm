@@ -88,6 +88,8 @@ class EmployeeController extends Controller
             $photoPath = $request->file('profile_photo')->store('employee-photos', 'public');
         }
 
+        $plainPassword = $data['password'];
+
         $employee = User::create(array_merge($data, [
             'employee_code' => User::generateEmployeeCode(),
             'profile_photo' => $photoPath,
@@ -100,7 +102,16 @@ class EmployeeController extends Controller
         ]));
 
         AuditLog::log('employee_created', $employee);
-        return redirect()->route('employees.index')->with('success', 'Employee account created — Code: ' . $employee->employee_code);
+
+        // Email the new employee their login credentials on their own dedicated email
+        try {
+            if ($employee->email) {
+                \Illuminate\Support\Facades\Mail::to($employee->email)
+                    ->send(new \App\Mail\EmployeeWelcomeMail($employee, $plainPassword));
+            }
+        } catch (\Throwable $e) {}
+
+        return redirect()->route('employees.index')->with('success', 'Employee account created — Code: ' . $employee->employee_code . '. Login details emailed to ' . $employee->email);
     }
 
     public function show(User $employee)

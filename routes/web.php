@@ -390,7 +390,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
                         $table = $ref->TABLE_NAME;
                         $col   = $ref->COLUMN_NAME;
                         if ($table === 'users' && $col === 'id') continue;
-                        \DB::table($table)->where($col, $emp->id)->update([$col => null]);
+                        try {
+                            // Prefer detaching (NULL) so the record no longer references this employee at all
+                            \DB::table($table)->where($col, $emp->id)->update([$col => null]);
+                        } catch (\Throwable $inner) {
+                            // Column is NOT NULL (e.g. customers.created_by) — reassign to the
+                            // currently logged-in admin instead so the employee can still be removed
+                            \DB::table($table)->where($col, $emp->id)->update([$col => $me]);
+                        }
                     }
                     $emp->delete();
                     \DB::commit();

@@ -196,18 +196,19 @@ body {
     background: #fff;
     border-bottom: 1px solid var(--border);
     position: fixed;
-    top: 66px;
+    top: 56px;
     left: 0;
     right: 0;
-    height: 44px;
+    height: 22px;
     z-index: 105;
 }
 .history-home-btn {
     display: flex; align-items: center; justify-content: center;
-    width: 44px; flex-shrink: 0;
+    width: 22px; flex-shrink: 0;
     color: #64748b; text-decoration: none;
     border-right: 1px solid var(--border);
     transition: all .15s;
+    font-size: .62rem;
 }
 .history-home-btn:hover { background: var(--bg-tint); color: var(--dark); }
 .history-home-btn.active-home { color: #ff6a00; background: #fff3e8; }
@@ -231,9 +232,9 @@ body {
     border-right: 1px solid var(--border);
     border-bottom: 2px solid transparent;
     color: #64748b;
-    font-size: .76rem;
+    font-size: .62rem;
     font-weight: 600;
-    padding: 11px 16px;
+    padding: 4px 10px;
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
@@ -248,8 +249,8 @@ body {
 }
 .history-tab .tab-close {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 14px; height: 14px; border-radius: 50%;
-    margin-left: 2px; font-size: .6rem; color: inherit; opacity: .55;
+    width: 11px; height: 11px; border-radius: 50%;
+    margin-left: 2px; font-size: .5rem; color: inherit; opacity: .55;
     transition: all .15s;
 }
 .history-tab .tab-close:hover { opacity: 1; background: rgba(0,0,0,.08); }
@@ -280,7 +281,7 @@ body {
 .top-nav {
     position: fixed;
     top: 0; left: 0; right: 0;
-    height: 66px;
+    height: 56px;
     z-index: 110;
     background: #fff;
     border-bottom: 1px solid var(--border);
@@ -333,8 +334,8 @@ body {
 /* ── MAIN CONTENT ─────────────────────────── */
 .main-content {
     margin-left: 0;
-    margin-top: 110px;
-    height: calc(100vh - 110px);
+    margin-top: 78px;
+    height: calc(100vh - 78px);
     display: flex;
     flex-direction: column;
     overflow: hidden;

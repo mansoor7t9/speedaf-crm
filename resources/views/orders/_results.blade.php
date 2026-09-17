@@ -68,9 +68,9 @@
                         <li><a class="dropdown-item" href="{{ route('export.air.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
                     </ul>
                 </div>
-                <a href="{{ route('orders.create') }}" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;">
+                <button type="button" onclick="openNewOrderModal()" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;">
                     <i class="bi bi-plus me-1"></i>New Order
-                </a>
+                </button>
             </div>
         </div>
     </form>
@@ -256,7 +256,7 @@ $btnColor = $statusColors[$nextStatus] ?? '#ff8300';
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
-                    <div class="mt-3"><a href="{{ route('orders.create') }}" class="btn btn-crm btn-sm">Create First Order</a></div>
+                    <div class="mt-3"><button type="button" onclick="openNewOrderModal()" class="btn btn-crm btn-sm">Create First Order</button></div>
                 </div>
             </td>
         </tr>

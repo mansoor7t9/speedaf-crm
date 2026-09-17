@@ -98,7 +98,17 @@ class OrderController extends Controller
         if ($request->ajax()) {
             return view('orders._results', compact('orders', 'stats', 'totals'));
         }
-        return view('orders.index', compact('orders', 'stats', 'totals'));
+
+        // Data for the "New Order" popup (kept lightweight — no items/relations loaded)
+        $customers = Customer::where('status', 'active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
+            ->get();
+        $employees = User::where('status', 'active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
+
+        return view('orders.index', compact('orders', 'stats', 'totals', 'customers', 'employees'));
     }
 
     public function create()
@@ -193,9 +203,36 @@ class OrderController extends Controller
             ]);
         }
 
+        // Fast-path: skip "Book Parcel" and go straight to "Shipment Inbound" when
+        // the New Order popup's "Also mark as Inbound" checkbox was ticked. Reuses
+        // the exact same status-update logic (invoice generation, history log,
+        // customer email) as the normal Inbound popup on the listing table.
+        if ($request->boolean('mark_inbound')) {
+            $inboundRequest = new Request([
+                'status'                  => 'shipment_inbound',
+                'total_weight_kg'         => $request->input('inbound_total_weight_kg', 0),
+                'selling_price_per_kg'    => $request->input('inbound_sell_rate', 0),
+                'cost_price_per_kg'       => $request->input('inbound_cost_rate', 0),
+                'additional_charges'      => $request->input('inbound_additional_charges', 0),
+                'speedaf_tracking_number' => $request->input('inbound_speedaf_tracking'),
+                'inbound_date'            => now()->toDateString(),
+                'notes'                   => 'Marked inbound at creation (New Order popup)',
+            ]);
+            $this->updateStatus($inboundRequest, $order);
+        }
+
         $msg = $newCustomer
             ? "Order {$order->order_number} created! Customer '{$newCustomer->name}' also added."
             : "Order {$order->order_number} created successfully!";
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success'      => true,
+                'message'      => $msg,
+                'order_id'     => $order->id,
+                'order_number' => $order->order_number,
+            ]);
+        }
 
         return redirect()->route('orders.index')->with('success', $msg);
     }

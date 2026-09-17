@@ -131,6 +131,12 @@ input[type=number] { -moz-appearance:textfield; }
 @keyframes oa-spin { to { transform:rotate(360deg); } }
 @keyframes oa-pulse { 0%,100% { transform:scale(.65); opacity:.55; } 50% { transform:scale(1); opacity:1; } }
 @keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
+
+/* ── New Order modal ─────────────────────── */
+.mode-btn { flex:1; padding:12px 10px; border-radius:10px; border:2px solid #e2e8f0; background:#fff; cursor:pointer; font-weight:700; font-size:.8rem; transition:all .15s; text-align:center; }
+.mode-btn.active-existing { border-color:#ff8300; background:#fff7ed; box-shadow:0 3px 10px rgba(255,131,0,.15); }
+.mode-btn.active-new { border-color:#10b981; background:#f0fdf4; box-shadow:0 3px 10px rgba(16,185,129,.15); }
+.field-label { font-size:.72rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
 </style>
 
 @include('orders._results')
@@ -273,6 +279,136 @@ input[type=number] { -moz-appearance:textfield; }
     </div>
 </div>
 
+{{-- New Order Modal (same-page popup — replaces the old full-page "New Order" form) --}}
+<div class="modal fade" id="newOrderModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:980px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(255,131,0,.05);border-radius:16px 16px 0 0;">
+                <div>
+                    <h6 class="modal-title fw-700 mb-0">New Air Order</h6>
+                    <div style="font-size:.75rem;color:#64748b;">China → Pakistan air shipment</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3" id="newOrderModalErrorsWrap">
+                <div class="alert alert-danger d-none" id="newOrderModalErrors"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="field-label">Sales Person</label>
+                        <select id="no_assignedTo" class="form-select">
+                            @foreach($employees ?? [] as $emp)
+                            <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>
+                                {{ $emp->name }}{{ $emp->id === auth()->id() ? ' (Me)' : '' }}
+                            </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="my-3">
+
+                <div class="d-flex gap-3 mb-3">
+                    <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" class="mode-btn active-existing">
+                        <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#ff8300;"></i>Existing Customer
+                    </button>
+                    <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" class="mode-btn">
+                        <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1.1rem;color:#10b981;"></i>New Customer
+                    </button>
+                </div>
+
+                <div id="no_existingSection">
+                    <div class="input-group mb-2">
+                        <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
+                        <input type="text" id="no_customerSearch" class="form-control border-start-0" placeholder="Search by name, mobile, or company..." autocomplete="off" oninput="searchNewOrderCustomers(this.value)">
+                    </div>
+                    <div id="no_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
+                    <div id="no_selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:10px;padding:12px 16px;margin-top:8px;align-items:center;gap:12px;">
+                        <div id="no_selAvatar" style="width:38px;height:38px;border-radius:10px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
+                        <div style="flex:1;"><div id="no_selName" class="fw-700" style="font-size:.85rem;"></div><div id="no_selInfo" style="font-size:.74rem;color:#94a3b8;"></div></div>
+                        <button type="button" onclick="clearNewOrderCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;">&times;</button>
+                    </div>
+                </div>
+
+                <div id="no_newSection" style="display:none;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="field-label">Full Name *</label>
+                            <input type="text" id="no_nc_name" class="form-control" placeholder="Customer full name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="field-label">Mobile Number *</label>
+                            <input type="text" id="no_nc_mobile" class="form-control" placeholder="03XX-XXXXXXX">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="field-label">City</label>
+                            <input type="text" id="no_nc_city" class="form-control" placeholder="e.g. Karachi">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="field-label">Company Name</label>
+                            <input type="text" id="no_nc_company" class="form-control" placeholder="Optional">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3">
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="field-label mb-0">Goods & China Tracking</label>
+                    <button type="button" onclick="addNewOrderItem()" class="btn btn-sm py-1 px-3" style="background:rgba(255,131,0,.12);color:#ff8300;border:none;font-weight:600;font-size:.75rem;border-radius:6px;"><i class="bi bi-plus me-1"></i>Add Item</button>
+                </div>
+                <div id="no_itemsContainer">
+                    <div class="d-flex gap-2 align-items-center py-2 border-bottom no-item-row">
+                        <div style="flex:3;min-width:140px;"><input type="text" class="form-control form-control-sm no-item-name" placeholder="e.g. Mobile Cases, Garments"></div>
+                        <div style="flex:2;min-width:120px;"><input type="text" class="form-control form-control-sm no-item-cn" placeholder="CN tracking number"></div>
+                        <div style="width:28px;"><button type="button" onclick="removeNewOrderItem(this)" style="width:26px;height:26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i class="bi bi-x" style="font-size:.8rem;"></i></button></div>
+                    </div>
+                </div>
+
+                <hr class="my-3">
+
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()">
+                    <label class="form-check-label fw-700" for="no_markInbound" style="font-size:.85rem;">
+                        Also mark as Inbound now <span style="font-weight:500;color:#64748b;">— skip Booked Parcel, go straight to Inbound (faster)</span>
+                    </label>
+                </div>
+                <div id="no_inboundFields" style="display:none;background:#fff7ed;border:1px solid #ffd8ad;border-radius:10px;padding:14px 16px;">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="field-label">Total Weight (kg)</label>
+                            <input type="number" step="0.01" id="no_inb_weight" class="form-control" placeholder="0.00">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="field-label">Sell Rate (PKR/kg)</label>
+                            <input type="number" step="1" id="no_inb_sell" class="form-control" placeholder="0">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="field-label">Cost Rate (PKR/kg)</label>
+                            <input type="number" step="1" id="no_inb_cost" class="form-control" placeholder="0">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="field-label">Additional Charges</label>
+                            <input type="number" step="1" id="no_inb_extra" class="form-control" placeholder="0">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="field-label">Speedaf Tracking Number</label>
+                            <div class="d-flex gap-1">
+                                <input type="text" id="no_inb_speedaf" class="form-control" placeholder="SPD-...">
+                                <button type="button" onclick="autoNewOrderSpd()" class="btn btn-sm btn-primary" style="white-space:nowrap;">Auto</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-crm" id="no_submitBtn" onclick="submitNewOrder()"><i class="bi bi-check-circle-fill me-2"></i>Create Air Order</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
@@ -280,6 +416,199 @@ input[type=number] { -moz-appearance:textfield; }
 let activeOrderId = null;
 let activeShipType = 'air';
 let inboundOrderItems = [];
+
+// ── New Order popup ─────────────────────────────────────────────
+@php
+$noCustomerJson = ($customers ?? collect())->map(function($c) {
+    return ['id'=>$c->id,'name'=>$c->name,'mobile'=>$c->mobile,'company'=>$c->company_name];
+})->values()->toJson();
+@endphp
+const noCustomers = {!! $noCustomerJson !!};
+let noMode = 'existing';
+let noItemCount = 0;
+
+function openNewOrderModal() {
+    resetNewOrderForm();
+    new bootstrap.Modal(document.getElementById('newOrderModal')).show();
+}
+
+function resetNewOrderForm() {
+    document.getElementById('newOrderModalErrors').classList.add('d-none');
+    document.getElementById('newOrderModalErrors').innerHTML = '';
+    setNewOrderMode('existing');
+    clearNewOrderCustomer();
+    document.getElementById('no_nc_name').value = '';
+    document.getElementById('no_nc_mobile').value = '';
+    document.getElementById('no_nc_city').value = '';
+    document.getElementById('no_nc_company').value = '';
+    document.getElementById('no_itemsContainer').innerHTML =
+        '<div class="d-flex gap-2 align-items-center py-2 border-bottom no-item-row">' +
+        '<div style="flex:3;min-width:140px;"><input type="text" class="form-control form-control-sm no-item-name" placeholder="e.g. Mobile Cases, Garments"></div>' +
+        '<div style="flex:2;min-width:120px;"><input type="text" class="form-control form-control-sm no-item-cn" placeholder="CN tracking number"></div>' +
+        '<div style="width:28px;"><button type="button" onclick="removeNewOrderItem(this)" style="width:26px;height:26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i class="bi bi-x" style="font-size:.8rem;"></i></button></div>' +
+        '</div>';
+    document.getElementById('no_markInbound').checked = false;
+    document.getElementById('no_inb_weight').value = '';
+    document.getElementById('no_inb_sell').value = '';
+    document.getElementById('no_inb_cost').value = '';
+    document.getElementById('no_inb_extra').value = '';
+    document.getElementById('no_inb_speedaf').value = '';
+    toggleNewOrderInbound();
+    const btn = document.getElementById('no_submitBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Create Air Order';
+}
+
+function setNewOrderMode(mode) {
+    noMode = mode;
+    document.getElementById('no_existingSection').style.display = mode === 'existing' ? 'block' : 'none';
+    document.getElementById('no_newSection').style.display      = mode === 'new'      ? 'block' : 'none';
+    document.getElementById('no_btn_existing').classList.toggle('active-existing', mode === 'existing');
+    document.getElementById('no_btn_new').classList.toggle('active-new', mode === 'new');
+    if (mode === 'new') clearNewOrderCustomer();
+}
+
+function searchNewOrderCustomers(q) {
+    const dd = document.getElementById('no_customerDropdown');
+    if (!q.trim()) { dd.style.display = 'none'; return; }
+    const filtered = noCustomers.filter(c =>
+        c.name.toLowerCase().includes(q.toLowerCase()) ||
+        (c.mobile && c.mobile.includes(q)) ||
+        (c.company && c.company.toLowerCase().includes(q.toLowerCase()))
+    );
+    if (!filtered.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = filtered.slice(0, 30).map(c =>
+        '<div onclick="selectNewOrderCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + (c.mobile||'') + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#fff7ed\'" onmouseout="this.style.background=\'#fff\'">' +
+        '<div style="font-weight:700;">' + c.name + '</div>' +
+        '<div style="font-size:.72rem;color:#94a3b8;">' + (c.mobile||'') + (c.company ? ' - ' + c.company : '') + '</div>' +
+        '</div>'
+    ).join('');
+    dd.style.display = 'block';
+}
+
+function selectNewOrderCustomer(id, name, mobile, company) {
+    document.getElementById('no_customerSearch').dataset.customerId = id;
+    document.getElementById('no_customerSearch').value = name;
+    document.getElementById('no_customerDropdown').style.display = 'none';
+    document.getElementById('no_selAvatar').textContent = name.substring(0,2).toUpperCase();
+    document.getElementById('no_selName').textContent = name;
+    document.getElementById('no_selInfo').textContent = mobile + (company ? ' - ' + company : '');
+    document.getElementById('no_selectedCard').style.display = 'flex';
+}
+
+function clearNewOrderCustomer() {
+    document.getElementById('no_customerSearch').dataset.customerId = '';
+    document.getElementById('no_customerSearch').value = '';
+    document.getElementById('no_selectedCard').style.display = 'none';
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('#no_customerSearch') && !e.target.closest('#no_customerDropdown')) {
+        const dd = document.getElementById('no_customerDropdown');
+        if (dd) dd.style.display = 'none';
+    }
+});
+
+function addNewOrderItem() {
+    const html = '<div class="d-flex gap-2 align-items-center py-2 border-bottom no-item-row">' +
+        '<div style="flex:3;min-width:140px;"><input type="text" class="form-control form-control-sm no-item-name" placeholder="Product name"></div>' +
+        '<div style="flex:2;min-width:120px;"><input type="text" class="form-control form-control-sm no-item-cn" placeholder="CN tracking"></div>' +
+        '<div style="width:28px;"><button type="button" onclick="removeNewOrderItem(this)" style="width:26px;height:26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i class="bi bi-x" style="font-size:.8rem;"></i></button></div>' +
+        '</div>';
+    document.getElementById('no_itemsContainer').insertAdjacentHTML('beforeend', html);
+}
+
+function removeNewOrderItem(btn) {
+    if (document.querySelectorAll('.no-item-row').length <= 1) { alert('At least one item required!'); return; }
+    btn.closest('.no-item-row').remove();
+}
+
+function toggleNewOrderInbound() {
+    const checked = document.getElementById('no_markInbound').checked;
+    document.getElementById('no_inboundFields').style.display = checked ? 'block' : 'none';
+}
+
+function autoNewOrderSpd() {
+    const num = String(Math.floor(Math.random()*9000)+1000);
+    document.getElementById('no_inb_speedaf').value = 'SPD-AIR-' + new Date().getFullYear() + '-' + num;
+}
+
+function submitNewOrder() {
+    const errBox = document.getElementById('newOrderModalErrors');
+    errBox.classList.add('d-none'); errBox.innerHTML = '';
+
+    const customerId = document.getElementById('no_customerSearch').dataset.customerId || '';
+    if (noMode === 'existing' && !customerId) {
+        errBox.textContent = 'Please select a customer!'; errBox.classList.remove('d-none'); return;
+    }
+    if (noMode === 'new') {
+        if (!document.getElementById('no_nc_name').value.trim() || !document.getElementById('no_nc_mobile').value.trim()) {
+            errBox.textContent = 'Please enter customer name and mobile!'; errBox.classList.remove('d-none'); return;
+        }
+    }
+    const items = [];
+    document.querySelectorAll('.no-item-row').forEach(row => {
+        const name = row.querySelector('.no-item-name').value.trim();
+        const cn   = row.querySelector('.no-item-cn').value.trim();
+        if (name) items.push({ product_name: name, china_tracking_number: cn, quantity: 1, weight_kg: 0 });
+    });
+    if (!items.length) {
+        errBox.textContent = 'Please enter at least one item!'; errBox.classList.remove('d-none'); return;
+    }
+    const markInbound = document.getElementById('no_markInbound').checked;
+    if (markInbound && !document.getElementById('no_inb_speedaf').value.trim()) {
+        errBox.textContent = 'Speedaf tracking number is required to mark inbound!'; errBox.classList.remove('d-none'); return;
+    }
+
+    const payload = {
+        shipment_type: 'air',
+        origin_city: 'China',
+        destination_city: 'Pakistan',
+        assigned_to: document.getElementById('no_assignedTo').value,
+        is_new_customer: noMode === 'new' ? '1' : '0',
+        customer_id: customerId,
+        items: items,
+        mark_inbound: markInbound ? '1' : '0',
+        inbound_total_weight_kg: document.getElementById('no_inb_weight').value || 0,
+        inbound_sell_rate: document.getElementById('no_inb_sell').value || 0,
+        inbound_cost_rate: document.getElementById('no_inb_cost').value || 0,
+        inbound_additional_charges: document.getElementById('no_inb_extra').value || 0,
+        inbound_speedaf_tracking: document.getElementById('no_inb_speedaf').value || '',
+    };
+    if (noMode === 'new') {
+        payload.new_customer = {
+            name: document.getElementById('no_nc_name').value.trim(),
+            mobile: document.getElementById('no_nc_mobile').value.trim(),
+            city: document.getElementById('no_nc_city').value.trim(),
+            company_name: document.getElementById('no_nc_company').value.trim(),
+        };
+    }
+
+    const btn = document.getElementById('no_submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating...';
+
+    $.ajax({
+        url: '{{ route("orders.store") }}',
+        method: 'POST',
+        data: payload,
+        dataType: 'json',
+        success: function (res) {
+            bootstrap.Modal.getInstance(document.getElementById('newOrderModal'))?.hide();
+            ordersAjaxNav(window.location.href);
+        },
+        error: function (xhr) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Create Air Order';
+            let msg = xhr.responseJSON?.message || 'Failed to create order!';
+            if (xhr.responseJSON?.errors) {
+                msg = Object.values(xhr.responseJSON.errors).flat().join(' ');
+            }
+            errBox.textContent = msg;
+            errBox.classList.remove('d-none');
+        }
+    });
+}
 
 // ── AJAX partial reload for filters / pipeline tabs / per-page / pagination ──
 function ordersAjaxNav(url) {

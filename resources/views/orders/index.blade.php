@@ -43,16 +43,13 @@ input[type=number] { -moz-appearance:textfield; }
 .oa-summary-value { font-size:1.5rem; font-weight:800; color:var(--dark); line-height:1; }
 .oa-summary-label { font-size:.66rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
 
-/* ── Compact summary, docked into the filter row's empty space ─────────── */
-.filter-toolbar-row { display:flex; align-items:flex-end; gap:20px; }
-.filter-toolbar-row .filter-grid { flex:1 1 auto; min-width:0; }
-.oa-summary-compact { display:flex; align-items:center; gap:16px; flex-shrink:0; padding-bottom:3px; }
-.oa-summary-compact-value { font-size:1.05rem; font-weight:800; color:var(--dark); line-height:1; white-space:nowrap; }
-.oa-summary-compact-label { font-size:.6rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-top:3px; white-space:nowrap; }
-.oa-summary-compact-divider { width:1px; height:28px; background:var(--border); flex-shrink:0; }
-@media (max-width: 900px) {
-    .filter-toolbar-row { flex-wrap:wrap; }
-    .oa-summary-compact { width:100%; padding-top:10px; margin-top:6px; border-top:1px solid var(--border); }
+/* ── Compact summary, docked into the pipeline row's empty space (right end) ── */
+.oa-summary-compact { display:flex; align-items:center; gap:16px; flex-shrink:0; margin-left:auto; padding-left:16px; }
+.oa-summary-compact-value { font-size:1rem; font-weight:800; color:var(--dark); line-height:1; white-space:nowrap; }
+.oa-summary-compact-label { font-size:.58rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-top:3px; white-space:nowrap; }
+.oa-summary-compact-divider { width:1px; height:24px; background:var(--border); flex-shrink:0; }
+@media (max-width: 1100px) {
+    .oa-summary-compact { display:none; }
 }
 
 /* ── Unified pipeline + table card ─────────── */
@@ -69,7 +66,7 @@ input[type=number] { -moz-appearance:textfield; }
 .oa-tab .cnt { font-size:.68rem; opacity:.75; font-weight:700; }
 .oa-tab.active .cnt { opacity:.9; }
 
-.oa-toolbar { display:flex; align-items:center; justify-content:space-between; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg-tint); flex-wrap:wrap; gap:10px; }
+.oa-toolbar { display:flex; align-items:center; justify-content:flex-end; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg-tint); flex-wrap:wrap; gap:10px; }
 .oa-toolbar-text { font-size:.76rem; color:var(--text-muted); font-weight:600; }
 .oa-perpage { display:flex; align-items:center; gap:6px; font-size:.76rem; color:var(--text-muted); font-weight:600; }
 .oa-perpage select { height:28px; font-size:.74rem; border-radius:6px; border:1px solid var(--border); padding:0 6px; }

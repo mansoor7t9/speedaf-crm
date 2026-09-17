@@ -412,6 +412,36 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             return response()->json($summary);
         });
 
+        // One-time: assign a proper 92xxxxx employee code to specific existing employees
+        // that don't have one yet (created before the auto-code system). Pass ?names=
+        // as a comma-separated list of exact employee names. Admin-only.
+        Route::get('/assign-employee-codes', function (\Illuminate\Http\Request $request) {
+            $names = collect(explode(',', (string) $request->get('names', '')))
+                ->map(fn($n) => trim($n))
+                ->filter()
+                ->values();
+
+            $summary = ['assigned' => [], 'not_found' => [], 'already_had_code' => []];
+
+            foreach ($names as $name) {
+                $emp = \App\Models\User::where('name', $name)->whereNull('employee_code')->first();
+                if (!$emp) {
+                    $existing = \App\Models\User::where('name', $name)->first();
+                    if ($existing && $existing->employee_code) {
+                        $summary['already_had_code'][] = ['name' => $existing->name, 'employee_code' => $existing->employee_code];
+                    } else {
+                        $summary['not_found'][] = $name;
+                    }
+                    continue;
+                }
+                $emp->employee_code = \App\Models\User::generateEmployeeCode();
+                $emp->save();
+                $summary['assigned'][] = ['id' => $emp->id, 'name' => $emp->name, 'employee_code' => $emp->employee_code];
+            }
+
+            return response()->json($summary);
+        });
+
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');

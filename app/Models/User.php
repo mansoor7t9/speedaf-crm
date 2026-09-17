@@ -20,6 +20,12 @@ class User extends Authenticatable
             if (!Schema::hasColumn('users', 'can_edit_orders')) {
                 Schema::table('users', fn($t) => $t->boolean('can_edit_orders')->default(false));
             }
+            if (!Schema::hasColumn('users', 'last_login_at')) {
+                Schema::table('users', fn($t) => $t->timestamp('last_login_at')->nullable());
+            }
+            if (!Schema::hasColumn('users', 'last_login_ip')) {
+                Schema::table('users', fn($t) => $t->string('last_login_ip')->nullable());
+            }
         } catch (\Throwable $e) {}
     }
 
@@ -43,6 +49,7 @@ class User extends Authenticatable
         // Sales Assignment
         'sales_team','sales_manager_id','monthly_target','commission_percent',
         'lead_auto_assignment','sales_visibility',
+        'last_login_at','last_login_ip',
     ];
 
     protected $hidden = ['password','remember_token'];
@@ -59,6 +66,7 @@ class User extends Authenticatable
         'lead_auto_assignment'   => 'boolean',
         'account_locked'         => 'boolean',
         'password_expires_at'    => 'date',
+        'last_login_at'          => 'datetime',
     ];
 
     // ── Relationships ──────────────────────────────────────

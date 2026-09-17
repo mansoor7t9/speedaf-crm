@@ -350,7 +350,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
         // Employee Management
         Route::resource('employees', EmployeeController::class);
-    Route::post('/employees/{employee}/reset-password', [\App\Http\Controllers\EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
         Route::patch('/employees/{employee}/toggle-status', [EmployeeController::class, 'toggleStatus'])->name('employees.toggle');
         Route::post('/employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
 

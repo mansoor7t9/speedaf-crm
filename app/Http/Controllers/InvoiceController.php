@@ -20,135 +20,86 @@ class InvoiceController extends Controller
     {
         Invoice::ensureColumns();
         $user  = auth()->user();
-        $query = Invoice::with(['customer', 'createdBy', 'order', 'branch']);
 
-        // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->seesAllBranches()) {
-            $query->where('branch_id', $user->branch_id);
-        }
+        $buildBaseQuery = function () use ($request, $user) {
+            $q = Invoice::with(['customer', 'createdBy', 'order', 'branch'])->withCount('items');
+            if (!$user->seesAllBranches()) $q->where('branch_id', $user->branch_id);
+            if ($user->isSales())          $q->where('created_by', $user->id);
 
-        // Sales: only own invoices, Finance/Admin: all
-        if ($user->isSales()) {
-            $query->where('created_by', $user->id);
-        }
+            if ($s = $request->get('search')) {
+                $q->where(fn($q2) => $q2
+                    ->where('invoice_number', 'LIKE', "%$s%")
+                    ->orWhereHas('customer', fn($q3) => $q3->where('name', 'LIKE', "%$s%")->orWhere('mobile','LIKE',"%$s%"))
+                );
+            }
+            if ($f = $request->get('employee_id')) $q->where('created_by', $f);
+            if ($f = $request->get('branch_id'))    $q->where('branch_id', $f);
+            if ($f = $request->get('service'))      $q->whereHas('order', fn($q2) => $q2->where('shipment_type', $f));
+            if ($f = $request->get('date_from'))    $q->whereDate('invoice_date','>=',$f);
+            if ($f = $request->get('date_to'))      $q->whereDate('invoice_date','<=',$f);
+            return $q;
+        };
 
-        // Tabs
+        // Tabs — status-based, plus two special ones: this_month (date window, no status
+        // filter) and archived (a separate bucket, excluded from every other tab by default).
         $tab = $request->get('tab', 'all');
-        $tabStatusMap = ['draft'=>'draft','unpaid'=>'sent','partially_paid'=>'partial','paid'=>'paid','overdue'=>'overdue','cancelled'=>'cancelled'];
-        if (isset($tabStatusMap[$tab])) $query->where('status', $tabStatusMap[$tab]);
+        $tabStatusMap = ['draft'=>'draft','unpaid'=>'sent','partially_paid'=>'partial','paid'=>'paid','overdue'=>'overdue','void'=>'cancelled'];
 
-        if ($s = $request->get('search')) {
-            $query->where(fn($q) => $q
-                ->where('invoice_number', 'LIKE', "%$s%")
-                ->orWhereHas('customer', fn($q2) => $q2->where('name', 'LIKE', "%$s%")->orWhere('mobile','LIKE',"%$s%"))
-            );
+        $query = $buildBaseQuery();
+        if ($tab === 'archived') {
+            $query->where('archived', true);
+        } else {
+            $query->where('archived', false);
+            if ($tab === 'this_month') {
+                $query->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()]);
+            } elseif (isset($tabStatusMap[$tab])) {
+                $query->where('status', $tabStatusMap[$tab]);
+            } elseif ($tab === 'all' && $f = $request->get('status')) {
+                $query->where('status', $f);
+            }
         }
 
-        if ($tab === 'all' && $f = $request->get('status')) $query->where('status', $f);
-        if ($f = $request->get('employee_id')) $query->where('created_by', $f);
-        if ($f = $request->get('branch_id'))    $query->where('branch_id', $f);
-        if ($f = $request->get('service')) $query->whereHas('order', fn($q) => $q->where('shipment_type', $f));
-        if ($f = $request->get('date_from'))    $query->whereDate('invoice_date','>=',$f);
-        if ($f = $request->get('date_to'))      $query->whereDate('invoice_date','<=',$f);
+        $perPage = (int) $request->get('per_page', 25);
+        $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 25;
 
-        $perPage = (int) $request->get('per_page', 10);
+        // Totals reflect the current filter scope (search/date/etc.) but not the tab itself,
+        // matching the Orders page's compact summary convention.
+        $scopedForTotals = $buildBaseQuery()->where('archived', $tab === 'archived');
+        $totals = [
+            'count'       => (clone $scopedForTotals)->count(),
+            'outstanding' => (clone $scopedForTotals)->whereIn('status', ['sent', 'partial', 'overdue'])->sum('balance_due'),
+            'collected'   => (clone $scopedForTotals)->sum('paid_amount'),
+        ];
+
+        // Tab counts (unaffected by the tab itself, but respect search/date/etc. filters)
+        $tabCountsBase = fn() => $buildBaseQuery()->where('archived', false);
+        $tabCounts = [
+            'all'            => $tabCountsBase()->count(),
+            'draft'          => $tabCountsBase()->where('status', 'draft')->count(),
+            'unpaid'         => $tabCountsBase()->where('status', 'sent')->count(),
+            'partially_paid' => $tabCountsBase()->where('status', 'partial')->count(),
+            'paid'           => $tabCountsBase()->where('status', 'paid')->count(),
+            'overdue'        => $tabCountsBase()->where('status', 'overdue')->count(),
+            'void'           => $tabCountsBase()->where('status', 'cancelled')->count(),
+            'this_month'     => $tabCountsBase()->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()])->count(),
+            'archived'       => $buildBaseQuery()->where('archived', true)->count(),
+        ];
+
         $invoices = $query->latest()->paginate($perPage)->withQueryString();
 
-        // ── Stats base (unfiltered by tab, for KPIs) ────────────
-        $statsBase = fn() => Invoice::when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->when(!$user->isAdmin(), fn($q) => $q->where('created_by', $user->id));
+        if ($request->ajax()) {
+            return view('invoices._results', compact('invoices', 'tab', 'tabCounts', 'totals'));
+        }
 
-        $tmS = now()->startOfMonth(); $lmS = now()->subMonthNoOverflow()->startOfMonth(); $lmE = now()->subMonthNoOverflow()->endOfMonth();
-        $pct = function($cur,$prev) { if ($prev==0) return $cur>0?100.0:0.0; return round(($cur-$prev)/abs($prev)*100,1); };
+        $customers = Customer::where('status', 'active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
+            ->get();
+        $employees = User::where('status', 'active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
 
-        $stats = [
-            'total'         => $statsBase()->sum('total_amount'),
-            'paid'          => $statsBase()->where('status', 'paid')->sum('total_amount'),
-            'outstanding'   => $statsBase()->whereIn('status', ['sent', 'partial', 'overdue'])->sum('balance_due'),
-            'overdue_count' => $statsBase()->where('status', 'overdue')->count(),
-            'overdue_amt'   => $statsBase()->where('status', 'overdue')->sum('balance_due'),
-            'this_month'    => $statsBase()->whereBetween('invoice_date',[$tmS, now()])->sum('total_amount'),
-            'this_month_paid'=> $statsBase()->whereBetween('paid_at',[$tmS, now()])->sum('paid_amount'),
-        ];
-        $trends = [
-            'total'       => $pct($statsBase()->whereBetween('invoice_date',[$tmS,now()])->sum('total_amount'), $statsBase()->whereBetween('invoice_date',[$lmS,$lmE])->sum('total_amount')),
-            'paid'        => $pct($statsBase()->where('status','paid')->whereBetween('paid_at',[$tmS,now()])->sum('total_amount'), $statsBase()->where('status','paid')->whereBetween('paid_at',[$lmS,$lmE])->sum('total_amount')),
-            'outstanding' => $pct($stats['outstanding'], $stats['outstanding']*1.1),
-            'overdue'     => $pct($stats['overdue_amt'], $stats['overdue_amt']*1.1),
-            'this_month'  => $pct($stats['this_month'], $statsBase()->whereBetween('invoice_date',[$lmS,$lmE])->sum('total_amount')),
-            'this_month_paid' => $pct($stats['this_month_paid'], $statsBase()->whereBetween('paid_at',[$lmS,$lmE])->sum('paid_amount')),
-        ];
-
-        // Tab counts
-        $tabCounts = [
-            'all'             => $statsBase()->count(),
-            'draft'           => $statsBase()->where('status','draft')->count(),
-            'unpaid'          => $statsBase()->where('status','sent')->count(),
-            'partially_paid'  => $statsBase()->where('status','partial')->count(),
-            'paid'            => $statsBase()->where('status','paid')->count(),
-            'overdue'         => $statsBase()->where('status','overdue')->count(),
-            'cancelled'       => $statsBase()->where('status','cancelled')->count(),
-        ];
-
-        // Invoice overview donut
-        $overview = [
-            'paid'           => $tabCounts['paid'],
-            'partial'        => $tabCounts['partially_paid'],
-            'unpaid'         => $tabCounts['unpaid'] + $tabCounts['draft'],
-            'overdue'        => $tabCounts['overdue'],
-        ];
-
-        // Top customers by outstanding
-        $topCustomers = $statsBase()->whereIn('status',['sent','partial','overdue'])
-            ->selectRaw('customer_id, SUM(balance_due) as total')
-            ->whereNotNull('customer_id')->groupBy('customer_id')
-            ->orderByDesc('total')->with('customer')->limit(5)->get();
-        $topCustMax = max(1, $topCustomers->max('total') ?? 1);
-
-        // Recent activities (created / sent / paid derived)
-        $recentActivities = collect();
-        $statsBase()->latest('updated_at')->limit(10)->get()->each(function($inv) use (&$recentActivities) {
-            if ($inv->status === 'paid' && $inv->paid_at) {
-                $recentActivities->push(['icon'=>'bi-cash-coin','color'=>'#16a34a','title'=>'Payment received for '.$inv->invoice_number,'sub'=>'PKR '.number_format($inv->paid_amount).' by '.($inv->createdBy?->name ?? 'System'),'at'=>$inv->paid_at]);
-            } elseif ($inv->status === 'overdue') {
-                $recentActivities->push(['icon'=>'bi-exclamation-triangle-fill','color'=>'#ef4444','title'=>'Invoice overdue '.$inv->invoice_number,'sub'=>abs($inv->due_date?->diffInDays(now()) ?? 0).' days overdue','at'=>$inv->updated_at]);
-            } elseif ($inv->sent_at) {
-                $recentActivities->push(['icon'=>'bi-send-fill','color'=>'#0ea5e9','title'=>'Invoice sent to '.($inv->customer?->name ?? 'customer'),'sub'=>$inv->invoice_number.' via email','at'=>$inv->sent_at]);
-            } else {
-                $recentActivities->push(['icon'=>'bi-plus-circle-fill','color'=>'#ff8300','title'=>'New invoice created','sub'=>$inv->invoice_number.' for '.($inv->customer?->name ?? 'customer'),'at'=>$inv->created_at]);
-            }
-        });
-        $recentActivities = $recentActivities->sortByDesc('at')->take(6)->values();
-
-        // Aging summary
-        $aging = ['0-30'=>0,'31-60'=>0,'61-90'=>0,'90+'=>0];
-        $statsBase()->whereIn('status',['sent','partial','overdue'])->get()->each(function($inv) use (&$aging) {
-            $days = $inv->due_date ? now()->diffInDays($inv->due_date, false) * -1 : 0;
-            $days = max(0, $days);
-            if ($days <= 30) $aging['0-30'] += $inv->balance_due;
-            elseif ($days <= 60) $aging['31-60'] += $inv->balance_due;
-            elseif ($days <= 90) $aging['61-90'] += $inv->balance_due;
-            else $aging['90+'] += $inv->balance_due;
-        });
-
-        // Payment methods breakdown
-        $pmRows = \App\Models\InvoicePayment::whereHas('invoice', fn($q) => $q->when(!$user->seesAllBranches(), fn($q2)=>$q2->where('branch_id',$user->branch_id)))
-            ->selectRaw('payment_method, SUM(amount) as total')->groupBy('payment_method')->orderByDesc('total')->get();
-        $pmTotal = max(1, $pmRows->sum('total'));
-
-        // Invoices by service
-        $svcRows = $statsBase()->with('order')->get()->groupBy(fn($i) => $i->order?->shipment_type ?? 'general')
-            ->map(fn($grp, $key) => ['label' => $key==='air' ? 'Air Freight' : ($key==='sea' ? 'Sea Freight' : 'General'), 'count' => $grp->count()])
-            ->sortByDesc('count')->values();
-        $svcTotal = max(1, $svcRows->sum('count'));
-
-        $employees = User::where('status','active')->orderBy('name')->get();
-        $branches  = \App\Models\Branch::orderBy('name')->get();
-
-        return view('invoices.index', compact(
-            'invoices','stats','trends','tab','tabCounts','overview','topCustomers','topCustMax',
-            'recentActivities','aging','pmRows','pmTotal','svcRows','svcTotal','employees','branches','perPage'
-        ));
+        return view('invoices.index', compact('invoices', 'tab', 'tabCounts', 'totals', 'customers', 'employees'));
     }
 
     public function create(Request $request)
@@ -208,6 +159,8 @@ class InvoiceController extends Controller
             'items.*.description' => 'required|string',
             'items.*.quantity'    => 'required|numeric|min:0',
             'items.*.unit_price'  => 'required|numeric|min:0',
+            'order_ids'     => 'nullable|array',
+            'order_ids.*'   => 'exists:orders,id',
         ]);
 
         $settings = InvoiceSetting::getSettings();
@@ -236,22 +189,92 @@ class InvoiceController extends Controller
             if (empty($item['description'])) continue;
             $total = ($item['quantity'] ?? 1) * ($item['unit_price'] ?? 0);
             InvoiceItem::create([
-                'invoice_id'  => $invoice->id,
-                'description' => $item['description'],
-                'quantity'    => $item['quantity'] ?? 1,
-                'unit'        => $item['unit'] ?? 'pcs',
-                'unit_price'  => $item['unit_price'] ?? 0,
-                'total'       => $total,
-                'sort_order'  => $i,
+                'invoice_id'      => $invoice->id,
+                'description'     => $item['description'],
+                'quantity'        => $item['quantity'] ?? 1,
+                'unit'            => $item['unit'] ?? 'pcs',
+                'unit_price'      => $item['unit_price'] ?? 0,
+                'total'           => $total,
+                'sort_order'      => $i,
+                'tracking_number' => $item['tracking_number'] ?? null,
+                'pricing_basis'   => $item['pricing_basis'] ?? null,
             ]);
+        }
+
+        // Link the selected orders/trackings to this invoice (New Invoice — "by customer" popup)
+        if ($request->filled('order_ids')) {
+            \App\Models\Order::whereIn('id', $request->order_ids)
+                ->where('customer_id', $request->customer_id)
+                ->update(['invoice_id' => $invoice->id]);
         }
 
         $invoice->load('items');
         $invoice->recalculate();
         AuditLog::log('invoice_created', $invoice);
 
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success'        => true,
+                'message'        => "Invoice {$invoice->invoice_number} created successfully!",
+                'invoice_id'     => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+            ]);
+        }
+
         return redirect()->route('invoices.show', $invoice)
             ->with('success', "Invoice {$invoice->invoice_number} created successfully!");
+    }
+
+    /**
+     * AJAX: unbilled trackings (Orders with no invoice yet) for the New Invoice popup.
+     * Either scoped to one customer_id, or a global tracking-number search (q) when no
+     * customer is picked yet — used by the "By tracking number" tab.
+     */
+    public function unbilledTrackings(Request $request)
+    {
+        $user = auth()->user();
+        $query = \App\Models\Order::with('items')
+            ->whereNull('invoice_id')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id));
+
+        if ($customerId = $request->get('customer_id')) {
+            $query->where('customer_id', $customerId);
+        } elseif ($q = $request->get('q')) {
+            $query->where(fn($qq) => $qq
+                ->where('speedaf_tracking_number', 'LIKE', "%$q%")
+                ->orWhere('cple_tracking_number', 'LIKE', "%$q%")
+                ->orWhere('order_number', 'LIKE', "%$q%"));
+        } else {
+            return response()->json([]);
+        }
+
+        if ($service = $request->get('service')) $query->where('shipment_type', $service);
+        if ($from = $request->get('date_from'))  $query->whereDate('china_received_date', '>=', $from);
+        if ($to = $request->get('date_to'))      $query->whereDate('china_received_date', '<=', $to);
+
+        $orders = $query->latest()->limit(200)->get();
+
+        $rows = $orders->map(function ($o) {
+            $tracking = $o->speedaf_tracking_number ?: ($o->cple_tracking_number ?: $o->order_number);
+            $goods    = $o->items->pluck('product_name')->filter()->unique()->implode(', ') ?: '—';
+            $isAir    = $o->shipment_type === 'air';
+            $weightCbm = $isAir
+                ? number_format($o->total_weight_kg ?? 0, 2) . ' kg'
+                : number_format($o->total_cbm ?? 0, 2) . ' CBM';
+            $arrival = $o->china_received_date ? $o->china_received_date->format('d M Y') : '—';
+            return [
+                'id'             => $o->id,
+                'customer_id'    => $o->customer_id,
+                'tracking'       => $tracking,
+                'service'        => $isAir ? 'Air' : 'Sea',
+                'goods'          => $goods,
+                'weight_cbm'     => $weightCbm,
+                'arrival'        => $arrival,
+                'amount'         => round($o->total_amount ?? 0, 2),
+            ];
+        });
+
+        return response()->json($rows->values());
     }
 
     public function show(Invoice $invoice)

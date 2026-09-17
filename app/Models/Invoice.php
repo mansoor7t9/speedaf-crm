@@ -5,8 +5,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 class Invoice extends Model {
     use SoftDeletes;
-    protected $fillable = ['invoice_number','customer_id','order_id','shipment_id','quotation_id','invoice_date','due_date','status','subtotal','discount_type','discount_value','discount_amount','tax_percentage','tax_amount','total_amount','paid_amount','balance_due','currency','currency_symbol','notes','terms','sent_at','paid_at','created_by','branch_id','is_recurring','recurrence_interval'];
-    protected $casts = ['invoice_date'=>'date','due_date'=>'date','sent_at'=>'datetime','paid_at'=>'datetime','is_recurring'=>'boolean'];
+    protected $fillable = ['invoice_number','customer_id','order_id','shipment_id','quotation_id','invoice_date','due_date','status','subtotal','discount_type','discount_value','discount_amount','tax_percentage','tax_amount','total_amount','paid_amount','balance_due','currency','currency_symbol','notes','terms','sent_at','paid_at','created_by','branch_id','is_recurring','recurrence_interval','archived'];
+    protected $casts = ['invoice_date'=>'date','due_date'=>'date','sent_at'=>'datetime','paid_at'=>'datetime','is_recurring'=>'boolean','archived'=>'boolean'];
     public function customer()  { return $this->belongsTo(Customer::class); }
     public function shipment()  { return $this->belongsTo(Shipment::class); }
     public function createdBy() { return $this->belongsTo(User::class,'created_by'); }
@@ -14,6 +14,7 @@ class Invoice extends Model {
     public function branch()    { return $this->belongsTo(Branch::class); }
     public function items()     { return $this->hasMany(InvoiceItem::class)->orderBy('sort_order'); }
     public function payments()  { return $this->hasMany(InvoicePayment::class)->latest(); }
+    public function orders()    { return $this->hasMany(\App\Models\Order::class, 'invoice_id'); }
 
     public static function ensureColumns(): void {
         try {
@@ -21,6 +22,11 @@ class Invoice extends Model {
                 Schema::table('invoices', function ($t) {
                     $t->boolean('is_recurring')->default(false);
                     $t->string('recurrence_interval', 20)->nullable();
+                });
+            }
+            if (!Schema::hasColumn('invoices', 'archived')) {
+                Schema::table('invoices', function ($t) {
+                    $t->boolean('archived')->default(false);
                 });
             }
             if (!Schema::hasTable('credit_notes')) {
@@ -49,7 +55,7 @@ class Invoice extends Model {
         return match($this->status){'draft'=>'secondary','sent'=>'info','paid'=>'success','partial'=>'warning','overdue'=>'danger',default=>'secondary'};
     }
     public function getStatusLabelAttribute(): string {
-        return match($this->status){'draft'=>'Draft','sent'=>'Sent','paid'=>'Paid','partial'=>'Partial','overdue'=>'Overdue','cancelled'=>'Cancelled',default=>ucfirst($this->status)};
+        return match($this->status){'draft'=>'Draft','sent'=>'Sent','paid'=>'Paid','partial'=>'Partially Paid','overdue'=>'Overdue','cancelled'=>'Void',default=>ucfirst($this->status)};
     }
     public function getStatusIconAttribute(): string {
         return match($this->status){'draft'=>'Draft','sent'=>'Sent','paid'=>'Paid','partial'=>'Partial',default=>''};

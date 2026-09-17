@@ -1,0 +1,208 @@
+<div id="ordersResults">
+
+{{-- Filters --}}
+<div class="card mb-3 p-3 filter-form">
+    <form method="GET" action="{{ route('invoices.index') }}" class="filter-grid" id="invoicesFilterForm">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <div class="filter-field" style="grid-column:span 2;">
+            <label>Search</label>
+            <div class="input-group">
+                <span class="input-group-text border-end-0 bg-white" style="height:34px;"><i class="bi bi-search" style="font-size:.75rem;color:#94a3b8;"></i></span>
+                <input type="text" name="search" class="form-control border-start-0" placeholder="Invoice #, customer..." value="{{ request('search') }}" style="height:34px;">
+            </div>
+        </div>
+        <div class="filter-field">
+            <label>Status</label>
+            <select name="status" class="form-select">
+                <option value="">All</option>
+                @foreach(['draft'=>'Draft','sent'=>'Sent','partial'=>'Partially Paid','paid'=>'Paid','overdue'=>'Overdue','cancelled'=>'Void'] as $v=>$l)
+                <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="filter-field">
+            <label>Issued From</label>
+            <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+        </div>
+        <div class="filter-field">
+            <label>Issued To</label>
+            <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+        </div>
+        @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+        <div class="filter-field">
+            <label>Created By</label>
+            <select name="employee_id" class="form-select">
+                <option value="">All</option>
+                @foreach($employees ?? [] as $emp)
+                <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        @endif
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
+                <a href="{{ route('invoices.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
+            </div>
+        </div>
+        <div class="filter-field filter-actions">
+            <label>&nbsp;</label>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;"><i class="bi bi-layout-three-columns me-1"></i>Columns</button>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" style="height:34px;">
+                        <i class="bi bi-download me-1"></i>Export
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('invoices.index') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-earmark-excel me-2" style="color:#10b981;"></i>Excel</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="d-flex justify-content-end mb-3">
+    <button type="button" onclick="openNewInvoiceModal()" class="btn btn-crm" style="white-space:nowrap;">
+        <i class="bi bi-plus me-1"></i>New Invoice
+    </button>
+</div>
+
+{{-- Unified pipeline + table card --}}
+<div class="oa-card">
+
+    {{-- Status pipeline --}}
+    <div class="oa-pipeline">
+        @php
+        $pipes = [
+            ['all',            'All',            $tabCounts['all']],
+            ['draft',          'Draft',          $tabCounts['draft']],
+            ['unpaid',         'Sent',           $tabCounts['unpaid']],
+            ['partially_paid', 'Partially Paid', $tabCounts['partially_paid']],
+            ['paid',           'Paid',           $tabCounts['paid']],
+            ['overdue',        'Overdue',        $tabCounts['overdue']],
+            ['void',           'Void',           $tabCounts['void']],
+            ['this_month',     'This Month',     $tabCounts['this_month']],
+            ['archived',       'Archived',       $tabCounts['archived']],
+        ];
+        @endphp
+        @foreach($pipes as [$key,$label,$count])
+        <a href="{{ route('invoices.index') }}?tab={{ $key }}" class="oa-tab {{ $tab === $key ? 'active' : '' }}">
+            {{ $label }} <span class="cnt">{{ $count }}</span>
+        </a>
+        @endforeach
+
+        <div class="oa-summary-compact">
+            <div>
+                <div class="oa-summary-compact-value">{{ $totals['count'] }}</div>
+                <div class="oa-summary-compact-label">Invoices</div>
+            </div>
+            <span class="oa-summary-compact-divider"></span>
+            <div>
+                <div class="oa-summary-compact-value">PKR {{ number_format($totals['outstanding']/1000000,1) }}M</div>
+                <div class="oa-summary-compact-label">Outstanding</div>
+            </div>
+            <span class="oa-summary-compact-divider"></span>
+            <div>
+                <div class="oa-summary-compact-value" style="color:#ff8300;">PKR {{ number_format($totals['collected']/1000000,1) }}M</div>
+                <div class="oa-summary-compact-label">Collected</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Toolbar --}}
+    <div class="oa-toolbar">
+        <div class="oa-perpage">
+            Rows per page
+            <select class="oa-perpage-select">
+                @foreach([10,20,25,50,100] as $pp)
+                <option value="{{ $pp }}" {{ (int)request('per_page',25)===$pp?'selected':'' }}>{{ $pp }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
+<div class="crm-table-wrap">
+<table class="crm-table">
+    <thead>
+        <tr>
+            <th style="width:28px;"><input type="checkbox" onclick="document.querySelectorAll('.inv-check').forEach(c=>c.checked=this.checked)"></th>
+            <th>Invoice No.</th>
+            <th>Customer</th>
+            <th>Status</th>
+            <th>Order Ref.</th>
+            <th>Account</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th class="text-end">Subtotal</th>
+            <th class="text-end">Tax</th>
+            <th class="text-end">Discount</th>
+            <th class="text-end">Items</th>
+            <th class="text-end">Paid</th>
+            <th class="text-end">Total</th>
+            <th>Created By</th>
+            <th style="width:50px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+@forelse($invoices as $invoice)
+@php
+$statusColors = [
+    'draft'=>'#94a3b8','sent'=>'#0ea5e9','partial'=>'#f59e0b',
+    'paid'=>'#10b981','overdue'=>'#ef4444','cancelled'=>'#94a3b8',
+];
+$sColor = $statusColors[$invoice->status] ?? '#94a3b8';
+$firstOrder = $invoice->order ?? $invoice->orders()->first();
+$orderRef = $firstOrder?->speedaf_tracking_number ?: ($firstOrder?->order_number ?? '—');
+@endphp
+        <tr>
+            <td><input type="checkbox" class="inv-check"></td>
+            <td><a href="{{ route('invoices.show', $invoice) }}" class="inv-num">{{ $invoice->invoice_number }}</a></td>
+            <td><span class="cust-name">{{ $invoice->customer?->name ?? '—' }}</span></td>
+            <td>
+                <span class="status-badge" style="background:{{ $sColor }}1a;color:{{ $sColor }};">
+                    <span class="dot" style="background:{{ $sColor }};"></span>{{ $invoice->status_label }}
+                </span>
+            </td>
+            <td>{{ $orderRef }}</td>
+            <td>{{ $invoice->customer?->customer_code ?? '—' }}</td>
+            <td>{{ $invoice->invoice_date?->format('d M') }}</td>
+            <td>{{ $invoice->due_date?->format('d M') }}</td>
+            <td class="text-end">PKR {{ number_format($invoice->subtotal ?? 0) }}</td>
+            <td class="text-end">{{ number_format($invoice->tax_amount ?? 0) }}</td>
+            <td class="text-end">{{ number_format($invoice->discount_amount ?? 0) }}</td>
+            <td class="text-end">{{ $invoice->items_count ?? $invoice->items()->count() }}</td>
+            <td class="text-end">{{ number_format($invoice->paid_amount ?? 0) }}</td>
+            <td class="text-end" style="font-weight:700;">PKR {{ number_format($invoice->total_amount ?? 0) }}</td>
+            <td>{{ $invoice->createdBy?->name ?? '—' }}</td>
+            <td>
+                <div class="row-actions">
+                    <a href="{{ route('invoices.show', $invoice) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
+                </div>
+            </td>
+        </tr>
+@empty
+        <tr>
+            <td colspan="16">
+                <div class="crm-table-empty">
+                    <i class="bi bi-receipt" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
+                    <div style="color:#94a3b8;font-size:.88rem;">No invoices found</div>
+                    <div class="mt-3"><button type="button" onclick="openNewInvoiceModal()" class="btn btn-crm btn-sm">Create First Invoice</button></div>
+                </div>
+            </td>
+        </tr>
+@endforelse
+    </tbody>
+</table>
+</div>
+</div>{{-- /.oa-card --}}
+
+<div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+    <div style="font-size:.78rem;color:#94a3b8;">Showing {{ $invoices->firstItem() ?? 0 }}–{{ $invoices->lastItem() ?? 0 }} of {{ $invoices->total() }} invoices</div>
+    @if($invoices->hasPages())
+    {{ $invoices->withQueryString()->links('pagination::bootstrap-5') }}
+    @endif
+</div>
+
+</div>

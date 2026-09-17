@@ -455,6 +455,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     });
 
 // Invoices
+    Route::get('/invoices/unbilled-trackings', [InvoiceController::class, 'unbilledTrackings'])->name('invoices.unbilled-trackings');
     Route::resource('invoices', InvoiceController::class);
     Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'exportPdf'])->name('invoices.pdf');
     Route::patch('/invoices/{invoice}/status', [InvoiceController::class, 'updateStatus'])->name('invoices.status');

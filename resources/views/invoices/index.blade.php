@@ -1,353 +1,263 @@
 @extends('layouts.app')
-@section('title', 'Finance — Invoices')
+@section('title','Invoices')
 @section('content')
 
 <style>
-.fin-nav { display:flex;gap:6px;overflow-x:auto;background:#fff;border:1px solid #f1f5f9;border-radius:12px;padding:6px;margin-bottom:16px; }
-.fin-nav a { display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;font-size:.76rem;font-weight:700;color:#64748b;text-decoration:none;white-space:nowrap; }
-.fin-nav a.active { background:#ff8300;color:#fff; }
-.fin-nav a:hover:not(.active) { background:#f8fafc; }
+.filter-form .form-control,
+.filter-form .form-select { height:34px;font-size:.78rem;border-radius:4px; }
+.filter-form .btn { height:34px;font-size:.78rem;border-radius:4px; }
 
-.inv-kpi { background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:14px 16px;height:100%;box-shadow:0 1px 3px rgba(0,0,0,.04); }
-.inv-kpi-label { font-size:.7rem;font-weight:700;color:#64748b; }
-.inv-kpi-value { font-size:1.1rem;font-weight:800;color:#0f172a;margin-top:4px;letter-spacing:-.2px; }
-.inv-kpi-icon { width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0; }
-.inv-wave { margin-top:6px; }
+.filter-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end; }
+.filter-field label { display:block;font-size:.62rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
+.filter-field .form-control,
+.filter-field .form-select { height:34px;font-size:.78rem;border-radius:4px;width:100%; }
+.filter-actions { display:flex;gap:8px; }
 
-.inv-filter { font-size:.72rem;font-weight:600;color:#475569;background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:7px 10px; }
-.inv-tabs { display:flex;gap:4px;border-bottom:1px solid #f1f5f9;padding:0 4px;overflow-x:auto; }
-.inv-tab { padding:10px 14px;font-size:.76rem;font-weight:700;color:#94a3b8;text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap; }
-.inv-tab.active { color:#ff8300;border-color:#ff8300; }
-.status-pill { font-size:.62rem;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap; }
+.oa-summary-compact { display:flex; align-items:center; gap:16px; flex-shrink:0; margin-left:auto; padding-left:16px; }
+.oa-summary-compact-value { font-size:1rem; font-weight:800; color:var(--dark); line-height:1; white-space:nowrap; }
+.oa-summary-compact-label { font-size:.58rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-top:3px; white-space:nowrap; }
+.oa-summary-compact-divider { width:1px; height:24px; background:var(--border); flex-shrink:0; }
+@media (max-width: 1100px) { .oa-summary-compact { display:none; } }
 
-.side-card { background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:16px 18px;margin-bottom:14px; }
-.side-card-head { display:flex;justify-content:space-between;align-items:center;margin-bottom:10px; }
-.side-card-title { font-size:.8rem;font-weight:800;color:#0f172a; }
-.cust-bar { height:4px;border-radius:3px;background:#f1f5f9;overflow:hidden;margin-top:4px; }
-.cust-bar > div { height:100%;border-radius:3px;background:#ff8300; }
-.notif-row { display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f8fafc; }
-.notif-row:last-child{border-bottom:none;}
-.notif-icon { width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.72rem;color:#fff;flex-shrink:0; }
+.oa-card { background:#fff; border:1px solid var(--border); border-radius:4px; overflow:hidden; }
+.oa-pipeline { display:flex; gap:4px; padding:14px 20px; overflow-x:auto; border-bottom:1px solid var(--border); align-items:center; }
+.oa-pipeline::-webkit-scrollbar { height:0; }
+.oa-tab {
+    display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:4px;
+    font-size:.78rem; font-weight:700; color:var(--text-muted); text-decoration:none; white-space:nowrap;
+    transition:all .15s;
+}
+.oa-tab:hover { background:var(--bg-tint); color:var(--dark); }
+.oa-tab.active { background:var(--primary); color:#fff; box-shadow:0 2px 8px rgba(255,106,0,.3); }
+.oa-tab .cnt { font-size:.68rem; opacity:.75; font-weight:700; }
+.oa-tab.active .cnt { opacity:.9; }
 
-.bottom-card { background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:16px 18px;height:100%; }
-.qa-btn { display:block;width:100%;text-align:center;padding:9px;border-radius:9px;font-size:.76rem;font-weight:700;border:none;margin-bottom:8px;cursor:pointer;text-decoration:none; }
+.oa-toolbar { display:flex; align-items:center; justify-content:flex-end; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg-tint); flex-wrap:wrap; gap:10px; }
+.oa-perpage { display:flex; align-items:center; gap:6px; font-size:.76rem; color:var(--text-muted); font-weight:600; }
+.oa-perpage select { height:28px; font-size:.74rem; border-radius:4px; border:1px solid var(--border); padding:0 6px; }
+
+.crm-table-wrap { overflow-x:auto; }
+.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1300px; }
+.crm-table thead th {
+    white-space:nowrap;
+    font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-muted);background:var(--bg-tint);padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;
+}
+.crm-table tbody td { padding:10px 12px;vertical-align:middle;border-bottom:1px solid var(--border);white-space:nowrap; }
+.crm-table tbody tr:nth-child(even) { background:#fdfcfa; }
+.crm-table tbody tr:hover { background:rgba(255,106,0,.05); }
+.inv-num { font-weight:700;font-size:.82rem;color:var(--dark);text-decoration:none; }
+.inv-num:hover { color:var(--primary); }
+.status-badge {
+    display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
+.status-badge .dot { width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0; }
+.cust-name { font-weight:700;font-size:.8rem;color:var(--dark); }
+.row-actions { display:flex;gap:4px;align-items:center;flex-wrap:nowrap; }
+.icon-btn {
+    width:27px;height:27px;border-radius:4px;border:1px solid var(--border);background:#fff;color:var(--text-muted);
+    display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;
+    cursor:pointer;transition:all .15s;flex-shrink:0;
+}
+.icon-btn:hover { background:var(--bg-tint);color:var(--dark);border-color:#ffd8ad; }
+.crm-table-empty { padding:56px 20px;text-align:center; }
+#ordersResults { position:relative; }
+#ordersResults.oa-loading > *:not(.oa-spinner-overlay) { opacity:.35; filter:blur(1px); pointer-events:none; transition:opacity .2s,filter .2s; }
+.oa-spinner-overlay {
+    position:absolute; inset:0; z-index:20; min-height:160px;
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px;
+    background:rgba(255,255,255,.6); backdrop-filter:blur(2px); border-radius:4px;
+    animation:oa-fade-in .15s ease;
+}
+.oa-spinner { position:relative; width:48px; height:48px; }
+.oa-spinner-ring {
+    position:absolute; inset:0; border-radius:50%;
+    border:3px solid rgba(255,106,0,.15);
+    border-top-color:var(--primary); border-right-color:var(--primary);
+    animation:oa-spin .75s cubic-bezier(.5,0,.5,1) infinite;
+}
+.oa-spinner-dot {
+    position:absolute; top:50%; left:50%; width:10px; height:10px; margin:-5px 0 0 -5px;
+    border-radius:50%; background:var(--primary); box-shadow:0 0 12px rgba(255,106,0,.65);
+    animation:oa-pulse 1s ease-in-out infinite;
+}
+.oa-spinner-label { font-size:.7rem; font-weight:700; color:var(--primary-dark); letter-spacing:.5px; text-transform:uppercase; }
+@keyframes oa-spin { to { transform:rotate(360deg); } }
+@keyframes oa-pulse { 0%,100% { transform:scale(.65); opacity:.55; } 50% { transform:scale(1); opacity:1; } }
+@keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
+
+/* ── New Invoice modal ─────────────────────── */
+.mode-btn { flex:1; padding:12px 10px; border-radius:4px; border:2px solid #e2e8f0; background:#fff; cursor:pointer; font-weight:700; font-size:.8rem; transition:all .15s; text-align:center; }
+.mode-btn.active-existing { border-color:#ff8300; background:#fff7ed; box-shadow:0 3px 10px rgba(255,131,0,.15); }
+.field-label { font-size:.72rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
+.ni-section-title { font-size:.7rem; font-weight:700; color:#ff8300; text-transform:uppercase; letter-spacing:.5px; }
+.ni-track-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+.ni-track-table thead th { font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#94a3b8; text-align:left; padding:8px 10px; border-bottom:1px solid #e2e8f0; }
+.ni-track-table tbody td { padding:9px 10px; border-bottom:1px solid #f1f5f9; font-size:.8rem; }
+.ni-track-table tbody tr.ni-selected { background:#fff7ed; }
+.ni-track-table tbody tr:hover { background:#fafafa; }
+.ni-totals-box { background:var(--bg-tint); border-radius:4px; padding:16px 18px; }
+.ni-totals-row { display:flex; justify-content:space-between; font-size:.82rem; color:#475569; margin-bottom:8px; }
+.ni-totals-row.total { font-weight:800; font-size:1.1rem; color:#ff8300; border-top:1px solid var(--border); padding-top:10px; margin-top:6px; }
 </style>
 
-@php
-$fmt = fn($n) => 'PKR ' . number_format((float)$n);
-$trendTag = function($v) {
-    if ($v == 0) return '<span style="color:#94a3b8;font-size:.66rem;font-weight:600;">— 0% vs last month</span>';
-    $up = $v > 0; $cls = $up ? 'color:#16a34a' : 'color:#dc2626'; $arrow = $up ? '&#8593;' : '&#8595;';
-    return '<span style="'.$cls.';font-size:.66rem;font-weight:700;">'.$arrow.' '.abs($v).'% vs last month</span>';
-};
-$statusColors = ['draft'=>['#f1f5f9','#475569'],'sent'=>['#e0f2fe','#075985'],'paid'=>['#d1fae5','#065f46'],'partial'=>['#fef3c7','#92400e'],'overdue'=>['#fee2e2','#991b1b'],'cancelled'=>['#f1f5f9','#94a3b8']];
-$waveColors = ['#f59e0b','#10b981','#ef4444','#f59e0b','#8b5cf6','#10b981'];
-@endphp
+@include('invoices._results')
 
-{{-- Finance top nav --}}
-<div class="fin-nav">
-    <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-    <a href="{{ route('invoices.index') }}" class="active"><i class="bi bi-file-earmark-text"></i> Invoices</a>
-    <a href="{{ route('invoices.recurring') }}" class="{{ request()->routeIs('invoices.recurring') ? 'active' : '' }}"><i class="bi bi-arrow-repeat"></i> Recurring Invoices</a>
-    <a href="{{ route('credit-notes.index') }}" class="{{ request()->routeIs('credit-notes.index') ? 'active' : '' }}"><i class="bi bi-receipt-cutoff"></i> Credit Notes</a>
-    <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customers</a>
-    <a href="{{ route('reports.index') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
-    <a href="{{ route('invoices.settings') }}"><i class="bi bi-gear-fill"></i> Settings</a>
-</div>
-
-<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-    <div>
-        <h1 class="page-title mb-0"><i class="bi bi-file-earmark-text me-2" style="color:#ff8300;"></i>Invoices</h1>
-        <p class="page-subtitle mb-0">Manage customer invoices and payments</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a href="{{ route('invoices.settings') }}" class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;"><i class="bi bi-gear me-1"></i>Invoice Settings</a>
-        <a href="{{ route('invoices.create') }}" class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;"><i class="bi bi-plus-lg me-1"></i>New Invoice</a>
-    </div>
-</div>
-
-{{-- KPI row --}}
-<div class="row g-3 mb-3">
-    @foreach([
-        ['bi-receipt','Total Invoiced', $fmt($stats['total']), $trends['total'], '#ff8300', 0],
-        ['bi-check2-circle','Total Paid', $fmt($stats['paid']), $trends['paid'], '#16a34a', 1],
-        ['bi-people-fill','Outstanding', $fmt($stats['outstanding']), $trends['outstanding'], '#0ea5e9', 2],
-        ['bi-exclamation-triangle-fill','Overdue Invoices', $fmt($stats['overdue_amt']), $trends['overdue'], '#ef4444', 3],
-        ['bi-calendar-month','This Month Invoiced', $fmt($stats['this_month']), $trends['this_month'], '#8b5cf6', 4],
-        ['bi-cash-stack','This Month Paid', $fmt($stats['this_month_paid']), $trends['this_month_paid'], '#10b981', 5],
-    ] as [$icon,$label,$val,$trend,$clr,$wi])
-    <div class="col-6 col-md-4 col-xl-2">
-        <div class="inv-kpi">
-            <div class="d-flex justify-content-between align-items-start">
+{{-- New Invoice Modal --}}
+<div class="modal fade" id="newInvoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:980px;">
+        <div class="modal-content" style="border-radius:4px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2">
                 <div>
-                    <div class="inv-kpi-label">{{ $label }}</div>
-                    <div class="inv-kpi-value">{{ $val }}</div>
+                    <h6 class="modal-title fw-700 mb-0">New Invoice</h6>
+                    <div style="font-size:.75rem;color:#64748b;">Choose a customer and combine one or more trackings into an invoice.</div>
                 </div>
-                <div class="inv-kpi-icon" style="background:{{ $clr }}1a;color:{{ $clr }};"><i class="bi {{ $icon }}"></i></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            {!! $trendTag($trend) !!}
-            <svg class="inv-wave" width="100%" height="22" viewBox="0 0 120 22" preserveAspectRatio="none">
-                <path d="M0,14 Q15,{{ 4+$wi*2 }} 30,12 T60,10 T90,14 T120,6" fill="none" stroke="{{ $waveColors[$wi] }}" stroke-width="2"/>
-            </svg>
-        </div>
-    </div>
-    @endforeach
-</div>
+            <div class="modal-body px-4 py-3">
+                <div class="alert alert-danger d-none" id="niErrors"></div>
 
-{{-- Tabs --}}
-<div class="card" style="border-radius:14px;overflow:hidden;">
-    <div class="inv-tabs">
-        @foreach(['all'=>'All Invoices','draft'=>'Draft','unpaid'=>'Unpaid','partially_paid'=>'Partially Paid','paid'=>'Paid','overdue'=>'Overdue','cancelled'=>'Cancelled'] as $tk=>$tl)
-        <a href="{{ route('invoices.index', array_merge(request()->except('page'), ['tab'=>$tk])) }}" class="inv-tab {{ $tab===$tk?'active':'' }}">{{ $tl }} ({{ $tabCounts[$tk] }})</a>
-        @endforeach
-    </div>
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button" id="ni_btn_customer" onclick="setNiMode('customer')" class="mode-btn active-existing">By customer</button>
+                    <button type="button" id="ni_btn_tracking" onclick="setNiMode('tracking')" class="mode-btn">By tracking number</button>
+                </div>
 
-    {{-- Filters --}}
-    <form method="GET" class="d-flex gap-2 flex-wrap align-items-center p-3" style="border-bottom:1px solid #f8fafc;">
-        <input type="hidden" name="tab" value="{{ $tab }}">
-        <div style="position:relative;flex:1;min-width:180px;">
-            <i class="bi bi-search" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:.75rem;"></i>
-            <input type="text" name="search" class="inv-filter" style="width:100%;padding-left:30px;" placeholder="Search invoice, customer or tracking ID..." value="{{ request('search') }}">
-        </div>
-        <select name="status" class="inv-filter">
-            <option value="">All Status</option>
-            @foreach(['draft'=>'Draft','sent'=>'Sent','partial'=>'Partial','paid'=>'Paid','overdue'=>'Overdue','cancelled'=>'Cancelled'] as $sv=>$sl)
-            <option value="{{ $sv }}" {{ request('status')===$sv?'selected':'' }}>{{ $sl }}</option>
-            @endforeach
-        </select>
-        <select name="employee_id" class="inv-filter">
-            <option value="">All Employees</option>
-            @foreach($employees as $emp)<option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>@endforeach
-        </select>
-        <select name="service" class="inv-filter">
-            <option value="">All Services</option>
-            <option value="air" {{ request('service')==='air'?'selected':'' }}>Air Freight</option>
-            <option value="sea" {{ request('service')==='sea'?'selected':'' }}>Sea Freight</option>
-        </select>
-        <select name="branch_id" class="inv-filter">
-            <option value="">All Branches</option>
-            @foreach($branches as $b)<option value="{{ $b->id }}" {{ request('branch_id')==$b->id?'selected':'' }}>{{ $b->name }}</option>@endforeach
-        </select>
-        <input type="date" name="date_from" class="inv-filter" value="{{ request('date_from') }}">
-        <input type="date" name="date_to" class="inv-filter" value="{{ request('date_to') }}">
-        <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.74rem;"><i class="bi bi-funnel me-1"></i>Filter</button>
-        <a href="{{ route('reports.excel') }}" class="btn btn-sm ms-auto" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;font-size:.74rem;"><i class="bi bi-download me-1"></i>Export</a>
-    </form>
+                <div class="row g-3">
+                    <div class="col-md-6" id="ni_customerFieldWrap">
+                        <label class="field-label">Customer *</label>
+                        <div class="input-group">
+                            <input type="text" id="ni_customerSearch" class="form-control" placeholder="Search by name or account number..." autocomplete="off" oninput="searchNiCustomers(this.value)">
+                        </div>
+                        <div id="ni_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:4px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
+                        <div style="font-size:.72rem;color:#94a3b8;margin-top:4px;">Search by customer name or account number. Only this customer's unbilled trackings are shown.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="field-label">Bill To</label>
+                        <input type="text" id="ni_billTo" class="form-control" readonly style="background:#f8fafc;color:#64748b;" placeholder="Select a customer first">
+                    </div>
+                </div>
 
-    <div class="row g-0">
-        <div class="col-12 col-xl-9">
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead>
-                        <tr style="font-size:.62rem;color:#94a3b8;text-transform:uppercase;background:#f8fafc;">
-                            <th class="px-3 py-2">Invoice #</th><th>Customer</th><th>Date</th><th>Due Date</th><th>Service</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Status</th><th class="text-end px-3">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($invoices as $inv)
-                        @php
-                        [$sbg,$sfg] = $statusColors[$inv->status] ?? ['#f1f5f9','#475569'];
-                        $overdueDays = ($inv->status==='overdue' && $inv->due_date) ? max(0, (int) now()->diffInDays($inv->due_date)) : 0;
-                        @endphp
-                        <tr style="font-size:.76rem;">
-                            <td class="px-3 py-2">
-                                <div class="fw-700">{{ $inv->invoice_number }}</div>
-                                <div style="font-size:.62rem;color:#94a3b8;">{{ $inv->order?->order_number ?? '—' }}
-                                    @if($inv->is_recurring)<i class="bi bi-arrow-repeat ms-1" style="color:#8b5cf6;" title="Recurring"></i>@endif
-                                </div>
-                            </td>
-                            <td>
-                                <div class="fw-600">{{ $inv->customer?->name ?? '—' }}</div>
-                                <div style="font-size:.62rem;color:#94a3b8;">{{ $inv->customer?->mobile }}</div>
-                            </td>
-                            <td style="color:#64748b;">{{ $inv->invoice_date?->format('d M Y') }}</td>
-                            <td>
-                                <div style="color:#64748b;">{{ $inv->due_date?->format('d M Y') ?? '—' }}</div>
-                                @if($overdueDays > 0)<div style="font-size:.62rem;color:#ef4444;font-weight:700;">{{ $overdueDays }} Days Overdue</div>@endif
-                            </td>
-                            <td><i class="bi {{ $inv->service_type==='sea' ? 'bi-water' : 'bi-airplane-fill' }} me-1" style="color:#ff8300;"></i>{{ $inv->service_label }}</td>
-                            <td class="text-end fw-700">{{ $fmt($inv->total_amount) }}</td>
-                            <td class="text-end" style="color:#16a34a;">{{ $fmt($inv->paid_amount) }}</td>
-                            <td class="text-end fw-700" style="color:{{ $inv->balance_due>0?'#ef4444':'#16a34a' }};">{{ $fmt($inv->balance_due) }}</td>
-                            <td><span class="status-pill" style="background:{{ $sbg }};color:{{ $sfg }};">{{ $inv->status_label }}</span></td>
-                            <td class="text-end px-3">
-                                <div class="d-flex gap-1 justify-content-end">
-                                    <a href="{{ route('invoices.show',$inv) }}" class="btn btn-sm p-1" style="background:#e0f2fe;color:#075985;border-radius:6px;" title="View"><i class="bi bi-eye"></i></a>
-                                    <a href="{{ route('invoices.pdf',$inv) }}" class="btn btn-sm p-1" style="background:#fee2e2;color:#991b1b;border-radius:6px;" title="PDF"><i class="bi bi-file-earmark-pdf"></i></a>
-                                    <a href="{{ route('invoices.edit',$inv) }}" class="btn btn-sm p-1" style="background:#f1f5f9;color:#475569;border-radius:6px;" title="Edit"><i class="bi bi-pencil"></i></a>
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm p-1" style="background:#f1f5f9;color:#475569;border-radius:6px;" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
-                                        <ul class="dropdown-menu dropdown-menu-end" style="font-size:.74rem;">
-                                            <li>
-                                                <form method="POST" action="{{ route('invoices.toggle-recurring',$inv) }}">
-                                                    @csrf<button class="dropdown-item">{{ $inv->is_recurring ? 'Unmark Recurring' : 'Mark Recurring' }}</button>
-                                                </form>
-                                            </li>
-                                            <li>
-                                                <form method="POST" action="{{ route('invoices.destroy',$inv) }}" onsubmit="return confirm('Delete this invoice?')">
-                                                    @csrf @method('DELETE')<button class="dropdown-item text-danger">Delete</button>
-                                                </form>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        @empty
-                        <tr><td colspan="10" class="text-center py-5" style="color:#94a3b8;">No invoices found. <a href="{{ route('invoices.create') }}">Create your first invoice</a></td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="d-flex justify-content-between align-items-center px-3 py-2" style="border-top:1px solid #f8fafc;font-size:.72rem;color:#94a3b8;">
-                <span>Showing {{ $invoices->firstItem() ?? 0 }} to {{ $invoices->lastItem() ?? 0 }} of {{ $invoices->total() }} entries</span>
-                <div class="d-flex align-items-center gap-2">
-                    <form method="GET" id="perPageForm">
-                        @foreach(request()->except(['per_page','page']) as $k=>$v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-                        <select name="per_page" class="inv-filter" onchange="document.getElementById('perPageForm').submit()">
-                            @foreach([10,20,50,100] as $pp)<option value="{{ $pp }}" {{ $perPage==$pp?'selected':'' }}>{{ $pp }} per page</option>@endforeach
+                <div class="row g-3 mt-1">
+                    <div class="col-md-3">
+                        <label class="field-label">Issue Date</label>
+                        <input type="date" id="ni_issueDate" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="field-label">Due Date</label>
+                        <input type="date" id="ni_dueDate" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="field-label">Currency</label>
+                        <select id="ni_currency" class="form-select">
+                            <option value="PKR">PKR</option>
                         </select>
-                    </form>
-                    {{ $invoices->links() }}
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        {{-- Right sidebar --}}
-        <div class="col-12 col-xl-3" style="padding:16px;border-left:1px solid #f8fafc;">
-            <div class="side-card" style="margin-bottom:14px;">
-                <div class="side-card-head"><span class="side-card-title">Invoice Overview</span><span style="font-size:.66rem;color:#94a3b8;font-weight:600;">This Month</span></div>
-                @php $ovTotal = max(1, array_sum($overview)); @endphp
-                <div class="d-flex align-items-center gap-3">
-                    <div style="position:relative;width:100px;flex-shrink:0;">
-                        <canvas id="ovChart"></canvas>
-                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
-                            <div style="font-size:1.05rem;font-weight:800;color:#0f172a;">{{ array_sum($overview) }}</div>
-                            <div style="font-size:.58rem;color:#94a3b8;">Invoices</div>
+                <hr class="my-3">
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="ni-section-title">Select Trackings</span>
+                    <span style="font-size:.76rem;color:#94a3b8;" id="ni_selectedCountLabel">0 selected · 0 available</span>
+                </div>
+
+                <div class="row g-3 mb-2">
+                    <div class="col-md-6">
+                        <label class="field-label">Search trackings</label>
+                        <input type="text" id="ni_trackSearch" class="form-control" placeholder="Tracking no. or customer reference..." oninput="renderNiTrackTable()">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="field-label">Service</label>
+                        <select id="ni_trackService" class="form-select" onchange="loadNiTrackings()">
+                            <option value="">All services</option>
+                            <option value="air">Air</option>
+                            <option value="sea">Sea</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="field-label">Date range</label>
+                        <select id="ni_trackDateRange" class="form-select" onchange="loadNiTrackings()">
+                            <option value="">All dates</option>
+                            <option value="30">Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="border:1px solid var(--border);border-radius:4px;max-height:260px;overflow-y:auto;background:var(--bg-tint);">
+                    <table class="ni-track-table">
+                        <thead>
+                            <tr>
+                                <th style="width:28px;"><input type="checkbox" id="ni_selectAllBox" onclick="toggleNiSelectAll(this)"></th>
+                                <th>Tracking Number</th>
+                                <th>Service</th>
+                                <th>Goods</th>
+                                <th>Weight / CBM</th>
+                                <th>Arrival</th>
+                                <th class="text-end">Amount (PKR)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ni_trackTbody">
+                            <tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">Select a customer to see their unbilled trackings.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="font-size:.76rem;margin-top:6px;">
+                    <a href="#" onclick="selectAllNiTrackings(event)" style="color:#ff8300;font-weight:700;text-decoration:none;">Select all</a>
+                    <span style="color:#cbd5e1;">·</span>
+                    <a href="#" onclick="clearNiSelection(event)" style="color:#94a3b8;font-weight:700;text-decoration:none;">Clear selection</a>
+                    <span style="color:#94a3b8;">· Selected trackings must belong to the same customer and currency.</span>
+                </div>
+
+                <hr class="my-3">
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <div class="ni-section-title mb-2">Charges & Notes</div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="field-label">Extra charges (PKR)</label>
+                                <input type="number" step="1" id="ni_extraCharges" class="form-control" placeholder="0" oninput="recalcNiTotals()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="field-label">Discount (PKR)</label>
+                                <input type="number" step="1" id="ni_discount" class="form-control" placeholder="0" oninput="recalcNiTotals()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="field-label">Tax (%)</label>
+                                <input type="number" step="0.1" id="ni_tax" class="form-control" placeholder="0" oninput="recalcNiTotals()">
+                            </div>
+                            <div class="col-12">
+                                <label class="field-label">Notes / payment instructions (shown on invoice)</label>
+                                <textarea id="ni_notes" class="form-control" rows="2" placeholder="Payment due within 7 days..."></textarea>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="ni_separateLines" checked>
+                                    <label class="form-check-label" for="ni_separateLines" style="font-size:.8rem;">Show each tracking as a separate invoice line</label>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div style="flex:1;">
-                        @foreach(['paid'=>['Paid','#10b981'],'partial'=>['Partially Paid','#f59e0b'],'unpaid'=>['Unpaid','#0ea5e9'],'overdue'=>['Overdue','#ef4444']] as $k=>[$lbl,$clr])
-                        <div class="d-flex justify-content-between" style="font-size:.68rem;padding:2px 0;">
-                            <span><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:{{ $clr }};margin-right:5px;"></span>{{ $lbl }}</span>
-                            <span class="fw-700">{{ $overview[$k] }} ({{ round($overview[$k]/$ovTotal*100,1) }}%)</span>
+                    <div class="col-md-4">
+                        <div class="ni-totals-box">
+                            <div class="ni-totals-row"><span>Tracking subtotal</span><span id="ni_totSubtotal">PKR 0</span></div>
+                            <div class="ni-totals-row"><span>Extra charges</span><span id="ni_totExtra">+ 0</span></div>
+                            <div class="ni-totals-row"><span>Discount</span><span id="ni_totDiscount">− 0</span></div>
+                            <div class="ni-totals-row"><span>Tax (<span id="ni_totTaxPct">0</span>%)</span><span id="ni_totTax">0</span></div>
+                            <div class="ni-totals-row total"><span>Total amount</span><span id="ni_totGrand">PKR 0</span></div>
                         </div>
-                        @endforeach
                     </div>
                 </div>
             </div>
-
-            <div class="side-card" style="margin-bottom:14px;">
-                <div class="side-card-head"><span class="side-card-title">Top Customers (By Outstanding)</span><span style="font-size:.66rem;color:#94a3b8;font-weight:600;">This Month</span></div>
-                @forelse($topCustomers as $tc)
-                <div class="mb-2">
-                    <div class="d-flex justify-content-between" style="font-size:.76rem;">
-                        <span class="fw-600 text-truncate">{{ $tc->customer?->name ?? 'Unknown' }}</span>
-                        <span class="fw-700">{{ $fmt($tc->total) }}</span>
-                    </div>
-                    <div class="cust-bar"><div style="width:{{ round($tc->total/$topCustMax*100) }}%;"></div></div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex justify-content-between">
+                <div style="font-size:.78rem;color:#94a3b8;" id="ni_footerSummary">0 trackings selected</div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="ni_saveDraftBtn" onclick="submitNewInvoice('draft')">Save Draft</button>
+                    <button type="button" class="btn btn-crm" id="ni_createBtn" onclick="submitNewInvoice('sent')"><i class="bi bi-check-circle-fill me-2"></i>Create Invoice</button>
                 </div>
-                @empty
-                <div style="text-align:center;color:#94a3b8;font-size:.76rem;">No outstanding balances</div>
-                @endforelse
-            </div>
-
-            <div class="side-card">
-                <div class="side-card-head"><span class="side-card-title">Recent Activities</span><a href="#" style="font-size:.66rem;font-weight:700;color:#ff8300;text-decoration:none;">View All</a></div>
-                @forelse($recentActivities as $act)
-                <div class="notif-row">
-                    <div class="notif-icon" style="background:{{ $act['color'] }};"><i class="bi {{ $act['icon'] }}"></i></div>
-                    <div style="min-width:0;">
-                        <div style="font-size:.74rem;font-weight:700;color:#0f172a;" class="text-truncate">{{ $act['title'] }}</div>
-                        <div style="font-size:.66rem;color:#64748b;" class="text-truncate">{{ $act['sub'] }}</div>
-                        <div style="font-size:.6rem;color:#94a3b8;">{{ \Carbon\Carbon::parse($act['at'])->format('d M Y, h:i A') }}</div>
-                    </div>
-                </div>
-                @empty
-                <div style="text-align:center;color:#94a3b8;font-size:.76rem;">No activity yet</div>
-                @endforelse
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Bottom row --}}
-<div class="row g-3 mt-1">
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="bottom-card">
-            <div class="d-flex justify-content-between align-items-center mb-2"><span style="font-size:.82rem;font-weight:800;color:#0f172a;">Aging Summary</span><a href="#" style="font-size:.64rem;font-weight:700;color:#ff8300;text-decoration:none;">View Details</a></div>
-            <div class="row g-2">
-                @foreach($aging as $bucket => $amt)
-                <div class="col-6">
-                    <div style="background:#f8fafc;border-radius:9px;padding:9px;">
-                        <div style="font-size:.64rem;color:#94a3b8;font-weight:600;">{{ $bucket }} Days</div>
-                        <div style="font-size:.78rem;font-weight:800;color:#0f172a;">{{ $fmt($amt) }}</div>
-                    </div>
-                </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="bottom-card">
-            <div style="font-size:.82rem;font-weight:800;color:#0f172a;margin-bottom:8px;">Payment Methods</div>
-            <div class="d-flex align-items-center gap-3">
-                <div style="position:relative;width:90px;flex-shrink:0;">
-                    <canvas id="pmChart"></canvas>
-                    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
-                        <div style="font-size:.82rem;font-weight:800;color:#0f172a;">{{ number_format($pmTotal) }}</div>
-                        <div style="font-size:.55rem;color:#94a3b8;">Paid Amount</div>
-                    </div>
-                </div>
-                <div style="flex:1;">
-                    @php $pmColors = ['#0ea5e9','#8b5cf6','#10b981','#ef4444','#f59e0b']; @endphp
-                    @forelse($pmRows as $i => $pm)
-                    <div class="d-flex justify-content-between" style="font-size:.66rem;padding:2px 0;">
-                        <span><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:{{ $pmColors[$i%5] }};margin-right:5px;"></span>{{ \App\Models\InvoicePayment::make(['payment_method'=>$pm->payment_method])->method_label }}</span>
-                        <span class="fw-700">{{ round($pm->total/$pmTotal*100,1) }}%</span>
-                    </div>
-                    @empty
-                    <div style="font-size:.7rem;color:#94a3b8;">No payments yet</div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="bottom-card">
-            <div class="d-flex justify-content-between align-items-center mb-2"><span style="font-size:.82rem;font-weight:800;color:#0f172a;">Invoices by Service</span><a href="#" style="font-size:.64rem;font-weight:700;color:#ff8300;text-decoration:none;">View Details</a></div>
-            @forelse($svcRows as $svc)
-            <div class="mb-2">
-                <div class="d-flex justify-content-between" style="font-size:.74rem;">
-                    <span class="fw-600">{{ $svc['label'] }}</span>
-                    <span style="color:#94a3b8;">{{ $svc['count'] }} ({{ round($svc['count']/$svcTotal*100,1) }}%)</span>
-                </div>
-                <div class="cust-bar"><div style="width:{{ round($svc['count']/$svcTotal*100) }}%;"></div></div>
-            </div>
-            @empty
-            <div style="font-size:.76rem;color:#94a3b8;">No data yet</div>
-            @endforelse
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="bottom-card">
-            <div style="font-size:.82rem;font-weight:800;color:#0f172a;margin-bottom:10px;">Quick Actions</div>
-            <a href="{{ route('invoices.create') }}" class="qa-btn" style="background:#fff7ed;color:#ff8300;"><i class="bi bi-plus-lg me-1"></i>New Invoice</a>
-            <button type="button" class="qa-btn" style="background:#d1fae5;color:#065f46;" data-bs-toggle="modal" data-bs-target="#uploadPaymentModal"><i class="bi bi-upload me-1"></i>Upload Payment</button>
-            <a href="#" class="qa-btn" style="background:#e0f2fe;color:#075985;"><i class="bi bi-send me-1"></i>Send Bulk Invoices</a>
-            <a href="{{ route('reports.excel') }}" class="qa-btn" style="background:#ede9fe;color:#5b21b6;"><i class="bi bi-download me-1"></i>Download Report</a>
-        </div>
-    </div>
-</div>
-
-{{-- Upload payment modal --}}
-<div class="modal fade" id="uploadPaymentModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content" style="border-radius:14px;">
-            <div class="modal-header"><h6 class="modal-title">Upload Payment</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <p style="font-size:.82rem;color:#64748b;">Select an invoice from the list to record a payment against it, then use the "Add Payment" option on the invoice detail page.</p>
-                <a href="{{ route('invoices.index') }}" class="btn btn-sm" style="background:#ff8300;color:#fff;">Browse Invoices</a>
             </div>
         </div>
     </div>
@@ -356,17 +266,283 @@ $waveColors = ['#f59e0b','#10b981','#ef4444','#f59e0b','#8b5cf6','#10b981'];
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
-new Chart(document.getElementById('ovChart'), {
-    type: 'doughnut',
-    data: { datasets: [{ data: {!! json_encode(array_values($overview)) !!}, backgroundColor: ['#10b981','#f59e0b','#0ea5e9','#ef4444'], borderWidth: 2, borderColor: '#fff' }] },
-    options: { cutout: '68%', plugins: { legend: { display: false } } }
+let niMode = 'customer';
+let niSelectedCustomerId = null;
+let niAllTrackings = [];
+let niSelectedIds = new Set();
+
+@php
+$niCustomerJson = ($customers ?? collect())->map(function($c) {
+    return ['id'=>$c->id,'name'=>$c->name,'code'=>$c->customer_code,'city'=>$c->city];
+})->values()->toJson();
+@endphp
+const niCustomers = {!! $niCustomerJson !!};
+
+function ordersAjaxNav(url) {
+    const results = document.getElementById('ordersResults');
+    if (!results) { window.location = url; return; }
+    results.classList.add('oa-loading');
+    const overlay = document.createElement('div');
+    overlay.className = 'oa-spinner-overlay';
+    overlay.innerHTML = '<div class="oa-spinner"><div class="oa-spinner-ring"></div><div class="oa-spinner-dot"></div></div><div class="oa-spinner-label">Loading…</div>';
+    results.appendChild(overlay);
+    $.ajax({
+        url: url, method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        success: function (html) {
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+            const fresh = temp.querySelector('#ordersResults') || temp.firstElementChild;
+            if (fresh) { results.replaceWith(fresh); } else { overlay.remove(); results.classList.remove('oa-loading'); }
+            window.history.pushState({ ordersAjax: true }, '', url);
+        },
+        error: function () { window.location = url; }
+    });
+}
+
+document.addEventListener('submit', function (e) {
+    const form = e.target.closest('#invoicesFilterForm');
+    if (form) {
+        e.preventDefault();
+        const params = new URLSearchParams(new FormData(form)).toString();
+        const url = form.getAttribute('action') + (params ? '?' + params : '');
+        ordersAjaxNav(url);
+    }
 });
-new Chart(document.getElementById('pmChart'), {
-    type: 'doughnut',
-    data: { datasets: [{ data: {!! json_encode($pmRows->pluck('total')->values()) !!}, backgroundColor: ['#0ea5e9','#8b5cf6','#10b981','#ef4444','#f59e0b'], borderWidth: 2, borderColor: '#fff' }] },
-    options: { cutout: '68%', plugins: { legend: { display: false } } }
+
+document.addEventListener('change', function (e) {
+    if (e.target.matches('.oa-perpage-select')) {
+        const u = new URL(window.location);
+        u.searchParams.set('per_page', e.target.value);
+        u.searchParams.delete('page');
+        ordersAjaxNav(u.toString());
+    }
 });
+
+window.addEventListener('popstate', function () { ordersAjaxNav(window.location.href); });
+
+// ── New Invoice popup ────────────────────────────────────────────
+function openNewInvoiceModal() {
+    resetNiForm();
+    new bootstrap.Modal(document.getElementById('newInvoiceModal')).show();
+}
+
+function resetNiForm() {
+    document.getElementById('niErrors').classList.add('d-none');
+    document.getElementById('niErrors').innerHTML = '';
+    setNiMode('customer');
+    niSelectedCustomerId = null;
+    niAllTrackings = [];
+    niSelectedIds = new Set();
+    document.getElementById('ni_customerSearch').value = '';
+    document.getElementById('ni_billTo').value = '';
+    document.getElementById('ni_issueDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('ni_dueDate').value = new Date(Date.now() + 7*86400000).toISOString().split('T')[0];
+    document.getElementById('ni_extraCharges').value = '';
+    document.getElementById('ni_discount').value = '';
+    document.getElementById('ni_tax').value = '';
+    document.getElementById('ni_notes').value = '';
+    document.getElementById('ni_trackSearch').value = '';
+    renderNiTrackTable();
+    recalcNiTotals();
+    const btn = document.getElementById('ni_createBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Create Invoice';
+}
+
+function setNiMode(mode) {
+    niMode = mode;
+    document.getElementById('ni_btn_customer').classList.toggle('active-existing', mode === 'customer');
+    document.getElementById('ni_btn_tracking').classList.toggle('active-existing', mode === 'tracking');
+    document.getElementById('ni_customerSearch').placeholder = mode === 'customer'
+        ? 'Search by name or account number...'
+        : 'Type a tracking number to find its customer...';
+}
+
+function searchNiCustomers(q) {
+    const dd = document.getElementById('ni_customerDropdown');
+    if (niMode === 'tracking') {
+        // Global tracking search — look up unbilled orders directly by tracking number
+        if (!q.trim()) { dd.style.display = 'none'; return; }
+        dd.style.display = 'none';
+        $.ajax({
+            url: '{{ route("invoices.unbilled-trackings") }}', method: 'GET', data: { q: q },
+            success: function (rows) {
+                if (!rows.length) return;
+                selectNiCustomer(rows[0].customer_id, null);
+            }
+        });
+        return;
+    }
+    if (!q.trim()) { dd.style.display = 'none'; return; }
+    const filtered = niCustomers.filter(c =>
+        c.name.toLowerCase().includes(q.toLowerCase()) ||
+        (c.code && c.code.toLowerCase().includes(q.toLowerCase()))
+    );
+    if (!filtered.length) { dd.style.display = 'none'; return; }
+    dd.innerHTML = filtered.slice(0, 30).map(c =>
+        '<div onclick="selectNiCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + ' \\u00b7 ' + (c.code||'') + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#fff7ed\'" onmouseout="this.style.background=\'#fff\'">' +
+        '<div style="font-weight:700;">' + c.name + '</div>' +
+        '<div style="font-size:.72rem;color:#94a3b8;">' + (c.code||'') + (c.city ? ' · ' + c.city : '') + '</div>' +
+        '</div>'
+    ).join('');
+    dd.style.display = 'block';
+}
+
+function selectNiCustomer(id, label) {
+    niSelectedCustomerId = id;
+    document.getElementById('ni_customerDropdown').style.display = 'none';
+    const c = niCustomers.find(x => x.id === id);
+    if (c) {
+        document.getElementById('ni_customerSearch').value = c.name + ' · ' + (c.code || '');
+        document.getElementById('ni_billTo').value = c.name + (c.city ? ' · ' + c.city : '');
+    } else if (label) {
+        document.getElementById('ni_customerSearch').value = label;
+    }
+    loadNiTrackings();
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('#ni_customerSearch') && !e.target.closest('#ni_customerDropdown')) {
+        const dd = document.getElementById('ni_customerDropdown');
+        if (dd) dd.style.display = 'none';
+    }
+});
+
+function loadNiTrackings() {
+    if (!niSelectedCustomerId) return;
+    const tbody = document.getElementById('ni_trackTbody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
+    const params = { customer_id: niSelectedCustomerId };
+    if (document.getElementById('ni_trackService').value) params.service = document.getElementById('ni_trackService').value;
+    const dr = document.getElementById('ni_trackDateRange').value;
+    if (dr) { params.date_from = new Date(Date.now() - dr*86400000).toISOString().split('T')[0]; }
+    $.ajax({
+        url: '{{ route("invoices.unbilled-trackings") }}', method: 'GET', data: params,
+        success: function (rows) {
+            niAllTrackings = rows;
+            niSelectedIds = new Set(rows.map(r => r.id));
+            renderNiTrackTable();
+            recalcNiTotals();
+        },
+        error: function () { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:24px;">Failed to load trackings.</td></tr>'; }
+    });
+}
+
+function renderNiTrackTable() {
+    const tbody = document.getElementById('ni_trackTbody');
+    const q = (document.getElementById('ni_trackSearch').value || '').toLowerCase();
+    const rows = niAllTrackings.filter(r => !q || r.tracking.toLowerCase().includes(q) || r.goods.toLowerCase().includes(q));
+    if (!niAllTrackings.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">' +
+            (niSelectedCustomerId ? 'No unbilled trackings for this customer.' : 'Select a customer to see their unbilled trackings.') + '</td></tr>';
+    } else if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">No trackings match your search.</td></tr>';
+    } else {
+        tbody.innerHTML = rows.map(r => {
+            const checked = niSelectedIds.has(r.id) ? 'checked' : '';
+            const cls = niSelectedIds.has(r.id) ? 'ni-selected' : '';
+            return '<tr class="' + cls + '">' +
+                '<td><input type="checkbox" ' + checked + ' onchange="toggleNiRow(' + r.id + ',this)"></td>' +
+                '<td style="font-weight:700;">' + r.tracking + '</td>' +
+                '<td>' + r.service + '</td>' +
+                '<td>' + r.goods + '</td>' +
+                '<td>' + r.weight_cbm + '</td>' +
+                '<td>' + r.arrival + '</td>' +
+                '<td class="text-end">' + Number(r.amount).toLocaleString() + '</td>' +
+                '</tr>';
+        }).join('');
+    }
+    document.getElementById('ni_selectAllBox').checked = niAllTrackings.length > 0 && niSelectedIds.size === niAllTrackings.length;
+    document.getElementById('ni_selectedCountLabel').textContent = niSelectedIds.size + ' selected · ' + niAllTrackings.length + ' available';
+}
+
+function toggleNiRow(id, el) {
+    if (el.checked) niSelectedIds.add(id); else niSelectedIds.delete(id);
+    renderNiTrackTable();
+    recalcNiTotals();
+}
+
+function toggleNiSelectAll(el) {
+    niSelectedIds = el.checked ? new Set(niAllTrackings.map(r => r.id)) : new Set();
+    renderNiTrackTable();
+    recalcNiTotals();
+}
+
+function selectAllNiTrackings(e) { e.preventDefault(); niSelectedIds = new Set(niAllTrackings.map(r => r.id)); renderNiTrackTable(); recalcNiTotals(); }
+function clearNiSelection(e) { e.preventDefault(); niSelectedIds = new Set(); renderNiTrackTable(); recalcNiTotals(); }
+
+function recalcNiTotals() {
+    const selected = niAllTrackings.filter(r => niSelectedIds.has(r.id));
+    const subtotal = selected.reduce((s, r) => s + Number(r.amount), 0);
+    const extra = parseFloat(document.getElementById('ni_extraCharges').value) || 0;
+    const discount = parseFloat(document.getElementById('ni_discount').value) || 0;
+    const taxPct = parseFloat(document.getElementById('ni_tax').value) || 0;
+    const tax = (subtotal + extra - discount) * (taxPct / 100);
+    const grand = subtotal + extra - discount + tax;
+
+    document.getElementById('ni_totSubtotal').textContent = 'PKR ' + subtotal.toLocaleString();
+    document.getElementById('ni_totExtra').textContent = '+ ' + extra.toLocaleString();
+    document.getElementById('ni_totDiscount').textContent = '− ' + discount.toLocaleString();
+    document.getElementById('ni_totTaxPct').textContent = taxPct;
+    document.getElementById('ni_totTax').textContent = Math.round(tax).toLocaleString();
+    document.getElementById('ni_totGrand').textContent = 'PKR ' + Math.round(grand).toLocaleString();
+    document.getElementById('ni_footerSummary').textContent = selected.length + ' trackings' + (niSelectedCustomerId ? ' · ' + (document.getElementById('ni_billTo').value.split(' · ')[0] || '') : '');
+}
+
+function submitNewInvoice(status) {
+    const errBox = document.getElementById('niErrors');
+    errBox.classList.add('d-none'); errBox.innerHTML = '';
+
+    if (!niSelectedCustomerId) { errBox.textContent = 'Please select a customer!'; errBox.classList.remove('d-none'); return; }
+    const selected = niAllTrackings.filter(r => niSelectedIds.has(r.id));
+    if (!selected.length) { errBox.textContent = 'Please select at least one tracking!'; errBox.classList.remove('d-none'); return; }
+
+    const items = [];
+    const separateLines = document.getElementById('ni_separateLines').checked;
+    if (separateLines) {
+        selected.forEach(r => {
+            items.push({ description: r.goods + ' (' + r.tracking + ')', tracking_number: r.tracking, quantity: 1, unit: 'pcs', unit_price: r.amount });
+        });
+    } else {
+        const subtotal = selected.reduce((s, r) => s + Number(r.amount), 0);
+        items.push({ description: selected.length + ' trackings for this customer', quantity: 1, unit: 'pcs', unit_price: subtotal });
+    }
+    const extra = parseFloat(document.getElementById('ni_extraCharges').value) || 0;
+    if (extra > 0) items.push({ description: 'Extra Charges', quantity: 1, unit: 'pcs', unit_price: extra });
+
+    const payload = {
+        customer_id: niSelectedCustomerId,
+        invoice_date: document.getElementById('ni_issueDate').value,
+        due_date: document.getElementById('ni_dueDate').value,
+        discount_type: 'fixed',
+        discount_value: parseFloat(document.getElementById('ni_discount').value) || 0,
+        tax_percentage: parseFloat(document.getElementById('ni_tax').value) || 0,
+        notes: document.getElementById('ni_notes').value,
+        status: status,
+        items: items,
+        order_ids: selected.map(r => r.id),
+    };
+
+    const btn = status === 'draft' ? document.getElementById('ni_saveDraftBtn') : document.getElementById('ni_createBtn');
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+    $.ajax({
+        url: '{{ route("invoices.store") }}', method: 'POST', data: payload, dataType: 'json',
+        success: function () {
+            bootstrap.Modal.getInstance(document.getElementById('newInvoiceModal'))?.hide();
+            ordersAjaxNav(window.location.href);
+        },
+        error: function (xhr) {
+            btn.disabled = false; btn.innerHTML = originalHtml;
+            let msg = xhr.responseJSON?.message || 'Failed to create invoice!';
+            if (xhr.responseJSON?.errors) msg = Object.values(xhr.responseJSON.errors).flat().join(' ');
+            errBox.textContent = msg;
+            errBox.classList.remove('d-none');
+        }
+    });
+}
 </script>
 @endpush

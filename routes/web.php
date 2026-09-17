@@ -355,10 +355,24 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
         // One-time cleanup: permanently remove old inactive employee accounts that are just
         // stale/test data. Admin-only, never touches the currently logged-in admin or any
-        // active/super_admin account. Visit this URL once in the browser to run it.
+        // active/super_admin account. Any linked records (customers/orders/etc created by or
+        // assigned to the employee, or other employees reporting to them) are detached first
+        // by nulling the FK column, discovered dynamically from information_schema — so this
+        // never needs a hardcoded list of every table that references users. Visit this URL
+        // once in the browser to run it.
         Route::get('/purge-inactive-employees', function () {
-            $summary = ['deleted' => 0, 'skipped_self' => 0, 'skipped_super_admin' => 0, 'rows' => []];
+            $summary = ['deleted' => 0, 'skipped_self' => 0, 'skipped' => [], 'rows' => []];
             $me = auth()->id();
+            $dbName = \DB::getDatabaseName();
+
+            // Discover every column in every table that has a FK pointing at users.id
+            $refs = \DB::select("
+                SELECT TABLE_NAME, COLUMN_NAME
+                FROM information_schema.KEY_COLUMN_USAGE
+                WHERE REFERENCED_TABLE_SCHEMA = ?
+                  AND REFERENCED_TABLE_NAME = 'users'
+                  AND REFERENCED_COLUMN_NAME = 'id'
+            ", [$dbName]);
 
             $employees = \App\Models\User::where('status', 'inactive')
                 ->where('role', '!=', 'super_admin')
@@ -369,9 +383,23 @@ Route::middleware(['auth', 'active.user'])->group(function () {
                     $summary['skipped_self']++;
                     continue;
                 }
-                $summary['rows'][] = ['id' => $emp->id, 'name' => $emp->name, 'email' => $emp->email, 'employee_code' => $emp->employee_code];
-                $emp->delete();
-                $summary['deleted']++;
+
+                \DB::beginTransaction();
+                try {
+                    foreach ($refs as $ref) {
+                        $table = $ref->TABLE_NAME;
+                        $col   = $ref->COLUMN_NAME;
+                        if ($table === 'users' && $col === 'id') continue;
+                        \DB::table($table)->where($col, $emp->id)->update([$col => null]);
+                    }
+                    $emp->delete();
+                    \DB::commit();
+                    $summary['rows'][] = ['id' => $emp->id, 'name' => $emp->name, 'email' => $emp->email, 'employee_code' => $emp->employee_code];
+                    $summary['deleted']++;
+                } catch (\Throwable $e) {
+                    \DB::rollBack();
+                    $summary['skipped'][] = ['id' => $emp->id, 'name' => $emp->name, 'reason' => $e->getMessage()];
+                }
             }
 
             return response()->json($summary);

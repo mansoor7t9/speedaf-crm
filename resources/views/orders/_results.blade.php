@@ -2,6 +2,7 @@
 
 {{-- Filters --}}
 <div class="card mb-3 p-3 filter-form">
+    <div class="filter-toolbar-row">
     <form method="GET" action="{{ route('orders.index') }}" class="filter-grid" id="ordersFilterForm">
         <div class="filter-field" style="grid-column:span 2;">
             <label>Search</label>
@@ -74,6 +75,23 @@
             </div>
         </div>
     </form>
+    <div class="oa-summary-compact">
+        <div>
+            <div class="oa-summary-compact-value">{{ $totals['count'] }}</div>
+            <div class="oa-summary-compact-label">Waybills</div>
+        </div>
+        <span class="oa-summary-compact-divider"></span>
+        <div>
+            <div class="oa-summary-compact-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} kg</div>
+            <div class="oa-summary-compact-label">Charge Weight</div>
+        </div>
+        <span class="oa-summary-compact-divider"></span>
+        <div>
+            <div class="oa-summary-compact-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+            <div class="oa-summary-compact-label">Revenue</div>
+        </div>
+    </div>
+    </div>
     {{-- Quick dates --}}
     <div class="quick-dates">
         @foreach([
@@ -84,22 +102,6 @@
         @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
         <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ $isActive?'active':'' }}">{{ $lbl }}</a>
         @endforeach
-    </div>
-</div>
-
-{{-- Summary strip --}}
-<div class="oa-summary">
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ $totals['count'] }}</div>
-        <div class="oa-summary-label">Total Waybills</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
-        <div class="oa-summary-label">Total Charge Weight</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-        <div class="oa-summary-label">Total Revenue</div>
     </div>
 </div>
 

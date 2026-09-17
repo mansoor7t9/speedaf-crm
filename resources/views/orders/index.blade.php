@@ -16,14 +16,14 @@ input[type=number] { -moz-appearance:textfield; }
 }
 .del-btn:hover{background:rgba(239,68,68,.12);}
 .filter-form .form-control,
-.filter-form .form-select { height:34px;font-size:.78rem;border-radius:8px; }
-.filter-form .btn { height:34px;font-size:.78rem;border-radius:8px; }
+.filter-form .form-select { height:34px;font-size:.78rem;border-radius:4px; }
+.filter-form .btn { height:34px;font-size:.78rem;border-radius:4px; }
 
 /* ── Dense data table (Speedaf OPA-style) ───────────────── */
 .filter-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end; }
 .filter-field label { display:block;font-size:.62rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
 .filter-field .form-control,
-.filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
+.filter-field .form-select { height:34px;font-size:.78rem;border-radius:4px;width:100%; }
 .filter-actions { display:flex;gap:8px; }
 .quick-dates { display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border); }
 .quick-date-btn {
@@ -32,7 +32,7 @@ input[type=number] { -moz-appearance:textfield; }
 }
 .quick-date-btn.active { background:var(--primary);color:#fff;border-color:var(--primary); }
 
-/* ── Summary strip ─────────────────────────── */
+/* ── Summary strip (legacy full-width — kept for other pages sharing this partial) ── */
 .oa-summary {
     display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
     background:linear-gradient(135deg, rgba(255,106,0,.07), rgba(255,106,0,.015));
@@ -42,6 +42,18 @@ input[type=number] { -moz-appearance:textfield; }
 .oa-summary-item:last-child { border-right:none; }
 .oa-summary-value { font-size:1.5rem; font-weight:800; color:var(--dark); line-height:1; }
 .oa-summary-label { font-size:.66rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
+
+/* ── Compact summary, docked into the filter row's empty space ─────────── */
+.filter-toolbar-row { display:flex; align-items:flex-end; gap:20px; }
+.filter-toolbar-row .filter-grid { flex:1 1 auto; min-width:0; }
+.oa-summary-compact { display:flex; align-items:center; gap:16px; flex-shrink:0; padding-bottom:3px; }
+.oa-summary-compact-value { font-size:1.05rem; font-weight:800; color:var(--dark); line-height:1; white-space:nowrap; }
+.oa-summary-compact-label { font-size:.6rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-top:3px; white-space:nowrap; }
+.oa-summary-compact-divider { width:1px; height:28px; background:var(--border); flex-shrink:0; }
+@media (max-width: 900px) {
+    .filter-toolbar-row { flex-wrap:wrap; }
+    .oa-summary-compact { width:100%; padding-top:10px; margin-top:6px; border-top:1px solid var(--border); }
+}
 
 /* ── Unified pipeline + table card ─────────── */
 .oa-card { background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; }

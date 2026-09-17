@@ -334,15 +334,60 @@ body {
 .main-content {
     margin-left: 0;
     margin-top: 110px;
-    min-height: calc(100vh - 110px);
+    height: calc(100vh - 110px);
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
 /* ── PAGE ─────────────────────────────────── */
+/* Fixed header shell: filters/search cards, summary stat strips, and status
+   pipeline tabs (everything above a data table) stay put — only the table
+   itself scrolls. .page-content is the outer scroll container (a safe
+   fallback for pages that have no scrollable table region at all, so they
+   keep scrolling exactly as before). On pages that DO have the standard
+   list layout (.oa-card wrapping a .oa-pipeline + .crm-table-wrap, or a
+   bare .crm-table-wrap like containers/index.blade.php), that region is
+   stretched to fill the remaining height via flex so its own internal
+   overflow-y:auto is what scrolls — page-content itself never needs to. */
 .page-content {
     padding: 24px 28px;
     flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+.page-content > .oa-card,
+.page-content > .crm-table-wrap,
+.page-content > #ordersResults {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+/* orders/index.blade.php wraps its AJAX-refreshed results (filters + summary +
+   table) in #ordersResults instead of putting .oa-card directly under
+   .page-content — make that wrapper a flex column too so the .oa-card inside
+   it still stretches to fill the remaining height the same way. */
+#ordersResults {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+#ordersResults > .oa-card {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.oa-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.oa-card > .crm-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.crm-table-wrap {
+    overflow-y: auto;
 }
 
 /* ── PAGE HEADER ──────────────────────────── */

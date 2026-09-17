@@ -389,6 +389,47 @@ body {
 .crm-table-wrap {
     overflow-y: auto;
 }
+/* Only the designated scroll regions (.oa-card, .crm-table-wrap, #ordersResults)
+   are allowed to shrink when space is tight — everything else above the table
+   (filter card, summary strip, pipeline row) keeps its natural height so it
+   never gets visually squashed/clipped. Without this, flex's default
+   flex-shrink:1 on every child fights over space and the summary strip in
+   particular ends up compressed. */
+.page-content > *,
+#ordersResults > *,
+.oa-card > * {
+    flex-shrink: 0;
+}
+.page-content > .oa-card,
+.page-content > .crm-table-wrap,
+.page-content > #ordersResults,
+#ordersResults > .oa-card,
+.oa-card > .crm-table-wrap {
+    flex-shrink: 1;
+}
+
+/* ── Square corners, flat white theme on list-page chrome (site-wide) ──────
+   Overrides the rounded/pill styling that's duplicated in each page's own
+   <style> block (Orders, Sea Orders, Customers, Employees, Containers) —
+   !important is needed because those per-page styles render after this one
+   and would otherwise win the cascade. */
+.oa-card,
+.oa-summary {
+    border-radius: 4px !important;
+}
+.oa-summary {
+    background: #fff !important;
+}
+.oa-tab,
+.oa-tab.active,
+.quick-date-btn,
+.quick-date-btn.active {
+    border-radius: 4px !important;
+}
+.filter-grid .btn,
+.filter-actions .btn {
+    border-radius: 4px !important;
+}
 
 /* ── PAGE HEADER ──────────────────────────── */
 .page-header {

@@ -10,6 +10,7 @@ class ContainerController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
+        Order::ensureContainerDispatchColumns();
 
         $containerNumbers = Order::where('shipment_type', 'sea')
             ->whereNotNull('container_number')
@@ -58,6 +59,11 @@ class ContainerController extends Controller
                     'vessel_name'      => $first->vessel_name,
                     'etd_date'         => $first->etd_date,
                     'eta_date'         => $first->eta_date,
+                    'carrier_name'     => $first->carrier_name,
+                    'bl_number'        => $first->bl_number,
+                    'container_code'   => $first->container_code,
+                    'load_date'        => $first->load_date,
+                    'so_number'        => $first->so_number,
                 ];
             }
         }

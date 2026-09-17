@@ -145,6 +145,11 @@
         &nbsp;•&nbsp; Vessel: {{ $containerMeta['vessel_name'] ?? '—' }}
         &nbsp;•&nbsp; Dispatched {{ $containerMeta['etd_date'] ? \Carbon\Carbon::parse($containerMeta['etd_date'])->format('d M Y') : '—' }}
         &nbsp;•&nbsp; ETA Customs {{ $containerMeta['eta_date'] ? \Carbon\Carbon::parse($containerMeta['eta_date'])->format('d M Y') : '—' }}
+        @if(!empty($containerMeta['carrier_name']))&nbsp;•&nbsp; Carrier: {{ $containerMeta['carrier_name'] }}@endif
+        @if(!empty($containerMeta['bl_number']))&nbsp;•&nbsp; HBL#: {{ $containerMeta['bl_number'] }}@endif
+        @if(!empty($containerMeta['container_code']))&nbsp;•&nbsp; Code: {{ $containerMeta['container_code'] }}@endif
+        @if(!empty($containerMeta['so_number']))&nbsp;•&nbsp; SO#: {{ $containerMeta['so_number'] }}@endif
+        @if(!empty($containerMeta['load_date']))&nbsp;•&nbsp; Loaded {{ \Carbon\Carbon::parse($containerMeta['load_date'])->format('d M Y') }}@endif
     </div>
     @endif
 
@@ -244,6 +249,30 @@
           </div>
         </div>
 
+        <div style="font-size:.68rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Optional Details</div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="ctn-field-label">Carrier Name</label>
+            <input type="text" id="ctn_carrier" class="form-control" placeholder="e.g. Maersk">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">HBL Number</label>
+            <input type="text" id="ctn_hbl" class="form-control" placeholder="House B/L number">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Container Code</label>
+            <input type="text" id="ctn_code" class="form-control" placeholder="Container / seal code">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Load Date</label>
+            <input type="date" id="ctn_load_date" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">SO # (Customs)</label>
+            <input type="text" id="ctn_so" class="form-control" placeholder="Sales/Shipping order #">
+          </div>
+        </div>
+
         <div class="row g-3 mb-1">
           <div class="col-md-12">
             <label class="ctn-field-label">Packing List (Container) *</label>
@@ -274,6 +303,7 @@ let ctnSelected = new Set();
 document.getElementById('newContainerModal').addEventListener('show.bs.modal', function() {
     ctnSelected = new Set();
     document.getElementById('ctn_packing_list').value = '';
+    ['ctn_carrier','ctn_hbl','ctn_code','ctn_load_date','ctn_so'].forEach(function(id) { document.getElementById(id).value = ''; });
     document.getElementById('ctnListCard').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;"><span class="spinner-border spinner-border-sm me-2"></span>Loading Inbound shipments...</div>';
     $.get('{{ route('containers.inbound-orders') }}', function(res) {
         ctnInboundOrders = res.orders || [];
@@ -335,6 +365,11 @@ function ctnDispatch() {
     fd.append('etd_date', etd);
     fd.append('eta_date', eta);
     fd.append('packing_list', packingListFile);
+    fd.append('carrier_name', document.getElementById('ctn_carrier').value.trim());
+    fd.append('bl_number', document.getElementById('ctn_hbl').value.trim());
+    fd.append('container_code', document.getElementById('ctn_code').value.trim());
+    fd.append('load_date', document.getElementById('ctn_load_date').value);
+    fd.append('so_number', document.getElementById('ctn_so').value.trim());
 
     $.ajax({
         url: '{{ route('bulk-scan.scan-batch') }}',

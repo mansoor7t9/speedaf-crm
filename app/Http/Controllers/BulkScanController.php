@@ -268,6 +268,23 @@ class BulkScanController extends Controller
             $extraData['packing_list_path'] = $request->file('packing_list')->store('packing-lists', 'public');
         }
 
+        // Optional container details (sea "loading" batch) — not required, only saved when provided
+        if (!$checkOnly && $type === 'sea' && $status === 'loading') {
+            \App\Models\Order::ensureContainerDispatchColumns();
+            $optionalFields = [
+                'carrier_name'   => $request->input('carrier_name'),
+                'bl_number'      => $request->input('bl_number'),
+                'container_code' => $request->input('container_code'),
+                'load_date'      => $request->input('load_date'),
+                'so_number'      => $request->input('so_number'),
+            ];
+            foreach ($optionalFields as $field => $value) {
+                if (!empty($value)) {
+                    $extraData[$field] = $value;
+                }
+            }
+        }
+
         // ONE query to fetch every matching order for the whole batch
         $orders = Order::with('customer')
             ->where('shipment_type', $type)

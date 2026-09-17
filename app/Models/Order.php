@@ -58,6 +58,19 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    public static function ensureContainerDispatchColumns(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'carrier_name')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('carrier_name')->nullable();
+                    $t->string('container_code')->nullable();
+                    $t->date('load_date')->nullable();
+                    $t->string('so_number')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public static function ensureCostingTeamColumn(): void {
         try {
             if (!Schema::hasColumn('orders', 'costing_team')) {
@@ -73,6 +86,7 @@ class Order extends Model {
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
+        'carrier_name','container_code','load_date','so_number',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
         'charge_unit','charge_rate','cost_rate','costing_team',
@@ -97,6 +111,7 @@ class Order extends Model {
         'china_received_date'   => 'date',
         'departure_date'        => 'date',
         'inbound_date'          => 'date',
+        'load_date'             => 'date',
         'karachi_received_date' => 'date',
         'customs_clearance_date'=> 'date',
         'delivery_date'         => 'date',

@@ -91,15 +91,18 @@ class User extends Authenticatable
         return $this->sales_visibility === 'team' || $this->isSalesManager();
     }
 
-    // Auto-generate employee code like SPD-EMP-0001
+    // 7-digit numeric employee ID starting with 92, e.g. 9200001, 9200002, ...
     public static function generateEmployeeCode(): string
     {
-        $last = self::whereNotNull('employee_code')->orderByDesc('id')->first();
-        $num  = 1;
-        if ($last && $last->employee_code && preg_match('/(\\d+)$/', $last->employee_code, $m)) {
-            $num = intval($m[1]) + 1;
-        }
-        return 'EMP-' . str_pad($num, 4, '0', STR_PAD_LEFT);
+        $max = self::where('employee_code', 'like', '92%')
+            ->get(['employee_code'])
+            ->pluck('employee_code')
+            ->filter(fn ($c) => preg_match('/^92\\d{5}$/', (string) $c))
+            ->map(fn ($c) => intval(substr($c, 2)))
+            ->max();
+
+        $num = ($max ?? 0) + 1;
+        return '92' . str_pad($num, 5, '0', STR_PAD_LEFT);
     }
 
     // ── Role checks ────────────────────────────────────────

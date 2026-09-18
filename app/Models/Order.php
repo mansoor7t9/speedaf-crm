@@ -58,6 +58,19 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    public static function ensureNewOrderColumns(): void {
+        try {
+            if (!Schema::hasColumn('orders', 'customer_reference')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('customer_reference')->nullable();
+                    $t->decimal('carton_length_cm', 8, 2)->nullable();
+                    $t->decimal('carton_width_cm', 8, 2)->nullable();
+                    $t->decimal('carton_height_cm', 8, 2)->nullable();
+                });
+            }
+        } catch (\Throwable $e) {}
+    }
+
     public static function ensureContainerDispatchColumns(): void {
         try {
             if (!Schema::hasColumn('orders', 'carrier_name')) {
@@ -86,6 +99,7 @@ class Order extends Model {
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
+        'customer_reference','carton_length_cm','carton_width_cm','carton_height_cm',
         'carrier_name','container_code','load_date','so_number',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',

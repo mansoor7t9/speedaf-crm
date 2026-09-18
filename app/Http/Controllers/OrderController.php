@@ -128,11 +128,12 @@ class OrderController extends Controller
     {
         Order::ensureShipperColumns();
         Order::ensureCpleColumn();
+        Order::ensureNewOrderColumns();
         $request->validate([
             'shipment_type' => 'required|in:air,sea',
             'origin_city'   => 'required|string',
-            'items'         => 'required|array|min:1',
-            'items.*.product_name' => 'required|string',
+            'items'         => 'nullable|array',
+            'items.*.product_name' => 'required_with:items|string',
         ]);
 
         $customerId  = null;
@@ -163,10 +164,19 @@ class OrderController extends Controller
             $customerId = $request->customer_id;
         }
 
+        $grossWeight       = (float) ($request->input('gross_weight_kg', 0));
+        $chargeableWeight  = (float) ($request->input('chargeable_weight_kg', 0)) ?: $grossWeight;
+        $numCartons        = (int)   ($request->input('num_cartons', 0));
+        $sellRate          = (float) ($request->input('sell_rate', 0));
+        $costRate          = (float) ($request->input('cost_rate', 0));
+        $additionalCharges = (float) ($request->input('additional_charges', 0));
+        $totalAmount       = ($chargeableWeight * $sellRate) + $additionalCharges;
+
         $order = Order::create([
             'order_number'           => Order::generateNumber(),
             'cple_tracking_number'   => Order::generateCpleTracking($request->shipment_type),
             'customer_id'            => $customerId,
+            'customer_reference'     => $request->customer_reference,
             'shipment_type'          => $request->shipment_type,
             'origin_city'            => $request->origin_city,
             'destination_city'       => $request->destination_city ?? 'Karachi',
@@ -176,21 +186,34 @@ class OrderController extends Controller
             'shipper_address'        => $request->shipper_address,
             'cargo_description'      => $request->cargo_description,
             'special_instructions'   => $request->special_instructions,
-            'rate_per_kg'            => $request->rate_per_kg ?? 0,
+            'rate_per_kg'            => $sellRate,
+            'cost_price_per_kg'      => $costRate,
             'rate_per_cbm'           => $request->rate_per_cbm ?? 0,
-            'additional_charges'     => $request->additional_charges ?? 0,
+            'additional_charges'     => $additionalCharges,
             'additional_charges_note'=> $request->additional_charges_note,
             'customs_charges'        => $request->customs_charges ?? 0,
             'handling_charges'       => $request->handling_charges ?? 0,
             'delivery_charges'       => $request->delivery_charges ?? 0,
+            'total_weight_kg'        => $grossWeight,
+            'total_chargeable_weight'=> $chargeableWeight,
+            'total_pieces'           => $numCartons,
+            'carton_length_cm'       => $request->input('carton_length_cm') ?: null,
+            'carton_width_cm'        => $request->input('carton_width_cm') ?: null,
+            'carton_height_cm'       => $request->input('carton_height_cm') ?: null,
+            'total_amount'           => $totalAmount,
             'status'                 => 'pending',
-            'order_date'             => now()->toDateString(),
+            'order_date'             => $request->input('order_date') ?: now()->toDateString(),
             'assigned_to'            => $request->assigned_to ?? auth()->id(),
             'created_by'             => auth()->id(),
             'branch_id'              => auth()->user()->branch_id,
         ]);
 
-        foreach ($request->items as $item) {
+        $items = $request->items ?: [[
+            'product_name' => 'Shipment',
+            'quantity'     => $numCartons ?: 1,
+            'weight_kg'    => $grossWeight,
+        ]];
+        foreach ($items as $item) {
             if (empty($item['product_name'])) continue;
             OrderItem::create([
                 'order_id'              => $order->id,

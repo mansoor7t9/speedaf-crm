@@ -274,7 +274,7 @@ class ExportController extends Controller
     }
 
     // ── CSV GENERATOR ──────────────────────────────────────
-    private function makeExcel($orders, $type, $filename)
+    private function makeExcel($orders, $type, $filename, $includeCost = true, $includeProfit = true)
     {
         $filename = str_replace('.xlsx', '.csv', $filename);
         $headers = [
@@ -282,7 +282,7 @@ class ExportController extends Controller
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ];
 
-        $callback = function() use ($orders, $type) {
+        $callback = function() use ($orders, $type, $includeCost, $includeProfit) {
             $file = fopen('php://output', 'w');
             // BOM for Excel UTF-8
             fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));

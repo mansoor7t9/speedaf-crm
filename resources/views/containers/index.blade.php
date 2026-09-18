@@ -241,7 +241,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body px-4 py-3">
-        <input type="text" id="exportCtnSearch" class="form-control mb-2" placeholder="Search container number or vessel..." oninput="exportCtnFilter()">
+        <input type="text" id="exportCtnSearch" class="form-control mb-2" placeholder="Search container number or vessel..." oninput="exportCtnFilter()" onkeyup="exportCtnFilter()">
         <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.75rem;">
           <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
             <input type="checkbox" id="exportCtnSelectAll" onchange="exportCtnToggleAll(this)"> Select All

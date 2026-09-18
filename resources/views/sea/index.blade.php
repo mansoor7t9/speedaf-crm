@@ -258,6 +258,21 @@ $loadingStartedAt = $order->history->where('new_status','loading')->sortBy('crea
 $daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStartedAt->created_at)->diffInDays(now()) : null;
 $totalQty = $order->items->sum('quantity');
 $totalCtn = $order->items->sum('cartons');
+$seaEditMeta = [
+    'id' => $order->id,
+    'order_number' => $order->order_number,
+    'origin_city' => $order->origin_city,
+    'destination_city' => $order->destination_city,
+    'eta_date' => $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('Y-m-d') : '',
+    'cargo_description' => $order->cargo_description,
+    'assigned_to' => $order->assigned_to,
+    'charge_unit' => $order->charge_unit ?? 'kg',
+    'charge_rate' => $order->charge_rate ?? 0,
+    'cost_rate' => $order->cost_rate ?? 0,
+    'total_weight_kg' => $order->total_weight_kg ?? 0,
+    'total_cbm' => $order->total_cbm ?? 0,
+    'total_pieces' => $order->total_pieces ?? 0,
+];
 @endphp
         <tr id="sea-row-{{ $order->id }}"
             data-packing="{{ $order->packing_list_path ? '1' : '' }}"
@@ -316,7 +331,7 @@ $totalCtn = $order->items->sum('cartons');
             <td>
                 <div class="row-actions">
                     <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
-                    <a href="{{ route('sea.edit', $order) }}" class="icon-btn" title="Edit"><i class="bi bi-pencil"></i></a>
+                    <button type="button" class="icon-btn" title="Edit" onclick="openEditSeaModal({!! htmlspecialchars(json_encode($seaEditMeta), ENT_QUOTES) !!})"><i class="bi bi-pencil"></i></button>
                     @if($order->invoice_id)
                     <a href="{{ route('invoices.show', $order->invoice_id) }}" class="icon-btn" style="color:#10b981;border-color:rgba(16,185,129,.3);" title="Invoice"><i class="bi bi-receipt"></i></a>
                     @endif
@@ -593,6 +608,183 @@ document.addEventListener('click', e => {
     if (!e.target.closest('#sm_customerSearch') && !e.target.closest('#sm_customerDropdown'))
         document.getElementById('sm_customerDropdown').style.display = 'none';
 });
+</script>
+
+{{-- Edit Sea Order Modal --}}
+<div class="modal fade" id="editSeaOrderModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:640px;">
+    <form id="es_form" class="modal-content" style="border-radius:18px;border:none;overflow:hidden;" onsubmit="return submitEditSeaOrder(event)">
+      @csrf
+      <input type="hidden" name="_method" value="PUT">
+      <input type="hidden" id="es_orderId" name="order_id">
+      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
+        <div>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;">Edit Sea Order <span id="es_orderNum" style="color:#ff8300;"></span></h6>
+          <div style="font-size:.78rem;color:#94a3b8;">Update rate, weight & shipment details</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-3" style="max-height:70vh;overflow-y:auto;">
+
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Assignment</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="field-label">Sales Person</label>
+            <select name="assigned_to" id="es_assignedTo" class="form-select">
+              @foreach($employees as $emp)
+              <option value="{{ $emp->id }}">{{ $emp->name }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="field-label">China Warehouse</label>
+            <input type="text" name="origin_city" id="es_originCity" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="field-label">Destination</label>
+            <select name="destination_city" id="es_destinationCity" class="form-select">
+              <option value="Karachi">Karachi</option>
+              <option value="Port Qasim">Port Qasim</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="my-3">
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Shipment Details</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="field-label">ETA</label>
+            <input type="date" name="eta_date" id="es_etaDate" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="field-label">Cargo Description</label>
+            <textarea name="cargo_description" id="es_cargoDescription" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+
+        <hr class="my-3">
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Weight / CBM</div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="field-label">Total Weight (KG)</label>
+            <input type="number" step="0.01" name="total_weight_kg" id="es_totalWeight" class="form-control" placeholder="0.00" oninput="esCalcTotal()">
+          </div>
+          <div class="col-md-4">
+            <label class="field-label">Total CBM</label>
+            <input type="number" step="0.001" name="total_cbm" id="es_totalCbm" class="form-control" placeholder="0.000" oninput="esCalcTotal()">
+          </div>
+          <div class="col-md-4">
+            <label class="field-label">Total Pieces</label>
+            <input type="number" step="1" name="total_pieces" id="es_totalPieces" class="form-control" placeholder="0" oninput="esCalcTotal()">
+          </div>
+        </div>
+
+        <hr class="my-3">
+        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Charges</div>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="field-label">Charge Unit</label>
+            <select name="charge_unit" id="es_chargeUnit" class="form-select" onchange="esCalcTotal()">
+              <option value="kg">Per KG</option>
+              <option value="piece">Per Piece</option>
+              <option value="cbm">Per CBM</option>
+              <option value="all_in">All In (flat rate)</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="field-label" style="color:#ef4444;">Cost Rate (PKR)</label>
+            <input type="number" step="0.01" name="cost_rate" id="es_costRate" class="form-control" placeholder="0.00" oninput="esCalcTotal()">
+          </div>
+          <div class="col-md-3">
+            <label class="field-label" style="color:#10b981;">Sell Rate (PKR)</label>
+            <input type="number" step="0.01" name="charge_rate" id="es_sellRate" class="form-control" placeholder="0.00" oninput="esCalcTotal()">
+          </div>
+          <div class="col-md-3">
+            <label class="field-label">Est. Total (PKR)</label>
+            <input type="text" id="es_totalPreview" class="form-control" placeholder="—" disabled>
+          </div>
+          <div class="col-12" id="es_totalHint" style="font-size:.7rem;color:#94a3b8;"></div>
+        </div>
+
+        <div class="mt-3" style="font-size:.72rem;color:#94a3b8;">
+          Need to edit items or shipper details? <a href="#" id="es_fullFormLink">Use the full form</a> instead.
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-crm btn-sm fw-700" id="es_saveBtn"><i class="bi bi-check-circle me-1"></i>Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEditSeaModal(order) {
+    document.getElementById('es_orderId').value = order.id;
+    document.getElementById('es_orderNum').textContent = '— ' + order.order_number;
+    document.getElementById('es_assignedTo').value = order.assigned_to || '';
+    document.getElementById('es_originCity').value = order.origin_city || '';
+    document.getElementById('es_destinationCity').value = order.destination_city || 'Karachi';
+    document.getElementById('es_etaDate').value = order.eta_date || '';
+    document.getElementById('es_cargoDescription').value = order.cargo_description || '';
+    document.getElementById('es_totalWeight').value = order.total_weight_kg > 0 ? order.total_weight_kg : '';
+    document.getElementById('es_totalCbm').value = order.total_cbm > 0 ? order.total_cbm : '';
+    document.getElementById('es_totalPieces').value = order.total_pieces > 0 ? order.total_pieces : '';
+    document.getElementById('es_chargeUnit').value = order.charge_unit || 'kg';
+    document.getElementById('es_costRate').value = order.cost_rate > 0 ? order.cost_rate : '';
+    document.getElementById('es_sellRate').value = order.charge_rate > 0 ? order.charge_rate : '';
+    document.getElementById('es_fullFormLink').setAttribute('href', '{{ url("/sea") }}/' + order.id + '/edit');
+    esCalcTotal();
+    new bootstrap.Modal(document.getElementById('editSeaOrderModal')).show();
+}
+
+function esCalcTotal() {
+    const unit = document.getElementById('es_chargeUnit').value;
+    const cost = parseFloat(document.getElementById('es_costRate').value) || 0;
+    const sell = parseFloat(document.getElementById('es_sellRate').value) || 0;
+    const tw   = parseFloat(document.getElementById('es_totalWeight').value) || 0;
+    const cbm  = parseFloat(document.getElementById('es_totalCbm').value) || 0;
+    const pcs  = parseFloat(document.getElementById('es_totalPieces').value) || 0;
+    const basisMap = { kg: tw, cbm: cbm, piece: (pcs || 1), all_in: 1 };
+    const basis = basisMap[unit] ?? tw;
+    const total = sell * basis;
+    const preview = document.getElementById('es_totalPreview');
+    const hint = document.getElementById('es_totalHint');
+    preview.value = total > 0 ? 'PKR ' + total.toLocaleString(undefined,{maximumFractionDigits:2}) : '—';
+    const basisLabel = unit === 'kg' ? (tw + ' kg') : unit === 'cbm' ? (cbm + ' CBM') : unit === 'piece' ? (pcs + ' pcs') : 'flat rate';
+    hint.textContent = 'Calculated on ' + basisLabel + '. Profit/loss is saved automatically.';
+}
+
+function submitEditSeaOrder(e) {
+    e.preventDefault();
+    const orderId = document.getElementById('es_orderId').value;
+    const form = document.getElementById('es_form');
+    const btn = document.getElementById('es_saveBtn');
+    const fd = new FormData(form);
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+    fetch('{{ url("/sea") }}/' + orderId, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        body: fd
+    })
+    .then(r => r.json().catch(() => ({success:false})))
+    .then(res => {
+        if (res.success) {
+            window.location.reload();
+        } else {
+            alert(res.error || 'Could not save changes.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
+        }
+    })
+    .catch(() => {
+        alert('Could not save changes.');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
+    });
+    return false;
+}
 </script>
 
 {{-- Loading Modal --}}

@@ -303,19 +303,49 @@ class SeaOrderController extends Controller
     public function update(Request $request, Order $sea)
     {
         Order::ensureShipperColumns();
-        $sea->update([
-            'cargo_description' => $request->cargo_description,
-            'origin_city'       => $request->origin_city,
-            'destination_city'  => $request->destination_city,
-            'eta_date'          => $request->eta_date,
-            'assigned_to'       => $request->assigned_to,
-            'shipper_name'      => $request->shipper_name,
-            'shipper_phone'     => $request->shipper_phone,
-            'shipper_email'     => $request->shipper_email,
-            'shipper_address'   => $request->shipper_address,
-        ]);
+        Order::ensureChargeUnitColumn();
 
-        // Update items
+        $updateData = [];
+        foreach (['cargo_description','origin_city','destination_city','eta_date','assigned_to',
+                  'shipper_name','shipper_phone','shipper_email','shipper_address'] as $f) {
+            if ($request->has($f)) $updateData[$f] = $request->input($f);
+        }
+
+        // Rate & weight/CBM — only recalculated when the edit form/modal actually sent them
+        if ($request->has('charge_unit') || $request->has('charge_rate') || $request->has('cost_rate')
+            || $request->has('total_weight_kg') || $request->has('total_cbm') || $request->has('total_pieces')) {
+
+            $chargeUnit  = $request->input('charge_unit', $sea->charge_unit ?? 'kg');
+            $sellRate    = floatval($request->input('charge_rate', $sea->charge_rate ?? 0));
+            $costRate    = floatval($request->input('cost_rate', $sea->cost_rate ?? 0));
+            $totalWeight = floatval($request->input('total_weight_kg', $sea->total_weight_kg ?? 0));
+            $totalCbm    = floatval($request->input('total_cbm', $sea->total_cbm ?? 0));
+            $totalPieces = floatval($request->input('total_pieces', $sea->total_pieces ?? 0));
+
+            $basis = match($chargeUnit) {
+                'kg'     => $totalWeight,
+                'cbm'    => $totalCbm,
+                'piece'  => $totalPieces ?: 1,
+                'all_in' => 1,
+                default  => $totalWeight,
+            };
+            $totalAmount = $sellRate * $basis;
+            $profit      = $totalAmount - ($costRate * $basis);
+
+            $updateData['charge_unit']     = $chargeUnit;
+            $updateData['charge_rate']     = $sellRate;
+            $updateData['cost_rate']       = $costRate;
+            $updateData['total_weight_kg'] = $totalWeight;
+            $updateData['total_cbm']       = $totalCbm;
+            $updateData['total_pieces']    = $totalPieces;
+            $updateData['total_amount']    = $totalAmount;
+            $updateData['profit_amount']   = $profit > 0 ? $profit : 0;
+            $updateData['loss_amount']     = $profit < 0 ? abs($profit) : 0;
+        }
+
+        if ($updateData) $sea->update($updateData);
+
+        // Update items (sent only by the full edit form)
         if ($request->items) {
             $sea->items()->delete();
             foreach ($request->items as $item) {
@@ -328,6 +358,10 @@ class SeaOrderController extends Controller
                     ]);
                 }
             }
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'redirect' => route('sea.show', $sea)]);
         }
 
         return redirect()->route('sea.show', $sea)->with('success','Order updated!');

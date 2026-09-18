@@ -3,27 +3,15 @@
 @section('content')
 
 <style>
-/* ── Summary strip (matches By Air Orders) ─── */
-.oa-summary {
-    display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
-    background:linear-gradient(135deg, rgba(255,106,0,.07), rgba(255,106,0,.015));
-    border:1px solid var(--border);
-}
-.oa-summary-item { flex:1; padding:18px 24px; border-right:1px solid var(--border); }
-.oa-summary-item:last-child { border-right:none; }
-.oa-summary-value { font-size:1.5rem; font-weight:800; color:var(--dark); line-height:1; }
-.oa-summary-label { font-size:.66rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-top:5px; }
-
 /* ── Dense data table (matches By Air Orders) ── */
 .filter-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end; }
 .filter-field label { display:block;font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px; }
 .filter-field .form-control,
-.filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
+.filter-field .form-select { height:34px;font-size:.78rem;border-radius:4px;width:100%; }
 .filter-actions { display:flex;gap:8px; }
 
-.crm-table-card { border:1px solid #f1f5f9;border-radius:12px;background:#fff;overflow:hidden; }
 .crm-table-wrap { overflow-x:auto; }
-.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:1180px; }
+.crm-table { width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px; }
 .crm-table thead th {
     white-space:nowrap;
     font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
@@ -35,7 +23,6 @@
 .order-num { font-weight:700;font-size:.82rem;color:var(--dark);text-decoration:none; }
 .order-num:hover { color:var(--primary); }
 .sub-code { font-size:.65rem;color:var(--text-muted);margin-top:2px; }
-.mini-badge { font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;white-space:nowrap; }
 .status-badge {
     display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;
     padding:4px 10px;border-radius:999px;white-space:nowrap;
@@ -43,11 +30,9 @@
 .status-badge .dot { width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0; }
 .cust-name { font-weight:700;font-size:.8rem;color:var(--dark); }
 .cust-sub { font-size:.68rem;color:var(--text-muted); }
-.track-code { font-size:.7rem;background:var(--primary-light);color:var(--primary-dark);padding:1px 6px;border-radius:4px;font-family:monospace; }
-.track-more { font-size:.65rem;color:var(--text-muted);margin-left:2px; }
 .row-actions { display:flex;gap:4px;align-items:center;flex-wrap:nowrap; }
 .icon-btn {
-    width:27px;height:27px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text-muted);
+    width:27px;height:27px;border-radius:6px;border:1px solid var(--border);background:#fff;color:var(--text-muted);
     display:flex;align-items:center;justify-content:center;font-size:.75rem;text-decoration:none;
     cursor:pointer;transition:all .15s;flex-shrink:0;
 }
@@ -56,11 +41,53 @@
 .staff-chip { display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--dark); }
 .staff-avatar { width:20px;height:20px;border-radius:50%;background:var(--dark);color:var(--primary);font-size:.6rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
 
-.ctn-table-meta { padding:14px 20px 0; font-size:.76rem; color:#94a3b8; }
+/* ── Master-detail layout (matches Figma "Containers") ── */
+.ctn-layout { display:flex; gap:16px; align-items:flex-start; }
+.ctn-left-card { width:300px; flex-shrink:0; border:1px solid var(--border); border-radius:8px; background:#fff; overflow:hidden; }
+.ctn-left-head { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.ctn-left-head .ttl { font-weight:800; font-size:.88rem; color:var(--dark); }
+.ctn-left-head .cnt { font-size:.72rem; color:#94a3b8; }
+.ctn-left-list { max-height:600px; overflow-y:auto; }
+.ctn-row { display:block; padding:12px 16px; border-bottom:1px solid var(--border); border-left:3px solid transparent; cursor:pointer; text-decoration:none; color:inherit; }
+.ctn-row:hover { background:var(--bg-tint); }
+.ctn-row.active { background:#fff3e8; border-left-color:var(--primary); }
+.ctn-row .num { font-weight:800; font-size:.82rem; color:var(--dark); }
+.ctn-row.active .num { color:var(--primary-dark); }
+.ctn-row .vessel { font-size:.74rem; color:#64748b; margin-top:2px; }
+.ctn-row .meta-line { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.ctn-row .stage-pill { font-size:.66rem; font-weight:700; }
+.ctn-row .cnt-sm { font-size:.72rem; color:#94a3b8; }
+.ctn-row .eta-sm { font-size:.68rem; color:#94a3b8; margin-top:2px; }
+
+.ctn-right { flex:1; min-width:0; }
+.ctn-detail-card { border:1px solid var(--border); border-radius:8px; background:#fff; padding:20px 24px; margin-bottom:16px; }
+.ctn-detail-head { display:flex; justify-content:space-between; align-items:flex-start; }
+.ctn-detail-num { font-size:1.2rem; font-weight:800; color:var(--dark); }
+.ctn-detail-sub { font-size:.8rem; color:#94a3b8; margin-top:2px; }
+.ctn-meta-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:18px; }
+.ctn-meta-grid .lbl { font-size:.62rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.5px; }
+.ctn-meta-grid .val { font-size:.86rem; font-weight:700; color:var(--dark); margin-top:3px; }
+
+.ctn-pipeline { display:flex; align-items:center; gap:0; background:var(--bg-tint); border-radius:8px; padding:12px 16px; margin-top:16px; flex-wrap:wrap; }
+.ctn-step { font-size:.74rem; font-weight:700; color:#94a3b8; display:flex; align-items:center; gap:6px; padding:4px 14px; }
+.ctn-step .ic { width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.6rem; flex-shrink:0; background:#e2e8f0; color:#94a3b8; }
+.ctn-step.done { color:#10b981; }
+.ctn-step.done .ic { background:#10b981; color:#fff; }
+.ctn-step.current { color:var(--primary); }
+.ctn-step.current .ic { background:var(--primary); color:#fff; }
+
+.ctn-stat-cards { display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+.ctn-stat-card { flex:1 1 200px; border:1px solid var(--border); border-radius:8px; background:#fff; padding:18px 22px; }
+.ctn-stat-card .val { font-size:1.4rem; font-weight:800; color:var(--dark); line-height:1; }
+.ctn-stat-card .lbl { font-size:.7rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.5px; margin-top:6px; }
+
+.ctn-shipments-card { border:1px solid var(--border); border-radius:8px; background:#fff; overflow:hidden; }
+.ctn-shipments-head { display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); }
+.ctn-shipments-head .ttl { font-weight:800; font-size:.9rem; color:var(--dark); }
 
 /* Modal */
 .ctn-field-label { font-size:.74rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
-.ctn-list-card { border:1px solid #e2e8f0; border-radius:12px; max-height:280px; overflow-y:auto; }
+.ctn-list-card { border:1px solid #e2e8f0; border-radius:8px; max-height:280px; overflow-y:auto; }
 .ctn-list-row { display:flex; align-items:center; gap:14px; padding:12px 16px; border-bottom:1px solid #f8fafc; cursor:pointer; }
 .ctn-list-row:last-child { border-bottom:none; }
 .ctn-list-row input[type=checkbox] { width:18px; height:18px; accent-color:#ff8300; flex-shrink:0; }
@@ -74,14 +101,18 @@
 .ctn-sel-count { font-size:.76rem; font-weight:700; color:#ff8300; margin-top:8px; }
 </style>
 
-<form method="GET" class="card mb-3 p-3">
+<form method="GET" class="card mb-3 p-3" id="ctnFilterForm" onsubmit="return ctnSubmitFilters(event)">
     <div class="filter-grid">
+        <div class="filter-field" style="grid-column:span 2;">
+            <label>Search</label>
+            <input type="text" name="q" id="ctn_search" class="form-control" placeholder="Container number or vessel..." value="{{ request('q') }}">
+        </div>
         <div class="filter-field">
-            <label>Container Number</label>
-            <select name="container_number" class="form-select">
-                <option value="">Select a container...</option>
-                @foreach($containerNumbers as $cn)
-                <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>{{ $cn }}</option>
+            <label>Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                @foreach($seaLabels as $k => $l)
+                <option value="{{ $k }}" {{ request('status')===$k?'selected':'' }}>{{ $l }}</option>
                 @endforeach
             </select>
         </div>
@@ -94,15 +125,6 @@
                 @endforeach
             </select>
         </div>
-        <div class="filter-field">
-            <label>Status</label>
-            <select name="status" class="form-select">
-                <option value="">All Status</option>
-                @foreach($seaLabels as $k => $l)
-                <option value="{{ $k }}" {{ request('status')===$k?'selected':'' }}>{{ $l }}</option>
-                @endforeach
-            </select>
-        </div>
         <div class="filter-field filter-actions">
             <label>&nbsp;</label>
             <div class="d-flex gap-2">
@@ -112,114 +134,24 @@
         </div>
         <div class="filter-field filter-actions">
             <label>&nbsp;</label>
-            <button type="button" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;" data-bs-toggle="modal" data-bs-target="#newContainerModal">
-                <i class="bi bi-plus me-1"></i>New Container Dispatch
-            </button>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;"><i class="bi bi-download me-1"></i>Export</button>
+                <button type="button" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;" data-bs-toggle="modal" data-bs-target="#newContainerModal">
+                    <i class="bi bi-plus me-1"></i>New Container Dispatch
+                </button>
+            </div>
         </div>
     </div>
 </form>
 
-<div class="oa-summary">
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ $totals['count'] }}</div>
-        <div class="oa-summary-label">Shipments in Container</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
-        <div class="oa-summary-label">Total Gross Weight</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:var(--primary-dark);">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
-        <div class="oa-summary-label">Total CBM</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-        <div class="oa-summary-label">Total Revenue</div>
-    </div>
-</div>
-
-<div class="crm-table-card">
-    @if($containerMeta)
-    <div class="ctn-table-meta">
-        <strong style="color:var(--dark);">{{ $containerMeta['container_number'] }}</strong>
-        &nbsp;•&nbsp; Vessel: {{ $containerMeta['vessel_name'] ?? '—' }}
-        &nbsp;•&nbsp; Dispatched {{ $containerMeta['etd_date'] ? \Carbon\Carbon::parse($containerMeta['etd_date'])->format('d M Y') : '—' }}
-        &nbsp;•&nbsp; ETA Customs {{ $containerMeta['eta_date'] ? \Carbon\Carbon::parse($containerMeta['eta_date'])->format('d M Y') : '—' }}
-        @if(!empty($containerMeta['carrier_name']))&nbsp;•&nbsp; Carrier: {{ $containerMeta['carrier_name'] }}@endif
-        @if(!empty($containerMeta['bl_number']))&nbsp;•&nbsp; HBL#: {{ $containerMeta['bl_number'] }}@endif
-        @if(!empty($containerMeta['container_code']))&nbsp;•&nbsp; Code: {{ $containerMeta['container_code'] }}@endif
-        @if(!empty($containerMeta['so_number']))&nbsp;•&nbsp; SO#: {{ $containerMeta['so_number'] }}@endif
-        @if(!empty($containerMeta['load_date']))&nbsp;•&nbsp; Loaded {{ \Carbon\Carbon::parse($containerMeta['load_date'])->format('d M Y') }}@endif
-    </div>
-    @endif
-
-    @if($orders->isEmpty())
-    <div class="crm-table-empty">
-        <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
-        <div style="color:#94a3b8;font-size:.88rem;">{{ request('container_number') ? 'No shipments found for this container.' : 'Select a container above to see its shipments.' }}</div>
-    </div>
-    @else
-    <div class="crm-table-wrap">
-    <table class="crm-table">
-        <thead>
-            <tr>
-                <th>Order #</th>
-                <th>CN Tracking</th>
-                <th>Customer</th>
-                <th>Goods</th>
-                <th class="text-end">Qty</th>
-                <th class="text-end">Weight</th>
-                <th class="text-end">CBM</th>
-                <th>Status</th>
-                <th>Sales</th>
-                <th>ETA</th>
-                <th style="width:60px;">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($orders as $order)
-        @php
-            $firstItem = $order->items->first();
-            $sc = $seaColors[$order->sea_status ?? 'pending'] ?? '#94a3b8';
-        @endphp
-        <tr>
-            <td>
-                <a href="{{ route('sea.show', $order) }}" class="order-num">{{ $order->order_number }}</a>
-                @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
-            </td>
-            <td>{{ $firstItem->china_tracking_number ?? '—' }}</td>
-            <td>
-                <div class="cust-name">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
-                <div class="cust-sub">{{ $order->customer->mobile ?? '' }}</div>
-            </td>
-            <td>{{ $firstItem->product_name ?? '—' }}</td>
-            <td class="text-end">{{ $order->items->sum('quantity') ?: '—' }}</td>
-            <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
-            <td class="text-end">{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
-            <td><span class="status-badge" style="background:{{ $sc }}1a;color:{{ $sc }};"><span class="dot" style="background:{{ $sc }};"></span>{{ $seaLabels[$order->sea_status ?? 'pending'] ?? $order->sea_status }}</span></td>
-            <td>
-                @if($order->assignedTo)
-                <span class="staff-chip"><span class="staff-avatar">{{ strtoupper(substr($order->assignedTo->name,0,1)) }}</span>{{ $order->assignedTo->name }}</span>
-                @else — @endif
-            </td>
-            <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '—' }}</td>
-            <td>
-                <div class="row-actions">
-                    <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
-                </div>
-            </td>
-        </tr>
-        @endforeach
-        </tbody>
-    </table>
-    </div>
-    @endif
+<div id="containersResults">
+    @include('containers._results')
 </div>
 
 {{-- New Container Dispatch Modal --}}
 <div class="modal fade" id="newContainerModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered" style="max-width:680px;">
-    <div class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
+    <div class="modal-content" style="border-radius:8px;border:none;overflow:hidden;">
       <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
         <div>
           <h6 class="modal-title fw-800" style="font-size:1.05rem;">New Container Dispatch</h6>
@@ -297,6 +229,31 @@
 </div>
 
 <script>
+// ── AJAX partial reload for filters / container selection ──
+function ctnAjaxNav(url) {
+    const results = document.getElementById('containersResults');
+    results.style.opacity = '.5';
+    $.ajax({
+        url: url,
+        method: 'GET',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        success: function (html) {
+            results.innerHTML = html;
+            results.style.opacity = '1';
+            window.history.pushState({}, '', url);
+        },
+        error: function () { window.location = url; }
+    });
+}
+
+function ctnSubmitFilters(e) {
+    e.preventDefault();
+    const form = document.getElementById('ctnFilterForm');
+    const params = new URLSearchParams(new FormData(form)).toString();
+    ctnAjaxNav('{{ route("containers.index") }}?' + params);
+    return false;
+}
+
 let ctnInboundOrders = [];
 let ctnSelected = new Set();
 
@@ -383,7 +340,8 @@ function ctnDispatch() {
             if (failed.length) {
                 alert(failed.length + ' shipment(s) could not be dispatched: ' + failed.map(f => f.code + ' — ' + f.error).join(', '));
             }
-            window.location.href = '{{ route('containers.index') }}?container_number=' + encodeURIComponent(number);
+            ctnAjaxNav('{{ route('containers.index') }}?container_number=' + encodeURIComponent(number));
+            bootstrap.Modal.getInstance(document.getElementById('newContainerModal'))?.hide();
         },
         error: function(xhr) {
             alert(xhr.responseJSON?.error || 'Dispatch failed.');

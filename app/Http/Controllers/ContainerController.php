@@ -7,30 +7,71 @@ use Illuminate\Http\Request;
 
 class ContainerController extends Controller
 {
+    // Sea-status → container pipeline stage rank. Higher = further along.
+    const STAGE_RANK = [
+        'pending' => 0, 'booking_confirmed' => 1, 'inbound' => 1,
+        'loading' => 2, 'customs' => 3,
+        'khi_warehouse' => 4, 'last_mile' => 4, 'delivered' => 4,
+    ];
+
     public function index(Request $request)
     {
         $user = auth()->user();
         Order::ensureContainerDispatchColumns();
 
         $containerNumbers = Order::where('shipment_type', 'sea')
-            ->whereNotNull('container_number')
-            ->where('container_number', '!=', '')
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id))
-            )
+            ->whereNotNull('container_number')->where('container_number', '!=', '')
+            ->when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id)))
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->orderBy('container_number')->distinct()->pluck('container_number');
 
         $vesselNames = Order::where('shipment_type', 'sea')
-            ->whereNotNull('vessel_name')
-            ->where('vessel_name', '!=', '')
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id))
-            )
+            ->whereNotNull('vessel_name')->where('vessel_name', '!=', '')
+            ->when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id)))
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->orderBy('vessel_name')->distinct()->pluck('vessel_name');
+
+        // ── Left panel: one summary row per container ──────────────
+        $containerGroups = Order::where('shipment_type', 'sea')
+            ->whereNotNull('container_number')->where('container_number', '!=', '')
+            ->when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id)))
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get(['id','container_number','vessel_name','sea_status','eta_date','etd_date','total_weight_kg','total_cbm','total_amount'])
+            ->groupBy('container_number');
+
+        $containersList = $containerGroups->map(function ($rows, $number) {
+            $maxRank = $rows->max(fn($r) => self::STAGE_RANK[$r->sea_status ?? 'pending'] ?? 0);
+            $stageLabels = ['Loading','Loaded','Dispatched','PK Customs','KHI Warehouse'];
+            return [
+                'number'    => $number,
+                'vessel'    => $rows->first()->vessel_name,
+                'count'     => $rows->count(),
+                'eta_date'  => $rows->first()->eta_date,
+                'etd_date'  => $rows->first()->etd_date,
+                'stage'     => $maxRank,
+                'stage_label' => $stageLabels[$maxRank] ?? 'Loading',
+            ];
+        })->sortByDesc('etd_date')->values();
+
+        if ($request->filled('q')) {
+            $q = strtolower($request->q);
+            $containersList = $containersList->filter(fn($row) =>
+                str_contains(strtolower($row['number']), $q) || str_contains(strtolower($row['vessel'] ?? ''), $q)
+            )->values();
+        }
+        if ($request->filled('vessel_name')) {
+            $containersList = $containersList->where('vessel', $request->vessel_name)->values();
+        }
 
         $orders = collect();
         $totals = ['count' => 0, 'weight' => 0, 'cbm' => 0, 'amount' => 0];
         $containerMeta = null;
+
+        // Auto-select the first (most recent) container so the detail panel
+        // is populated on first load, matching the Figma list+detail layout.
+        if (!$request->filled('container_number') && $containersList->isNotEmpty()) {
+            $request->merge(['container_number' => $containersList->first()['number']]);
+        }
 
         if ($request->filled('container_number')) {
             $query = Order::with(['customer', 'items'])
@@ -71,7 +112,20 @@ class ContainerController extends Controller
         $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Inbound','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
         $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
 
-        return view('containers.index', compact('orders', 'totals', 'containerNumbers', 'vesselNames', 'containerMeta', 'seaLabels', 'seaColors'));
+        // Current stage (0-4) for the pipeline strip on the selected container.
+        $containerStage = 0;
+        if ($request->filled('container_number')) {
+            $selected = $containersList->firstWhere('number', $request->container_number);
+            $containerStage = $selected['stage'] ?? 0;
+        }
+
+        $data = compact('orders', 'totals', 'containerNumbers', 'vesselNames', 'containerMeta', 'seaLabels', 'seaColors', 'containersList', 'containerStage');
+
+        if ($request->ajax()) {
+            return view('containers._results', $data);
+        }
+
+        return view('containers.index', $data);
     }
 
     // AJAX: shipments available to add to a new container dispatch (sea, currently Inbound)

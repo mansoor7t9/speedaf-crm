@@ -1,0 +1,178 @@
+@php
+$stageSteps = ['Loaded','Dispatched','In transit','PK Customs','KHI Warehouse'];
+// stage 0/1 = Loaded, 2 = Dispatched (and "In transit" becomes current), 3 = PK Customs, 4 = KHI Warehouse
+$stepState = function($idx) use ($containerStage) {
+    if ($idx === 2) { // "In transit" — active once dispatched, done once past customs
+        if ($containerStage > 2) return 'done';
+        if ($containerStage >= 2) return 'current';
+        return '';
+    }
+    $rankForStep = [0 => 1, 1 => 2, 3 => 3, 4 => 4][$idx];
+    if ($containerStage > $rankForStep) return 'done';
+    if ($containerStage === $rankForStep) return 'current';
+    return '';
+};
+@endphp
+
+<div class="ctn-layout">
+    <div class="ctn-left-card">
+        <div class="ctn-left-head">
+            <span class="ttl">Containers</span>
+            <span class="cnt">{{ $containersList->count() }} results</span>
+        </div>
+        <div class="ctn-left-list">
+            @forelse($containersList as $row)
+            @php $isActive = request('container_number', $containersList->first()['number'] ?? null) === $row['number']; @endphp
+            <a href="javascript:void(0)" onclick="ctnAjaxNav('{{ route('containers.index') }}?container_number={{ urlencode($row['number']) }}')" class="ctn-row {{ $isActive ? 'active' : '' }}">
+                <div class="num">{{ $row['number'] }}</div>
+                <div class="vessel">{{ $row['vessel'] ?? '—' }}</div>
+                <div class="meta-line">
+                    <span class="stage-pill" style="color:{{ $row['stage']>=4?'#10b981':'#ff8300' }};">{{ $row['stage_label'] }}</span>
+                    <span class="cnt-sm">{{ $row['count'] }} shipment{{ $row['count']==1?'':'s' }}</span>
+                </div>
+                <div class="eta-sm">ETA {{ $row['eta_date'] ? \Carbon\Carbon::parse($row['eta_date'])->format('d M Y') : '—' }}</div>
+            </a>
+            @empty
+            <div style="padding:30px 16px;text-align:center;color:#94a3b8;font-size:.8rem;">No containers found.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <div class="ctn-right">
+        @if($containerMeta)
+        <div class="ctn-detail-card">
+            <div class="ctn-detail-head">
+                <div>
+                    <div class="ctn-detail-num">{{ $containerMeta['container_number'] }}</div>
+                    <div class="ctn-detail-sub">{{ $containerMeta['vessel_name'] ?? '—' }} &bull; {{ $totals['count'] }} linked shipment{{ $totals['count']==1?'':'s' }}</div>
+                </div>
+                <span class="status-badge" style="background:{{ $containerStage>=4?'#10b98126':'#ff830026' }};color:{{ $containerStage>=4?'#10b981':'#ff8300' }};">
+                    <span class="dot" style="background:{{ $containerStage>=4?'#10b981':'#ff8300' }};"></span>
+                    {{ $containerStage>=4 ? 'Arrived' : 'In transit' }}
+                </span>
+            </div>
+
+            <div class="ctn-meta-grid">
+                <div>
+                    <div class="lbl">Vessel</div>
+                    <div class="val">{{ $containerMeta['vessel_name'] ?? '—' }}</div>
+                </div>
+                <div>
+                    <div class="lbl">Dispatched</div>
+                    <div class="val">{{ $containerMeta['etd_date'] ? \Carbon\Carbon::parse($containerMeta['etd_date'])->format('d M Y') : '—' }}</div>
+                </div>
+                <div>
+                    <div class="lbl">ETA - PK Customs</div>
+                    <div class="val">{{ $containerMeta['eta_date'] ? \Carbon\Carbon::parse($containerMeta['eta_date'])->format('d M Y') : '—' }}</div>
+                </div>
+                <div>
+                    <div class="lbl">Current Stage</div>
+                    <div class="val">{{ $stageSteps[min($containerStage,4)] ?? 'Loaded' }}</div>
+                </div>
+            </div>
+
+            <div class="ctn-pipeline">
+                @foreach($stageSteps as $i => $label)
+                @php $state = $stepState($i); @endphp
+                <span class="ctn-step {{ $state }}">
+                    <span class="ic">{{ $state==='done' ? '✓' : '' }}</span>{{ $label }}
+                </span>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="ctn-stat-cards">
+            <div class="ctn-stat-card">
+                <div class="val">{{ $totals['count'] }}</div>
+                <div class="lbl">Shipments</div>
+            </div>
+            <div class="ctn-stat-card">
+                <div class="val" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} kg</div>
+                <div class="lbl">Gross Weight</div>
+            </div>
+            <div class="ctn-stat-card">
+                <div class="val" style="color:var(--primary-dark);">{{ number_format($totals['cbm'],2) }} CBM</div>
+                <div class="lbl">Total Volume</div>
+            </div>
+            <div class="ctn-stat-card">
+                <div class="val" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+                <div class="lbl">Revenue</div>
+            </div>
+        </div>
+
+        <div class="ctn-shipments-card">
+            <div class="ctn-shipments-head">
+                <span class="ttl">Shipments in this container</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-search me-1"></i>Search shipments</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Export manifest</button>
+                </div>
+            </div>
+
+            @if($orders->isEmpty())
+            <div class="crm-table-empty">
+                <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
+                <div style="color:#94a3b8;font-size:.88rem;">No shipments found for this container.</div>
+            </div>
+            @else
+            <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
+                    <tr>
+                        <th>Order Number</th>
+                        <th>CN Tracking</th>
+                        <th>Customer</th>
+                        <th>Goods</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Gross Weight</th>
+                        <th class="text-end">CBM</th>
+                        <th>Status</th>
+                        <th>ETA Customs</th>
+                        <th style="width:50px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach($orders as $order)
+                @php
+                    $firstItem = $order->items->first();
+                    $sc = $seaColors[$order->sea_status ?? 'pending'] ?? '#94a3b8';
+                @endphp
+                <tr>
+                    <td>
+                        <a href="{{ route('sea.show', $order) }}" class="order-num">{{ $order->order_number }}</a>
+                        @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
+                    </td>
+                    <td>{{ $firstItem->china_tracking_number ?? '—' }}</td>
+                    <td>
+                        <div class="cust-name">{{ $order->customer->name ?? 'Deleted Customer' }}</div>
+                        <div class="cust-sub">{{ $order->customer->mobile ?? '' }}</div>
+                    </td>
+                    <td>{{ $firstItem->product_name ?? '—' }}</td>
+                    <td class="text-end">{{ $order->items->sum('quantity') ?: '—' }}</td>
+                    <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
+                    <td class="text-end">{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
+                    <td><span class="status-badge" style="background:{{ $sc }}1a;color:{{ $sc }};"><span class="dot" style="background:{{ $sc }};"></span>{{ $seaLabels[$order->sea_status ?? 'pending'] ?? $order->sea_status }}</span></td>
+                    <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '—' }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                @endforeach
+                </tbody>
+            </table>
+            </div>
+            <div style="padding:12px 20px;font-size:.78rem;color:#94a3b8;">Showing all {{ $orders->count() }} shipment{{ $orders->count()==1?'':'s' }} &bull; {{ $orders->sum(fn($o)=>$o->items->sum('quantity')) }} packages &bull; {{ number_format($totals['weight'],2) }} kg &bull; {{ number_format($totals['cbm'],2) }} CBM</div>
+            @endif
+        </div>
+        @else
+        <div class="ctn-shipments-card">
+            <div class="crm-table-empty">
+                <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
+                <div style="color:#94a3b8;font-size:.88rem;">Select a container to see its shipments.</div>
+            </div>
+        </div>
+        @endif
+    </div>
+</div>

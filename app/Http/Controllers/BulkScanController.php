@@ -197,7 +197,7 @@ class BulkScanController extends Controller
 
         try {
             $notes = 'Bulk scan status update';
-            if ($extraData) $notes .= ' — ' . collect($extraDef)->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');
+            if ($extraData) $notes .= ' — ' . collect($extraDef)->filter(fn($lbl, $f) => array_key_exists($f, $extraData))->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');
             OrderHistory::create([
                 'order_id'        => $order->id,
                 'old_status'      => $currentStatus,
@@ -367,7 +367,7 @@ class BulkScanController extends Controller
             \App\Services\ShipmentNotificationService::notify($order->fresh(), $status);
 
             $notes = 'Bulk scan status update';
-            if ($extraData) $notes .= ' — ' . collect($extraDef)->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');
+            if ($extraData) $notes .= ' — ' . collect($extraDef)->filter(fn($lbl, $f) => array_key_exists($f, $extraData))->map(fn($lbl, $f) => $lbl.': '.$extraData[$f])->implode(', ');
             $historyRows[] = [
                 'order_id' => $order->id, 'old_status' => $currentStatus, 'new_status' => $status,
                 'tracking_number' => $code, 'notes' => $notes, 'changed_by' => $user->id, 'created_at' => $now,

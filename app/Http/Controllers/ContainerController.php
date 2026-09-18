@@ -17,15 +17,26 @@ class ContainerController extends Controller
     // Container's OWN status lifecycle (separate from each order's sea_status).
     // Set manually from the Containers page via advanceStatus(); moving past
     // "Loading" is gated on every order inside the container having already
-    // progressed past "Loading" in its own shipment status.
-    const CONTAINER_STATUS_ORDER = ['loading','departed','port_arrived','customs_clearance','cleared','closed'];
+    // progressed past "Loading" in its own shipment status. Labels here are
+    // exactly what the public tracking page shows the customer, per the
+    // shipment-status flow Mansoor specified.
+    const CONTAINER_STATUS_ORDER = ['loading','dispatched','at_sea','arrived','customs','clearance_completed','closed'];
     const CONTAINER_STATUSES = [
-        'loading'           => ['label' => 'Loading',            'color' => '#6366f1'],
-        'departed'          => ['label' => 'Departed',           'color' => '#0ea5e9'],
-        'port_arrived'      => ['label' => 'Port Arrived',       'color' => '#f59e0b'],
-        'customs_clearance' => ['label' => 'Customs Clearance',  'color' => '#f59e0b'],
-        'cleared'           => ['label' => 'Cleared',            'color' => '#10b981'],
-        'closed'            => ['label' => 'Closed',             'color' => '#059669'],
+        'loading'              => ['label' => 'Loading Completed',                   'color' => '#6366f1'],
+        'dispatched'           => ['label' => 'Goods Dispatched to Port',            'color' => '#0ea5e9'],
+        'at_sea'               => ['label' => 'Vessel Departed from Port',           'color' => '#0ea5e9'],
+        'arrived'              => ['label' => 'Goods Arrived at Port',               'color' => '#f59e0b'],
+        'customs'              => ['label' => 'Customs Clearance Started',           'color' => '#f59e0b'],
+        'clearance_completed'  => ['label' => 'Customs Clearance Completed',         'color' => '#10b981'],
+        'closed'               => ['label' => 'Shipment Arrived at Karachi Warehouse','color' => '#059669'],
+    ];
+
+    // container_status -> sea_status this transition should push every linked
+    // order to (only forward, never backward). Statuses not listed here are
+    // purely cosmetic/tracking-granularity and don't move the order itself.
+    const CONTAINER_STATUS_TO_SEA_STATUS = [
+        'customs' => 'customs',
+        'closed'  => 'khi_warehouse',
     ];
 
     public function index(Request $request)
@@ -131,6 +142,7 @@ class ContainerController extends Controller
                                           : null,
                     'can_advance'      => $containerStatus !== 'loading' || $notPastLoading->isEmpty(),
                     'orders_not_past_loading' => $notPastLoading->count(),
+                    'container_status_history' => $first->container_status_history ?: [],
                 ];
             }
         }
@@ -277,8 +289,52 @@ class ContainerController extends Controller
         }
 
         $next = self::CONTAINER_STATUS_ORDER[$idx + 1];
+        $now = now();
+        $targetSeaStatus = self::CONTAINER_STATUS_TO_SEA_STATUS[$next] ?? null;
+        $seaStatusMap = ['customs' => 'customs', 'khi_warehouse' => 'khi_warehouse'];
+        $bumpedOrders = 0;
+
         foreach ($orders as $order) {
-            $order->update(['container_status' => $next]);
+            $history = $order->container_status_history ?: [];
+            $history[$next] = $now->toIso8601String();
+
+            $update = ['container_status' => $next, 'container_status_history' => $history];
+
+            // Auto-advance the order's own sea_status when this container step
+            // lands on one of the real order-level milestones (Customs, KHI WH) —
+            // this is the "container is master, shipment status follows" flow.
+            // Never move an order backward, and never touch one that's already
+            // further along on its own (e.g. already Delivered).
+            if ($targetSeaStatus) {
+                $oldSeaStatus = $order->sea_status ?? 'pending';
+                $oldRank = self::STAGE_RANK[$oldSeaStatus] ?? 0;
+                $newRank = self::STAGE_RANK[$targetSeaStatus] ?? 0;
+                if ($newRank > $oldRank) {
+                    $update['sea_status'] = $targetSeaStatus;
+                    if (isset($seaStatusMap[$targetSeaStatus])) {
+                        $update['status'] = $seaStatusMap[$targetSeaStatus];
+                    }
+                    $order->update($update);
+
+                    \DB::table('order_history')->insert([
+                        'order_id'   => $order->id,
+                        'old_status' => $oldSeaStatus,
+                        'new_status' => $targetSeaStatus,
+                        'notes'      => 'Container '.$request->container_number.' advanced to "'.self::CONTAINER_STATUSES[$next]['label'].'"',
+                        'changed_by' => auth()->id(),
+                        'created_at' => $now,
+                    ]);
+
+                    try {
+                        \App\Services\ShipmentNotificationService::notify($order->fresh(), $targetSeaStatus);
+                    } catch (\Throwable $e) {}
+
+                    $bumpedOrders++;
+                    continue;
+                }
+            }
+
+            $order->update($update);
         }
 
         return response()->json([
@@ -287,6 +343,7 @@ class ContainerController extends Controller
             'label'   => self::CONTAINER_STATUSES[$next]['label'],
             'color'   => self::CONTAINER_STATUSES[$next]['color'],
             'is_final_status' => $idx + 1 === count(self::CONTAINER_STATUS_ORDER) - 1,
+            'orders_bumped'   => $bumpedOrders,
         ]);
     }
 }

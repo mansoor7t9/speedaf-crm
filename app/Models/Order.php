@@ -88,7 +88,12 @@ class Order extends Model {
             }
             if (!Schema::hasColumn('orders', 'container_status')) {
                 Schema::table('orders', function ($t) {
-                    $t->string('container_status')->nullable(); // loading|departed|port_arrived|customs_clearance|cleared|closed
+                    $t->string('container_status')->nullable(); // loading|dispatched|at_sea|arrived|customs|clearance_completed|closed
+                });
+            }
+            if (!Schema::hasColumn('orders', 'container_status_history')) {
+                Schema::table('orders', function ($t) {
+                    $t->text('container_status_history')->nullable(); // JSON: {status_key: iso8601_datetime}
                 });
             }
         } catch (\Throwable $e) {}
@@ -110,7 +115,7 @@ class Order extends Model {
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm','packing_list_path',
         'customer_reference','carton_length_cm','carton_width_cm','carton_height_cm',
-        'carrier_name','container_code','load_date','so_number','container_status',
+        'carrier_name','container_code','load_date','so_number','container_status','container_status_history',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
         'charge_unit','charge_rate','cost_rate','costing_team',
@@ -143,6 +148,7 @@ class Order extends Model {
         'delivery_date'         => 'date',
         'payment_received'      => 'boolean',
         'payment_received_at'   => 'datetime',
+        'container_status_history' => 'array',
     ];
 
     // ── Relationships ──────────────────────────────

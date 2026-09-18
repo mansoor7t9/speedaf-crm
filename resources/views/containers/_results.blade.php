@@ -1,17 +1,9 @@
 @php
-$stageSteps = ['Loaded','Dispatched','In transit','PK Customs','KHI Warehouse'];
-// stage 0/1 = Loaded, 2 = Dispatched (and "In transit" becomes current), 3 = PK Customs, 4 = KHI Warehouse
-$stepState = function($idx) use ($containerStage) {
-    if ($idx === 2) { // "In transit" — active once dispatched, done once past customs
-        if ($containerStage > 2) return 'done';
-        if ($containerStage >= 2) return 'current';
-        return '';
-    }
-    $rankForStep = [0 => 1, 1 => 2, 3 => 3, 4 => 4][$idx];
-    if ($containerStage > $rankForStep) return 'done';
-    if ($containerStage === $rankForStep) return 'current';
-    return '';
-};
+// New container-status pipeline (7 stages) — matches the public tracking flow.
+$ctnStatusOrder  = ['loading','dispatched','at_sea','arrived','customs','clearance_completed','closed'];
+$ctnStatusShort  = ['loading'=>'Loading','dispatched'=>'Dispatched','at_sea'=>'At Sea','arrived'=>'Arrived','customs'=>'Customs','clearance_completed'=>'Clearance Done','closed'=>'Closed'];
+$ctnCurrentIdx   = $containerMeta ? array_search($containerMeta['container_status'] ?? 'loading', $ctnStatusOrder) : false;
+$ctnHistory      = $containerMeta['container_status_history'] ?? [];
 @endphp
 
 <div class="ctn-layout">
@@ -84,15 +76,19 @@ $stepState = function($idx) use ($containerStage) {
                 </div>
                 <div>
                     <div class="lbl">Current Stage</div>
-                    <div class="val">{{ $stageSteps[min($containerStage,4)] ?? 'Loaded' }}</div>
+                    <div class="val">{{ $containerMeta['container_status_label'] }}</div>
                 </div>
             </div>
 
             <div class="ctn-pipeline">
-                @foreach($stageSteps as $i => $label)
-                @php $state = $stepState($i); @endphp
-                <span class="ctn-step {{ $state }}">
-                    <span class="ic">{{ $state==='done' ? '✓' : '' }}</span>{{ $label }}
+                @foreach($ctnStatusOrder as $i => $key)
+                @php
+                    $state = $ctnCurrentIdx === false ? '' : ($i < $ctnCurrentIdx ? 'done' : ($i === $ctnCurrentIdx ? 'current' : ''));
+                    $ts = $ctnHistory[$key] ?? null;
+                @endphp
+                <span class="ctn-step {{ $state }}" title="{{ $ts ? \Carbon\Carbon::parse($ts)->format('d M Y, h:i A') : '' }}">
+                    <span class="ic">{{ $state==='done' ? '✓' : '' }}</span>{{ $ctnStatusShort[$key] }}
+                    @if($ts)<div style="font-size:.6rem;color:#94a3b8;font-weight:400;">{{ \Carbon\Carbon::parse($ts)->format('d M, h:i A') }}</div>@endif
                 </span>
                 @endforeach
             </div>

@@ -205,14 +205,16 @@
     {{-- Status pipeline (matches By Air Orders) --}}
     <div class="oa-pipeline">
         @php
-        $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
-        // Same wording customers see on the public tracking site (TrackingApiController::SEA_STEPS)
-        $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Inbound at China Warehouse','loading'=>'Loading Completed','customs'=>'Customs Clearance Started','khi_warehouse'=>'Arrived at Karachi Warehouse','last_mile'=>'Dispatched for Last-Mile Delivery','delivered'=>'Delivered'];
+        // Tabs use the exact same status keys/wording the customer sees on the
+        // public tracking site (TrackingApiController::SEA_FLOW_KEYS), including
+        // the container-driven sub-steps (Goods Dispatched to Port, Vessel
+        // Departed from Port, Goods Arrived at Port) — not just the coarser
+        // internal sea_status list.
         $chargeUnitLabels = ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'];
         @endphp
         <a href="{{ route('sea.index') }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All <span class="cnt">{{ $stats['total'] ?? 0 }}</span></a>
-        @foreach($seaLabels as $status => $label)
-        <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ $label }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
+        @foreach(\App\Http\Controllers\TrackingApiController::SEA_FLOW_KEYS as $status)
+        <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($status) }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
         @endforeach
     </div>
 <div class="crm-table-wrap sea-scroll-body">
@@ -248,9 +250,10 @@
 @forelse($orders as $order)
 @php
 $seaStatus = $order->sea_status ?? 'pending';
-$sc = $seaColors[$seaStatus] ?? '#94a3b8';
+$resolvedStatus = \App\Http\Controllers\TrackingApiController::resolveSeaStatusKey($order);
+$sc = \App\Http\Controllers\TrackingApiController::seaStatusColor($resolvedStatus);
 $nextSt = \App\Http\Controllers\SeaOrderController::nextSeaStatus($seaStatus);
-$nextLabel = $nextSt ? ($seaLabels[$nextSt] ?? $nextSt) : null;
+$nextLabel = $nextSt ? \App\Http\Controllers\TrackingApiController::seaStatusLabel($nextSt) : null;
 $firstItem = $order->items->first();
 $totalItems = $order->items->count();
 $inboundDt = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) : null;
@@ -310,7 +313,7 @@ $seaEditMeta = [
             <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '—' }}</td>
             <td class="text-end">{{ $daysInTransit !== null ? $daysInTransit.'d' : '—' }}</td>
             <td>
-                <span class="status-text" style="color:{{ $sc }};"><span class="status-dot" style="background:{{ $sc }};"></span>{{ $statuses[$seaStatus]['label'] ?? $seaStatus }}</span>
+                <span class="status-text" style="color:{{ $sc }};"><span class="status-dot" style="background:{{ $sc }};"></span>{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}</span>
                 @if($daysSinceLoading !== null && in_array($seaStatus, ['loading','arrived','customs']))
                 <div class="track-more" style="color:#6366f1;"><i class="bi bi-ship"></i> {{ $daysSinceLoading }}d since loading</div>
                 @endif

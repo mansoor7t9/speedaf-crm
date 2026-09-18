@@ -44,9 +44,19 @@ class SeaOrderController extends Controller
 
     public function index(Request $request)
     {
+        Order::ensureContainerDispatchColumns();
+
         $user  = auth()->user();
         $query = Order::with(['customer','items','assignedTo','branch'])
             ->where('shipment_type','sea')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+            );
+
+        // Base scope (no search/status/etc filters) — reused for stats and for
+        // resolving the container-aware 'status' filter below.
+        $base = Order::where('shipment_type','sea')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) =>
                 $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
@@ -69,7 +79,16 @@ class SeaOrderController extends Controller
                   )
             );
         }
-        if ($f = $request->get('status')) $query->where('sea_status',$f);
+        if ($f = $request->get('status')) {
+            // 'status' filter values are the customer-facing flow keys
+            // (TrackingApiController::SEA_FLOW_KEYS), not raw sea_status — some
+            // of them (dispatched/at_sea/arrived/clearance_completed) only exist
+            // via the order's container_status, so resolve per-order in PHP.
+            $matchingIds = (clone $base)->select('id','sea_status','container_status')->get()
+                ->filter(fn($o) => TrackingApiController::resolveSeaStatusKey($o) === $f)
+                ->pluck('id');
+            $query->whereIn('id', $matchingIds);
+        }
         if ($f = $request->get('container_number')) $query->where('container_number', $f);
         if ($f = $request->get('vessel_name'))     $query->where('vessel_name', $f);
         if ($f = $request->get('employee_id')) {
@@ -78,17 +97,15 @@ class SeaOrderController extends Controller
 
         $orders = $query->latest()->paginate(20);
 
-        // Stats
-        $base = Order::where('shipment_type','sea')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
-            );
+        // Stats — tab counts keyed by the same customer-facing flow keys used
+        // for filtering/display, computed once from a lightweight column set.
+        $statusRows = (clone $base)->select('id','sea_status','container_status')->get();
         $stats = [];
-        foreach (self::$seaStatuses as $k => $v) {
-            $stats[$k] = (clone $base)->where('sea_status',$k)->count();
+        foreach ($statusRows as $row) {
+            $k = TrackingApiController::resolveSeaStatusKey($row);
+            $stats[$k] = ($stats[$k] ?? 0) + 1;
         }
-        $stats['total'] = (clone $base)->count();
+        $stats['total'] = $statusRows->count();
 
         // Grand totals for current filter
         $totals = [

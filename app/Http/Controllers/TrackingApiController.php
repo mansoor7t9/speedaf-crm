@@ -46,6 +46,78 @@ class TrackingApiController extends Controller
         'delivered'             => 'Delivered',
     ];
 
+    // Same flow as SEA_STEPS, plus the internal-only pre-inbound "Pickup" stage,
+    // in display order. This is the single source of truth for both the public
+    // tracking page and the staff-facing Sea Orders CRM table/tabs/filters, so
+    // the two never show different wording for the same order again.
+    public const SEA_FLOW_KEYS = [
+        'pending','inbound','loading','dispatched','at_sea','arrived',
+        'customs','clearance_completed','khi_warehouse','last_mile','delivered',
+    ];
+    private const SEA_FLOW_LABELS = [
+        'pending'              => 'Pickup',
+        'inbound'              => 'Inbound at China Warehouse',
+        'loading'               => 'Loading Completed',
+        'dispatched'            => 'Goods Dispatched to Port',
+        'at_sea'                => 'Vessel Departed from Port',
+        'arrived'               => 'Goods Arrived at Port',
+        'customs'               => 'Customs Clearance Started',
+        'clearance_completed'   => 'Customs Clearance Completed',
+        'khi_warehouse'         => 'Arrived at Karachi Warehouse',
+        'payment_received'      => 'Payment Received',
+        'last_mile'             => 'Dispatched for Last-Mile Delivery',
+        'delivered'             => 'Delivered',
+    ];
+    private const SEA_FLOW_COLORS = [
+        'pending'              => '#94a3b8',
+        'inbound'              => '#f59e0b',
+        'loading'              => '#6366f1',
+        'dispatched'           => '#0ea5e9',
+        'at_sea'               => '#0ea5e9',
+        'arrived'              => '#f59e0b',
+        'customs'              => '#f59e0b',
+        'clearance_completed'  => '#10b981',
+        'khi_warehouse'        => '#10b981',
+        'last_mile'            => '#8b5cf6',
+        'delivered'            => '#059669',
+    ];
+
+    public static function seaStatusLabel(string $key): string
+    {
+        return self::SEA_FLOW_LABELS[$key] ?? $key;
+    }
+
+    public static function seaStatusColor(string $key): string
+    {
+        return self::SEA_FLOW_COLORS[$key] ?? '#94a3b8';
+    }
+
+    /**
+     * Resolve the single customer-facing status key for a sea order — the
+     * exact same key the public tracking API (track(), below) would show.
+     * Combines the order's coarse sea_status with its container's finer
+     * container_status for the sub-steps sea_status alone can't express.
+     */
+    public static function resolveSeaStatusKey(Order $order): string
+    {
+        $seaStatus = $order->sea_status ?? 'pending';
+        $rawContainerStatus = $order->container_status;
+        $containerStatus = $rawContainerStatus
+            ? (ContainerController::LEGACY_STATUS_REMAP[$rawContainerStatus] ?? $rawContainerStatus)
+            : $rawContainerStatus;
+
+        if ($seaStatus === 'loading' && in_array($containerStatus, ['loading','dispatched','at_sea','arrived'], true)) {
+            return $containerStatus;
+        }
+        if ($seaStatus === 'customs' && in_array($containerStatus, ['customs','clearance_completed'], true)) {
+            return $containerStatus;
+        }
+        if (in_array($seaStatus, ['khi_warehouse','payment_received'], true)) {
+            return 'khi_warehouse';
+        }
+        return $seaStatus;
+    }
+
     public function track(Request $request, string $number): JsonResponse
     {
         Order::ensureCpleColumn();
@@ -80,28 +152,17 @@ class TrackingApiController extends Controller
         $currentIdx = false;
 
         if ($isSea) {
-            $seaStatus  = $order->sea_status ?? 'pending';
-            $rawContainerStatus = $order->container_status;
-            $containerStatus = $rawContainerStatus ? (\App\Http\Controllers\ContainerController::LEGACY_STATUS_REMAP[$rawContainerStatus] ?? $rawContainerStatus) : $rawContainerStatus;
+            $seaStatus = $order->sea_status ?? 'pending';
 
             if ($seaStatus === 'pending') {
                 // Order hasn't reached the China warehouse yet — no step is public yet.
                 $notYetVisible = true;
                 $currentKey = $keys[0];
                 $currentIdx = -1;
-            } elseif ($seaStatus === 'loading' && in_array($containerStatus, ['loading','dispatched','at_sea','arrived'], true)) {
-                // Sea-status only has one coarse "loading" milestone — while the
-                // order sits there, the container's own (finer) status carries
-                // the real, customer-visible progress.
-                $currentKey = $containerStatus;
-            } elseif ($seaStatus === 'customs' && in_array($containerStatus, ['customs','clearance_completed'], true)) {
-                $currentKey = $containerStatus;
-            } elseif (in_array($seaStatus, ['khi_warehouse','payment_received'], true)) {
-                // "Payment Received" isn't a customer-facing step — it's still
-                // sitting at the Karachi warehouse as far as tracking shows.
-                $currentKey = 'khi_warehouse';
             } else {
-                $currentKey = $seaStatus;
+                // Same resolution used by the staff-facing Sea Orders CRM table,
+                // so customer + staff always see the same status wording.
+                $currentKey = self::resolveSeaStatusKey($order);
             }
         } else {
             $currentKey = $order->status ?? 'pending';

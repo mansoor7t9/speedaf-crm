@@ -47,15 +47,27 @@ $stepState = function($idx) use ($containerStage) {
                     <div class="ctn-detail-sub">{{ $containerMeta['vessel_name'] ?? '—' }} &bull; {{ $totals['count'] }} linked shipment{{ $totals['count']==1?'':'s' }}</div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <span class="status-badge" style="background:{{ $containerStage>=4?'#10b98126':'#ff830026' }};color:{{ $containerStage>=4?'#10b981':'#ff8300' }};">
-                        <span class="dot" style="background:{{ $containerStage>=4?'#10b981':'#ff8300' }};"></span>
-                        {{ $containerStage>=4 ? 'Arrived' : 'In transit' }}
+                    <span class="status-badge" style="background:{{ $containerMeta['container_status_color'] }}26;color:{{ $containerMeta['container_status_color'] }};">
+                        <span class="dot" style="background:{{ $containerMeta['container_status_color'] }};"></span>
+                        {{ $containerMeta['container_status_label'] }}
                     </span>
+                    @if(!$containerMeta['is_final_status'])
+                    <button type="button" class="btn btn-crm btn-sm" style="white-space:nowrap;" id="ctnAdvanceBtn"
+                            {{ $containerMeta['can_advance'] ? '' : 'disabled title="'.$containerMeta['orders_not_past_loading'].' order(s) inside this container are still at Loading or earlier — advance their shipment status first."' }}
+                            onclick="ctnAdvanceStatus('{{ $containerMeta['container_number'] }}')">
+                        <i class="bi bi-arrow-right-circle me-1"></i>Advance to {{ $containerMeta['next_status_label'] }}
+                    </button>
+                    @endif
                     <button type="button" class="btn btn-outline-secondary btn-sm" style="white-space:nowrap;" onclick="openEditContainerModal({!! htmlspecialchars(json_encode($containerMeta), ENT_QUOTES) !!})">
                         <i class="bi bi-pencil-square me-1"></i>Edit Details
                     </button>
                 </div>
             </div>
+            @if(!$containerMeta['can_advance'])
+            <div class="px-1" style="font-size:.72rem;color:#f59e0b;margin-top:-4px;">
+                <i class="bi bi-info-circle me-1"></i>Container status can move past "Loading" once every order inside it has moved past "Loading" in its own shipment status ({{ $containerMeta['orders_not_past_loading'] }} order(s) still at Loading or earlier).
+            </div>
+            @endif
 
             <div class="ctn-meta-grid">
                 <div>

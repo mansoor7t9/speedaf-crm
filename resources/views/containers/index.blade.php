@@ -349,6 +349,24 @@ function saveContainerDetails() {
         }
     });
 }
+
+function ctnAdvanceStatus(containerNumber) {
+    const btn = document.getElementById('ctnAdvanceBtn');
+    if (btn) { btn.disabled = true; }
+    $.ajax({
+        url: '{{ route('containers.advance-status') }}',
+        method: 'POST',
+        data: { _token: '{{ csrf_token() }}', container_number: containerNumber },
+        success: function(res) {
+            if (!res.success) { alert(res.error || 'Could not advance status.'); if (btn) btn.disabled = false; return; }
+            ctnAjaxNav('{{ route('containers.index') }}?container_number=' + encodeURIComponent(containerNumber));
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Could not advance status.');
+            if (btn) btn.disabled = false;
+        }
+    });
+}
 </script>
 
 <script>

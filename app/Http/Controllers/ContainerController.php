@@ -14,6 +14,20 @@ class ContainerController extends Controller
         'khi_warehouse' => 4, 'last_mile' => 4, 'delivered' => 4,
     ];
 
+    // Container's OWN status lifecycle (separate from each order's sea_status).
+    // Set manually from the Containers page via advanceStatus(); moving past
+    // "Loading" is gated on every order inside the container having already
+    // progressed past "Loading" in its own shipment status.
+    const CONTAINER_STATUS_ORDER = ['loading','departed','port_arrived','customs_clearance','cleared','closed'];
+    const CONTAINER_STATUSES = [
+        'loading'           => ['label' => 'Loading',            'color' => '#6366f1'],
+        'departed'          => ['label' => 'Departed',           'color' => '#0ea5e9'],
+        'port_arrived'      => ['label' => 'Port Arrived',       'color' => '#f59e0b'],
+        'customs_clearance' => ['label' => 'Customs Clearance',  'color' => '#f59e0b'],
+        'cleared'           => ['label' => 'Cleared',            'color' => '#10b981'],
+        'closed'            => ['label' => 'Closed',             'color' => '#059669'],
+    ];
+
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -95,6 +109,9 @@ class ContainerController extends Controller
 
             $first = $orders->first();
             if ($first) {
+                $containerStatus = $first->container_status ?: 'loading';
+                $notPastLoading  = $orders->filter(fn($o) => (self::STAGE_RANK[$o->sea_status ?? 'pending'] ?? 0) < self::STAGE_RANK['customs']);
+                $csIdx = array_search($containerStatus, self::CONTAINER_STATUS_ORDER);
                 $containerMeta = [
                     'container_number' => $first->container_number,
                     'vessel_name'      => $first->vessel_name,
@@ -105,6 +122,15 @@ class ContainerController extends Controller
                     'container_code'   => $first->container_code,
                     'load_date'        => $first->load_date,
                     'so_number'        => $first->so_number,
+                    'container_status' => $containerStatus,
+                    'container_status_label' => self::CONTAINER_STATUSES[$containerStatus]['label'] ?? 'Loading',
+                    'container_status_color' => self::CONTAINER_STATUSES[$containerStatus]['color'] ?? '#6366f1',
+                    'is_final_status'  => $csIdx === (count(self::CONTAINER_STATUS_ORDER) - 1),
+                    'next_status_label'=> $csIdx !== false && $csIdx < count(self::CONTAINER_STATUS_ORDER) - 1
+                                          ? (self::CONTAINER_STATUSES[self::CONTAINER_STATUS_ORDER[$csIdx + 1]]['label'] ?? null)
+                                          : null,
+                    'can_advance'      => $containerStatus !== 'loading' || $notPastLoading->isEmpty(),
+                    'orders_not_past_loading' => $notPastLoading->count(),
                 ];
             }
         }
@@ -212,5 +238,55 @@ class ContainerController extends Controller
         }
 
         return response()->json(['success' => true, 'container_number' => $request->container_number]);
+    }
+
+    // Advance the container's OWN status by one step. Moving off "Loading" is
+    // blocked until every order inside the container has itself progressed
+    // past "Loading" in its sea_status — the container can't be "Departed"
+    // while shipments inside it are still sitting at Loading.
+    public function advanceStatus(Request $request)
+    {
+        Order::ensureContainerDispatchColumns();
+
+        $request->validate(['container_number' => 'required|string']);
+
+        $user = auth()->user();
+        $orders = Order::where('shipment_type', 'sea')
+            ->where('container_number', $request->container_number)
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json(['success' => false, 'error' => 'Container not found.'], 404);
+        }
+
+        $current = $orders->first()->container_status ?: 'loading';
+        $idx = array_search($current, self::CONTAINER_STATUS_ORDER);
+        if ($idx === false || $idx >= count(self::CONTAINER_STATUS_ORDER) - 1) {
+            return response()->json(['success' => false, 'error' => 'Container is already at its final status.'], 422);
+        }
+
+        if ($current === 'loading') {
+            $notReady = $orders->filter(fn($o) => (self::STAGE_RANK[$o->sea_status ?? 'pending'] ?? 0) < self::STAGE_RANK['customs']);
+            if ($notReady->isNotEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'error'   => 'Container status can only move past "Loading" once every order inside it has moved past "Loading" in its own shipment status. '.$notReady->count().' order(s) are still at Loading or earlier.',
+                ], 422);
+            }
+        }
+
+        $next = self::CONTAINER_STATUS_ORDER[$idx + 1];
+        foreach ($orders as $order) {
+            $order->update(['container_status' => $next]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'status'  => $next,
+            'label'   => self::CONTAINER_STATUSES[$next]['label'],
+            'color'   => self::CONTAINER_STATUSES[$next]['color'],
+            'is_final_status' => $idx + 1 === count(self::CONTAINER_STATUS_ORDER) - 1,
+        ]);
     }
 }

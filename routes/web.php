@@ -511,6 +511,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/',                [\App\Http\Controllers\ContainerController::class, 'index'])->name('index');
         Route::get('/inbound-orders',  [\App\Http\Controllers\ContainerController::class, 'inboundOrders'])->name('inbound-orders');
         Route::post('/update-details', [\App\Http\Controllers\ContainerController::class, 'updateDetails'])->name('update-details');
+        Route::post('/advance-status', [\App\Http\Controllers\ContainerController::class, 'advanceStatus'])->name('advance-status');
     });
     // Exports
     Route::get('/export/air/pdf',   [\App\Http\Controllers\ExportController::class, 'airPdf'])->name('export.air.pdf');

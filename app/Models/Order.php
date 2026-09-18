@@ -86,6 +86,11 @@ class Order extends Model {
                     $t->string('packing_list_path')->nullable();
                 });
             }
+            if (!Schema::hasColumn('orders', 'container_status')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('container_status')->nullable(); // loading|departed|port_arrived|customs_clearance|cleared|closed
+                });
+            }
         } catch (\Throwable $e) {}
     }
 
@@ -105,7 +110,7 @@ class Order extends Model {
         'order_number','customer_id','sea_status','shipment_type',
         'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm','packing_list_path',
         'customer_reference','carton_length_cm','carton_width_cm','carton_height_cm',
-        'carrier_name','container_code','load_date','so_number',
+        'carrier_name','container_code','load_date','so_number','container_status',
         'origin_city','destination_city','cargo_description','special_instructions',
         'rate_per_kg','rate_per_cbm','cost_price_per_kg','selling_price_per_kg','profit_amount','loss_amount',
         'charge_unit','charge_rate','cost_rate','costing_team',

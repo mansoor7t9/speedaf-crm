@@ -26,6 +26,50 @@ class User extends Authenticatable
             if (!Schema::hasColumn('users', 'last_login_ip')) {
                 Schema::table('users', fn($t) => $t->string('last_login_ip')->nullable());
             }
+            if (!Schema::hasColumn('users', 'mobile')) {
+                Schema::table('users', function ($t) {
+                    $t->string('mobile')->nullable();
+                    $t->string('profile_photo')->nullable();
+                    $t->string('father_name')->nullable();
+                    $t->string('cnic')->nullable();
+                    $t->date('date_of_birth')->nullable();
+                    $t->string('gender')->nullable();
+                    $t->string('blood_group')->nullable();
+                    $t->string('whatsapp_number')->nullable();
+                    $t->string('personal_email')->nullable();
+                    $t->text('current_address')->nullable();
+                    $t->text('permanent_address')->nullable();
+                    $t->string('emergency_contact_name')->nullable();
+                    $t->string('emergency_contact_number')->nullable();
+                    $t->string('department')->nullable();
+                    $t->string('designation')->nullable();
+                    $t->unsignedBigInteger('reporting_manager_id')->nullable();
+                    $t->string('employment_type')->nullable();
+                    $t->date('joining_date')->nullable();
+                    $t->date('probation_end_date')->nullable();
+                    $t->string('employee_status')->nullable()->default('active');
+                    $t->string('username')->nullable();
+                    $t->boolean('force_password_change')->default(false);
+                    $t->string('sales_team')->nullable();
+                    $t->unsignedBigInteger('sales_manager_id')->nullable();
+                    $t->decimal('monthly_target', 14, 2)->nullable();
+                    $t->decimal('commission_percent', 5, 2)->nullable();
+                    $t->boolean('lead_auto_assignment')->default(false);
+                    $t->string('sales_visibility')->nullable()->default('own');
+                });
+            }
+            if (!Schema::hasColumn('users', 'country_id')) {
+                Schema::table('users', fn($t) => $t->unsignedBigInteger('country_id')->nullable());
+            }
+            if (!Schema::hasColumn('users', 'employee_code')) {
+                Schema::table('users', fn($t) => $t->string('employee_code')->nullable()->unique());
+            }
+            if (!Schema::hasColumn('users', 'account_locked')) {
+                Schema::table('users', fn($t) => $t->boolean('account_locked')->default(false));
+            }
+            if (!Schema::hasColumn('users', 'password_expires_at')) {
+                Schema::table('users', fn($t) => $t->date('password_expires_at')->nullable());
+            }
         } catch (\Throwable $e) {}
     }
 

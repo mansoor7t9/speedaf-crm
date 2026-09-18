@@ -367,6 +367,24 @@ function ctnAdvanceStatus(containerNumber) {
         }
     });
 }
+
+function ctnUndoStatus(containerNumber) {
+    const btn = document.getElementById('ctnUndoBtn');
+    if (btn) { btn.disabled = true; }
+    $.ajax({
+        url: '{{ route('containers.undo-status') }}',
+        method: 'POST',
+        data: { _token: '{{ csrf_token() }}', container_number: containerNumber },
+        success: function(res) {
+            if (!res.success) { alert(res.error || 'Could not undo status.'); if (btn) btn.disabled = false; return; }
+            ctnAjaxNav('{{ route('containers.index') }}?container_number=' + encodeURIComponent(containerNumber));
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Could not undo status.');
+            if (btn) btn.disabled = false;
+        }
+    });
+}
 </script>
 
 <script>

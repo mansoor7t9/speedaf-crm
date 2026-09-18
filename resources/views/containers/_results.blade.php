@@ -43,6 +43,13 @@ $ctnHistory      = $containerMeta['container_status_history'] ?? [];
                         <span class="dot" style="background:{{ $containerMeta['container_status_color'] }};"></span>
                         {{ $containerMeta['container_status_label'] }}
                     </span>
+                    @if($containerMeta['can_undo'])
+                    <button type="button" class="btn btn-outline-secondary btn-sm" style="white-space:nowrap;" id="ctnUndoBtn"
+                            title="Step the container's status back by one"
+                            onclick="ctnUndoStatus('{{ $containerMeta['container_number'] }}')">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Undo
+                    </button>
+                    @endif
                     @if(!$containerMeta['is_final_status'])
                     <button type="button" class="btn btn-crm btn-sm" style="white-space:nowrap;" id="ctnAdvanceBtn"
                             {{ $containerMeta['can_advance'] ? '' : 'disabled title="'.$containerMeta['orders_not_past_loading'].' order(s) inside this container are still at Loading or earlier — advance their shipment status first."' }}

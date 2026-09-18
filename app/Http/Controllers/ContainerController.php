@@ -156,6 +156,7 @@ class ContainerController extends Controller
                     'can_advance'      => $containerStatus !== 'loading' || $notPastLoading->isEmpty(),
                     'orders_not_past_loading' => $notPastLoading->count(),
                     'container_status_history' => $first->container_status_history ?: [],
+                    'can_undo'         => $csIdx !== false && $csIdx > 0,
                 ];
             }
         }
@@ -358,6 +359,74 @@ class ContainerController extends Controller
             'color'   => self::CONTAINER_STATUSES[$next]['color'],
             'is_final_status' => $idx + 1 === count(self::CONTAINER_STATUS_ORDER) - 1,
             'orders_bumped'   => $bumpedOrders,
+        ]);
+    }
+
+    // Step the container's status back by one — e.g. it was advanced by
+    // mistake. Mirrors advanceStatus() in reverse: removes that stage's
+    // timestamp, and if the stage being undone had auto-bumped orders'
+    // sea_status, reverts that too — but ONLY for an order that's still
+    // exactly at the status this action set it to (i.e. nothing has moved
+    // it further since), so a genuine later update never gets clobbered.
+    public function undoStatus(Request $request)
+    {
+        Order::ensureContainerDispatchColumns();
+
+        $request->validate(['container_number' => 'required|string']);
+
+        $user = auth()->user();
+        $orders = Order::where('shipment_type', 'sea')
+            ->where('container_number', $request->container_number)
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json(['success' => false, 'error' => 'Container not found.'], 404);
+        }
+
+        $rawCurrent = $orders->first()->container_status ?: 'loading';
+        $current = self::LEGACY_STATUS_REMAP[$rawCurrent] ?? $rawCurrent;
+        $idx = array_search($current, self::CONTAINER_STATUS_ORDER);
+        if ($idx === false || $idx <= 0) {
+            return response()->json(['success' => false, 'error' => 'Container is already at its first status — nothing to undo.'], 422);
+        }
+
+        $prev = self::CONTAINER_STATUS_ORDER[$idx - 1];
+        $revertSeaStatus = self::CONTAINER_STATUS_TO_SEA_STATUS[$current] ?? null;
+        $prevStatusMap = ['loading' => 'clearance_in_process', 'customs' => 'customs'];
+
+        foreach ($orders as $order) {
+            $history = $order->container_status_history ?: [];
+            unset($history[$current]);
+            $update = ['container_status' => $prev, 'container_status_history' => $history];
+
+            if ($revertSeaStatus && ($order->sea_status ?? null) === $revertSeaStatus) {
+                $lastHist = \DB::table('order_history')->where('order_id', $order->id)->orderByDesc('id')->first();
+                if ($lastHist && $lastHist->new_status === $revertSeaStatus && str_starts_with($lastHist->notes ?? '', 'Container ')) {
+                    $update['sea_status'] = $lastHist->old_status;
+                    if (isset($prevStatusMap[$lastHist->old_status])) {
+                        $update['status'] = $prevStatusMap[$lastHist->old_status];
+                    }
+                    \DB::table('order_history')->where('id', $lastHist->id)->delete();
+                    \DB::table('order_history')->insert([
+                        'order_id'   => $order->id,
+                        'old_status' => $revertSeaStatus,
+                        'new_status' => $lastHist->old_status,
+                        'notes'      => 'Container status reverted (Undo)',
+                        'changed_by' => auth()->id(),
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+
+            $order->update($update);
+        }
+
+        return response()->json([
+            'success' => true,
+            'status'  => $prev,
+            'label'   => self::CONTAINER_STATUSES[$prev]['label'],
+            'color'   => self::CONTAINER_STATUSES[$prev]['color'],
         ]);
     }
 }

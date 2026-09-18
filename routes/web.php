@@ -495,6 +495,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/{sea}',   [\App\Http\Controllers\SeaOrderController::class, 'show'])->name('show');
         Route::patch('/{sea}/status', [\App\Http\Controllers\SeaOrderController::class, 'updateStatus'])->name('status');
         Route::get('/{sea}/edit',     [\App\Http\Controllers\SeaOrderController::class, 'edit'])->name('edit');
+        Route::get('/{sea}/recalc-totals', [\App\Http\Controllers\SeaOrderController::class, 'recalcTotals'])->name('recalc-totals');
         Route::put('/{sea}',          [\App\Http\Controllers\SeaOrderController::class, 'update'])->name('update');
         Route::delete('/{sea}',       [\App\Http\Controllers\SeaOrderController::class, 'destroy'])->name('destroy');
         Route::patch('/{sea}/undo',   [\App\Http\Controllers\SeaOrderController::class, 'undoStatus'])->name('undo');

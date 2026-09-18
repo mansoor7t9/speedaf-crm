@@ -307,42 +307,19 @@ class SeaOrderController extends Controller
 
         $updateData = [];
         foreach (['cargo_description','origin_city','destination_city','eta_date','assigned_to',
-                  'shipper_name','shipper_phone','shipper_email','shipper_address'] as $f) {
+                  'shipper_name','shipper_phone','shipper_email','shipper_address',
+                  'charge_unit','charge_rate','cost_rate',
+                  'total_weight_kg','total_cbm','total_pieces'] as $f) {
             if ($request->has($f)) $updateData[$f] = $request->input($f);
         }
 
-        // Rate & weight/CBM — only recalculated when the edit form/modal actually sent them
-        if ($request->has('charge_unit') || $request->has('charge_rate') || $request->has('cost_rate')
-            || $request->has('total_weight_kg') || $request->has('total_cbm') || $request->has('total_pieces')) {
-
-            $chargeUnit  = $request->input('charge_unit', $sea->charge_unit ?? 'kg');
-            $sellRate    = floatval($request->input('charge_rate', $sea->charge_rate ?? 0));
-            $costRate    = floatval($request->input('cost_rate', $sea->cost_rate ?? 0));
-            $totalWeight = floatval($request->input('total_weight_kg', $sea->total_weight_kg ?? 0));
-            $totalCbm    = floatval($request->input('total_cbm', $sea->total_cbm ?? 0));
-            $totalPieces = floatval($request->input('total_pieces', $sea->total_pieces ?? 0));
-
-            $basis = match($chargeUnit) {
-                'kg'     => $totalWeight,
-                'cbm'    => $totalCbm,
-                'piece'  => $totalPieces ?: 1,
-                'all_in' => 1,
-                default  => $totalWeight,
-            };
-            $totalAmount = $sellRate * $basis;
-            $profit      = $totalAmount - ($costRate * $basis);
-
-            $updateData['charge_unit']     = $chargeUnit;
-            $updateData['charge_rate']     = $sellRate;
-            $updateData['cost_rate']       = $costRate;
-            $updateData['total_weight_kg'] = $totalWeight;
-            $updateData['total_cbm']       = $totalCbm;
-            $updateData['total_pieces']    = $totalPieces;
-            $updateData['total_amount']    = $totalAmount;
-            $updateData['profit_amount']   = $profit > 0 ? $profit : 0;
-            $updateData['loss_amount']     = $profit < 0 ? abs($profit) : 0;
-        }
-
+        // NOTE: total_amount/freight_amount/profit_amount/loss_amount are intentionally
+        // NOT recalculated here. Orders reach this endpoint from two different flows
+        // (the quick charge_unit/charge_rate flow, and the rate_per_kg/item-weight
+        // freight flow used once an order is loaded/dispatched) and blindly deriving
+        // a total from charge_rate would silently overwrite a total that was actually
+        // computed the other way. This endpoint only ever saves the raw fields the
+        // user typed.
         if ($updateData) $sea->update($updateData);
 
         // Update items (sent only by the full edit form)
@@ -365,6 +342,12 @@ class SeaOrderController extends Controller
         }
 
         return redirect()->route('sea.show', $sea)->with('success','Order updated!');
+    }
+
+    public function recalcTotals(Order $sea)
+    {
+        $sea->recalculateTotals();
+        return redirect()->route('sea.show', $sea)->with('success','Totals recalculated.');
     }
 
     public function updateStatus(Request $request, Order $sea)

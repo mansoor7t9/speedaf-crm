@@ -131,6 +131,8 @@ class Order extends Model {
         'departure_date'        => 'date',
         'inbound_date'          => 'date',
         'load_date'             => 'date',
+        'eta_date'              => 'date',
+        'etd_date'              => 'date',
         'karachi_received_date' => 'date',
         'customs_clearance_date'=> 'date',
         'delivery_date'         => 'date',

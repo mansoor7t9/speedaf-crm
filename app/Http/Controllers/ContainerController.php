@@ -39,6 +39,18 @@ class ContainerController extends Controller
         'closed'  => 'khi_warehouse',
     ];
 
+    // A handful of real containers were advanced under the OLD 6-key status
+    // set (loading/departed/port_arrived/customs_clearance/cleared/closed)
+    // before the flow was renamed to match the public tracking labels.
+    // Remap those stored values onto their nearest new-key equivalent instead
+    // of treating them as unrecognized (which would wrongly reset to Loading).
+    const LEGACY_STATUS_REMAP = [
+        'departed'           => 'dispatched',
+        'port_arrived'       => 'arrived',
+        'customs_clearance'  => 'customs',
+        'cleared'            => 'clearance_completed',
+    ];
+
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -120,7 +132,8 @@ class ContainerController extends Controller
 
             $first = $orders->first();
             if ($first) {
-                $containerStatus = $first->container_status ?: 'loading';
+                $rawStatus = $first->container_status ?: 'loading';
+                $containerStatus = self::LEGACY_STATUS_REMAP[$rawStatus] ?? $rawStatus;
                 $notPastLoading  = $orders->filter(fn($o) => (self::STAGE_RANK[$o->sea_status ?? 'pending'] ?? 0) < self::STAGE_RANK['customs']);
                 $csIdx = array_search($containerStatus, self::CONTAINER_STATUS_ORDER);
                 $containerMeta = [
@@ -272,7 +285,8 @@ class ContainerController extends Controller
             return response()->json(['success' => false, 'error' => 'Container not found.'], 404);
         }
 
-        $current = $orders->first()->container_status ?: 'loading';
+        $rawCurrent = $orders->first()->container_status ?: 'loading';
+        $current = self::LEGACY_STATUS_REMAP[$rawCurrent] ?? $rawCurrent;
         $idx = array_search($current, self::CONTAINER_STATUS_ORDER);
         if ($idx === false || $idx >= count(self::CONTAINER_STATUS_ORDER) - 1) {
             return response()->json(['success' => false, 'error' => 'Container is already at its final status.'], 422);

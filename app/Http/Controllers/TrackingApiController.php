@@ -80,8 +80,9 @@ class TrackingApiController extends Controller
         $currentIdx = false;
 
         if ($isSea) {
-            $seaStatus       = $order->sea_status ?? 'pending';
-            $containerStatus = $order->container_status;
+            $seaStatus  = $order->sea_status ?? 'pending';
+            $rawContainerStatus = $order->container_status;
+            $containerStatus = $rawContainerStatus ? (\App\Http\Controllers\ContainerController::LEGACY_STATUS_REMAP[$rawContainerStatus] ?? $rawContainerStatus) : $rawContainerStatus;
 
             if ($seaStatus === 'pending') {
                 // Order hasn't reached the China warehouse yet — no step is public yet.

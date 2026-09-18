@@ -107,6 +107,7 @@ class EmployeeController extends Controller
 
     public function store(Request $request)
     {
+        User::ensureColumns();
         $data = $this->validatedData($request, false);
 
         $creator = auth()->user();
@@ -153,6 +154,7 @@ class EmployeeController extends Controller
 
     public function update(Request $request, User $employee)
     {
+        User::ensureColumns();
         $data = $this->validatedData($request, true);
         $data['lead_auto_assignment'] = $request->boolean('lead_auto_assignment');
 

@@ -11,7 +11,7 @@ class ContainerController extends Controller
     const STAGE_RANK = [
         'pending' => 0, 'booking_confirmed' => 1, 'inbound' => 1,
         'loading' => 2, 'customs' => 3,
-        'khi_warehouse' => 4, 'last_mile' => 4, 'delivered' => 4,
+        'khi_warehouse' => 4, 'payment_received' => 4, 'last_mile' => 4, 'delivered' => 4,
     ];
 
     // Container's OWN status lifecycle (separate from each order's sea_status).

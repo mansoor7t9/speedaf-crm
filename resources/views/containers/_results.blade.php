@@ -60,6 +60,10 @@ $ctnHistory      = $containerMeta['container_status_history'] ?? [];
                     <button type="button" class="btn btn-outline-secondary btn-sm" style="white-space:nowrap;" onclick="openEditContainerModal({!! htmlspecialchars(json_encode($containerMeta), ENT_QUOTES) !!})">
                         <i class="bi bi-pencil-square me-1"></i>Edit Details
                     </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" style="white-space:nowrap;"
+                            onclick="openDeleteContainerModal('{{ $containerMeta['container_number'] }}', {{ $totals['count'] }})">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </button>
                 </div>
             </div>
             @if(!$containerMeta['can_advance'])

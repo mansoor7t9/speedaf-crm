@@ -513,12 +513,15 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::post('/update-details', [\App\Http\Controllers\ContainerController::class, 'updateDetails'])->name('update-details');
         Route::post('/advance-status', [\App\Http\Controllers\ContainerController::class, 'advanceStatus'])->name('advance-status');
         Route::post('/undo-status', [\App\Http\Controllers\ContainerController::class, 'undoStatus'])->name('undo-status');
+        Route::post('/delete', [\App\Http\Controllers\ContainerController::class, 'deleteContainer'])->name('delete');
     });
     // Exports
     Route::get('/export/air/pdf',   [\App\Http\Controllers\ExportController::class, 'airPdf'])->name('export.air.pdf');
     Route::get('/export/air/excel', [\App\Http\Controllers\ExportController::class, 'airExcel'])->name('export.air.excel');
     Route::get('/export/sea/pdf',   [\App\Http\Controllers\ExportController::class, 'seaPdf'])->name('export.sea.pdf');
     Route::get('/export/sea/excel', [\App\Http\Controllers\ExportController::class, 'seaExcel'])->name('export.sea.excel');
+    Route::get('/export/containers/pdf',   [\App\Http\Controllers\ExportController::class, 'containersPdf'])->name('export.containers.pdf');
+    Route::get('/export/containers/excel', [\App\Http\Controllers\ExportController::class, 'containersExcel'])->name('export.containers.excel');
     Route::get('/export/queries/{type}/pdf', [\App\Http\Controllers\ExportController::class, 'queriesPdf'])->name('export.queries.pdf')->where('type','air|sea');
     Route::get('/export/queries/{type}/excel', [\App\Http\Controllers\ExportController::class, 'queriesExcel'])->name('export.queries.excel')->where('type','air|sea');
     Route::get('/export/complaints/pdf', [\App\Http\Controllers\ExportController::class, 'complaintsPdf'])->name('export.complaints.pdf');

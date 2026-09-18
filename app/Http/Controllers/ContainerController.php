@@ -429,4 +429,60 @@ class ContainerController extends Controller
             'color'   => self::CONTAINER_STATUSES[$prev]['color'],
         ]);
     }
+
+    /**
+     * Delete a container — this only removes the container GROUPING from its
+     * linked orders (container_number, vessel/BL/carrier fields, container
+     * status + history). It never deletes the orders themselves or touches
+     * their sea_status/order_history — each order simply goes back to being
+     * unassigned to any container and can be added to a new one later.
+     */
+    public function deleteContainer(Request $request)
+    {
+        Order::ensureContainerDispatchColumns();
+
+        $request->validate(['container_number' => 'required|string']);
+
+        $user = auth()->user();
+        $orders = Order::where('shipment_type', 'sea')
+            ->where('container_number', $request->container_number)
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to', $user->id)->orWhere('created_by', $user->id))
+            )
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json(['success' => false, 'error' => 'Container not found.'], 404);
+        }
+
+        $containerNumber = $request->container_number;
+        $count = $orders->count();
+
+        foreach ($orders as $order) {
+            $order->update([
+                'container_number'         => null,
+                'vessel_name'              => null,
+                'etd_date'                 => null,
+                'carrier_name'             => null,
+                'bl_number'                => null,
+                'container_code'           => null,
+                'load_date'                => null,
+                'so_number'                => null,
+                'packing_list_path'        => null,
+                'container_status'         => null,
+                'container_status_history' => null,
+            ]);
+            \DB::table('order_history')->insert([
+                'order_id'   => $order->id,
+                'old_status' => $order->sea_status,
+                'new_status' => $order->sea_status,
+                'notes'      => 'Removed from container '.$containerNumber.' (container deleted)',
+                'changed_by' => auth()->id(),
+                'created_at' => now(),
+            ]);
+        }
+
+        return response()->json(['success' => true, 'orders_affected' => $count]);
+    }
 }

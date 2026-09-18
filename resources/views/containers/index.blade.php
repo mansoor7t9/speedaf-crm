@@ -135,7 +135,7 @@
         <div class="filter-field filter-actions">
             <label>&nbsp;</label>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;"><i class="bi bi-download me-1"></i>Export</button>
+                <button type="button" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;" data-bs-toggle="modal" data-bs-target="#exportContainersModal"><i class="bi bi-download me-1"></i>Export</button>
                 <button type="button" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;" data-bs-toggle="modal" data-bs-target="#newContainerModal">
                     <i class="bi bi-plus me-1"></i>New Container Dispatch
                 </button>
@@ -224,6 +224,80 @@
       <div class="modal-footer border-0 px-4 pb-4 pt-0">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-crm" id="ctnDispatchBtn" onclick="ctnDispatch()">Dispatch Shipments</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{-- Export Containers Modal --}}
+<div class="modal fade" id="exportContainersModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:520px;">
+    <div class="modal-content" style="border-radius:8px;border:none;overflow:hidden;">
+      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
+        <div>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;">Export Containers</h6>
+          <div style="font-size:.78rem;color:#94a3b8;">Search and select the container(s) to export</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        <input type="text" id="exportCtnSearch" class="form-control mb-2" placeholder="Search container number or vessel..." oninput="exportCtnFilter()">
+        <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.75rem;">
+          <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+            <input type="checkbox" id="exportCtnSelectAll" onchange="exportCtnToggleAll(this)"> Select All
+          </label>
+          <span id="exportCtnSelCount" style="color:#94a3b8;">0 selected</span>
+        </div>
+        <div id="exportCtnList" style="max-height:280px;overflow-y:auto;border:1px solid #eee;border-radius:6px;">
+          @forelse($containersList as $row)
+          <label class="d-flex align-items-center gap-2 px-2 py-2 export-ctn-row mb-0" data-search="{{ strtolower($row['number'].' '.($row['vessel'] ?? '')) }}" style="border-bottom:1px solid #f5f5f5;cursor:pointer;font-size:.8rem;">
+            <input type="checkbox" class="export-ctn-check" value="{{ $row['number'] }}" onchange="exportCtnUpdateCount()">
+            <span class="fw-700">{{ $row['number'] }}</span>
+            <span style="color:#94a3b8;">{{ $row['vessel'] ?? '—' }} &bull; {{ $row['count'] }} shipment{{ $row['count']==1?'':'s' }}</span>
+          </label>
+          @empty
+          <div style="padding:20px;text-align:center;color:#94a3b8;font-size:.8rem;">No containers found.</div>
+          @endforelse
+        </div>
+        <div class="mt-3" style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;">Format</div>
+        <div class="d-flex gap-3 mt-2">
+          <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;font-size:.85rem;">
+            <input type="radio" name="exportCtnFormat" value="pdf" checked> PDF
+          </label>
+          <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;font-size:.85rem;">
+            <input type="radio" name="exportCtnFormat" value="excel"> Excel
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-crm" id="exportCtnSubmitBtn" onclick="submitExportContainers()">
+          <i class="bi bi-download me-1"></i>Export
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{-- Delete Container Confirmation Modal --}}
+<div class="modal fade" id="deleteContainerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:460px;">
+    <div class="modal-content" style="border-radius:8px;border:none;overflow:hidden;">
+      <div class="modal-header border-0 px-4 pt-4 pb-3">
+        <div>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;color:#b91c1c;"><i class="bi bi-exclamation-triangle-fill me-1"></i>Delete Container</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-2" style="font-size:.85rem;">
+        <p id="deleteContainerText" style="margin-bottom:0;"></p>
+        <p style="color:#94a3b8;font-size:.76rem;margin-top:10px;margin-bottom:0;">This only removes the container grouping — the orders themselves, their status and history are not deleted. They'll just no longer be linked to this container.</p>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="deleteContainerConfirmBtn" onclick="ctnDeleteContainer()">
+          <i class="bi bi-trash me-1"></i>Delete Container
+        </button>
       </div>
     </div>
   </div>
@@ -382,6 +456,62 @@ function ctnUndoStatus(containerNumber) {
         error: function(xhr) {
             alert(xhr.responseJSON?.error || 'Could not undo status.');
             if (btn) btn.disabled = false;
+        }
+    });
+}
+
+// ── Export Containers modal ──
+function exportCtnFilter() {
+    const q = document.getElementById('exportCtnSearch').value.toLowerCase();
+    document.querySelectorAll('.export-ctn-row').forEach(function(row) {
+        row.style.display = row.dataset.search.includes(q) ? '' : 'none';
+    });
+}
+function exportCtnToggleAll(cb) {
+    document.querySelectorAll('.export-ctn-row').forEach(function(row) {
+        if (row.style.display !== 'none') row.querySelector('.export-ctn-check').checked = cb.checked;
+    });
+    exportCtnUpdateCount();
+}
+function exportCtnUpdateCount() {
+    const n = document.querySelectorAll('.export-ctn-check:checked').length;
+    document.getElementById('exportCtnSelCount').textContent = n + ' selected';
+}
+function submitExportContainers() {
+    const checked = Array.from(document.querySelectorAll('.export-ctn-check:checked')).map(function(c) { return c.value; });
+    if (!checked.length) { alert('Please select at least one container to export.'); return; }
+    const format = document.querySelector('input[name="exportCtnFormat"]:checked').value;
+    const base = format === 'pdf' ? '{{ route('export.containers.pdf') }}' : '{{ route('export.containers.excel') }}';
+    const params = checked.map(function(n) { return 'container_numbers[]=' + encodeURIComponent(n); }).join('&');
+    window.location.href = base + '?' + params;
+    bootstrap.Modal.getInstance(document.getElementById('exportContainersModal'))?.hide();
+}
+
+// ── Delete Container ──
+let ctnPendingDelete = null;
+function openDeleteContainerModal(containerNumber, orderCount) {
+    ctnPendingDelete = containerNumber;
+    document.getElementById('deleteContainerText').innerHTML =
+        'Delete container <strong>' + containerNumber + '</strong>? ' +
+        'It has <strong>' + orderCount + '</strong> shipment' + (orderCount === 1 ? '' : 's') + ' linked to it.';
+    new bootstrap.Modal(document.getElementById('deleteContainerModal')).show();
+}
+function ctnDeleteContainer() {
+    if (!ctnPendingDelete) return;
+    const btn = document.getElementById('deleteContainerConfirmBtn');
+    btn.disabled = true; btn.textContent = 'Deleting...';
+    $.ajax({
+        url: '{{ route('containers.delete') }}',
+        method: 'POST',
+        data: { _token: '{{ csrf_token() }}', container_number: ctnPendingDelete },
+        success: function(res) {
+            if (!res.success) { alert(res.error || 'Could not delete container.'); btn.disabled = false; btn.innerHTML = '<i class="bi bi-trash me-1"></i>Delete Container'; return; }
+            bootstrap.Modal.getInstance(document.getElementById('deleteContainerModal'))?.hide();
+            ctnAjaxNav('{{ route('containers.index') }}');
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Could not delete container.');
+            btn.disabled = false; btn.innerHTML = '<i class="bi bi-trash me-1"></i>Delete Container';
         }
     });
 }

@@ -230,6 +230,49 @@ class ExportController extends Controller
         return $this->makeExcel($orders, 'sea', 'sea-orders-'.now()->format('Y-m-d').'.xlsx', $includeCost, $includeProfit);
     }
 
+    // ── CONTAINERS EXPORT (one or more selected containers) ──
+    private function getContainerOrders(array $containerNumbers)
+    {
+        $user = auth()->user();
+        return Order::with(['customer','items','assignedTo','createdBy'])
+            ->where('shipment_type','sea')
+            ->whereIn('container_number', $containerNumbers)
+            ->when($user->isSales(), fn($q) =>
+                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+            )
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->latest()->get();
+    }
+
+    public function containersPdf(Request $request)
+    {
+        $numbers = array_filter((array) $request->get('container_numbers', []));
+        if (empty($numbers)) abort(400, 'No containers selected.');
+
+        $orders          = $this->getContainerOrders($numbers);
+        $title           = 'Containers Export Report';
+        $status          = 'All';
+        $type            = 'sea';
+        $includeCost     = true;
+        $includeProfit   = true;
+        $customerName    = null;
+        $employeeName    = null;
+        $containerNumber = count($numbers) === 1 ? $numbers[0] : (count($numbers).' containers selected');
+        $pdf             = app('dompdf.wrapper');
+        $pdf->loadView('exports.orders-pdf', compact('orders','title','status','type','includeCost','includeProfit','customerName','employeeName','containerNumber'))
+            ->setPaper('a3','landscape');
+        return $pdf->download('containers-export-'.now()->format('Y-m-d').'.pdf');
+    }
+
+    public function containersExcel(Request $request)
+    {
+        $numbers = array_filter((array) $request->get('container_numbers', []));
+        if (empty($numbers)) abort(400, 'No containers selected.');
+
+        $orders = $this->getContainerOrders($numbers);
+        return $this->makeExcel($orders, 'sea', 'containers-export-'.now()->format('Y-m-d').'.xlsx');
+    }
+
     // ── CSV GENERATOR ──────────────────────────────────────
     private function makeExcel($orders, $type, $filename)
     {

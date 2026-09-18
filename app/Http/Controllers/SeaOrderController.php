@@ -346,7 +346,24 @@ class SeaOrderController extends Controller
 
     public function recalcTotals(Order $sea)
     {
-        $sea->recalculateTotals();
+        // Sea freight is usually driven by per-item freight_amount (set by the bulk-scan
+        // loading flow), not the order-level rate_per_kg that Order::recalculateTotals()
+        // assumes — prefer the item sum when it's present, since that's what's actually
+        // authoritative for orders that went through loading/dispatch.
+        $items = $sea->items()->get();
+        $tw = $items->sum('weight_kg');
+        $itemFreight = $items->sum('freight_amount');
+        $freight = $itemFreight > 0 ? $itemFreight : ($tw * floatval($sea->rate_per_kg ?? 0));
+        $total = $freight
+            + floatval($sea->additional_charges ?? 0)
+            + floatval($sea->customs_charges ?? 0)
+            + floatval($sea->handling_charges ?? 0)
+            + floatval($sea->delivery_charges ?? 0);
+        $sea->update([
+            'total_weight_kg' => $tw,
+            'freight_amount'  => $freight,
+            'total_amount'    => $total,
+        ]);
         return redirect()->route('sea.show', $sea)->with('success','Totals recalculated.');
     }
 

@@ -158,4 +158,59 @@ class ContainerController extends Controller
             })->values(),
         ]);
     }
+
+    // Update a container's metadata (vessel, ETD/ETA, carrier, HBL, container code, load
+    // date, SO#, packing list) after it has already been dispatched. Every field is optional
+    // — this is exactly how the "not mandatory at dispatch, fill in later" flow is completed.
+    // Applies to every order sharing the given (current) container number.
+    public function updateDetails(Request $request)
+    {
+        Order::ensureContainerDispatchColumns();
+
+        $request->validate([
+            'current_container_number' => 'required|string',
+            'container_number'         => 'required|string',
+            'vessel_name'              => 'nullable|string',
+            'etd_date'                 => 'nullable|date',
+            'eta_date'                 => 'nullable|date',
+            'carrier_name'             => 'nullable|string',
+            'bl_number'                => 'nullable|string',
+            'container_code'           => 'nullable|string',
+            'load_date'                => 'nullable|date',
+            'so_number'                => 'nullable|string',
+            'packing_list'             => 'nullable|file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
+        ]);
+
+        $user = auth()->user();
+        $orders = Order::where('shipment_type', 'sea')
+            ->where('container_number', $request->current_container_number)
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return response()->json(['success' => false, 'error' => 'Container not found.'], 404);
+        }
+
+        $update = [
+            'container_number' => $request->container_number,
+            'vessel_name'      => $request->vessel_name,
+            'etd_date'         => $request->etd_date,
+            'eta_date'         => $request->eta_date,
+            'carrier_name'     => $request->carrier_name,
+            'bl_number'        => $request->bl_number,
+            'container_code'   => $request->container_code,
+            'load_date'        => $request->load_date,
+            'so_number'        => $request->so_number,
+        ];
+
+        if ($request->hasFile('packing_list')) {
+            $update['packing_list_path'] = $request->file('packing_list')->store('packing-lists', 'public');
+        }
+
+        foreach ($orders as $order) {
+            $order->update($update);
+        }
+
+        return response()->json(['success' => true, 'container_number' => $request->container_number]);
+    }
 }

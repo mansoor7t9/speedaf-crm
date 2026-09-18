@@ -248,20 +248,29 @@ class BulkScanController extends Controller
             return response()->json(['success' => false, 'error' => 'This status needs different details per shipment (e.g. courier/rider). Please use Live Scan mode instead of Paste Batch.'], 422);
         }
 
+        // Sea "loading" (container dispatch) — only Container Number is required; every
+        // other detail (vessel, ETD/ETA, packing list, carrier, etc.) is optional and can
+        // be filled in later by editing the container.
+        $isContainerDispatch = !$checkOnly && $type === 'sea' && $status === 'loading';
+
         $extraDef = $checkOnly ? [] : (self::$extraFields[$type][$status]['fields'] ?? []);
         $extraData = [];
         foreach ($extraDef as $field => $label) {
+            if ($isContainerDispatch && $field !== 'container_number') {
+                // optional for container dispatch — save only if provided
+                if (!empty($request->input($field))) {
+                    $extraData[$field] = $request->input($field);
+                }
+                continue;
+            }
             if (empty($request->input($field))) {
                 return response()->json(['success' => false, 'error' => "\"{$label}\" is required for this status."], 422);
             }
             $extraData[$field] = $request->input($field);
         }
 
-        // Container Packing List — required once per container before dispatch (sea "loading" batch)
-        if (!$checkOnly && $type === 'sea' && $status === 'loading') {
-            if (!$request->hasFile('packing_list')) {
-                return response()->json(['success' => false, 'error' => 'Container Packing List upload karna zaroori hai dispatch se pehle.'], 422);
-            }
+        // Container Packing List — optional at dispatch time, can be uploaded later via edit
+        if ($isContainerDispatch && $request->hasFile('packing_list')) {
             $request->validate([
                 'packing_list' => 'file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
             ]);

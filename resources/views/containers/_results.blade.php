@@ -46,10 +46,15 @@ $stepState = function($idx) use ($containerStage) {
                     <div class="ctn-detail-num">{{ $containerMeta['container_number'] }}</div>
                     <div class="ctn-detail-sub">{{ $containerMeta['vessel_name'] ?? '—' }} &bull; {{ $totals['count'] }} linked shipment{{ $totals['count']==1?'':'s' }}</div>
                 </div>
-                <span class="status-badge" style="background:{{ $containerStage>=4?'#10b98126':'#ff830026' }};color:{{ $containerStage>=4?'#10b981':'#ff8300' }};">
-                    <span class="dot" style="background:{{ $containerStage>=4?'#10b981':'#ff8300' }};"></span>
-                    {{ $containerStage>=4 ? 'Arrived' : 'In transit' }}
-                </span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="status-badge" style="background:{{ $containerStage>=4?'#10b98126':'#ff830026' }};color:{{ $containerStage>=4?'#10b981':'#ff8300' }};">
+                        <span class="dot" style="background:{{ $containerStage>=4?'#10b981':'#ff8300' }};"></span>
+                        {{ $containerStage>=4 ? 'Arrived' : 'In transit' }}
+                    </span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" style="white-space:nowrap;" onclick="openEditContainerModal({!! htmlspecialchars(json_encode($containerMeta), ENT_QUOTES) !!})">
+                        <i class="bi bi-pencil-square me-1"></i>Edit Details
+                    </button>
+                </div>
             </div>
 
             <div class="ctn-meta-grid">

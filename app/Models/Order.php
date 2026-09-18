@@ -81,6 +81,11 @@ class Order extends Model {
                     $t->string('so_number')->nullable();
                 });
             }
+            if (!Schema::hasColumn('orders', 'packing_list_path')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('packing_list_path')->nullable();
+                });
+            }
         } catch (\Throwable $e) {}
     }
 
@@ -98,7 +103,7 @@ class Order extends Model {
 
     protected $fillable = [
         'order_number','customer_id','sea_status','shipment_type',
-        'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm',
+        'container_number','bl_number','vessel_name','eta_date','etd_date','total_cbm','rate_per_cbm','packing_list_path',
         'customer_reference','carton_length_cm','carton_width_cm','carton_height_cm',
         'carrier_name','container_code','load_date','so_number',
         'origin_city','destination_city','cargo_description','special_instructions',

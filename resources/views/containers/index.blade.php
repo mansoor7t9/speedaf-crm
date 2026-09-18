@@ -168,18 +168,19 @@
             <input type="text" id="ctn_number" class="form-control" placeholder="e.g. MSKU1234567">
           </div>
           <div class="col-md-6">
-            <label class="ctn-field-label">Vessel / Shipping Line *</label>
+            <label class="ctn-field-label">Vessel / Shipping Line</label>
             <input type="text" id="ctn_vessel" class="form-control" placeholder="e.g. MSC Amelia">
           </div>
           <div class="col-md-6">
-            <label class="ctn-field-label">Dispatch Date (ETD) *</label>
+            <label class="ctn-field-label">Dispatch Date (ETD)</label>
             <input type="date" id="ctn_etd" class="form-control">
           </div>
           <div class="col-md-6">
-            <label class="ctn-field-label">ETA in Customs *</label>
+            <label class="ctn-field-label">ETA in Customs</label>
             <input type="date" id="ctn_eta" class="form-control">
           </div>
         </div>
+        <div style="font-size:.68rem;color:#94a3b8;margin:-4px 0 12px;">Only Container Number is required — everything else here can be added or changed later from the container's Edit Details button.</div>
 
         <div style="font-size:.68rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Optional Details</div>
         <div class="row g-3 mb-3">
@@ -207,9 +208,9 @@
 
         <div class="row g-3 mb-1">
           <div class="col-md-12">
-            <label class="ctn-field-label">Packing List (Container) *</label>
+            <label class="ctn-field-label">Packing List (Container)</label>
             <input type="file" id="ctn_packing_list" class="form-control" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png">
-            <div style="font-size:.68rem;color:#94a3b8;margin-top:4px;">PDF, Excel or Image — required before dispatch.</div>
+            <div style="font-size:.68rem;color:#94a3b8;margin-top:4px;">PDF, Excel or Image — optional now, can be uploaded later too.</div>
           </div>
         </div>
 
@@ -227,6 +228,128 @@
     </div>
   </div>
 </div>
+
+{{-- Edit Container Details Modal — fill in / change anything left blank at dispatch time --}}
+<div class="modal fade" id="editContainerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:640px;">
+    <div class="modal-content" style="border-radius:8px;border:none;overflow:hidden;">
+      <div class="modal-header border-0 px-4 pt-4 pb-3">
+        <div>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;">Edit Container Details</h6>
+          <div style="font-size:.78rem;color:#94a3b8;">Add or update any detail — nothing here is mandatory.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        <input type="hidden" id="ec_current_number">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="ctn-field-label">Container Number *</label>
+            <input type="text" id="ec_number" class="form-control" placeholder="e.g. MSKU1234567">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Vessel / Shipping Line</label>
+            <input type="text" id="ec_vessel" class="form-control" placeholder="e.g. MSC Amelia">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Dispatch Date (ETD)</label>
+            <input type="date" id="ec_etd" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">ETA in Customs</label>
+            <input type="date" id="ec_eta" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Carrier Name</label>
+            <input type="text" id="ec_carrier" class="form-control" placeholder="e.g. Maersk">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">HBL Number</label>
+            <input type="text" id="ec_hbl" class="form-control" placeholder="House B/L number">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Container Code</label>
+            <input type="text" id="ec_code" class="form-control" placeholder="Container / seal code">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">Load Date</label>
+            <input type="date" id="ec_load_date" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="ctn-field-label">SO # (Customs)</label>
+            <input type="text" id="ec_so" class="form-control" placeholder="Sales/Shipping order #">
+          </div>
+        </div>
+        <div class="row g-3 mb-1">
+          <div class="col-md-12">
+            <label class="ctn-field-label">Packing List (Container)</label>
+            <input type="file" id="ec_packing_list" class="form-control" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-crm" id="ecSaveBtn" onclick="saveContainerDetails()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function openEditContainerModal(meta) {
+    document.getElementById('ec_current_number').value = meta.container_number || '';
+    document.getElementById('ec_number').value = meta.container_number || '';
+    document.getElementById('ec_vessel').value = meta.vessel_name || '';
+    document.getElementById('ec_etd').value = (meta.etd_date || '').substring(0,10);
+    document.getElementById('ec_eta').value = (meta.eta_date || '').substring(0,10);
+    document.getElementById('ec_carrier').value = meta.carrier_name || '';
+    document.getElementById('ec_hbl').value = meta.bl_number || '';
+    document.getElementById('ec_code').value = meta.container_code || '';
+    document.getElementById('ec_load_date').value = (meta.load_date || '').substring(0,10);
+    document.getElementById('ec_so').value = meta.so_number || '';
+    document.getElementById('ec_packing_list').value = '';
+    new bootstrap.Modal(document.getElementById('editContainerModal')).show();
+}
+
+function saveContainerDetails() {
+    const number = document.getElementById('ec_number').value.trim();
+    if (!number) { alert('Container Number is required.'); return; }
+
+    const btn = document.getElementById('ecSaveBtn');
+    btn.disabled = true; btn.textContent = 'Saving...';
+
+    const fd = new FormData();
+    fd.append('current_container_number', document.getElementById('ec_current_number').value);
+    fd.append('container_number', number);
+    fd.append('vessel_name', document.getElementById('ec_vessel').value.trim());
+    fd.append('etd_date', document.getElementById('ec_etd').value);
+    fd.append('eta_date', document.getElementById('ec_eta').value);
+    fd.append('carrier_name', document.getElementById('ec_carrier').value.trim());
+    fd.append('bl_number', document.getElementById('ec_hbl').value.trim());
+    fd.append('container_code', document.getElementById('ec_code').value.trim());
+    fd.append('load_date', document.getElementById('ec_load_date').value);
+    fd.append('so_number', document.getElementById('ec_so').value.trim());
+    const pl = document.getElementById('ec_packing_list').files[0];
+    if (pl) fd.append('packing_list', pl);
+
+    $.ajax({
+        url: '{{ route('containers.update-details') }}',
+        method: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false,
+        success: function(res) {
+            if (!res.success) { alert(res.error || 'Could not save changes.'); btn.disabled = false; btn.textContent = 'Save Changes'; return; }
+            bootstrap.Modal.getInstance(document.getElementById('editContainerModal'))?.hide();
+            ctnAjaxNav('{{ route('containers.index') }}?container_number=' + encodeURIComponent(res.container_number));
+        },
+        error: function(xhr) {
+            alert(xhr.responseJSON?.error || 'Could not save changes.');
+            btn.disabled = false; btn.textContent = 'Save Changes';
+        }
+    });
+}
+</script>
 
 <script>
 // ── AJAX partial reload for filters / container selection ──
@@ -306,8 +429,7 @@ function ctnDispatch() {
     const eta = document.getElementById('ctn_eta').value;
     const packingListFile = document.getElementById('ctn_packing_list').files[0];
 
-    if (!number || !vessel || !etd || !eta) { alert('Please fill in Container Number, Vessel, Dispatch Date and ETA in Customs.'); return; }
-    if (!packingListFile) { alert('Please upload the container Packing List before dispatching.'); return; }
+    if (!number) { alert('Please fill in the Container Number.'); return; }
     if (ctnSelected.size === 0) { alert('Please select at least one Inbound shipment to dispatch.'); return; }
 
     const btn = document.getElementById('ctnDispatchBtn');
@@ -318,15 +440,20 @@ function ctnDispatch() {
     fd.append('status', 'loading');
     Array.from(ctnSelected).forEach(function(code) { fd.append('codes[]', code); });
     fd.append('container_number', number);
-    fd.append('vessel_name', vessel);
-    fd.append('etd_date', etd);
-    fd.append('eta_date', eta);
-    fd.append('packing_list', packingListFile);
-    fd.append('carrier_name', document.getElementById('ctn_carrier').value.trim());
-    fd.append('bl_number', document.getElementById('ctn_hbl').value.trim());
-    fd.append('container_code', document.getElementById('ctn_code').value.trim());
-    fd.append('load_date', document.getElementById('ctn_load_date').value);
-    fd.append('so_number', document.getElementById('ctn_so').value.trim());
+    if (vessel) fd.append('vessel_name', vessel);
+    if (etd) fd.append('etd_date', etd);
+    if (eta) fd.append('eta_date', eta);
+    if (packingListFile) fd.append('packing_list', packingListFile);
+    const ctnCarrier = document.getElementById('ctn_carrier').value.trim();
+    const ctnHbl = document.getElementById('ctn_hbl').value.trim();
+    const ctnCode = document.getElementById('ctn_code').value.trim();
+    const ctnLoadDate = document.getElementById('ctn_load_date').value;
+    const ctnSo = document.getElementById('ctn_so').value.trim();
+    if (ctnCarrier) fd.append('carrier_name', ctnCarrier);
+    if (ctnHbl) fd.append('bl_number', ctnHbl);
+    if (ctnCode) fd.append('container_code', ctnCode);
+    if (ctnLoadDate) fd.append('load_date', ctnLoadDate);
+    if (ctnSo) fd.append('so_number', ctnSo);
 
     $.ajax({
         url: '{{ route('bulk-scan.scan-batch') }}',

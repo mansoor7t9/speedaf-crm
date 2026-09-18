@@ -12,15 +12,19 @@ use App\Models\InvoiceSetting;
 
 class SeaOrderController extends Controller
 {
+    // Labels here are kept in sync with the customer-facing tracking labels
+    // in TrackingApiController::SEA_STEPS, so staff see the same wording the
+    // customer sees on the public tracking website (avoids confusion between
+    // internal vs customer status names).
     public static $seaStatuses = [
-        'pending'          => ['label'=>'Pickup',      'color'=>'secondary', 'step'=>1],
-        'inbound'          => ['label'=>'Inbound',     'color'=>'warning',   'step'=>2],
-        'loading'          => ['label'=>'Departed',    'color'=>'info',      'step'=>3],
-        'customs'          => ['label'=>'PK Customs',  'color'=>'warning',   'step'=>4],
-        'khi_warehouse'    => ['label'=>'KHI WH',      'color'=>'success',   'step'=>5],
-        'payment_received' => ['label'=>'Payment',     'color'=>'success',   'step'=>6],
-        'last_mile'        => ['label'=>'Last Mile',   'color'=>'purple',    'step'=>7],
-        'delivered'        => ['label'=>'Delivered',   'color'=>'success',   'step'=>8],
+        'pending'          => ['label'=>'Pickup',                            'color'=>'secondary', 'step'=>1],
+        'inbound'          => ['label'=>'Inbound at China Warehouse',        'color'=>'warning',   'step'=>2],
+        'loading'          => ['label'=>'Loading Completed',                 'color'=>'info',      'step'=>3],
+        'customs'          => ['label'=>'Customs Clearance Started',         'color'=>'warning',   'step'=>4],
+        'khi_warehouse'    => ['label'=>'Arrived at Karachi Warehouse',      'color'=>'success',   'step'=>5],
+        'payment_received' => ['label'=>'Payment Received',                  'color'=>'success',   'step'=>6],
+        'last_mile'        => ['label'=>'Dispatched for Last-Mile Delivery', 'color'=>'purple',    'step'=>7],
+        'delivered'        => ['label'=>'Delivered',                        'color'=>'success',   'step'=>8],
     ];
 
     public static function nextSeaStatus(string $current): ?string

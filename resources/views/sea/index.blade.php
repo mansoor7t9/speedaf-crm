@@ -206,7 +206,8 @@
     <div class="oa-pipeline">
         @php
         $seaColors = ['pending'=>'#94a3b8','booking_confirmed'=>'#0ea5e9','inbound'=>'#ff8300','loading'=>'#6366f1','arrived'=>'#10b981','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','last_mile'=>'#8b5cf6','delivered'=>'#059669'];
-        $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Inbound','loading'=>'Departed','customs'=>'PK Customs','khi_warehouse'=>'KHI WH','last_mile'=>'Last Mile','delivered'=>'Delivered'];
+        // Same wording customers see on the public tracking site (TrackingApiController::SEA_STEPS)
+        $seaLabels = ['pending'=>'Pickup','booking_confirmed'=>'Booked','inbound'=>'Inbound at China Warehouse','loading'=>'Loading Completed','customs'=>'Customs Clearance Started','khi_warehouse'=>'Arrived at Karachi Warehouse','last_mile'=>'Dispatched for Last-Mile Delivery','delivered'=>'Delivered'];
         $chargeUnitLabels = ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'];
         @endphp
         <a href="{{ route('sea.index') }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All <span class="cnt">{{ $stats['total'] ?? 0 }}</span></a>

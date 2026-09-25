@@ -283,6 +283,58 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             return response()->json($summary);
         });
 
+        // One-time fix: some "All In" (flat-rate) sea orders were pushed through the
+        // Inbound step before the fix that stopped the per-item weight table from
+        // multiplying the flat rate by weight. This recomputes freight_amount/total_amount
+        // for every All In sea order back to the flat charge_rate, and clears the
+        // per-item rate/freight fields (an All In order isn't priced per item).
+        // Safe to re-run — only touches orders whose stored total doesn't match charge_rate.
+        // Usage: /fix-all-in-sea-totals
+        Route::get('/fix-all-in-sea-totals', function () {
+            $summary = ['updated' => 0, 'rows' => []];
+            $orders = \App\Models\Order::where('shipment_type', 'sea')
+                ->where('charge_unit', 'all_in')
+                ->where('charge_rate', '>', 0)
+                ->get();
+
+            foreach ($orders as $order) {
+                $rate    = floatval($order->charge_rate);
+                $freight = $rate;
+                $total   = $freight
+                    + floatval($order->customs_charges ?? 0)
+                    + floatval($order->handling_charges ?? 0)
+                    + floatval($order->delivery_charges ?? 0)
+                    + floatval($order->additional_charges ?? 0);
+
+                if (floatval($order->freight_amount) == $freight && floatval($order->total_amount) == $total) {
+                    continue; // already correct
+                }
+
+                \DB::table('orders')->where('id', $order->id)->update([
+                    'freight_amount' => $freight,
+                    'total_amount'   => $total,
+                ]);
+
+                // Clear per-item rate/freight — an All In order is priced as one flat
+                // total, not per item, so these stale per-kg values are misleading.
+                \DB::table('order_items')->where('order_id', $order->id)->update([
+                    'rate_per_kg'    => 0,
+                    'rate_per_piece' => 0,
+                    'freight_amount' => 0,
+                ]);
+
+                $summary['updated']++;
+                $summary['rows'][] = [
+                    'order_number' => $order->order_number,
+                    'charge_rate'  => $rate,
+                    'old_total'    => $order->total_amount,
+                    'new_total'    => $total,
+                ];
+            }
+
+            return response()->json($summary);
+        });
+
         // Diagnostic: dump the raw pricing fields for specific sea orders (by order_number,
         // cple_tracking_number, or numeric id) to see why Total Amount stayed blank.
         // Usage: /debug-sea-order?codes=C50000000008,SPD-ORD-2026-093,94

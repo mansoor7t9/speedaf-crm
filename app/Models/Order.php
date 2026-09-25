@@ -325,10 +325,19 @@ class Order extends Model {
     }
 
     public function recalculateTotals(): void {
-        $items   = $this->items()->get();
-        $tw      = $items->sum('weight_kg');
-        $freight = $tw * floatval($this->rate_per_kg ?? 0);
-        $total   = $freight
+        $items = $this->items()->get();
+        $tw    = $items->sum('weight_kg');
+
+        // "All In" is a single flat price for the whole order — it must never
+        // be multiplied by weight (or any other basis). Every other charge
+        // unit (kg/cbm/piece) is still rate × basis as before.
+        if (($this->charge_unit ?? 'kg') === 'all_in') {
+            $freight = floatval($this->charge_rate ?? 0);
+        } else {
+            $freight = $tw * floatval($this->rate_per_kg ?? 0);
+        }
+
+        $total = $freight
             + floatval($this->additional_charges ?? 0)
             + floatval($this->customs_charges ?? 0)
             + floatval($this->handling_charges ?? 0)

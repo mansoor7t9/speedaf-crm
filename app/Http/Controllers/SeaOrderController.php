@@ -374,7 +374,12 @@ class SeaOrderController extends Controller
         $items = $sea->items()->get();
         $tw = $items->sum('weight_kg');
         $itemFreight = $items->sum('freight_amount');
-        $freight = $itemFreight > 0 ? $itemFreight : ($tw * floatval($sea->rate_per_kg ?? 0));
+        // "All In" orders are a single flat price — never multiply it by weight.
+        if (($sea->charge_unit ?? 'kg') === 'all_in') {
+            $freight = floatval($sea->charge_rate ?? 0);
+        } else {
+            $freight = $itemFreight > 0 ? $itemFreight : ($tw * floatval($sea->rate_per_kg ?? 0));
+        }
         $total = $freight
             + floatval($sea->additional_charges ?? 0)
             + floatval($sea->customs_charges ?? 0)

@@ -265,6 +265,13 @@
             </div>
             <div class="modal-body px-4 py-3">
 
+                @if(($sea->charge_unit ?? 'kg') === 'all_in')
+                <div class="alert" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:10px;padding:10px 14px;font-size:.8rem;margin-bottom:14px;">
+                    <i class="bi bi-info-circle-fill me-1"></i>
+                    This order is priced <strong>All In (flat rate)</strong> — PKR {{ number_format($sea->charge_rate ?? 0, 2) }} total. Weight entered below is for record only — it will <strong>not</strong> be multiplied into the total.
+                </div>
+                @endif
+
                 {{-- Per item table --}}
                 <div class="table-responsive mb-3">
                     <table class="table mb-0" style="font-size:.83rem;">
@@ -394,6 +401,11 @@
 @push('scripts')
 <script>
 const seaId = {{ $sea->id }};
+// "All In" orders are priced as a single flat total, not per-kg — the
+// booking/inbound calc below must never multiply this rate by weight.
+const seaChargeUnit = {{ json_encode($sea->charge_unit ?? 'kg') }};
+const seaFlatSell = {{ floatval($sea->charge_rate ?? 0) }};
+const seaFlatCost = {{ floatval($sea->cost_rate ?? 0) }};
 
 function undoSeaStatus() {
     if (!confirm('Status revert karein?')) return;
@@ -499,13 +511,19 @@ function calcSeaTotals() {
         const w = parseFloat(el.value)||0;
         const s = parseFloat(document.querySelectorAll('.sea-sell')[i]?.value)||0;
         const co= parseFloat(document.querySelectorAll('.sea-cost')[i]?.value)||0;
-        const f = w*s, pr=(s-co)*w;
+        const f = seaChargeUnit === 'all_in' ? 0 : w*s;
+        const pr = seaChargeUnit === 'all_in' ? 0 : (s-co)*w;
         const fe=document.querySelectorAll('.sea-freight')[i];
         const pe=document.querySelectorAll('.sea-profit')[i];
         if(fe) fe.value=f.toFixed(2);
         if(pe){ pe.textContent='PKR '+Math.abs(pr).toFixed(0); pe.style.color=pr>=0?'#10b981':'#ef4444'; }
         tw+=w; tf+=f; tp+=pr;
     });
+    if (seaChargeUnit === 'all_in') {
+        // Flat rate — total is the order's fixed sell/cost, never weight × rate.
+        tf = seaFlatSell;
+        tp = seaFlatSell - seaFlatCost;
+    }
     document.getElementById('seaTotalWeight').textContent  = tw.toFixed(2)+' kg';
     document.getElementById('seaTotalFreight').textContent = 'PKR '+tf.toLocaleString();
     document.getElementById('seaTotalProfit').textContent  = 'PKR '+Math.abs(tp).toFixed(0);
@@ -522,15 +540,27 @@ function confirmSeaBooking() {
         const w=parseFloat(el.value)||0;
         const s=parseFloat(document.querySelectorAll('.sea-sell')[i]?.value)||0;
         const co=parseFloat(document.querySelectorAll('.sea-cost')[i]?.value)||0;
-        const f=w*s; const pr=(s-co)*w; // weight × rate per kg
+        const f = seaChargeUnit === 'all_in' ? 0 : w*s; // weight × rate per kg — skipped for flat "All In" orders
+        const pr = seaChargeUnit === 'all_in' ? 0 : (s-co)*w;
         tw+=w; tf+=f;
         if(pr>=0) tp+=pr; else tl+=Math.abs(pr);
         if(s>0){avgS+=s;cnt++;}
         avgC+=co;
     });
 
-    const rate = cnt>0?avgS/cnt:0;
-    const cost = cnt>0?avgC/cnt:0;
+    let rate = cnt>0?avgS/cnt:0;
+    let cost = cnt>0?avgC/cnt:0;
+
+    if (seaChargeUnit === 'all_in') {
+        // Flat "All In" rate — one total price for the whole order, so the
+        // freight/total must be the saved charge_rate, never weight × rate.
+        tf = seaFlatSell;
+        const net = seaFlatSell - seaFlatCost;
+        tp = net >= 0 ? net : 0;
+        tl = net < 0 ? Math.abs(net) : 0;
+        rate = 0;
+        cost = 0;
+    }
 
     bootstrap.Modal.getInstance(document.getElementById('seaShowBookingModal'))?.hide();
     doSeaUpdate('booking_confirmed', {

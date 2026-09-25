@@ -335,6 +335,29 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             return response()->json($summary);
         });
 
+        // One-off fix: reassign an invoice's customer_id (e.g. when the order's customer
+        // was reassigned after the original customer record was accidentally deleted, but
+        // the linked invoice still points at the old, now-missing customer id).
+        // Only updates customer_id — does not touch invoice items or any other field.
+        // Usage: /fix-invoice-customer?invoice_id=82&customer_id=56
+        Route::get('/fix-invoice-customer', function (\Illuminate\Http\Request $request) {
+            $invoiceId  = $request->query('invoice_id');
+            $customerId = $request->query('customer_id');
+            if (!$invoiceId || !$customerId) {
+                return response()->json(['error' => 'Pass ?invoice_id=X&customer_id=Y']);
+            }
+            if (!\App\Models\Customer::where('id', $customerId)->exists()) {
+                return response()->json(['error' => "Customer $customerId not found"]);
+            }
+            $invoice = \App\Models\Invoice::find($invoiceId);
+            if (!$invoice) {
+                return response()->json(['error' => "Invoice $invoiceId not found"]);
+            }
+            $old = $invoice->customer_id;
+            \DB::table('invoices')->where('id', $invoiceId)->update(['customer_id' => $customerId]);
+            return response()->json(['invoice_id' => (int)$invoiceId, 'old_customer_id' => $old, 'new_customer_id' => (int)$customerId]);
+        });
+
         // Diagnostic: dump the raw pricing fields for specific sea orders (by order_number,
         // cple_tracking_number, or numeric id) to see why Total Amount stayed blank.
         // Usage: /debug-sea-order?codes=C50000000008,SPD-ORD-2026-093,94

@@ -141,6 +141,13 @@ class SeaOrderController extends Controller
             ->get();
         $costingTeams = Order::$seaCostingTeams;
 
+        if ($request->ajax()) {
+            // Partial reload — used by the sea orders page's tabs/pagination/filters
+            // and after status updates, so only the results table refreshes instead
+            // of the whole page (matches the By Air / general Orders page behaviour).
+            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
+        }
+
         return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
     }
 

@@ -766,6 +766,49 @@ document.addEventListener('click', function(e) {
 <script>
 // CSRF for AJAX
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
+
+// ── Subtle success chime — plays on confirmations / status changes / saves ──
+// Synthesized (no audio file), so it works offline with zero extra network requests.
+(function () {
+    function playSuccessChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!window._crmAudioCtx) window._crmAudioCtx = new AudioCtx();
+            const ctx = window._crmAudioCtx;
+            if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
+            const now = ctx.currentTime;
+            // Light two-note ascending "ding" — kept quiet (low gain) so it's a nice
+            // touch, not an annoyance.
+            [880, 1174.66].forEach((freq, i) => {
+                const osc  = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const start = now + i * 0.07;
+                gain.gain.setValueAtTime(0, start);
+                gain.gain.linearRampToValueAtTime(0.10, start + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + 0.25);
+            });
+        } catch (e) {}
+    }
+    window.playSuccessChime = playSuccessChime;
+
+    // Covers status updates, deletes, saves — any state-changing AJAX call
+    // (POST/PUT/PATCH/DELETE) made anywhere in the app via $.ajax.
+    $(document).ajaxSuccess(function (event, xhr, settings) {
+        const method = (settings.type || settings.method || 'GET').toUpperCase();
+        if (method !== 'GET') playSuccessChime();
+    });
+
+    // Covers traditional form-submit → redirect-back-with-success flows.
+    document.addEventListener('DOMContentLoaded', function () {
+        if (document.querySelector('.alert-success.flash-alert')) playSuccessChime();
+    });
+})();
 // Auto dismiss alerts
 // Only auto-dismiss real flash-message banners (session success/error/info) — NOT every
 // element that happens to use Bootstrap's .alert classes, like hidden error boxes inside

@@ -186,7 +186,7 @@ $orderRef = $firstOrder?->speedaf_tracking_number ?: ($firstOrder?->order_number
             <td>{{ $invoice->createdBy?->name ?? '—' }}</td>
             <td>
                 <div class="row-actions">
-                    <a href="{{ route('invoices.show', $invoice) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
+                    <a href="{{ route('invoices.pdf', $invoice) }}" class="icon-btn" title="Download PDF"><i class="bi bi-file-earmark-pdf"></i></a>
                     <a href="#" class="icon-btn text-danger" title="Delete" onclick="event.preventDefault(); invDeleteOne({{ $invoice->id }}, '{{ $invoice->invoice_number }}');"><i class="bi bi-trash"></i></a>
                 </div>
             </td>

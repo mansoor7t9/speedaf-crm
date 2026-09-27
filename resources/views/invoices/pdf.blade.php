@@ -4,34 +4,44 @@
 <meta charset="UTF-8">
 <title>Invoice {{ $invoice->invoice_number }}</title>
 @php
-    // Letterhead (letter pad) mode
-    $lh = false; $lhData = null; $lhFile = null;
+    // Letterhead (letter pad) mode — the DB-stored base64 copy (letterhead_data) is the
+    // reliable source: storage/app/public on this host is not a persistent volume, so a disk
+    // file can vanish on the next deploy/restart. Only ever use the user's OWN uploaded
+    // letterhead here — never a generic bundled fallback image, since showing the wrong
+    // letterhead is worse than showing none.
+    $lh = false; $lhData = null;
     $mTop = 45; $mBottom = 25; $mX = 12;
-    if (($settings->letterhead_enabled ?? false) && !empty($settings->letterhead_path)) {
-        $try = storage_path('app/public/' . $settings->letterhead_path);
-        if (file_exists($try)) $lhFile = $try;
-    }
-    if (!$lhFile) {
-        $try = public_path('letterheads/default-letterhead.png');
-        if (file_exists($try)) $lhFile = $try;
-    }
-    if ($lhFile) {
-        $lh = true;
-        $lhExt = strtolower(pathinfo($lhFile, PATHINFO_EXTENSION));
-        $lhMime = in_array($lhExt, ['jpg','jpeg']) ? 'image/jpeg' : 'image/png';
-        $lhData = 'data:' . $lhMime . ';base64,' . base64_encode(file_get_contents($lhFile));
-        $mTop    = (int)($settings->letterhead_margin_top ?? 45);
-        $mBottom = (int)($settings->letterhead_margin_bottom ?? 25);
-        $mX      = (int)($settings->letterhead_margin_x ?? 12);
+    if ($settings->letterhead_enabled ?? false) {
+        if (!empty($settings->letterhead_data)) {
+            $lh = true;
+            $lhMime = $settings->letterhead_data_mime ?: 'image/png';
+            $lhData = 'data:' . $lhMime . ';base64,' . $settings->letterhead_data;
+        } elseif (!empty($settings->letterhead_path)) {
+            $try = storage_path('app/public/' . $settings->letterhead_path);
+            if (file_exists($try)) {
+                $lh = true;
+                $lhExt = strtolower(pathinfo($try, PATHINFO_EXTENSION));
+                $lhMime = in_array($lhExt, ['jpg','jpeg']) ? 'image/jpeg' : 'image/png';
+                $lhData = 'data:' . $lhMime . ';base64,' . base64_encode(file_get_contents($try));
+            }
+        }
+        if ($lh) {
+            $mTop    = (int)($settings->letterhead_margin_top ?? 45);
+            $mBottom = (int)($settings->letterhead_margin_bottom ?? 25);
+            $mX      = (int)($settings->letterhead_margin_x ?? 12);
+        }
     }
     $primary   = $settings->primary_color ?: '#FF6A00';
     $secondary = $settings->secondary_color ?: '#0F172A';
     $fs        = (int) ($settings->font_size ?: 14);
     $baseSize  = round($fs * 0.62, 1); // convert screen px feel to pt-ish for pdf body text
 
-    // Logo (base64, same reliability approach as letterhead)
+    // Logo — DB-stored base64 copy first (see letterhead comment above), disk path as fallback.
     $logoData = null;
-    if (!empty($settings->logo_path)) {
+    if (!empty($settings->logo_data)) {
+        $logoMime = $settings->logo_data_mime ?: 'image/png';
+        $logoData = 'data:' . $logoMime . ';base64,' . $settings->logo_data;
+    } elseif (!empty($settings->logo_path)) {
         $logoFile = storage_path('app/public/' . $settings->logo_path);
         if (file_exists($logoFile)) {
             $logoExt = strtolower(pathinfo($logoFile, PATHINFO_EXTENSION));

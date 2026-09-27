@@ -12,7 +12,8 @@ class InvoiceSetting extends Model {
         'bank_name','account_title','account_number','iban','jazzcash_number','easypaisa_number',
         'default_terms','default_notes','default_due_days','primary_color','secondary_color','accent_color',
         'tax_enabled','tax_label','tax_percentage','currency','currency_symbol','invoice_footer',
-        'letterhead_enabled','letterhead_path','letterhead_margin_top','letterhead_margin_bottom','letterhead_margin_x',
+        'letterhead_enabled','letterhead_path','letterhead_data','letterhead_data_mime','letterhead_margin_top','letterhead_margin_bottom','letterhead_margin_x',
+        'logo_data','logo_data_mime',
         // Business details (new)
         'state_province','postal_code','business_type','incorporation_number','incorporation_date','fbr_registered',
         'contact_person','contact_phone','contact_email',
@@ -47,6 +48,23 @@ class InvoiceSetting extends Model {
                     $table->unsignedSmallInteger('letterhead_margin_top')->default(45);
                     $table->unsignedSmallInteger('letterhead_margin_bottom')->default(25);
                     $table->unsignedSmallInteger('letterhead_margin_x')->default(12);
+                });
+            }
+            // Uploaded files (letterhead, logo) are stored on local disk under storage/app/public,
+            // which on this host is NOT a persistent volume — it gets wiped on every deploy/restart,
+            // silently losing anything the user uploaded. Storing the image as base64 directly in
+            // the database instead means it survives exactly as reliably as the rest of the data.
+            // The disk path columns are kept for backward compatibility / as a first try only.
+            if (!Schema::hasColumn('invoice_settings', 'letterhead_data')) {
+                Schema::table('invoice_settings', function ($table) {
+                    $table->longText('letterhead_data')->nullable();
+                    $table->string('letterhead_data_mime', 30)->nullable();
+                });
+            }
+            if (!Schema::hasColumn('invoice_settings', 'logo_data')) {
+                Schema::table('invoice_settings', function ($table) {
+                    $table->longText('logo_data')->nullable();
+                    $table->string('logo_data_mime', 30)->nullable();
                 });
             }
             if (!Schema::hasColumn('invoice_settings', 'state_province')) {

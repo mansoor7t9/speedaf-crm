@@ -493,12 +493,20 @@ class InvoiceController extends Controller
 
         // Handle logo upload
         if ($request->hasFile('logo')) {
-            $path = $request->file('logo')->store('invoice-logos', 'public');
+            $file = $request->file('logo');
+            $path = $file->store('invoice-logos', 'public');
             $data['logo_path'] = $path;
+            // Also store as base64 in the DB — storage/app/public isn't a persistent volume on
+            // this host, so the disk copy alone can vanish on the next deploy/restart. The DB
+            // copy is what survives and is what actually gets used to render.
+            $data['logo_data']      = base64_encode(file_get_contents($file->getRealPath()));
+            $data['logo_data_mime'] = $file->getMimeType();
         }
         if ($request->has('remove_logo')) {
             if ($settings->logo_path) @unlink(storage_path('app/public/' . $settings->logo_path));
             $data['logo_path'] = null;
+            $data['logo_data'] = null;
+            $data['logo_data_mime'] = null;
         }
 
         // Letterhead: checkbox (unchecked = not present in request)
@@ -507,8 +515,12 @@ class InvoiceController extends Controller
         // Handle letterhead upload (image only, max 5MB validated below)
         if ($request->hasFile('letterhead')) {
             $request->validate(['letterhead' => 'image|mimes:jpg,jpeg,png|max:5120']);
-            $path = $request->file('letterhead')->store('invoice-letterheads', 'public');
+            $file = $request->file('letterhead');
+            $path = $file->store('invoice-letterheads', 'public');
             $data['letterhead_path'] = $path;
+            // Same reasoning as the logo above — DB copy is the reliable one.
+            $data['letterhead_data']      = base64_encode(file_get_contents($file->getRealPath()));
+            $data['letterhead_data_mime'] = $file->getMimeType();
         }
 
         // Remove letterhead if requested
@@ -517,6 +529,8 @@ class InvoiceController extends Controller
                 @unlink(storage_path('app/public/' . $settings->letterhead_path));
             }
             $data['letterhead_path'] = null;
+            $data['letterhead_data'] = null;
+            $data['letterhead_data_mime'] = null;
             $data['letterhead_enabled'] = 0;
         }
 

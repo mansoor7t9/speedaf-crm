@@ -98,14 +98,16 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
                     <label class="stg-label">Company Logo</label>
                     <div style="font-size:.68rem;color:#94a3b8;margin-bottom:6px;">This logo will appear on invoices</div>
                     <div style="border:1px dashed #e2e8f0;border-radius:10px;padding:16px;text-align:center;background:#fafbfc;">
-                        @if($s->logo_path)
+                        @if($s->logo_data)
+                        <img src="data:{{ $s->logo_data_mime ?: 'image/png' }};base64,{{ $s->logo_data }}" style="max-height:60px;margin-bottom:10px;">
+                        @elseif($s->logo_path)
                         <img src="{{ asset('storage/'.$s->logo_path) }}" style="max-height:60px;margin-bottom:10px;">
                         @else
                         <div style="height:60px;display:flex;align-items:center;justify-content:center;color:#cbd5e1;"><i class="bi bi-image" style="font-size:1.8rem;"></i></div>
                         @endif
                         <div class="d-flex gap-2 justify-content-center">
                             <label class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:8px;font-size:.72rem;cursor:pointer;">Change Logo<input type="file" name="logo" accept="image/*" hidden></label>
-                            @if($s->logo_path)<button type="submit" formaction="{{ route('invoices.settings.update') }}" name="remove_logo" value="1" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border-radius:8px;font-size:.72rem;">Remove</button>@endif
+                            @if($s->logo_path || $s->logo_data)<button type="submit" formaction="{{ route('invoices.settings.update') }}" name="remove_logo" value="1" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border-radius:8px;font-size:.72rem;">Remove</button>@endif
                         </div>
                         <div style="font-size:.62rem;color:#94a3b8;margin-top:6px;">Recommended size: 300 x 80px, PNG/JPG</div>
                     </div>
@@ -237,7 +239,9 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
                                     <input type="checkbox" name="remove_letterhead" value="1" style="margin-right:4px;" onchange="lhRemoveToggled(this)"> Remove
                                 </label>
                             </div>
-                            @if($s->letterhead_path)
+                            @if($s->letterhead_data)
+                            <div style="margin-top:10px;"><img src="data:{{ $s->letterhead_data_mime ?: 'image/png' }};base64,{{ $s->letterhead_data }}" style="max-height:90px;border:1px solid #e2e8f0;border-radius:6px;padding:3px;background:#fff;"></div>
+                            @elseif($s->letterhead_path)
                             <div style="margin-top:10px;"><img src="{{ asset('storage/'.$s->letterhead_path) }}" style="max-height:90px;border:1px solid #e2e8f0;border-radius:6px;padding:3px;background:#fff;"></div>
                             @endif
                         </div>
@@ -320,7 +324,7 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
             <div class="preview-inv" style="--pv-primary: {{ $primaryColor }};">
                 <div class="d-flex justify-content-between align-items-start mb-3">
                     <div>
-                        @if($s->logo_path)<img src="{{ asset('storage/'.$s->logo_path) }}" style="height:34px;">@else<div style="font-size:1.3em;font-weight:800;color:{{ $primaryColor }};">{{ $s->company_name ?: 'Your Company' }}</div>@endif
+                        @if($s->logo_data)<img src="data:{{ $s->logo_data_mime ?: 'image/png' }};base64,{{ $s->logo_data }}" style="height:34px;">@elseif($s->logo_path)<img src="{{ asset('storage/'.$s->logo_path) }}" style="height:34px;">@else<div style="font-size:1.3em;font-weight:800;color:{{ $primaryColor }};">{{ $s->company_name ?: 'Your Company' }}</div>@endif
                         <div style="font-size:.72em;color:#64748b;margin-top:2px;">{{ $s->company_tagline }}</div>
                     </div>
                     <div style="text-align:right;">

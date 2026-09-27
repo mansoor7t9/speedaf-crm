@@ -235,6 +235,9 @@ class InvoiceController extends Controller
         $user = auth()->user();
         $query = \App\Models\Order::with('items')
             ->whereNull('invoice_id')
+            // Only trackings that have reached the Karachi warehouse are billable here —
+            // covers both air and sea orders since both use the same unified 'status' field.
+            ->where('status', 'khi_warehouse')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id));
 
         if ($customerId = $request->get('customer_id')) {

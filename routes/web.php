@@ -181,25 +181,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         // isn't showing up live (stale compiled PHP served instead of the current .blade.php
         // source) — e.g. a persistent storage/ volume on the host keeping old compiled views
         // around across deploys.
-        // Temporary debug — returns the exact live source of a given view file + its md5,
-        // so a locally-edited copy can be byte-compared against what's actually deployed.
-        Route::get('/debug-view-source', function (\Illuminate\Http\Request $request) {
-            $rel = $request->get('view', 'invoices/pdf');
-            $path = resource_path('views/' . str_replace('.', '/', $rel) . '.blade.php');
-            if (!file_exists($path)) {
-                return response()->json(['success' => false, 'error' => 'not found', 'path' => $path], 404);
-            }
-            $content = file_get_contents($path);
-            return response()->json([
-                'success'  => true,
-                'path'     => $path,
-                'md5'      => md5($content),
-                'size'     => strlen($content),
-                'mtime'    => date('Y-m-d H:i:s', filemtime($path)),
-                'content'  => $content,
-            ]);
-        });
-
         Route::get('/clear-view-cache', function () {
             // Use the actual configured compiled-view path (respects a VIEW_COMPILED_PATH
             // env override) rather than assuming storage_path('framework/views') — a wrong

@@ -146,7 +146,7 @@ table.items td { padding:6px 8px; border-bottom:1px solid #f1f5f9; font-size:8.3
         @if($settings->show_company_address ?? true)
         <div class="co-addr">
             <b>{{ $settings->company_name }}</b>
-            {{ $settings->company_address }}@if($settings->company_city), {{ $settings->company_city }}@endif@if($settings->state_province), {{ $settings->state_province }}@endif@if($settings->postal_code), {{ $settings->postal_code }}@endif<br>
+            {{ $settings->company_address }}{!! collect([$settings->company_city, $settings->state_province, $settings->postal_code])->filter()->map(fn($v) => ', ' . e($v))->implode('') !!}<br>
             @if(($settings->show_contact_information ?? true))
                 @if($settings->company_phone){{ $settings->company_phone }}<br>@endif
                 @if($settings->company_email){{ $settings->company_email }}<br>@endif

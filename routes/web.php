@@ -202,6 +202,26 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             ]);
         });
 
+        // One-off fix — recreates the public/storage symlink (missing on this deploy, so
+        // every /storage/... URL — logos, letterheads, uploads — 404'd even though the
+        // underlying files existed). nixpacks.toml already runs storage:link at container
+        // start, but it silences errors (2>/dev/null); this surfaces what actually happens.
+        Route::get('/fix-storage-link', function () {
+            $out = [];
+            try {
+                \Illuminate\Support\Facades\Artisan::call('storage:link', ['--force' => true]);
+                $out['artisan_output'] = \Illuminate\Support\Facades\Artisan::output();
+            } catch (\Throwable $e) {
+                $out['artisan_error'] = $e->getMessage();
+            }
+            $link = public_path('storage');
+            return response()->json(array_merge($out, [
+                'symlink_exists_now' => is_link($link) || is_dir($link),
+                'symlink_is_link'    => is_link($link),
+                'symlink_target'     => is_link($link) ? readlink($link) : null,
+            ]));
+        });
+
         Route::get('/clear-view-cache', function () {
             // Use the actual configured compiled-view path (respects a VIEW_COMPILED_PATH
             // env override) rather than assuming storage_path('framework/views') — a wrong

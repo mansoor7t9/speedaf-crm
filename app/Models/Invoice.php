@@ -29,6 +29,17 @@ class Invoice extends Model {
                     $t->boolean('archived')->default(false);
                 });
             }
+            // The 'status' column was originally created as a narrow ENUM (missing values
+            // like 'sent') so inserting anything outside its fixed list throws "Data truncated
+            // for column 'status'". Widen it to a plain VARCHAR once so any status string the
+            // app uses (draft/sent/partial/paid/overdue/cancelled/created/...) always fits.
+            try {
+                $col = \DB::selectOne("SHOW COLUMNS FROM invoices WHERE Field = 'status'");
+                if ($col && stripos($col->Type, 'enum') !== false) {
+                    \DB::statement("ALTER TABLE invoices MODIFY status VARCHAR(20) NOT NULL DEFAULT 'draft'");
+                }
+            } catch (\Throwable $e) {}
+
             if (!Schema::hasTable('credit_notes')) {
                 Schema::create('credit_notes', function ($t) {
                     $t->id();

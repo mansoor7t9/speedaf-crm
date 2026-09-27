@@ -151,6 +151,8 @@ class InvoiceController extends Controller
 
     public function store(Request $request)
     {
+        Invoice::ensureColumns();
+
         $request->validate([
             'customer_id'   => 'required|exists:customers,id',
             'invoice_date'  => 'required|date',

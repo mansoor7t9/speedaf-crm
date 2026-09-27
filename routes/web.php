@@ -181,27 +181,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         // isn't showing up live (stale compiled PHP served instead of the current .blade.php
         // source) — e.g. a persistent storage/ volume on the host keeping old compiled views
         // around across deploys.
-        // Temporary diagnostic — checks whether storage/app/public survives across deploys
-        // (a symptom would be an uploaded file 404ing on /storage/... shortly after upload)
-        // and whether the public/storage symlink exists.
-        Route::get('/debug-storage', function () {
-            $publicStorageLink = public_path('storage');
-            $target = storage_path('app/public');
-            $dir = storage_path('app/public/invoice-letterheads');
-            $files = is_dir($dir) ? array_map(function($f) use ($dir) {
-                return ['name' => $f, 'size' => filesize($dir.'/'.$f), 'mtime' => date('Y-m-d H:i:s', filemtime($dir.'/'.$f))];
-            }, array_values(array_diff(scandir($dir), ['.', '..']))) : null;
-            return response()->json([
-                'symlink_exists'    => is_link($publicStorageLink) || is_dir($publicStorageLink),
-                'symlink_is_link'   => is_link($publicStorageLink),
-                'symlink_target'    => is_link($publicStorageLink) ? readlink($publicStorageLink) : null,
-                'storage_app_public_exists' => is_dir($target),
-                'letterheads_dir_exists'    => is_dir($dir),
-                'letterheads_files' => $files,
-                'disk_free_mb'      => round(@disk_free_space(storage_path()) / 1048576, 1),
-            ]);
-        });
-
         // One-off fix — recreates the public/storage symlink (missing on this deploy, so
         // every /storage/... URL — logos, letterheads, uploads — 404'd even though the
         // underlying files existed). nixpacks.toml already runs storage:link at container

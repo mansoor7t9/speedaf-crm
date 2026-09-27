@@ -181,13 +181,45 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         // isn't showing up live (stale compiled PHP served instead of the current .blade.php
         // source) — e.g. a persistent storage/ volume on the host keeping old compiled views
         // around across deploys.
+        // Temporary debug — returns the exact live source of a given view file + its md5,
+        // so a locally-edited copy can be byte-compared against what's actually deployed.
+        Route::get('/debug-view-source', function (\Illuminate\Http\Request $request) {
+            $rel = $request->get('view', 'invoices/pdf');
+            $path = resource_path('views/' . str_replace('.', '/', $rel) . '.blade.php');
+            if (!file_exists($path)) {
+                return response()->json(['success' => false, 'error' => 'not found', 'path' => $path], 404);
+            }
+            $content = file_get_contents($path);
+            return response()->json([
+                'success'  => true,
+                'path'     => $path,
+                'md5'      => md5($content),
+                'size'     => strlen($content),
+                'mtime'    => date('Y-m-d H:i:s', filemtime($path)),
+                'content'  => $content,
+            ]);
+        });
+
         Route::get('/clear-view-cache', function () {
-            $files = glob(storage_path('framework/views/*.php')) ?: [];
+            // Use the actual configured compiled-view path (respects a VIEW_COMPILED_PATH
+            // env override) rather than assuming storage_path('framework/views') — a wrong
+            // guess there would silently clear nothing the framework actually reads from.
+            $compiledPath = config('view.compiled') ?: storage_path('framework/views');
+            $files = glob(rtrim($compiledPath, '/') . '/*') ?: [];
             $cleared = 0;
             foreach ($files as $f) {
-                if (@unlink($f)) $cleared++;
+                if (is_file($f) && @unlink($f)) $cleared++;
             }
-            return response()->json(['success' => true, 'cleared' => $cleared, 'checked_at' => now()->toDateTimeString()]);
+            try { \Illuminate\Support\Facades\Artisan::call('view:clear'); } catch (\Throwable $e) {}
+            try { \Illuminate\Support\Facades\Artisan::call('opcache:clear'); } catch (\Throwable $e) {}
+            if (function_exists('opcache_reset')) { @opcache_reset(); }
+            return response()->json([
+                'success'       => true,
+                'compiled_path' => $compiledPath,
+                'cleared'       => $cleared,
+                'opcache_reset' => function_exists('opcache_reset'),
+                'checked_at'    => now()->toDateTimeString(),
+            ]);
         });
 
         // Diagnostic — confirms the deployed code version and DB seeding state for email statuses

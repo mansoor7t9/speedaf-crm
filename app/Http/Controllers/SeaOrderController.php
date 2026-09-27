@@ -526,8 +526,9 @@ class SeaOrderController extends Controller
             return response()->json(['success'=>false,'error'=>$e->getMessage()], 500);
         }
 
-        // Auto invoice on inbound
-        if ($newStatus === 'inbound' && !$sea->invoice_id) {
+        // Auto invoice on inbound — DISABLED per request (2026-09-27): invoices are now created
+        // manually only, once a tracking reaches Karachi Warehouse.
+        if (false && $newStatus === 'inbound' && !$sea->invoice_id) {
             try {
                 $sea->load(['customer','items']);
                 $freightAmt = floatval($sea->freight_amount ?? 0);

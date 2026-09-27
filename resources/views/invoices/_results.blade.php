@@ -123,11 +123,19 @@
         </div>
     </div>
 
+    <div id="invBulkBar" class="d-none align-items-center justify-content-between mb-2" style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 14px;">
+        <span style="font-size:.8rem;color:#991b1b;font-weight:600;"><span id="invBulkCount">0</span> invoice(s) selected</span>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="invClearSelection()">Clear</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="invBulkDelete()"><i class="bi bi-trash me-1"></i>Delete Selected</button>
+        </div>
+    </div>
+
 <div class="crm-table-wrap">
 <table class="crm-table">
     <thead>
         <tr>
-            <th style="width:28px;"><input type="checkbox" onclick="document.querySelectorAll('.inv-check').forEach(c=>c.checked=this.checked)"></th>
+            <th style="width:28px;"><input type="checkbox" id="invSelectAllBox" onclick="document.querySelectorAll('.inv-check').forEach(c=>c.checked=this.checked); invUpdateBulkBar();"></th>
             <th>Invoice No.</th>
             <th>Customer</th>
             <th>Status</th>
@@ -157,7 +165,7 @@ $firstOrder = $invoice->order ?? $invoice->orders()->first();
 $orderRef = $firstOrder?->speedaf_tracking_number ?: ($firstOrder?->order_number ?? '—');
 @endphp
         <tr>
-            <td><input type="checkbox" class="inv-check"></td>
+            <td><input type="checkbox" class="inv-check" value="{{ $invoice->id }}" onchange="invUpdateBulkBar()"></td>
             <td><a href="{{ route('invoices.show', $invoice) }}" class="inv-num">{{ $invoice->invoice_number }}</a></td>
             <td><span class="cust-name">{{ $invoice->customer?->name ?? '—' }}</span></td>
             <td>
@@ -179,6 +187,7 @@ $orderRef = $firstOrder?->speedaf_tracking_number ?: ($firstOrder?->order_number
             <td>
                 <div class="row-actions">
                     <a href="{{ route('invoices.show', $invoice) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
+                    <a href="#" class="icon-btn text-danger" title="Delete" onclick="event.preventDefault(); invDeleteOne({{ $invoice->id }}, '{{ $invoice->invoice_number }}');"><i class="bi bi-trash"></i></a>
                 </div>
             </td>
         </tr>

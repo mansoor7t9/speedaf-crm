@@ -344,8 +344,49 @@ class InvoiceController extends Controller
     public function destroy(Invoice $invoice)
     {
         AuditLog::log('invoice_deleted', $invoice, $invoice->toArray());
+        // Unlink any orders/trackings that pointed at this invoice so they become
+        // billable again, and clean up child rows before removing the invoice itself.
+        \App\Models\Order::where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+        $invoice->items()->delete();
+        $invoice->payments()->delete();
         $invoice->delete();
         return redirect()->route('invoices.index')->with('success', 'Invoice deleted.');
+    }
+
+    /**
+     * Bulk delete invoices selected via checkboxes on the Invoices list.
+     * Unlinks their orders (so those trackings become billable again) and removes
+     * child items/payments before deleting each invoice. Scoped to what the user
+     * is allowed to see, same as the index listing.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'integer|exists:invoices,id',
+        ]);
+
+        $user = auth()->user();
+        $query = Invoice::whereIn('id', $request->ids);
+        if (!$user->seesAllBranches()) $query->where('branch_id', $user->branch_id);
+        if ($user->isSales())          $query->where('created_by', $user->id);
+
+        $invoices = $query->get();
+        $deleted = 0;
+        foreach ($invoices as $invoice) {
+            AuditLog::log('invoice_deleted', $invoice, $invoice->toArray());
+            \App\Models\Order::where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+            $invoice->items()->delete();
+            $invoice->payments()->delete();
+            $invoice->delete();
+            $deleted++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'deleted' => $deleted,
+            'message' => $deleted . ' invoice' . ($deleted === 1 ? '' : 's') . ' deleted.',
+        ]);
     }
 
     public function exportPdf(Invoice $invoice)

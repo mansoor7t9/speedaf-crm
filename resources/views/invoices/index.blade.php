@@ -321,6 +321,52 @@ document.addEventListener('change', function (e) {
 
 window.addEventListener('popstate', function () { ordersAjaxNav(window.location.href); });
 
+// ── Delete (single + bulk) ───────────────────────────────────────
+function invUpdateBulkBar() {
+    const checked = document.querySelectorAll('.inv-check:checked');
+    const bar = document.getElementById('invBulkBar');
+    const countEl = document.getElementById('invBulkCount');
+    if (!bar) return;
+    if (checked.length > 0) {
+        bar.classList.remove('d-none');
+        bar.classList.add('d-flex');
+        countEl.textContent = checked.length;
+    } else {
+        bar.classList.add('d-none');
+        bar.classList.remove('d-flex');
+    }
+    const selectAll = document.getElementById('invSelectAllBox');
+    const all = document.querySelectorAll('.inv-check');
+    if (selectAll) selectAll.checked = all.length > 0 && checked.length === all.length;
+}
+
+function invClearSelection() {
+    document.querySelectorAll('.inv-check').forEach(c => c.checked = false);
+    invUpdateBulkBar();
+}
+
+function invDeleteOne(id, number) {
+    if (!confirm('Delete invoice ' + number + '? This cannot be undone — any linked trackings will become unbilled again.')) return;
+    $.ajax({
+        url: '{{ route("invoices.bulk-delete") }}', method: 'POST',
+        data: { ids: [id] },
+        success: function () { ordersAjaxNav(window.location.href); },
+        error: function (xhr) { alert('Delete failed: ' + (xhr.responseJSON?.message || 'Unknown error')); }
+    });
+}
+
+function invBulkDelete() {
+    const ids = Array.from(document.querySelectorAll('.inv-check:checked')).map(c => c.value);
+    if (!ids.length) return;
+    if (!confirm('Delete ' + ids.length + ' selected invoice(s)? This cannot be undone — any linked trackings will become unbilled again.')) return;
+    $.ajax({
+        url: '{{ route("invoices.bulk-delete") }}', method: 'POST',
+        data: { ids: ids },
+        success: function () { ordersAjaxNav(window.location.href); },
+        error: function (xhr) { alert('Delete failed: ' + (xhr.responseJSON?.message || 'Unknown error')); }
+    });
+}
+
 // ── New Invoice popup ────────────────────────────────────────────
 function openNewInvoiceModal() {
     resetNiForm();

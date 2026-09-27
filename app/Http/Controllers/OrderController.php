@@ -530,8 +530,9 @@ public function show(Order $order)
             } catch (\Exception $e) {}
         }
 
-        // Auto invoice on shipment_inbound
-        if ($newStatus === 'shipment_inbound' && !$order->invoice_id) {
+        // Auto invoice on shipment_inbound — DISABLED per request (2026-09-27): invoices are now
+        // created manually only, once a tracking reaches Karachi Warehouse.
+        if (false && $newStatus === 'shipment_inbound' && !$order->invoice_id) {
             try {
                 $order->load(['customer', 'items']);
                 $settings = \App\Models\InvoiceSetting::getSettings();
@@ -732,8 +733,9 @@ public function show(Order $order)
             'total_amount'            => $totalFreight + floatval($order->customs_charges ?? 0) + floatval($order->handling_charges ?? 0) + floatval($order->delivery_charges ?? 0) + floatval($order->additional_charges ?? 0),
         ]);
 
-        // Auto-generate invoice when China Warehouse
-        if ($newStatus === 'china_warehouse' && !$order->invoice_id) {
+        // Auto-generate invoice when China Warehouse — DISABLED per request (2026-09-27): invoices
+        // are now created manually only, once a tracking reaches Karachi Warehouse.
+        if (false && $newStatus === 'china_warehouse' && !$order->invoice_id) {
             try {
                 $order->load(['customer', 'items']);
                 $settings = InvoiceSetting::getSettings();

@@ -71,6 +71,7 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
 
 <form method="POST" action="{{ route('invoices.settings.update') }}" enctype="multipart/form-data" id="settingsForm">
 @csrf
+@method('PUT')
 <div class="row g-3">
     {{-- LEFT: form tabs --}}
     <div class="col-12 col-xl-7">

@@ -23,6 +23,24 @@
 .preview-table th { background:var(--pv-primary,#ff6a00);color:#fff;font-size:.9em;padding:6px 8px;text-align:left; }
 .preview-table td { padding:6px 8px;font-size:.95em;border-bottom:1px solid #f8fafc; }
 .color-swatch { width:34px;height:34px;border-radius:8px;border:1px solid #e2e8f0;cursor:pointer;flex-shrink:0; }
+.lh-card { border:1.5px solid #ff8300; border-radius:14px; padding:0; overflow:hidden; }
+.lh-card-head { display:flex; justify-content:space-between; align-items:flex-start; padding:20px 20px 0 20px; gap:12px; }
+.lh-icon-badge { width:36px;height:36px;border-radius:9px;background:#ffead9;display:flex;align-items:center;justify-content:center;color:#ff8300;font-size:1rem;flex-shrink:0; }
+.lh-dropzone { display:block;border:1.5px dashed #ff8300; border-radius:10px; background:#f8f6f1; text-align:center; padding:28px 16px; cursor:pointer; transition:.15s; }
+.lh-dropzone:hover, .lh-dropzone.dragover { background:#fff1e6; }
+.lh-dropzone .lh-upload-icon { width:44px;height:44px;border-radius:50%;background:#ffead9;display:flex;align-items:center;justify-content:center;color:#ff8300;font-size:1.2rem;margin:0 auto 10px; }
+.lh-file-row { margin-top:10px;border-radius:8px;background:#e3f8ee;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px; }
+.lh-file-row .lh-file-name { font-size:.78rem;font-weight:700;color:#0a7a4f; }
+.lh-file-row .lh-file-meta { font-size:.68rem;color:#0a7a4f;opacity:.8; }
+.lh-margin-diagram { width:100%;max-width:150px;aspect-ratio:210/297;border:1px solid #e2e8f0;border-radius:4px;position:relative;background:#fff;margin:0 auto;overflow:hidden;}
+.lh-margin-band { position:absolute;background:#ffead9; }
+.lh-margin-content { position:absolute;border:1px dashed #ff8300;display:flex;align-items:center;justify-content:center;font-size:.55rem;font-weight:700;color:#ff8300;text-align:center; }
+.lh-margin-caption { font-size:.68rem;color:#94a3b8;text-align:center;margin-top:8px;line-height:1.4; }
+.lh-margin-input-group { margin-bottom:12px; }
+.lh-margin-input-group label { font-size:.72rem;font-weight:600;color:#334155;display:block;margin-bottom:4px; }
+.lh-margin-input-wrap { position:relative; }
+.lh-margin-input-wrap input { width:100%;font-size:.85rem;font-weight:700;border:1px solid #e2e8f0;border-radius:7px;padding:9px 34px 9px 12px; }
+.lh-margin-input-wrap span { position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.72rem;color:#94a3b8; }
 </style>
 
 @php
@@ -179,31 +197,78 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
                 <div class="col-md-4"><label class="stg-label">Tax Percentage (%)</label><input type="number" step="0.01" name="tax_percentage" class="stg-input" value="{{ $s->tax_percentage ?: 18 }}"></div>
             </div>
 
-            <div class="card" style="border-radius:12px;padding:18px;">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div class="stg-section-title" style="font-size:.88rem;"><i class="bi bi-file-earmark-image me-2" style="color:#ff8300;"></i>Letterhead Template (Letter Pad)</div>
+            <div class="lh-card">
+                <div class="lh-card-head">
+                    <div class="d-flex gap-3">
+                        <div class="lh-icon-badge"><i class="bi bi-file-earmark-image"></i></div>
+                        <div>
+                            <div class="stg-section-title" style="font-size:.92rem;margin-bottom:2px;">Letterhead Template (Letter Pad)</div>
+                            <div style="font-size:.72rem;color:#94a3b8;">Print invoices directly onto your pre-printed letter pad</div>
+                        </div>
+                    </div>
                     <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="letterhead_enabled" value="1" {{ $s->letterhead_enabled?'checked':'' }} style="width:42px;height:22px;"></div>
                 </div>
-                <div class="alert alert-info py-2 px-3 mb-3" style="font-size:.72rem;">
-                    Apna A4 letter pad design upload karein — invoice ka content us ke upar print hoga, is design se match karta hua layout. Recommended size: 2480 × 3508 px (A4 @ 300 DPI).
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="stg-label">Upload Letterhead Image</label>
-                        <input type="file" name="letterhead" class="stg-input" accept="image/png,image/jpeg">
-                        @if($s->letterhead_path)
-                        <div class="mt-2 d-flex align-items-start gap-3">
-                            <img src="{{ asset('storage/'.$s->letterhead_path) }}" style="height:120px;border:1px solid #dee2e6;border-radius:6px;padding:3px;background:#fff;">
-                            <div class="form-check"><input class="form-check-input" type="checkbox" name="remove_letterhead" value="1"><label class="form-check-label text-danger" style="font-size:.72rem;">Remove letterhead</label></div>
-                        </div>
-                        @endif
+
+                <div style="padding:16px 20px 20px 20px;">
+                    <div class="alert alert-info py-2 px-3 mb-3" style="font-size:.72rem;">
+                        Apna A4 letter pad design upload karein — invoice ka content us ke upar print hoga, is design se match karta hua layout. Recommended size: 2480 × 3508 px (A4 @ 300 DPI).
                     </div>
-                    <div class="col-md-6">
-                        <label class="stg-label">Content Margins (mm)</label>
-                        <div class="row g-2">
-                            <div class="col-4"><input type="number" name="letterhead_margin_top" class="stg-input" value="{{ $s->letterhead_margin_top ?? 45 }}" placeholder="Top"></div>
-                            <div class="col-4"><input type="number" name="letterhead_margin_bottom" class="stg-input" value="{{ $s->letterhead_margin_bottom ?? 25 }}" placeholder="Bottom"></div>
-                            <div class="col-4"><input type="number" name="letterhead_margin_x" class="stg-input" value="{{ $s->letterhead_margin_x ?? 12 }}" placeholder="L/R"></div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="stg-label" style="letter-spacing:.03em;text-transform:uppercase;font-size:.68rem;">Upload Letterhead Image</label>
+                            <label class="lh-dropzone" id="lhDropzone" for="lhFileInput">
+                                <div class="lh-upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                                <div style="font-size:.8rem;font-weight:700;color:#0f172a;">Drag &amp; drop your letter pad here</div>
+                                <div style="font-size:.7rem;color:#94a3b8;margin:2px 0 12px;">or click to browse — PNG or JPG, up to 5MB</div>
+                                <span class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:7px;font-size:.74rem;font-weight:700;padding:7px 16px;">Choose File</span>
+                                <input type="file" id="lhFileInput" name="letterhead" accept="image/png,image/jpeg" hidden onchange="lhFileChosen(this)">
+                            </label>
+                            <div class="lh-file-row" id="lhFileRow" style="{{ $s->letterhead_path ? '' : 'display:none;' }}">
+                                <div class="d-flex align-items-center gap-2" style="min-width:0;">
+                                    <i class="bi bi-check-circle-fill" style="color:#0a7a4f;"></i>
+                                    <div style="min-width:0;">
+                                        <div class="lh-file-name text-truncate" id="lhFileName">{{ $s->letterhead_path ? basename($s->letterhead_path) : '' }}</div>
+                                        <div class="lh-file-meta" id="lhFileMeta">Current letterhead</div>
+                                    </div>
+                                </div>
+                                <label style="font-size:.7rem;font-weight:700;color:#dc2626;cursor:pointer;white-space:nowrap;">
+                                    <input type="checkbox" name="remove_letterhead" value="1" style="margin-right:4px;" onchange="lhRemoveToggled(this)"> Remove
+                                </label>
+                            </div>
+                            @if($s->letterhead_path)
+                            <div style="margin-top:10px;"><img src="{{ asset('storage/'.$s->letterhead_path) }}" style="max-height:90px;border:1px solid #e2e8f0;border-radius:6px;padding:3px;background:#fff;"></div>
+                            @endif
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="stg-label" style="letter-spacing:.03em;text-transform:uppercase;font-size:.68rem;">Content Margins (mm)</label>
+                            <div class="d-flex gap-3">
+                                <div style="flex:0 0 130px;">
+                                    <div class="lh-margin-diagram" id="lhDiagram">
+                                        <div class="lh-margin-band" id="lhBandTop" style="top:0;left:0;right:0;"></div>
+                                        <div class="lh-margin-band" id="lhBandBottom" style="bottom:0;left:0;right:0;"></div>
+                                        <div class="lh-margin-band" id="lhBandLeft" style="top:0;bottom:0;left:0;"></div>
+                                        <div class="lh-margin-band" id="lhBandRight" style="top:0;bottom:0;right:0;"></div>
+                                        <div class="lh-margin-content" id="lhContentZone">Content</div>
+                                    </div>
+                                    <div class="lh-margin-caption">Shaded = letter pad header/footer. Content prints only in the white area.</div>
+                                </div>
+                                <div style="flex:1;">
+                                    <div class="lh-margin-input-group">
+                                        <label>Top Margin</label>
+                                        <div class="lh-margin-input-wrap"><input type="number" name="letterhead_margin_top" id="lhMarginTop" value="{{ $s->letterhead_margin_top ?? 45 }}" oninput="lhUpdateDiagram()"><span>mm</span></div>
+                                    </div>
+                                    <div class="lh-margin-input-group">
+                                        <label>Bottom Margin</label>
+                                        <div class="lh-margin-input-wrap"><input type="number" name="letterhead_margin_bottom" id="lhMarginBottom" value="{{ $s->letterhead_margin_bottom ?? 25 }}" oninput="lhUpdateDiagram()"><span>mm</span></div>
+                                    </div>
+                                    <div class="lh-margin-input-group" style="margin-bottom:0;">
+                                        <label>Left / Right Margin</label>
+                                        <div class="lh-margin-input-wrap"><input type="number" name="letterhead_margin_x" id="lhMarginX" value="{{ $s->letterhead_margin_x ?? 12 }}" oninput="lhUpdateDiagram()"><span>mm</span></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -380,5 +445,83 @@ function switchST(el) {
     el.classList.add('active');
     document.querySelector('[data-stp="'+el.dataset.t+'"]').classList.add('active');
 }
+
+function lhUpdateDiagram() {
+    var top = parseFloat(document.getElementById('lhMarginTop').value) || 0;
+    var bottom = parseFloat(document.getElementById('lhMarginBottom').value) || 0;
+    var x = parseFloat(document.getElementById('lhMarginX').value) || 0;
+    var pageW = 210, pageH = 297;
+    var topPct = Math.max(0, Math.min(100, (top / pageH) * 100));
+    var bottomPct = Math.max(0, Math.min(100, (bottom / pageH) * 100));
+    var xPct = Math.max(0, Math.min(50, (x / pageW) * 100));
+
+    var bandTop = document.getElementById('lhBandTop');
+    var bandBottom = document.getElementById('lhBandBottom');
+    var bandLeft = document.getElementById('lhBandLeft');
+    var bandRight = document.getElementById('lhBandRight');
+    var contentZone = document.getElementById('lhContentZone');
+
+    if (bandTop) bandTop.style.height = topPct + '%';
+    if (bandBottom) bandBottom.style.height = bottomPct + '%';
+    if (bandLeft) bandLeft.style.width = xPct + '%';
+    if (bandRight) bandRight.style.width = xPct + '%';
+
+    if (contentZone) {
+        contentZone.style.top = topPct + '%';
+        contentZone.style.bottom = bottomPct + '%';
+        contentZone.style.left = xPct + '%';
+        contentZone.style.right = xPct + '%';
+    }
+}
+
+function lhFileChosen(input) {
+    if (!input.files || !input.files.length) return;
+    var file = input.files[0];
+    var nameEl = document.getElementById('lhFileName');
+    var metaEl = document.getElementById('lhFileMeta');
+    var row = document.getElementById('lhFileRow');
+    if (nameEl) nameEl.textContent = file.name;
+    if (metaEl) metaEl.textContent = (file.size / 1024).toFixed(0) + ' KB — ready to upload';
+    if (row) row.style.display = 'flex';
+}
+
+function lhRemoveToggled(cb) {
+    var row = cb.closest('.lh-file-row');
+    if (cb.checked) {
+        row.style.opacity = '0.5';
+    } else {
+        row.style.opacity = '1';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    lhUpdateDiagram();
+
+    var dropzone = document.getElementById('lhDropzone');
+    var fileInput = document.getElementById('lhFileInput');
+    if (dropzone && fileInput) {
+        ['dragenter', 'dragover'].forEach(function (evt) {
+            dropzone.addEventListener(evt, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(function (evt) {
+            dropzone.addEventListener(evt, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('dragover');
+            });
+        });
+        dropzone.addEventListener('drop', function (e) {
+            var files = e.dataTransfer.files;
+            if (files && files.length) {
+                fileInput.files = files;
+                lhFileChosen(fileInput);
+            }
+        });
+    }
+});
 </script>
 @endpush

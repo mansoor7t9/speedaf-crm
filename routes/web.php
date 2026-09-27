@@ -177,6 +177,19 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {
+        // Maintenance — clears Laravel's compiled Blade view cache. Use this if a view edit
+        // isn't showing up live (stale compiled PHP served instead of the current .blade.php
+        // source) — e.g. a persistent storage/ volume on the host keeping old compiled views
+        // around across deploys.
+        Route::get('/clear-view-cache', function () {
+            $files = glob(storage_path('framework/views/*.php')) ?: [];
+            $cleared = 0;
+            foreach ($files as $f) {
+                if (@unlink($f)) $cleared++;
+            }
+            return response()->json(['success' => true, 'cleared' => $cleared, 'checked_at' => now()->toDateTimeString()]);
+        });
+
         // Diagnostic — confirms the deployed code version and DB seeding state for email statuses
         Route::get('/email-settings-status', function () {
             \App\Models\EmailNotificationSetting::ensureTable();

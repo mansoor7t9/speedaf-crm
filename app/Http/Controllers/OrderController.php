@@ -172,9 +172,14 @@ class OrderController extends Controller
         $additionalCharges = (float) ($request->input('additional_charges', 0));
         $totalAmount       = ($chargeableWeight * $sellRate) + $additionalCharges;
 
+        // Air orders are identified by the CPLE tracking number (PK + year + 4 random
+        // digits, e.g. PK20269675) instead of the old internal SPD-ORD-xxxx number —
+        // same approach Sea orders already use with their C5xxxxxxxxxx number.
+        $cpleTracking = Order::generateCpleTracking($request->shipment_type);
+
         $order = Order::create([
-            'order_number'           => Order::generateNumber(),
-            'cple_tracking_number'   => Order::generateCpleTracking($request->shipment_type),
+            'order_number'           => $cpleTracking,
+            'cple_tracking_number'   => $cpleTracking,
             'customer_id'            => $customerId,
             'customer_reference'     => $request->customer_reference,
             'shipment_type'          => $request->shipment_type,

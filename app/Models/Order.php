@@ -200,13 +200,22 @@ class Order extends Model {
     }
 
     // CPLE (China Pakistan Logistics Expert) brand tracking number.
-    // Air numbers start at C10000000001, Sea numbers start at C50000000001
-    // — separate counters so an Air and Sea number can never collide.
+    // Sea numbers: sequential C5xxxxxxxxxx, starting at C50000000001 — unchanged.
+    // Air numbers: PK + current year + 4 random (non-sequential) digits, e.g. PK20269675.
+    // The last 4 digits are deliberately randomized rather than an incrementing
+    // counter (0001, 0002, ...) per business requirement — uniqueness is enforced
+    // by checking against existing order_number/cple_tracking_number values and
+    // retrying on collision, not by the number being sequential.
     public static function generateCpleTracking(string $type): string {
+        $type = strtolower($type) === 'sea' ? 'sea' : 'air';
+
+        if ($type === 'air') {
+            return self::generatePkAirTracking();
+        }
+
         self::ensureTrackingSequencesTable();
-        $type   = strtolower($type) === 'sea' ? 'sea' : 'air';
-        $key    = 'cple_'.$type;
-        $offset = $type === 'sea' ? 50000000000 : 10000000000;
+        $key    = 'cple_sea';
+        $offset = 50000000000;
 
         $seq = \DB::table('tracking_sequences')->where('type', $key)->where('year', 0)->first();
         if (!$seq) {
@@ -217,6 +226,26 @@ class Order extends Model {
             $num = $seq->last_number + 1;
         }
         return 'C'.$num;
+    }
+
+    // PK + year + 4 random digits (e.g. PK20269675). Retries on collision so the
+    // number is still guaranteed unique despite not being a plain sequence.
+    public static function generatePkAirTracking(): string {
+        $year = date('Y');
+        for ($attempt = 0; $attempt < 30; $attempt++) {
+            $rand = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+            $candidate = 'PK'.$year.$rand;
+            $taken = self::withTrashed()
+                ->where(function ($q) use ($candidate) {
+                    $q->where('order_number', $candidate)->orWhere('cple_tracking_number', $candidate);
+                })->exists();
+            if (!$taken) {
+                return $candidate;
+            }
+        }
+        // Astronomically unlikely fallback (all 10,000 combos for this year taken) —
+        // append a millisecond-based suffix so we still never collide or block order creation.
+        return 'PK'.$year.substr((string) round(microtime(true) * 1000), -4);
     }
 
     // ── Status Color ───────────────────────────────

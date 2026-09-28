@@ -63,7 +63,10 @@ class DashboardController extends Controller
         $airStats = [
             'total'       => (clone $baseAirOrders)->when($dateFrom, $dateFilter)->count(),
             'active'      => (clone $baseAirOrders)->whereNotIn('status',['pending','delivered','cancelled'])->count(),
-            'invoiced'    => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->sum('total_amount'),
+            // Revenue comes straight from the orders themselves (orders.total_amount),
+            // not from invoices — invoices are now created manually/selectively per
+            // order, so summing invoices would undercount real air revenue.
+            'invoiced'    => (clone $baseAirOrders)->sum('total_amount'),
             'outstanding' => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereIn('status',['created','unpaid'])->sum('balance_due'),
             'profit'      => (clone $baseAirOrders)->sum('profit_amount'),
         ];
@@ -84,7 +87,8 @@ class DashboardController extends Controller
         $seaKpis = [
             'total'       => (clone $baseSeaOrders)->when($dateFrom, $dateFilter)->count(),
             'active'      => (clone $baseSeaOrders)->whereNotIn('sea_status',['pending','delivered'])->count(),
-            'invoiced'    => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->sum('total_amount'),
+            // Same reasoning as air above — real order revenue, not invoice revenue.
+            'invoiced'    => (clone $baseSeaOrders)->sum('total_amount'),
             'outstanding' => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereIn('status',['created','unpaid'])->sum('balance_due'),
             'profit'      => (clone $baseSeaOrders)->sum('profit_amount'),
         ];
@@ -306,13 +310,15 @@ class DashboardController extends Controller
                 return ['total' => (float)$total, 'growth' => $pct($thisQ, $lastQ)];
             };
             $services = [
+                // Air/Sea revenue + month-over-month growth now come from the orders'
+                // own total_amount (by order date), not from invoices — see note above.
                 'air' => $svc(
-                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereBetween('invoice_date',[$tmS,$tmE])->sum('total_amount'),
-                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereBetween('invoice_date',[$lmS,$lmE])->sum('total_amount'),
+                    Order::where('shipment_type','air')->whereBetween('created_at',[$tmS,$tmE])->sum('total_amount'),
+                    Order::where('shipment_type','air')->whereBetween('created_at',[$lmS,$lmE])->sum('total_amount'),
                     $airStats['invoiced'] ?? 0),
                 'sea' => $svc(
-                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereBetween('invoice_date',[$tmS,$tmE])->sum('total_amount'),
-                    Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereBetween('invoice_date',[$lmS,$lmE])->sum('total_amount'),
+                    Order::where('shipment_type','sea')->whereBetween('created_at',[$tmS,$tmE])->sum('total_amount'),
+                    Order::where('shipment_type','sea')->whereBetween('created_at',[$lmS,$lmE])->sum('total_amount'),
                     $seaKpis['invoiced'] ?? 0),
                 'customs' => $svc(
                     Order::whereBetween('created_at',[$tmS,$tmE])->sum('customs_charges'),

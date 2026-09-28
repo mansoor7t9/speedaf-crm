@@ -404,6 +404,22 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             return response()->json(['invoice_id' => (int)$invoiceId, 'old_customer_id' => $old, 'new_customer_id' => (int)$customerId]);
         });
 
+        // TEMP diagnostic (safe, read-only, no DB writes): preview a few sample
+        // PK/PKS tracking numbers from the new generator without creating any order.
+        // Remove after verifying the Sep 2026 tracking-number-format change.
+        Route::get('/debug-pk-tracking', function () {
+            return response()->json([
+                'air_samples' => [
+                    \App\Models\Order::generatePkTracking('PK'),
+                    \App\Models\Order::generatePkTracking('PK'),
+                ],
+                'sea_samples' => [
+                    \App\Models\Order::generatePkTracking('PKS'),
+                    \App\Models\Order::generatePkTracking('PKS'),
+                ],
+            ]);
+        });
+
         // Diagnostic: dump the raw pricing fields for specific sea orders (by order_number,
         // cple_tracking_number, or numeric id) to see why Total Amount stayed blank.
         // Usage: /debug-sea-order?codes=C50000000008,SPD-ORD-2026-093,94

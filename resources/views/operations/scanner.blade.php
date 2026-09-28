@@ -87,7 +87,7 @@
 <div class="scn-scan-card">
     <div class="scn-icon-circle"><i class="bi bi-upc-scan"></i></div>
     <div class="scn-input-wrap">
-        <input type="text" id="scnInput" placeholder="Scan or type tracking number... (e.g. C50000000001)" autocomplete="off" autofocus>
+        <input type="text" id="scnInput" placeholder="Scan or type tracking number... (e.g. PKS20269675)" autocomplete="off" autofocus>
         <div class="scn-hint" id="scnHint">Works with any USB/Bluetooth barcode scanner (keyboard-wedge) or manual entry — press Enter to scan</div>
     </div>
 </div>
@@ -117,7 +117,7 @@ function scnSetType(t) {
         scnInput.placeholder = 'Scan or type container number... (e.g. MSKU1234567)';
         document.getElementById('scnHint').textContent = 'Scans every shipment inside this container so you can push them all to the same status at once';
     } else {
-        scnInput.placeholder = 'Scan or type tracking number... (e.g. C50000000001)';
+        scnInput.placeholder = 'Scan or type tracking number... (e.g. PKS20269675)';
         document.getElementById('scnHint').textContent = 'Works with any USB/Bluetooth barcode scanner (keyboard-wedge) or manual entry — press Enter to scan';
     }
     scnInput.focus();

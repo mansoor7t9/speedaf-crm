@@ -200,41 +200,24 @@ class Order extends Model {
     }
 
     // CPLE (China Pakistan Logistics Expert) brand tracking number.
-    // Sea numbers: sequential C5xxxxxxxxxx, starting at C50000000001 — unchanged.
-    // Air numbers: PK + current year + 4 random (non-sequential) digits, e.g. PK20269675.
+    // Air numbers: PK  + current year + 4 random (non-sequential) digits, e.g. PK20269675.
+    // Sea numbers: PKS + current year + 4 random (non-sequential) digits, e.g. PKS20269675.
     // The last 4 digits are deliberately randomized rather than an incrementing
     // counter (0001, 0002, ...) per business requirement — uniqueness is enforced
     // by checking against existing order_number/cple_tracking_number values and
     // retrying on collision, not by the number being sequential.
     public static function generateCpleTracking(string $type): string {
         $type = strtolower($type) === 'sea' ? 'sea' : 'air';
-
-        if ($type === 'air') {
-            return self::generatePkAirTracking();
-        }
-
-        self::ensureTrackingSequencesTable();
-        $key    = 'cple_sea';
-        $offset = 50000000000;
-
-        $seq = \DB::table('tracking_sequences')->where('type', $key)->where('year', 0)->first();
-        if (!$seq) {
-            \DB::table('tracking_sequences')->insert(['type' => $key, 'year' => 0, 'last_number' => $offset + 1]);
-            $num = $offset + 1;
-        } else {
-            \DB::table('tracking_sequences')->where('type', $key)->where('year', 0)->increment('last_number');
-            $num = $seq->last_number + 1;
-        }
-        return 'C'.$num;
+        return $type === 'sea' ? self::generatePkTracking('PKS') : self::generatePkTracking('PK');
     }
 
-    // PK + year + 4 random digits (e.g. PK20269675). Retries on collision so the
-    // number is still guaranteed unique despite not being a plain sequence.
-    public static function generatePkAirTracking(): string {
+    // PK/PKS + year + 4 random digits (e.g. PK20269675 / PKS20269675). Retries on
+    // collision so the number is still guaranteed unique despite not being a plain sequence.
+    public static function generatePkTracking(string $prefix): string {
         $year = date('Y');
         for ($attempt = 0; $attempt < 30; $attempt++) {
             $rand = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
-            $candidate = 'PK'.$year.$rand;
+            $candidate = $prefix.$year.$rand;
             $taken = self::withTrashed()
                 ->where(function ($q) use ($candidate) {
                     $q->where('order_number', $candidate)->orWhere('cple_tracking_number', $candidate);
@@ -245,7 +228,12 @@ class Order extends Model {
         }
         // Astronomically unlikely fallback (all 10,000 combos for this year taken) —
         // append a millisecond-based suffix so we still never collide or block order creation.
-        return 'PK'.$year.substr((string) round(microtime(true) * 1000), -4);
+        return $prefix.$year.substr((string) round(microtime(true) * 1000), -4);
+    }
+
+    // Kept for backward compatibility with any external caller expecting the old name.
+    public static function generatePkAirTracking(): string {
+        return self::generatePkTracking('PK');
     }
 
     // ── Status Color ───────────────────────────────

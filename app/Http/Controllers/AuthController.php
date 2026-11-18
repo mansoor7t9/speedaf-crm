@@ -38,17 +38,28 @@ class AuthController extends Controller
             'password' => 'required|min:6',
         ]);
 
+        // Brute-force protection: max 5 failed attempts per email+IP per minute.
+        $throttleKey = \Illuminate\Support\Str::lower((string) $request->email) . '|' . $request->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            return back()->withErrors(['email' => "Too many login attempts. Please try again in {$seconds} seconds."])->withInput($request->only('email'));
+        }
+
         $user = User::where('email', $request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
-            return back()->withErrors(['email' => 'Invalid credentials.'])->withInput();
+            \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
+            return back()->withErrors(['email' => 'Invalid credentials.'])->withInput($request->only('email'));
         }
 
-        if (!$user->isActive()) {
+        if (!$user->isActive() || $user->account_locked) {
             return back()->withErrors(['email' => 'Your account has been suspended. Contact admin.']);
         }
 
+        \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
         Auth::login($user, $request->boolean('remember'));
+        // New session id on login — prevents session fixation.
+        $request->session()->regenerate();
 
         $user->update([
             'last_login_at' => now(),
@@ -83,9 +94,14 @@ class AuthController extends Controller
             'avatar' => 'nullable|image|max:2048',
         ]);
 
-        $data = $request->only('name', 'phone');
+        // The users table stores these as `mobile` / `profile_photo` — the old
+        // `phone` / `avatar` keys weren't fillable, so they were silently dropped.
+        $data = ['name' => $request->name];
+        if ($request->has('phone')) {
+            $data['mobile'] = $request->phone;
+        }
         if ($request->hasFile('avatar')) {
-            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $data['profile_photo'] = $request->file('avatar')->store('avatars', 'public');
         }
         $user->update($data);
         AuditLog::log('profile_updated', $user);

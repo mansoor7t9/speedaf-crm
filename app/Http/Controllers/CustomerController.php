@@ -120,6 +120,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
+        $this->authorizeRecord($customer);
         $customer->load(['inquiries.assignedTo', 'quotations', 'shipments', 'assignedTo', 'orders.items']);
         $employees = User::where('status', 'active')->get();
         return view('customers.show', compact('customer', 'employees'));
@@ -127,12 +128,14 @@ class CustomerController extends Controller
 
     public function edit(Customer $customer)
     {
+        $this->authorizeRecord($customer);
         $employees = User::where('status', 'active')->get();
         return view('customers.edit', compact('customer', 'employees'));
     }
 
     public function update(Request $request, Customer $customer)
     {
+        $this->authorizeRecord($customer);
         $data = $this->validatedData($request);
 
         $old = $customer->toArray();
@@ -144,6 +147,7 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer)
     {
+        $this->authorizeRecord($customer);
         AuditLog::log('customer_deleted', $customer, $customer->toArray());
         $customer->delete();
         return redirect()->route('customers.index')->with('success', 'Customer deleted.');

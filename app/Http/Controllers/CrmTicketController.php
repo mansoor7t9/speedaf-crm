@@ -140,7 +140,7 @@ class CrmTicketController extends Controller
             'message'     => 'required|string',
             'new_status'  => 'nullable|string',
             'is_internal' => 'nullable|boolean',
-            'attachment'  => 'nullable|file|max:5120',
+            'attachment'  => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx,csv,txt|max:5120',
         ]);
 
         $user      = auth()->user();

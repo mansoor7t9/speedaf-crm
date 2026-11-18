@@ -11,6 +11,7 @@ class CustomerExportController extends Controller
     // ── Excel Export ───────────────────────────────
     public function exportExcel(Customer $customer, Request $request)
     {
+        $this->authorizeRecord($customer);
         $type = $request->get('type', 'orders');
         $customer->load(['orders.items', 'inquiries', 'quotations']);
 
@@ -97,6 +98,7 @@ class CustomerExportController extends Controller
     // ── PDF Export ─────────────────────────────────
     public function exportPdf(Customer $customer, Request $request)
     {
+        $this->authorizeRecord($customer);
         $type = $request->get('type', 'orders');
         $customer->load(['orders.items', 'inquiries', 'quotations']);
 

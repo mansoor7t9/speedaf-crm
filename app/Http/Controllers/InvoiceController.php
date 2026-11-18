@@ -284,6 +284,7 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->load(['customer', 'items', 'payments.createdBy', 'createdBy']);
         $settings = InvoiceSetting::getSettings();
         return view('invoices.show', compact('invoice', 'settings'));
@@ -291,6 +292,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->load(['items', 'customer']);
         $customers  = Customer::where('status', 'active')->get();
         $shipments  = Shipment::with('customer')->get();
@@ -301,6 +303,7 @@ class InvoiceController extends Controller
 
     public function update(Request $request, Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $request->validate([
             'customer_id'  => 'required|exists:customers,id',
             'invoice_date' => 'required|date',
@@ -345,6 +348,7 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         AuditLog::log('invoice_deleted', $invoice, $invoice->toArray());
         // Unlink any orders/trackings that pointed at this invoice so they become
         // billable again, and clean up child rows before removing the invoice itself.
@@ -393,6 +397,7 @@ class InvoiceController extends Controller
 
     public function exportPdf(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->load(['customer', 'items', 'payments', 'createdBy', 'order.branch', 'order.assignedTo']);
         $settings = InvoiceSetting::getSettings();
         $siteCode = $invoice->order?->branch?->code ?? \App\Models\Branch::find($invoice->branch_id)?->code ?? 'HQ';
@@ -403,6 +408,7 @@ class InvoiceController extends Controller
 
     public function addPayment(Request $request, Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $request->validate([
             'amount'         => 'required|numeric|min:0.01',
             'payment_method' => 'required|in:cash,bank_transfer,jazzcash,easypaisa,cheque,other',
@@ -434,6 +440,7 @@ class InvoiceController extends Controller
 
     public function updateStatus(Request $request, Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $request->validate(['status' => 'required|in:draft,sent,paid,partial,overdue,cancelled']);
         $old = $invoice->status;
         $invoice->update(['status' => $request->status]);
@@ -493,6 +500,7 @@ class InvoiceController extends Controller
 
         // Handle logo upload
         if ($request->hasFile('logo')) {
+            $request->validate(['logo' => 'image|mimes:jpg,jpeg,png,webp|max:2048']);
             $file = $request->file('logo');
             $path = $file->store('invoice-logos', 'public');
             $data['logo_path'] = $path;
@@ -547,6 +555,7 @@ class InvoiceController extends Controller
 
     public function toggleRecurring(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->update(['is_recurring' => !$invoice->is_recurring]);
         return back()->with('success', $invoice->is_recurring ? 'Marked as recurring invoice.' : 'Removed from recurring invoices.');
     }

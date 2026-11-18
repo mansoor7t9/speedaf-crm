@@ -156,7 +156,7 @@ class SeaCostingController extends Controller
             'items.*.purpose_of_use'  => 'nullable|string|max:150',
             'items.*.material'        => 'nullable|string|max:150',
             'items.*.packing_list'    => 'nullable|file|mimes:pdf,xlsx,xls,jpg,jpeg,png|max:10240',
-            'items.*.product_picture' => 'nullable|image|max:5120',
+            'items.*.product_picture' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         $totalQuantity = collect($request->items)->sum('quantity');

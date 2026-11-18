@@ -266,6 +266,7 @@ class SeaOrderController extends Controller
 
     public function show(Order $sea)
     {
+        $this->authorizeRecord($sea);
         Order::ensureSelfReceiveColumns();
         try {
             $sea->load(['customer','items','history.changedBy','assignedTo']);
@@ -280,6 +281,7 @@ class SeaOrderController extends Controller
 
     public function undoStatus(Order $sea)
     {
+        $this->authorizeRecord($sea);
         $last = DB::table('order_history')
             ->where('order_id', $sea->id)
             ->orderByDesc('id')
@@ -307,6 +309,7 @@ class SeaOrderController extends Controller
 
     public function destroy(Order $sea)
     {
+        $this->authorizeRecord($sea);
         try {
             if ($sea->invoice_id) {
                 InvoiceItem::where('invoice_id', $sea->invoice_id)->delete();
@@ -323,6 +326,7 @@ class SeaOrderController extends Controller
 
     public function edit(Order $sea)
     {
+        $this->authorizeRecord($sea);
         $customers = Customer::where('status','active')->get();
         $employees = User::where('status','active')->get();
         return view('sea.edit', compact('sea','customers','employees'));
@@ -330,6 +334,7 @@ class SeaOrderController extends Controller
 
     public function update(Request $request, Order $sea)
     {
+        $this->authorizeRecord($sea);
         Order::ensureShipperColumns();
         Order::ensureChargeUnitColumn();
 
@@ -374,6 +379,7 @@ class SeaOrderController extends Controller
 
     public function recalcTotals(Order $sea)
     {
+        $this->authorizeRecord($sea);
         // Sea freight is usually driven by per-item freight_amount (set by the bulk-scan
         // loading flow), not the order-level rate_per_kg that Order::recalculateTotals()
         // assumes — prefer the item sum when it's present, since that's what's actually
@@ -402,6 +408,7 @@ class SeaOrderController extends Controller
 
     public function updateStatus(Request $request, Order $sea)
     {
+        $this->authorizeRecord($sea);
         $request->validate(['status' => 'required|string']);
         $newStatus = $request->status;
         $old       = \DB::table('orders')->where('id', $sea->id)->value('sea_status') ?? 'pending';
@@ -453,6 +460,7 @@ class SeaOrderController extends Controller
         $updateData = array_merge(['sea_status' => $newStatus], $selfReceiveData);
 
         if ($request->hasFile('packing_list')) {
+            $request->validate(['packing_list' => 'file|mimes:pdf,xlsx,xls,csv,jpg,jpeg,png|max:10240']);
             $path = $request->file('packing_list')->store('packing-lists', 'public');
             $updateData['packing_list_path'] = $path;
         }

@@ -19,7 +19,7 @@ class SettingsController extends Controller {
 
     public function updateBranding(Request $request) {
         $request->validate([
-            'app_logo'    => 'nullable|image|mimes:jpg,jpeg,png,svg|max:2048',
+            'app_logo'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'login_bg'    => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
             'login_headline' => 'nullable|string|max:60',
             'login_subtext'  => 'nullable|string|max:200',

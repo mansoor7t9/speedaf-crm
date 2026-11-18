@@ -153,6 +153,7 @@ class ExpenseController extends Controller
         }
 
         if ($request->hasFile('receipt')) {
+            $request->validate(['receipt' => 'file|mimes:jpg,jpeg,png,webp,pdf|max:10240']);
             $path = $request->file('receipt')->store('expense-receipts', 'public');
             $data['receipt_path'] = $path;
         }
@@ -168,6 +169,7 @@ class ExpenseController extends Controller
 
     public function approve(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         if (!auth()->user()->canViewAllData()) {
             return response()->json(['success'=>false,'error'=>'Not authorized!'], 403);
         }
@@ -183,6 +185,7 @@ class ExpenseController extends Controller
 
     public function reject(Request $request, Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         if (!auth()->user()->canViewAllData()) {
             return response()->json(['success'=>false,'error'=>'Not authorized!'], 403);
         }
@@ -199,6 +202,7 @@ class ExpenseController extends Controller
 
     public function edit(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         $user = auth()->user();
 
         // Office boy / non-admin can't edit approved expenses, or expenses not their own
@@ -217,6 +221,7 @@ class ExpenseController extends Controller
 
     public function update(Request $request, Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         $user = auth()->user();
 
         if (!$user->canViewAllData()) {
@@ -231,6 +236,7 @@ class ExpenseController extends Controller
         $data = $request->only(['type','category','employee_id','amount','expense_date','description','payment_method']);
 
         if ($request->hasFile('receipt')) {
+            $request->validate(['receipt' => 'file|mimes:jpg,jpeg,png,webp,pdf|max:10240']);
             $path = $request->file('receipt')->store('expense-receipts', 'public');
             $data['receipt_path'] = $path;
         }
@@ -242,6 +248,7 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         $user = auth()->user();
 
         if (!$user->canViewAllData()) {
@@ -260,19 +267,24 @@ class ExpenseController extends Controller
     // ── CASH ADVANCES (admin gives money to office boy) ──────────
     public function advances(Request $request)
     {
-        $query = CashAdvance::with(['employee','givenBy']);
+        $user  = auth()->user();
+        $query = CashAdvance::with(['employee','givenBy'])
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id));
         if ($e = $request->get('employee_id')) $query->where('employee_id', $e);
 
         $advances  = $query->latest('advance_date')->paginate(20)->withQueryString();
         $employees = User::where('status','active')->orderBy('name')->get();
 
-        $totalAdvances = CashAdvance::sum('amount');
+        $totalAdvances = CashAdvance::when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))->sum('amount');
 
         return view('expenses.advances', compact('advances','employees','totalAdvances'));
     }
 
     public function storeAdvance(Request $request)
     {
+        // Only management/finance hand out cash advances — an office boy must not be able to
+        // record advances to himself.
+        abort_unless(auth()->user()->canViewAllData(), 403);
         $request->validate([
             'employee_id'  => 'required|exists:users,id',
             'amount'       => 'required|numeric|min:0.01',
@@ -293,6 +305,8 @@ class ExpenseController extends Controller
 
     public function toggleRecurring(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
+        abort_unless(auth()->user()->canViewAllData(), 403);
         $expense->update(['is_recurring' => !$expense->is_recurring]);
         return back()->with('success', $expense->is_recurring ? 'Marked as recurring expense.' : 'Removed from recurring expenses.');
     }
@@ -328,6 +342,7 @@ class ExpenseController extends Controller
 
     public function storeBudget(Request $request)
     {
+        abort_unless(auth()->user()->canViewAllData(), 403);
         $request->validate(['category' => 'required|string', 'monthly_limit' => 'required|numeric|min:0']);
         ExpenseBudget::updateOrCreate(
             ['category' => $request->category, 'branch_id' => null],
@@ -359,6 +374,8 @@ class ExpenseController extends Controller
 
     public function destroyAdvance(CashAdvance $advance)
     {
+        abort_unless(auth()->user()->canViewAllData(), 403);
+        $this->authorizeRecord($advance, false);
         $advance->delete();
         return response()->json(['success' => true]);
     }

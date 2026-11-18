@@ -697,7 +697,9 @@ body {
                     </div>
                 </li>
                 <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
+                @if(auth()->user()->isAdmin() || auth()->user()->isFinance() || auth()->user()->isFinanceDept())
                 <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>
+                @endif
                 <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>
                 <li>
                     <a class="dropdown-item text-danger" href="{{ route('logout') }}"

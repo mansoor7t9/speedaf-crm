@@ -267,6 +267,7 @@ class OrderController extends Controller
 
 public function show(Order $order)
     {
+        $this->authorizeRecord($order);
         $order->load(['customer', 'items', 'history.changedBy', 'assignedTo', 'createdBy', 'invoice']);
         if ($order->total_amount == 0 && $order->items->count() > 0) $order->recalculateTotals();
         return view('orders.show', compact('order'));
@@ -274,6 +275,7 @@ public function show(Order $order)
 
     public function edit(Order $order)
     {
+        $this->authorizeRecord($order);
         $order->load('items');
         $customers = Customer::where('status', 'active')->get();
         $employees = User::where('status', 'active')->get();
@@ -282,6 +284,7 @@ public function show(Order $order)
 
     public function update(Request $request, Order $order)
     {
+        $this->authorizeRecord($order);
         Order::ensureShipperColumns();
         $order->update($request->only([
             'customer_id','shipment_type','origin_city','destination_city',
@@ -334,6 +337,7 @@ public function show(Order $order)
 
     public function destroy(Order $order)
     {
+        $this->authorizeRecord($order);
         try {
             // Delete related records first
             $order->items()->delete();
@@ -364,6 +368,7 @@ public function show(Order $order)
 
     public function undoStatus(Request $request, Order $order)
     {
+        $this->authorizeRecord($order);
         // Get last 2 history entries
         $history = \App\Models\OrderHistory::where('order_id', $order->id)
             ->latest()->limit(2)->get();
@@ -405,6 +410,7 @@ public function show(Order $order)
 
     public function updateStatus(Request $request, Order $order)
     {
+        $this->authorizeRecord($order);
         $request->validate(['status' => 'required|string']);
 
         $newStatus = $request->status;
@@ -630,6 +636,8 @@ public function show(Order $order)
 
     public function assignTracking(Request $request, Order $order, OrderItem $item)
     {
+        $this->authorizeRecord($order);
+        abort_unless((int) $item->order_id === (int) $order->id, 404);
         $request->validate(['speedaf_tracking_number' => 'required|string|max:50']);
 
         $tracking = $request->speedaf_tracking_number === 'AUTO'
@@ -664,12 +672,14 @@ public function show(Order $order)
 
     public function recordPayment(Request $request, Order $order)
     {
+        $this->authorizeRecord($order);
         $order->update(['payment_received' => true, 'payment_received_at' => now()]);
         return response()->json(['success' => true, 'message' => 'Payment recorded!']);
     }
 
     public function addItem(Request $request, Order $order)
     {
+        $this->authorizeRecord($order);
         $request->validate(['product_name' => 'required|string']);
         $item = OrderItem::create([
             'order_id'              => $order->id,
@@ -685,18 +695,22 @@ public function show(Order $order)
 
     public function removeItem(Order $order, OrderItem $item)
     {
+        $this->authorizeRecord($order);
+        abort_unless((int) $item->order_id === (int) $order->id, 404);
         $item->delete();
         return response()->json(['success' => true]);
     }
 
     public function chinaReceiveForm(Order $order)
     {
+        $this->authorizeRecord($order);
         $order->load(['customer', 'items']);
         return view('orders.china_receive', compact('order'));
     }
 
     public function chinaReceiveConfirm(Request $request, Order $order)
     {
+        $this->authorizeRecord($order);
         $order->load('items');
         $totalActual = 0; $totalChargeable = 0; $totalCbm = 0; $totalFreight = 0;
 
@@ -803,6 +817,7 @@ public function show(Order $order)
 
     public function generateInvoice(Order $order)
     {
+        $this->authorizeRecord($order);
         if ($order->invoice_id) {
             return redirect()->route('invoices.show', $order->invoice_id)->with('info', 'Invoice already exists.');
         }

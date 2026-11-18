@@ -344,10 +344,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::post('/invoices/{invoice}/toggle-recurring', [InvoiceController::class, 'toggleRecurring'])->name('invoices.toggle-recurring');
     Route::get('/invoices-recurring', [InvoiceController::class, 'recurringIndex'])->name('invoices.recurring');
     Route::get('/credit-notes', [InvoiceController::class, 'creditNotesIndex'])->name('credit-notes.index');
-    Route::post('/credit-notes', [InvoiceController::class, 'creditNotesStore'])->name('credit-notes.store');
-    Route::get('/invoice-settings', [InvoiceController::class, 'settingsIndex'])->name('invoices.settings');
-    Route::get('/invoice-settings/sample', [InvoiceController::class, 'settingsDownloadSample'])->name('invoices.settings.sample');
-    Route::put('/invoice-settings', [InvoiceController::class, 'settingsUpdate'])->name('invoices.settings.update');    
+    // Invoice settings hold the company bank details printed on every invoice —
+    // admin/finance only (the nav already hides them from everyone else).
+    Route::middleware('can.role:admin,finance')->group(function () {
+        Route::get('/invoice-settings', [InvoiceController::class, 'settingsIndex'])->name('invoices.settings');
+        Route::get('/invoice-settings/sample', [InvoiceController::class, 'settingsDownloadSample'])->name('invoices.settings.sample');
+        Route::put('/invoice-settings', [InvoiceController::class, 'settingsUpdate'])->name('invoices.settings.update');
+        Route::post('/credit-notes', [InvoiceController::class, 'creditNotesStore'])->name('credit-notes.store');
+    });
 
 // Orders
     Route::resource('orders', OrderController::class);
@@ -493,16 +497,19 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::get('/', [\App\Http\Controllers\EmailController::class, 'index'])->name('index');
         Route::get('/export', [\App\Http\Controllers\EmailController::class, 'export'])->name('export');
         Route::get('/settings', [\App\Http\Controllers\EmailController::class, 'settings'])->name('settings');
-        Route::post('/settings', [\App\Http\Controllers\EmailController::class, 'updateSettings'])->name('settings.update');
-        Route::post('/settings/{setting}/toggle', [\App\Http\Controllers\EmailController::class, 'toggleSetting'])->name('settings.toggle');
-        Route::post('/settings/{setting}/reset', [\App\Http\Controllers\EmailController::class, 'resetSetting'])->name('settings.reset');
-        Route::post('/logo', [\App\Http\Controllers\EmailController::class, 'updateLogo'])->name('logo');
+        // Customer-facing email templates: only admins may change them.
+        Route::middleware('can.role:admin')->group(function () {
+            Route::post('/settings', [\App\Http\Controllers\EmailController::class, 'updateSettings'])->name('settings.update');
+            Route::post('/settings/{setting}/toggle', [\App\Http\Controllers\EmailController::class, 'toggleSetting'])->name('settings.toggle');
+            Route::post('/settings/{setting}/reset', [\App\Http\Controllers\EmailController::class, 'resetSetting'])->name('settings.reset');
+            Route::post('/logo', [\App\Http\Controllers\EmailController::class, 'updateLogo'])->name('logo');
+        });
     });
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsAppInboxController::class, 'index'])->name('index');
         Route::get('/analytics', [\App\Http\Controllers\WhatsAppInboxController::class, 'analytics'])->name('analytics');
         Route::get('/settings', [\App\Http\Controllers\WhatsAppInboxController::class, 'settings'])->name('settings');
-        Route::post('/settings', [\App\Http\Controllers\WhatsAppInboxController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/settings', [\App\Http\Controllers\WhatsAppInboxController::class, 'updateSettings'])->name('settings.update')->middleware('can.role:admin');
         Route::get('/canned-replies', [\App\Http\Controllers\WhatsAppInboxController::class, 'cannedReplies'])->name('canned-replies');
         Route::post('/canned-replies', [\App\Http\Controllers\WhatsAppInboxController::class, 'storeCannedReply'])->name('canned-replies.store');
         Route::delete('/canned-replies/{cannedReply}', [\App\Http\Controllers\WhatsAppInboxController::class, 'deleteCannedReply'])->name('canned-replies.delete');

@@ -65,6 +65,7 @@ class WhatsAppInboxController extends Controller
 
     public function send(Request $request, WhatsappConversation $conversation, WhatsAppService $whatsapp)
     {
+        $this->authorizeRecord($conversation, false);
         $request->validate(['message' => 'required|string|max:4096']);
 
         $whatsapp->sendText($conversation, $request->message, auth()->id());
@@ -78,6 +79,7 @@ class WhatsAppInboxController extends Controller
 
     public function assign(Request $request, WhatsappConversation $conversation)
     {
+        $this->authorizeRecord($conversation, false);
         $request->validate(['assigned_to' => 'required|exists:users,id']);
         $conversation->update(['assigned_to' => $request->assigned_to]);
         return back()->with('success', 'Conversation assigned!');
@@ -85,6 +87,7 @@ class WhatsAppInboxController extends Controller
 
     public function updateStatus(Request $request, WhatsappConversation $conversation)
     {
+        $this->authorizeRecord($conversation, false);
         $request->validate(['status' => 'required|in:open,pending,closed']);
         $conversation->update(['status' => $request->status]);
         return back()->with('success', 'Conversation status updated!');
@@ -92,6 +95,7 @@ class WhatsAppInboxController extends Controller
 
     public function linkCustomer(Request $request, WhatsappConversation $conversation)
     {
+        $this->authorizeRecord($conversation, false);
         $request->validate(['customer_id' => 'required|exists:customers,id']);
         $customer = \App\Models\Customer::find($request->customer_id);
         $conversation->update(['customer_id' => $customer->id, 'customer_name' => $conversation->customer_name ?: $customer->name]);
@@ -101,6 +105,7 @@ class WhatsAppInboxController extends Controller
     // ── Tags ─────────────────────────────────────────────
     public function toggleTag(Request $request, WhatsappConversation $conversation)
     {
+        $this->authorizeRecord($conversation, false);
         $request->validate(['tag_id' => 'required|exists:whatsapp_tags,id']);
         if ($conversation->tags()->where('tag_id', $request->tag_id)->exists()) {
             $conversation->tags()->detach($request->tag_id);
@@ -135,6 +140,7 @@ class WhatsAppInboxController extends Controller
 
     public function deleteCannedReply(\App\Models\WhatsappCannedReply $cannedReply)
     {
+        abort_unless(auth()->user()->isAdmin() || (int) $cannedReply->created_by === (int) auth()->id(), 403);
         $cannedReply->delete();
         return back()->with('success', 'Canned reply deleted!');
     }
@@ -142,6 +148,7 @@ class WhatsAppInboxController extends Controller
     // ── Internal Notes ───────────────────────────────────
     public function addNote(Request $request, WhatsappConversation $conversation)
     {
+        $this->authorizeRecord($conversation, false);
         $request->validate(['note' => 'required|string|max:2000']);
         \App\Models\WhatsappNote::create([
             'conversation_id' => $conversation->id, 'note' => $request->note, 'created_by' => auth()->id(),

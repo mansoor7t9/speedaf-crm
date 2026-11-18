@@ -75,6 +75,7 @@
         <div class="card-body p-0" id="itemsContainer">
             @foreach($sea->items as $i => $item)
             <div class="d-flex gap-2 align-items-center px-4 py-2 border-bottom item-row">
+                <input type="hidden" name="items[{{ $i }}][id]" value="{{ $item->id }}">
                 <div style="flex:3;"><input type="text" name="items[{{ $i }}][product_name]" class="form-control form-control-sm" value="{{ $item->product_name }}" required></div>
                 <div style="flex:2;"><input type="text" name="items[{{ $i }}][china_tracking_number]" class="form-control form-control-sm" value="{{ $item->china_tracking_number }}" placeholder="CN tracking"></div>
                 <div style="width:28px;"><button type="button" onclick="removeItem(this)" style="width:26px;height:26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;"><i class="bi bi-x"></i></button></div>

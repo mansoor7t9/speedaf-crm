@@ -46,7 +46,7 @@ class OrderController extends Controller
         if ($f = $request->get('date_from'))     $query->whereDate('created_at', '>=', $f);
         if ($f = $request->get('date_to'))       $query->whereDate('created_at', '<=', $f);
         if ($f = $request->get('employee_id'))   $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
-        $sort = $request->get('sort', 'desc');
+        $sort = $request->get('sort') === 'asc' ? 'asc' : 'desc'; // anything else threw a 500
         $query->orderBy('created_at', $sort);
 
         // Stats use same base query (without status filter)
@@ -90,7 +90,7 @@ class OrderController extends Controller
 
         $perPage = (int) $request->get('per_page', 20);
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
-        $orders = $query->latest()->paginate($perPage)->withQueryString();
+        $orders = $query->paginate($perPage)->withQueryString();
         // Recalculate totals for orders with zero amount
         foreach ($orders as $o) {
             if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
@@ -286,6 +286,10 @@ public function show(Order $order)
     {
         $this->authorizeRecord($order);
         Order::ensureShipperColumns();
+        $request->validate([
+            'customer_id' => 'sometimes|exists:customers,id',
+            'assigned_to' => 'nullable|exists:users,id',
+        ]);
         $order->update($request->only([
             'customer_id','shipment_type','origin_city','destination_city',
             'cargo_description','special_instructions',
@@ -338,26 +342,27 @@ public function show(Order $order)
     public function destroy(Order $order)
     {
         $this->authorizeRecord($order);
+        $blocked = null;
         try {
-            // Delete related records first
-            $order->items()->delete();
-            try { $order->history()->delete(); } catch(\Exception $e) {}
-            // Delete associated invoice
-            if ($order->invoice_id) {
-                try {
-                    $invoice = \App\Models\Invoice::find($order->invoice_id);
-                    if ($invoice) {
-                        $invoice->items()->delete();
-                        $invoice->delete();
-                    }
-                } catch(\Exception $e) {}
-            }
-            $order->delete();
-        } catch(\Exception $e) {
+            \DB::transaction(function () use ($order, &$blocked) {
+                $blocked = $order->releaseInvoiceForDeletion();
+                if ($blocked) {
+                    return;
+                }
+                $order->items()->delete();
+                $order->history()->delete();
+                $order->delete();
+            });
+        } catch (\Exception $e) {
+            report($e);
+            $blocked = 'Could not delete this order. Please try again.';
+        }
+
+        if ($blocked) {
             if (request()->ajax()) {
-                return response()->json(['success'=>false,'message'=>$e->getMessage()], 500);
+                return response()->json(['success' => false, 'message' => $blocked], 422);
             }
-            return back()->with('error', 'Could not delete: ' . $e->getMessage());
+            return back()->with('error', $blocked);
         }
 
         if (request()->ajax()) {
@@ -411,7 +416,10 @@ public function show(Order $order)
     public function updateStatus(Request $request, Order $order)
     {
         $this->authorizeRecord($order);
-        $request->validate(['status' => 'required|string']);
+        $request->validate(['status' => ['required', 'string', \Illuminate\Validation\Rule::in([
+            'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport', 'flight_departed',
+            'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered', 'cancelled',
+        ])]]);
 
         $newStatus = $request->status;
         $old       = $order->status;
@@ -714,7 +722,7 @@ public function show(Order $order)
         $order->load('items');
         $totalActual = 0; $totalChargeable = 0; $totalCbm = 0; $totalFreight = 0;
 
-        foreach ($request->items as $itemId => $data) {
+        foreach ((array) $request->items as $itemId => $data) {
             $item = $order->items->find($itemId);
             if (!$item) continue;
             $l = $data['length_cm'] ?? 0; $w = $data['width_cm'] ?? 0; $h = $data['height_cm'] ?? 0;

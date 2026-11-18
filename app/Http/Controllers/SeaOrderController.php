@@ -27,6 +27,19 @@ class SeaOrderController extends Controller
         'delivered'        => ['label'=>'Delivered',                        'color'=>'success',   'step'=>8],
     ];
 
+    // sea_status → unified orders.status (used by invoicing, dashboards, bulk scan)
+    public static $statusMap = [
+        'pending'          => 'pending',
+        'inbound'          => 'shipment_inbound',
+        'loading'          => 'clearance_in_process',
+        'arrived'          => 'customs',
+        'customs'          => 'customs',
+        'khi_warehouse'    => 'khi_warehouse',
+        'payment_received' => 'payment_received',
+        'last_mile'        => 'departed_for_tcs',
+        'delivered'        => 'delivered',
+    ];
+
     public static function nextSeaStatus(string $current): ?string
     {
         $flow = [
@@ -292,7 +305,16 @@ class SeaOrderController extends Controller
         }
 
         $prevStatus = $last->old_status;
-        DB::table('orders')->where('id', $sea->id)->update(['sea_status' => $prevStatus]);
+        if (!$prevStatus) {
+            return response()->json(['success'=>false,'error'=>'Cannot undo - no previous status found!'], 422);
+        }
+        // Keep the unified `status` column in step with sea_status — invoicing, dashboards
+        // and the 'unbilled trackings' list all read `status`. Undo used to leave it on the
+        // newer value (e.g. still billable as khi_warehouse after reverting to customs).
+        DB::table('orders')->where('id', $sea->id)->update([
+            'sea_status' => $prevStatus,
+            'status'     => self::$statusMap[$prevStatus] ?? 'pending',
+        ]);
         DB::table('order_history')->where('id', $last->id)->delete();
 
         DB::table('order_history')->insert([
@@ -310,18 +332,25 @@ class SeaOrderController extends Controller
     public function destroy(Order $sea)
     {
         $this->authorizeRecord($sea);
+        $blocked = null;
         try {
-            if ($sea->invoice_id) {
-                InvoiceItem::where('invoice_id', $sea->invoice_id)->delete();
-                Invoice::where('id', $sea->invoice_id)->delete();
-            }
-            $sea->items()->delete();
-            DB::table('order_history')->where('order_id', $sea->id)->delete();
-            $sea->delete();
-            return response()->json(['success' => true]);
+            DB::transaction(function () use ($sea, &$blocked) {
+                $blocked = $sea->releaseInvoiceForDeletion();
+                if ($blocked) {
+                    return;
+                }
+                $sea->items()->delete();
+                DB::table('order_history')->where('order_id', $sea->id)->delete();
+                $sea->delete();
+            });
         } catch (\Exception $e) {
-            return response()->json(['success'=>false,'message'=>$e->getMessage()], 500);
+            report($e);
+            return response()->json(['success'=>false,'message'=>'Could not delete this order. Please try again.'], 500);
         }
+        if ($blocked) {
+            return response()->json(['success'=>false,'message'=>$blocked], 422);
+        }
+        return response()->json(['success' => true]);
     }
 
     public function edit(Order $sea)
@@ -357,17 +386,29 @@ class SeaOrderController extends Controller
 
         // Update items (sent only by the full edit form)
         if ($request->items) {
-            $sea->items()->delete();
+            // The edit form only carries product name + CN tracking. Update existing rows in
+            // place (matched by id) so their weight/CBM/rates/freight/Speedaf tracking survive;
+            // previously every save deleted all items and recreated them with weight 0.
+            $keepIds = [];
             foreach ($request->items as $item) {
-                if (!empty($item['product_name'])) {
-                    $sea->items()->create([
+                if (empty($item['product_name'])) continue;
+                $existing = !empty($item['id']) ? $sea->items()->whereKey($item['id'])->first() : null;
+                if ($existing) {
+                    $existing->update([
+                        'product_name'          => $item['product_name'],
+                        'china_tracking_number' => $item['china_tracking_number'] ?? null,
+                    ]);
+                    $keepIds[] = $existing->id;
+                } else {
+                    $keepIds[] = $sea->items()->create([
                         'product_name'          => $item['product_name'],
                         'china_tracking_number' => $item['china_tracking_number'] ?? null,
                         'quantity'              => 1,
                         'weight_kg'             => 0,
-                    ]);
+                    ])->id;
                 }
             }
+            $sea->items()->whereNotIn('id', $keepIds)->delete();
         }
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -409,7 +450,7 @@ class SeaOrderController extends Controller
     public function updateStatus(Request $request, Order $sea)
     {
         $this->authorizeRecord($sea);
-        $request->validate(['status' => 'required|string']);
+        $request->validate(['status' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(self::$seaStatuses))]]);
         $newStatus = $request->status;
         $old       = \DB::table('orders')->where('id', $sea->id)->value('sea_status') ?? 'pending';
 
@@ -466,18 +507,7 @@ class SeaOrderController extends Controller
         }
 
         // Also update main status for compatibility
-        $statusMap = [
-            'pending'          => 'pending',
-            'inbound'          => 'shipment_inbound',
-            'loading'          => 'clearance_in_process',
-            'arrived'          => 'customs',
-            'customs'          => 'customs',
-            'khi_warehouse'    => 'khi_warehouse',
-            'payment_received' => 'payment_received',
-            'last_mile'        => 'departed_for_tcs',
-            'delivered'        => 'delivered',
-        ];
-        $updateData['status'] = $statusMap[$newStatus] ?? 'pending';
+        $updateData['status'] = self::$statusMap[$newStatus] ?? 'pending';
 
         // Payment
         if ($newStatus === 'payment_received') {
@@ -597,13 +627,20 @@ class SeaOrderController extends Controller
         // Payment received - mark invoice paid
         if ($newStatus === 'payment_received' && $sea->invoice_id) {
             try {
-                Invoice::where('id', $sea->invoice_id)->update([
-                    'status'      => 'paid',
-                    'paid_amount' => $sea->total_amount,
-                    'balance_due' => 0,
-                    'paid_at'     => now(),
-                ]);
-            } catch (\Exception $e) {}
+                // Use the invoice's own total — one invoice can bill several orders, so this
+                // order's amount was understating paid_amount for multi-order invoices.
+                $invoice = Invoice::find($sea->invoice_id);
+                if ($invoice) {
+                    $invoice->update([
+                        'status'      => 'paid',
+                        'paid_amount' => $invoice->total_amount,
+                        'balance_due' => 0,
+                        'paid_at'     => now(),
+                    ]);
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
         }
 
         // Log history

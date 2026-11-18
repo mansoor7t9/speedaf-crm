@@ -14,38 +14,10 @@ class ExpenseController extends Controller
         Expense::ensureColumns();
         $user = auth()->user();
 
-        $query = Expense::with(['employee','createdBy','approvedBy']);
+        $query = $this->filteredQuery($request);
+        $tab   = $request->get('tab', 'all');
 
-        // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->seesAllBranches()) {
-            $query->where('branch_id', $user->branch_id);
-        }
-
-        // Office boy / non-admin sees only their own submissions
-        if (!$user->canViewAllData()) {
-            $query->where('created_by', $user->id);
-        }
-
-        // Tabs
-        $tab = $request->get('tab', 'all');
-        if ($tab === 'pending')   $query->where('status', 'pending');
-        elseif ($tab === 'approved') $query->where('status', 'approved');
-        elseif ($tab === 'rejected') $query->where('status', 'rejected');
-        elseif ($tab === 'recurring') $query->where('is_recurring', true);
-
-        if ($s = $request->get('search')) {
-            $query->where(fn($q) => $q->where('description','LIKE',"%$s%")
-                ->orWhere('category','LIKE',"%$s%")
-                ->orWhereHas('employee', fn($q2) => $q2->where('name','LIKE',"%$s%")));
-        }
-        if ($t = $request->get('type'))         $query->where('type', $t);
-        if ($tab === 'all' && $s = $request->get('status')) $query->where('status', $s);
-        if ($c = $request->get('category'))     $query->where('category', $c);
-        if ($e = $request->get('employee_id'))  $query->where('employee_id', $e);
-        if ($f = $request->get('date_from'))    $query->whereDate('expense_date','>=',$f);
-        if ($t = $request->get('date_to'))      $query->whereDate('expense_date','<=',$t);
-
-        $perPage = (int) $request->get('per_page', 8);
+        $perPage = min(max((int) $request->get('per_page', 8), 1), 100);
         $expenses = $query->latest('expense_date')->paginate($perPage)->withQueryString();
 
         $baseExp = fn() => Expense::when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
@@ -122,6 +94,71 @@ class ExpenseController extends Controller
             'expenses','stats','employees','trends','categoryBreakdown',
             'topWorkers','workerTotal','recentActivities','tab','budgets','perPage'
         ));
+    }
+
+    /** Expense list query with the same scoping + filters as the Expenses page. */
+    private function filteredQuery(Request $request)
+    {
+        $user = auth()->user();
+        $query = Expense::with(['employee','createdBy','approvedBy']);
+
+        // Branch isolation - HQ sees all, others see only their branch
+        if (!$user->seesAllBranches()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
+        // Office boy / non-admin sees only their own submissions
+        if (!$user->canViewAllData()) {
+            $query->where('created_by', $user->id);
+        }
+
+        // Tabs
+        $tab = $request->get('tab', 'all');
+        if ($tab === 'pending')   $query->where('status', 'pending');
+        elseif ($tab === 'approved') $query->where('status', 'approved');
+        elseif ($tab === 'rejected') $query->where('status', 'rejected');
+        elseif ($tab === 'recurring') $query->where('is_recurring', true);
+
+        if ($s = $request->get('search')) {
+            $query->where(fn($q) => $q->where('description','LIKE',"%$s%")
+                ->orWhere('category','LIKE',"%$s%")
+                ->orWhereHas('employee', fn($q2) => $q2->where('name','LIKE',"%$s%")));
+        }
+        if ($t = $request->get('type'))         $query->where('type', $t);
+        if ($tab === 'all' && $s = $request->get('status')) $query->where('status', $s);
+        if ($c = $request->get('category'))     $query->where('category', $c);
+        if ($e = $request->get('employee_id'))  $query->where('employee_id', $e);
+        if ($f = $request->get('date_from'))    $query->whereDate('expense_date','>=',$f);
+        if ($t = $request->get('date_to'))      $query->whereDate('expense_date','<=',$t);
+        return $query;
+    }
+
+    /** CSV export of the currently filtered expense list (the page's Export button). */
+    public function export(Request $request)
+    {
+        Expense::ensureColumns();
+        $rows = $this->filteredQuery($request)->latest('expense_date')->get();
+        $filename = 'expenses-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Date', 'Type', 'Category', 'Employee', 'Description', 'Amount', 'Payment Method', 'Status', 'Submitted By', 'Approved By']);
+            foreach ($rows as $e) {
+                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, [
+                    optional($e->expense_date)->format('Y-m-d'),
+                    $e->type,
+                    $e->category_label,
+                    $e->employee?->name,
+                    $e->description,
+                    $e->amount,
+                    $e->payment_method,
+                    $e->status,
+                    $e->createdBy?->name,
+                    $e->approvedBy?->name,
+                ]));
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     public function create()

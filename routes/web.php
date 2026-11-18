@@ -417,6 +417,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::prefix('expenses')->name('expenses.')->group(function() {
         Route::get('/',         [\App\Http\Controllers\ExpenseController::class, 'index'])->name('index');
         Route::get('/create',   [\App\Http\Controllers\ExpenseController::class, 'create'])->name('create');
+        Route::get('/export',   [\App\Http\Controllers\ExpenseController::class, 'export'])->name('export');
         Route::post('/',        [\App\Http\Controllers\ExpenseController::class, 'store'])->name('store');
         Route::get('/{expense}/edit',   [\App\Http\Controllers\ExpenseController::class, 'edit'])->name('edit');
         Route::put('/{expense}',        [\App\Http\Controllers\ExpenseController::class, 'update'])->name('update');

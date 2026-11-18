@@ -136,7 +136,7 @@ $avatarColors = ['#0ea5e9','#8b5cf6','#f59e0b','#10b981','#ef4444','#6366f1'];
         <input type="date" name="date_to" class="exp-filter" value="{{ request('date_to') }}">
         <button class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;font-size:.74rem;"><i class="bi bi-funnel me-1"></i>Filter</button>
         <a href="{{ route('expenses.index') }}" class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;font-size:.74rem;">Reset</a>
-        <a href="{{ route('reports.excel') }}" class="btn btn-sm ms-auto" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;font-size:.74rem;"><i class="bi bi-download me-1"></i>Export</a>
+        <a href="{{ route('expenses.export', request()->query()) }}" class="btn btn-sm ms-auto" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;font-size:.74rem;"><i class="bi bi-download me-1"></i>Export</a>
     </div>
 </form>
 

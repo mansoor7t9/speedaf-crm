@@ -47,6 +47,16 @@ class DashboardController extends Controller
         $baseAirOrders = Order::where('shipment_type','air')->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, $userFilter);
         $baseSeaOrders = Order::where('shipment_type','sea')->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, $userFilter);
 
+        // Scoped query factories for every widget below. Many charts/KPIs used to query the
+        // whole company (Invoice::..., Order::..., Customer::...) so a branch user or a sales
+        // executive saw HQ-wide revenue, top customers and trends.
+        $scopeO = fn() => Order::query()->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, $userFilter);
+        $scopeI = fn() => Invoice::query()->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, fn($q) => $q->where('created_by', $user->id));
+        $scopeC = fn() => Customer::query()->when(!$user->seesAllBranches(), $branchFilter)->when(!$isAdmin, fn($q) => $q->where('created_by', $user->id));
+        $scopeInq = fn() => Inquiry::query()->when(!$isAdmin, fn($q) => $q->where('assigned_to', $user->id));
+        // 'unpaid' was never a real status; order-generated invoices start as 'created'.
+        $unpaidStatuses = ['created', 'draft', 'sent', 'partial', 'overdue'];
+
         $opsStats = [
             'total_orders'    => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),
             'pending'         => (clone $baseAirOrders)->where('status','pending')->count(),
@@ -67,7 +77,7 @@ class DashboardController extends Controller
             // not from invoices — invoices are now created manually/selectively per
             // order, so summing invoices would undercount real air revenue.
             'invoiced'    => (clone $baseAirOrders)->sum('total_amount'),
-            'outstanding' => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereIn('status',['created','unpaid'])->sum('balance_due'),
+            'outstanding' => $scopeI()->whereHas('order', fn($q)=>$q->where('shipment_type','air'))->whereIn('status',$unpaidStatuses)->sum('balance_due'),
             'profit'      => (clone $baseAirOrders)->sum('profit_amount'),
         ];
 
@@ -89,7 +99,7 @@ class DashboardController extends Controller
             'active'      => (clone $baseSeaOrders)->whereNotIn('sea_status',['pending','delivered'])->count(),
             // Same reasoning as air above — real order revenue, not invoice revenue.
             'invoiced'    => (clone $baseSeaOrders)->sum('total_amount'),
-            'outstanding' => \App\Models\Invoice::whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereIn('status',['created','unpaid'])->sum('balance_due'),
+            'outstanding' => $scopeI()->whereHas('order', fn($q)=>$q->where('shipment_type','sea'))->whereIn('status',$unpaidStatuses)->sum('balance_due'),
             'profit'      => (clone $baseSeaOrders)->sum('profit_amount'),
         ];
 
@@ -107,8 +117,7 @@ class DashboardController extends Controller
             'in_pipeline'     => 0,
             'lost'            => 0,
             'confirmed'       => 0,
-            'total_customers' => Customer::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id))
-                                         ->when($dateFrom, $dateFilter)->count(),
+            'total_customers' => $scopeC()->when($dateFrom, $dateFilter)->count(),
         ];
 
         try {
@@ -120,11 +129,11 @@ class DashboardController extends Controller
         } catch(\Exception $e) {}
 
         // ── REVENUE STATS ─────────────────────────────
-        $baseInvoice = Invoice::when(!$isAdmin, fn($q) => $q->where('created_by',$user->id));
+        $baseInvoice = $scopeI();
         $revenueStats = [
             'total_invoiced' => (clone $baseInvoice)->when($dateFrom, $dateFilter)->sum('total_amount'),
             'total_paid'     => (clone $baseInvoice)->where('status','paid')->when($dateFrom, $dateFilter)->sum('total_amount'),
-            'outstanding'    => (clone $baseInvoice)->whereIn('status',['sent','partial','overdue'])->sum('balance_due'),
+            'outstanding'    => (clone $baseInvoice)->whereIn('status',$unpaidStatuses)->sum('balance_due'),
             'period_orders'  => (clone $baseOrders)->when($dateFrom, $dateFilter)->sum('total_amount'),
         ];
 
@@ -197,7 +206,7 @@ class DashboardController extends Controller
         // Monthly revenue: this year vs last year
         $monthlyThisYear = array_fill(1, 12, 0); $monthlyLastYear = array_fill(1, 12, 0);
         try {
-            $rows = Invoice::selectRaw('MONTH(invoice_date) as m, YEAR(invoice_date) as y, SUM(total_amount) as t')
+            $rows = $scopeI()->selectRaw('MONTH(invoice_date) as m, YEAR(invoice_date) as y, SUM(total_amount) as t')
                 ->whereYear('invoice_date', '>=', now()->year - 1)
                 ->groupBy('y','m')->get();
             foreach ($rows as $r) {
@@ -211,7 +220,7 @@ class DashboardController extends Controller
         try {
             $rFrom = $dateFrom ?: now()->subDays(29)->format('Y-m-d');
             $rTo   = $dateTo   ?: now()->format('Y-m-d');
-            $daily = Invoice::selectRaw('DATE(invoice_date) as d, SUM(total_amount) as t')
+            $daily = $scopeI()->selectRaw('DATE(invoice_date) as d, SUM(total_amount) as t')
                 ->whereDate('invoice_date','>=',$rFrom)->whereDate('invoice_date','<=',$rTo)
                 ->groupBy('d')->orderBy('d')->pluck('t','d');
             $cur = \Carbon\Carbon::parse($rFrom); $end = \Carbon\Carbon::parse($rTo);
@@ -224,7 +233,7 @@ class DashboardController extends Controller
         // Shipments status donut
         $delayedCount = 0;
         try {
-            $delayedCount = Order::whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+            $delayedCount = $scopeO()->whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
                 ->when(!$user->seesAllBranches(), $branchFilter)
                 ->where('updated_at','<',now()->subDays(2))->count();
         } catch (\Throwable $e) {}
@@ -238,7 +247,7 @@ class DashboardController extends Controller
         // Top customers by invoiced amount
         $topCustomers = collect();
         try {
-            $topCustomers = Invoice::selectRaw('customer_id, SUM(total_amount) as total')
+            $topCustomers = $scopeI()->selectRaw('customer_id, SUM(total_amount) as total')
                 ->whereNotNull('customer_id')
                 ->groupBy('customer_id')->orderByDesc('total')
                 ->with('customer')->limit(5)->get();
@@ -247,17 +256,23 @@ class DashboardController extends Controller
         // Sales pipeline funnel
         $funnel = ['inquiries'=>0,'quotations'=>0,'negotiations'=>0,'won'=>0];
         try {
-            $funnel['inquiries']    = Inquiry::count();
-            $funnel['quotations']   = \App\Models\Quotation::count();
-            $funnel['negotiations'] = Inquiry::where('status','negotiating')->count();
-            $funnel['won']          = Inquiry::where('status','confirmed')->count();
+            $funnel['inquiries']    = $scopeInq()->count();
+            $funnel['quotations']   = \App\Models\Quotation::when(!$isAdmin, fn($q) => $q->where('created_by', $user->id))->count();
+            $funnel['negotiations'] = $scopeInq()->where('status','negotiating')->count();
+            $funnel['won']          = $scopeInq()->where('status','confirmed')->count();
         } catch (\Throwable $e) {}
         $conversionRate = $funnel['inquiries'] > 0 ? round($funnel['won'] / $funnel['inquiries'] * 100, 1) : 0;
 
         // Recent activities
         $recentActivities = collect();
         try {
-            $recentActivities = \App\Models\AuditLog::latest()->limit(6)->get();
+            // Activity feed = other staff's actions; admins only, and branch admins only see
+            // their own branch's people.
+            if ($user->isAdmin()) {
+                $recentActivities = \App\Models\AuditLog::when(!$user->seesAllBranches(), fn($q) =>
+                        $q->whereIn('user_id', User::where('branch_id', $user->branch_id)->pluck('id')))
+                    ->latest()->limit(6)->get();
+            }
         } catch (\Throwable $e) {}
 
         // ── KPI TRENDS (this month vs last month) ─────
@@ -269,18 +284,18 @@ class DashboardController extends Controller
         };
         $trends = ['revenue'=>0,'shipments'=>0,'customers'=>0,'outstanding'=>0,'pending'=>0,'profit'=>0];
         try {
-            $trends['revenue']     = $pct(Invoice::whereBetween('invoice_date', [$tmS,$tmE])->sum('total_amount'),
-                                          Invoice::whereBetween('invoice_date', [$lmS,$lmE])->sum('total_amount'));
-            $trends['shipments']   = $pct(Order::whereBetween('created_at', [$tmS,$tmE])->count(),
-                                          Order::whereBetween('created_at', [$lmS,$lmE])->count());
-            $trends['customers']   = $pct(Customer::whereBetween('created_at', [$tmS,$tmE])->count(),
-                                          Customer::whereBetween('created_at', [$lmS,$lmE])->count());
-            $trends['outstanding'] = $pct(Invoice::whereBetween('invoice_date', [$tmS,$tmE])->sum('balance_due'),
-                                          Invoice::whereBetween('invoice_date', [$lmS,$lmE])->sum('balance_due'));
-            $trends['pending']     = $pct(Order::whereBetween('created_at', [$tmS,$tmE])->whereIn('status',['pending'])->count(),
-                                          Order::whereBetween('created_at', [$lmS,$lmE])->whereIn('status',['pending'])->count());
-            $trends['profit']      = $pct(Order::whereBetween('created_at', [$tmS,$tmE])->sum('profit_amount'),
-                                          Order::whereBetween('created_at', [$lmS,$lmE])->sum('profit_amount'));
+            $trends['revenue']     = $pct($scopeI()->whereBetween('invoice_date', [$tmS,$tmE])->sum('total_amount'),
+                                          $scopeI()->whereBetween('invoice_date', [$lmS,$lmE])->sum('total_amount'));
+            $trends['shipments']   = $pct($scopeO()->whereBetween('created_at', [$tmS,$tmE])->count(),
+                                          $scopeO()->whereBetween('created_at', [$lmS,$lmE])->count());
+            $trends['customers']   = $pct($scopeC()->whereBetween('created_at', [$tmS,$tmE])->count(),
+                                          $scopeC()->whereBetween('created_at', [$lmS,$lmE])->count());
+            $trends['outstanding'] = $pct($scopeI()->whereBetween('invoice_date', [$tmS,$tmE])->sum('balance_due'),
+                                          $scopeI()->whereBetween('invoice_date', [$lmS,$lmE])->sum('balance_due'));
+            $trends['pending']     = $pct($scopeO()->whereBetween('created_at', [$tmS,$tmE])->whereIn('status',['pending'])->count(),
+                                          $scopeO()->whereBetween('created_at', [$lmS,$lmE])->whereIn('status',['pending'])->count());
+            $trends['profit']      = $pct($scopeO()->whereBetween('created_at', [$tmS,$tmE])->sum('profit_amount'),
+                                          $scopeO()->whereBetween('created_at', [$lmS,$lmE])->sum('profit_amount'));
         } catch (\Throwable $e) {}
 
         // ── SPARKLINES (last 14 days) ─────────────────
@@ -295,12 +310,12 @@ class DashboardController extends Controller
                 }
                 return $out;
             };
-            $sparks['revenue']     = $mkSeries(Invoice::selectRaw('DATE(invoice_date) d, SUM(total_amount) t')->where('invoice_date','>=',$sFrom)->groupBy('d')->pluck('t','d'));
-            $sparks['shipments']   = $mkSeries(Order::selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
-            $sparks['customers']   = $mkSeries(Customer::selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
-            $sparks['outstanding'] = $mkSeries(Invoice::selectRaw('DATE(invoice_date) d, SUM(balance_due) t')->where('invoice_date','>=',$sFrom)->groupBy('d')->pluck('t','d'));
-            $sparks['pending']     = $mkSeries(Order::selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->where('status','pending')->groupBy('d')->pluck('t','d'));
-            $sparks['profit']      = $mkSeries(Order::selectRaw('DATE(created_at) d, SUM(profit_amount) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['revenue']     = $mkSeries($scopeI()->selectRaw('DATE(invoice_date) d, SUM(total_amount) t')->where('invoice_date','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['shipments']   = $mkSeries($scopeO()->selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['customers']   = $mkSeries($scopeC()->selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['outstanding'] = $mkSeries($scopeI()->selectRaw('DATE(invoice_date) d, SUM(balance_due) t')->where('invoice_date','>=',$sFrom)->groupBy('d')->pluck('t','d'));
+            $sparks['pending']     = $mkSeries($scopeO()->selectRaw('DATE(created_at) d, COUNT(*) t')->where('created_at','>=',$sFrom)->where('status','pending')->groupBy('d')->pluck('t','d'));
+            $sparks['profit']      = $mkSeries($scopeO()->selectRaw('DATE(created_at) d, SUM(profit_amount) t')->where('created_at','>=',$sFrom)->groupBy('d')->pluck('t','d'));
         } catch (\Throwable $e) {}
 
         // ── TOP SERVICES with growth ──────────────────
@@ -313,21 +328,21 @@ class DashboardController extends Controller
                 // Air/Sea revenue + month-over-month growth now come from the orders'
                 // own total_amount (by order date), not from invoices — see note above.
                 'air' => $svc(
-                    Order::where('shipment_type','air')->whereBetween('created_at',[$tmS,$tmE])->sum('total_amount'),
-                    Order::where('shipment_type','air')->whereBetween('created_at',[$lmS,$lmE])->sum('total_amount'),
+                    $scopeO()->where('shipment_type','air')->whereBetween('created_at',[$tmS,$tmE])->sum('total_amount'),
+                    $scopeO()->where('shipment_type','air')->whereBetween('created_at',[$lmS,$lmE])->sum('total_amount'),
                     $airStats['invoiced'] ?? 0),
                 'sea' => $svc(
-                    Order::where('shipment_type','sea')->whereBetween('created_at',[$tmS,$tmE])->sum('total_amount'),
-                    Order::where('shipment_type','sea')->whereBetween('created_at',[$lmS,$lmE])->sum('total_amount'),
+                    $scopeO()->where('shipment_type','sea')->whereBetween('created_at',[$tmS,$tmE])->sum('total_amount'),
+                    $scopeO()->where('shipment_type','sea')->whereBetween('created_at',[$lmS,$lmE])->sum('total_amount'),
                     $seaKpis['invoiced'] ?? 0),
                 'customs' => $svc(
-                    Order::whereBetween('created_at',[$tmS,$tmE])->sum('customs_charges'),
-                    Order::whereBetween('created_at',[$lmS,$lmE])->sum('customs_charges'),
-                    Order::sum('customs_charges')),
+                    $scopeO()->whereBetween('created_at',[$tmS,$tmE])->sum('customs_charges'),
+                    $scopeO()->whereBetween('created_at',[$lmS,$lmE])->sum('customs_charges'),
+                    $scopeO()->sum('customs_charges')),
                 'warehousing' => $svc(
-                    Order::whereBetween('created_at',[$tmS,$tmE])->sum('handling_charges'),
-                    Order::whereBetween('created_at',[$lmS,$lmE])->sum('handling_charges'),
-                    Order::sum('handling_charges')),
+                    $scopeO()->whereBetween('created_at',[$tmS,$tmE])->sum('handling_charges'),
+                    $scopeO()->whereBetween('created_at',[$lmS,$lmE])->sum('handling_charges'),
+                    $scopeO()->sum('handling_charges')),
             ];
         } catch (\Throwable $e) {}
 
@@ -336,8 +351,8 @@ class DashboardController extends Controller
         try {
             $ids = $topCustomers->pluck('customer_id')->filter()->all();
             if ($ids) {
-                $cThis = Invoice::selectRaw('customer_id, SUM(total_amount) t')->whereIn('customer_id',$ids)->whereBetween('invoice_date',[$tmS,$tmE])->groupBy('customer_id')->pluck('t','customer_id');
-                $cLast = Invoice::selectRaw('customer_id, SUM(total_amount) t')->whereIn('customer_id',$ids)->whereBetween('invoice_date',[$lmS,$lmE])->groupBy('customer_id')->pluck('t','customer_id');
+                $cThis = $scopeI()->selectRaw('customer_id, SUM(total_amount) t')->whereIn('customer_id',$ids)->whereBetween('invoice_date',[$tmS,$tmE])->groupBy('customer_id')->pluck('t','customer_id');
+                $cLast = $scopeI()->selectRaw('customer_id, SUM(total_amount) t')->whereIn('customer_id',$ids)->whereBetween('invoice_date',[$lmS,$lmE])->groupBy('customer_id')->pluck('t','customer_id');
                 foreach ($ids as $cid) $custGrowth[$cid] = $pct((float)($cThis[$cid] ?? 0), (float)($cLast[$cid] ?? 0));
             }
         } catch (\Throwable $e) {}

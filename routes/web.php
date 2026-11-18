@@ -98,6 +98,8 @@ Route::get('/privacy-policy', function () {
 */
 Route::get('/api/track/{number}', [\App\Http\Controllers\TrackingApiController::class, 'track'])
     ->where('number', '[A-Za-z0-9]+')
+    // Tracking numbers are short (PK + year + 4 digits) — throttle so they can't be enumerated.
+    ->middleware('safe.throttle:30,1')
     ->name('api.track');
 Route::options('/api/track/{number}', function () {
     return response()->json([], 204)

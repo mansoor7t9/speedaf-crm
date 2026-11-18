@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin'       => \App\Http\Middleware\AdminMiddleware::class,
             'active.user' => \App\Http\Middleware\ActiveUserMiddleware::class,
             'can.role'    => \App\Http\Middleware\RequireRole::class,
+            'safe.throttle' => \App\Http\Middleware\SafeThrottle::class,
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\RestrictOfficeBoy::class,

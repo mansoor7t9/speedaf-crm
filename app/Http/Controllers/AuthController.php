@@ -39,6 +39,7 @@ class AuthController extends Controller
         ]);
 
         // Brute-force protection: max 5 failed attempts per email+IP per minute.
+        \App\Support\CacheTables::ensure();
         $throttleKey = \Illuminate\Support\Str::lower((string) $request->email) . '|' . $request->ip();
         if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);

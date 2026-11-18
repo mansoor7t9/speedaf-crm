@@ -30,13 +30,43 @@ use App\Http\Controllers\OrderController;
 |--------------------------------------------------------------------------
 */
 Route::get('/storage/{path}', function (string $path) {
+    // Reject traversal outright instead of letting Flysystem throw a 500.
+    if (str_contains($path, '..') || str_contains($path, "\0")) {
+        abort(404);
+    }
+
+    // Internal documents (packing lists, receipts, ticket attachments, costing files)
+    // are only for logged-in staff. Branding/logos stay public because they are shown
+    // on the login page, in customer emails and in invoice PDFs.
+    $privatePrefixes = ['packing-lists/', 'expense-receipts/', 'crm-tickets/', 'sea-costing/', 'avatars/'];
+    $isPrivate = \Illuminate\Support\Str::startsWith($path, $privatePrefixes);
+    if ($isPrivate && ! auth()->check()) {
+        abort(404);
+    }
+
     $disk = \Illuminate\Support\Facades\Storage::disk('public');
     if (! $disk->exists($path)) {
         abort(404);
     }
     $fullPath = $disk->path($path);
     $mime = @mime_content_type($fullPath) ?: 'application/octet-stream';
-    return response()->file($fullPath, ['Content-Type' => $mime, 'Cache-Control' => 'public, max-age=31536000']);
+
+    // Only render known-safe types inline. Anything else (HTML, SVG, XML, scripts…)
+    // is forced to download so an uploaded file can never run script on this origin.
+    // SVG keeps its real type so <img src> logos still render (browsers never run
+    // script inside an <img>), but opening it directly downloads in a sandbox.
+    $inlineSafe = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    $isInline   = in_array($mime, $inlineSafe, true);
+    $headers = [
+        'Content-Type'           => ($isInline || $mime === 'image/svg+xml') ? $mime : 'application/octet-stream',
+        'X-Content-Type-Options' => 'nosniff',
+        'Cache-Control'          => $isPrivate ? 'private, max-age=3600' : 'public, max-age=31536000',
+    ];
+    if (! $isInline) {
+        $headers['Content-Disposition']     = 'attachment; filename="' . basename($path) . '"';
+        $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    }
+    return response()->file($fullPath, $headers);
 })->where('path', '.*')->name('storage.local');
 
 Route::match(['get', 'post'], '/whatsapp-webhook', function (\Illuminate\Http\Request $request) {
@@ -60,41 +90,6 @@ Route::get('/privacy-policy', function () {
     ]);
 })->name('privacy-policy');
 
-// Safe diagnostic — shows whether env vars are visible to the running app, never the actual values
-Route::get('/whatsapp-webhook-status', function () {
-    \App\Models\WhatsappConversation::ensureTables();
-
-    $tok = env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token');
-    $pid = env('WHATSAPP_PHONE_NUMBER_ID') ?: config('services.whatsapp.phone_number_id');
-    $vt  = env('WHATSAPP_VERIFY_TOKEN') ?: config('services.whatsapp.verify_token');
-
-    $lastMsg = \App\Models\WhatsappMessage::latest()->first();
-
-    $safeCache = function ($key) {
-        try { return \Illuminate\Support\Facades\Cache::get($key); } catch (\Throwable $e) { return 'cache_unavailable: ' . $e->getMessage(); }
-    };
-
-    return response()->json([
-        'WHATSAPP_TOKEN_set'            => !empty($tok),
-        'WHATSAPP_TOKEN_length'         => strlen((string) $tok),
-        'WHATSAPP_PHONE_NUMBER_ID_set'  => !empty($pid),
-        'WHATSAPP_PHONE_NUMBER_ID_value'=> $pid, // not secret, safe to show
-        'WHATSAPP_VERIFY_TOKEN_set'     => !empty($vt),
-        'WHATSAPP_VERIFY_TOKEN_length'  => strlen((string) $vt),
-        'deployed_at_check'             => now()->toDateTimeString(),
-        // DB-level diagnostics — do NOT expose message content, just counts/metadata
-        'conversations_count'           => \App\Models\WhatsappConversation::count(),
-        'messages_count'                => \App\Models\WhatsappMessage::count(),
-        'inbound_messages_count'        => \App\Models\WhatsappMessage::where('direction', 'inbound')->count(),
-        'outbound_messages_count'       => \App\Models\WhatsappMessage::where('direction', 'outbound')->count(),
-        'last_message_at'               => $lastMsg?->created_at?->toDateTimeString(),
-        'last_message_direction'        => $lastMsg?->direction,
-        // Did a POST from Meta reach our server at all? (set the instant handle() runs, before anything risky)
-        'last_webhook_post_hit_at'      => $safeCache('whatsapp_last_webhook_hit_at'),
-        'last_webhook_raw_payload'      => $safeCache('whatsapp_last_webhook_raw'),
-        'last_webhook_error'            => $safeCache('whatsapp_last_webhook_error'),
-    ]);
-});
 
 /*
 |--------------------------------------------------------------------------
@@ -133,14 +128,11 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     // Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
-    Route::get('/dashboard/chart-data', [DashboardController::class, 'chartData'])->name('dashboard.chart');
 
     // Customers
     Route::resource('customers', CustomerController::class);
     Route::get('/customers/{customer}/export/excel', [\App\Http\Controllers\CustomerExportController::class, 'exportExcel'])->name('customers.export.excel');
     Route::get('/customers/{customer}/export/pdf',   [\App\Http\Controllers\CustomerExportController::class, 'exportPdf'])->name('customers.export.pdf');
-    Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
-    Route::get('/customers/{customer}/export', [CustomerController::class, 'exportPdf'])->name('customers.export');
 
     // Inquiries
     Route::resource('inquiries', InquiryController::class);
@@ -166,7 +158,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/reports/weekly', [ReportController::class, 'weekly'])->name('reports.weekly');
     Route::get('/reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
     Route::get('/reports/employee', [ReportController::class, 'employee'])->name('reports.employee');
-    Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
     Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
 
     // Notifications
@@ -177,30 +168,45 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {
-        // Maintenance — clears Laravel's compiled Blade view cache. Use this if a view edit
-        // isn't showing up live (stale compiled PHP served instead of the current .blade.php
-        // source) — e.g. a persistent storage/ volume on the host keeping old compiled views
-        // around across deploys.
-        // One-off fix — recreates the public/storage symlink (missing on this deploy, so
-        // every /storage/... URL — logos, letterheads, uploads — 404'd even though the
-        // underlying files existed). nixpacks.toml already runs storage:link at container
-        // start, but it silences errors (2>/dev/null); this surfaces what actually happens.
-        Route::get('/fix-storage-link', function () {
-            $out = [];
-            try {
-                \Illuminate\Support\Facades\Artisan::call('storage:link', ['--force' => true]);
-                $out['artisan_output'] = \Illuminate\Support\Facades\Artisan::output();
-            } catch (\Throwable $e) {
-                $out['artisan_error'] = $e->getMessage();
-            }
-            $link = public_path('storage');
-            return response()->json(array_merge($out, [
-                'symlink_exists_now' => is_link($link) || is_dir($link),
-                'symlink_is_link'    => is_link($link),
-                'symlink_target'     => is_link($link) ? readlink($link) : null,
-            ]));
+        // Safe diagnostic — shows whether env vars are visible to the running app, never the actual values
+        Route::get('/whatsapp-webhook-status', function () {
+            \App\Models\WhatsappConversation::ensureTables();
+        
+            $tok = env('WHATSAPP_TOKEN') ?: config('services.whatsapp.token');
+            $pid = env('WHATSAPP_PHONE_NUMBER_ID') ?: config('services.whatsapp.phone_number_id');
+            $vt  = env('WHATSAPP_VERIFY_TOKEN') ?: config('services.whatsapp.verify_token');
+        
+            $lastMsg = \App\Models\WhatsappMessage::latest()->first();
+        
+            $safeCache = function ($key) {
+                try { return \Illuminate\Support\Facades\Cache::get($key); } catch (\Throwable $e) { return 'cache_unavailable: ' . $e->getMessage(); }
+            };
+        
+            return response()->json([
+                'WHATSAPP_TOKEN_set'            => !empty($tok),
+                'WHATSAPP_TOKEN_length'         => strlen((string) $tok),
+                'WHATSAPP_PHONE_NUMBER_ID_set'  => !empty($pid),
+                'WHATSAPP_PHONE_NUMBER_ID_value'=> $pid, // not secret, safe to show
+                'WHATSAPP_VERIFY_TOKEN_set'     => !empty($vt),
+                'WHATSAPP_VERIFY_TOKEN_length'  => strlen((string) $vt),
+                'deployed_at_check'             => now()->toDateTimeString(),
+                // DB-level diagnostics — do NOT expose message content, just counts/metadata
+                'conversations_count'           => \App\Models\WhatsappConversation::count(),
+                'messages_count'                => \App\Models\WhatsappMessage::count(),
+                'inbound_messages_count'        => \App\Models\WhatsappMessage::where('direction', 'inbound')->count(),
+                'outbound_messages_count'       => \App\Models\WhatsappMessage::where('direction', 'outbound')->count(),
+                'last_message_at'               => $lastMsg?->created_at?->toDateTimeString(),
+                'last_message_direction'        => $lastMsg?->direction,
+                // Did a POST from Meta reach our server at all? (set the instant handle() runs, before anything risky)
+                'last_webhook_post_hit_at'      => $safeCache('whatsapp_last_webhook_hit_at'),
+                'last_webhook_raw_payload'      => $safeCache('whatsapp_last_webhook_raw'),
+                'last_webhook_error'            => $safeCache('whatsapp_last_webhook_error'),
+            ]);
         });
 
+        // Maintenance — clears Laravel's compiled Blade view cache. Use this if a view edit
+        // isn't showing up live (stale compiled PHP served instead of the current .blade.php
+        // source).
         Route::get('/clear-view-cache', function () {
             // Use the actual configured compiled-view path (respects a VIEW_COMPILED_PATH
             // env override) rather than assuming storage_path('framework/views') — a wrong
@@ -242,167 +248,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
             ]);
         });
 
-        // One-time cleanup: wipe all Air order records (and everything linked to them) so
-        // the module can start fresh with new data. Admin-only, logs a summary of what was removed.
-        Route::get('/purge-air-orders', function () {
-            $summary = [];
-            \DB::beginTransaction();
-            try {
-                $orders = \App\Models\Order::where('shipment_type', 'air')->get(['id', 'invoice_id', 'order_number']);
-                $orderIds   = $orders->pluck('id');
-                $invoiceIds = $orders->pluck('invoice_id')->filter()->unique();
 
-                $summary['orders_found'] = $orderIds->count();
 
-                $summary['email_logs_deleted'] = \App\Models\EmailLog::where('shipment_type', 'air')
-                    ->orWhereIn('order_id', $orderIds)
-                    ->delete();
 
-                $summary['order_history_deleted'] = \App\Models\OrderHistory::whereIn('order_id', $orderIds)->delete();
-
-                $summary['order_items_deleted'] = \App\Models\OrderItem::whereIn('order_id', $orderIds)->delete();
-
-                if ($invoiceIds->isNotEmpty()) {
-                    $summary['invoice_items_deleted']   = \App\Models\InvoiceItem::whereIn('invoice_id', $invoiceIds)->delete();
-                    $summary['invoice_payments_deleted'] = \App\Models\InvoicePayment::whereIn('invoice_id', $invoiceIds)->delete();
-                    $summary['invoices_deleted']         = \App\Models\Invoice::whereIn('id', $invoiceIds)->delete();
-                } else {
-                    $summary['invoice_items_deleted'] = 0;
-                    $summary['invoice_payments_deleted'] = 0;
-                    $summary['invoices_deleted'] = 0;
-                }
-
-                $summary['orders_deleted'] = \App\Models\Order::where('shipment_type', 'air')->delete();
-
-                \DB::commit();
-                $summary['success'] = true;
-            } catch (\Throwable $e) {
-                \DB::rollBack();
-                $summary['success'] = false;
-                $summary['error']   = $e->getMessage();
-            }
-            return response()->json($summary);
-        });
-
-        // One-time backfill: recompute total_amount (and freight_amount) for sea orders that
-        // have a charge_rate/weight/cbm on file but total_amount is still 0/blank — this happens
-        // for orders that went through Inbound before the auto-calc fix was deployed.
-        Route::get('/backfill-sea-totals', function () {
-            $summary = ['updated' => 0, 'skipped_no_basis' => 0, 'rows' => []];
-            $orders = \App\Models\Order::where('shipment_type', 'sea')
-                ->where(function ($q) {
-                    $q->whereNull('total_amount')->orWhere('total_amount', 0);
-                })
-                ->where('charge_rate', '>', 0)
-                ->get();
-
-            foreach ($orders as $order) {
-                $rate = floatval($order->charge_rate);
-                $basisVal = match ($order->charge_unit) {
-                    'cbm'    => floatval($order->total_cbm),
-                    'piece'  => floatval($order->total_pieces),
-                    'all_in' => 1,
-                    default  => floatval($order->total_weight_kg), // kg
-                };
-
-                if ($basisVal <= 0) {
-                    $summary['skipped_no_basis']++;
-                    continue;
-                }
-
-                $freight = $order->charge_unit === 'all_in' ? $rate : ($basisVal * $rate);
-                $total   = $freight
-                    + floatval($order->customs_charges ?? 0)
-                    + floatval($order->handling_charges ?? 0)
-                    + floatval($order->delivery_charges ?? 0)
-                    + floatval($order->additional_charges ?? 0);
-
-                \DB::table('orders')->where('id', $order->id)->update([
-                    'freight_amount' => $freight,
-                    'total_amount'   => $total,
-                ]);
-
-                $summary['updated']++;
-                $summary['rows'][] = ['order_number' => $order->order_number, 'charge_unit' => $order->charge_unit, 'rate' => $rate, 'basis' => $basisVal, 'total_amount' => $total];
-            }
-
-            return response()->json($summary);
-        });
-
-        // One-time fix: some "All In" (flat-rate) sea orders were pushed through the
-        // Inbound step before the fix that stopped the per-item weight table from
-        // multiplying the flat rate by weight. This recomputes freight_amount/total_amount
-        // for every All In sea order back to the flat charge_rate, and clears the
-        // per-item rate/freight fields (an All In order isn't priced per item).
-        // Safe to re-run — only touches orders whose stored total doesn't match charge_rate.
-        // Usage: /fix-all-in-sea-totals
-        Route::get('/fix-all-in-sea-totals', function () {
-            $summary = ['updated' => 0, 'rows' => []];
-            $orders = \App\Models\Order::where('shipment_type', 'sea')
-                ->where('charge_unit', 'all_in')
-                ->where('charge_rate', '>', 0)
-                ->get();
-
-            foreach ($orders as $order) {
-                $rate    = floatval($order->charge_rate);
-                $freight = $rate;
-                $total   = $freight
-                    + floatval($order->customs_charges ?? 0)
-                    + floatval($order->handling_charges ?? 0)
-                    + floatval($order->delivery_charges ?? 0)
-                    + floatval($order->additional_charges ?? 0);
-
-                if (floatval($order->freight_amount) == $freight && floatval($order->total_amount) == $total) {
-                    continue; // already correct
-                }
-
-                \DB::table('orders')->where('id', $order->id)->update([
-                    'freight_amount' => $freight,
-                    'total_amount'   => $total,
-                ]);
-
-                // Clear per-item rate/freight — an All In order is priced as one flat
-                // total, not per item, so these stale per-kg values are misleading.
-                \DB::table('order_items')->where('order_id', $order->id)->update([
-                    'rate_per_kg'    => 0,
-                    'rate_per_piece' => 0,
-                    'freight_amount' => 0,
-                ]);
-
-                $summary['updated']++;
-                $summary['rows'][] = [
-                    'order_number' => $order->order_number,
-                    'charge_rate'  => $rate,
-                    'old_total'    => $order->total_amount,
-                    'new_total'    => $total,
-                ];
-            }
-
-            return response()->json($summary);
-        });
-
-        // One-off fix: reassign an invoice's customer_id (e.g. when the order's customer
-        // was reassigned after the original customer record was accidentally deleted, but
-        // the linked invoice still points at the old, now-missing customer id).
-        // Only updates customer_id — does not touch invoice items or any other field.
-        // Usage: /fix-invoice-customer?invoice_id=82&customer_id=56
-        Route::get('/fix-invoice-customer', function (\Illuminate\Http\Request $request) {
-            $invoiceId  = $request->query('invoice_id');
-            $customerId = $request->query('customer_id');
-            if (!$invoiceId || !$customerId) {
-                return response()->json(['error' => 'Pass ?invoice_id=X&customer_id=Y']);
-            }
-            if (!\App\Models\Customer::where('id', $customerId)->exists()) {
-                return response()->json(['error' => "Customer $customerId not found"]);
-            }
-            $invoice = \App\Models\Invoice::find($invoiceId);
-            if (!$invoice) {
-                return response()->json(['error' => "Invoice $invoiceId not found"]);
-            }
-            $old = $invoice->customer_id;
-            \DB::table('invoices')->where('id', $invoiceId)->update(['customer_id' => $customerId]);
-            return response()->json(['invoice_id' => (int)$invoiceId, 'old_customer_id' => $old, 'new_customer_id' => (int)$customerId]);
-        });
 
         // Diagnostic: dump the raw pricing fields for specific sea orders (by order_number,
         // cple_tracking_number, or numeric id) to see why Total Amount stayed blank.
@@ -474,105 +322,16 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::patch('/employees/{employee}/toggle-status', [EmployeeController::class, 'toggleStatus'])->name('employees.toggle');
         Route::post('/employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword'])->name('employees.reset-password');
 
-        // One-time cleanup: permanently remove old inactive employee accounts that are just
-        // stale/test data. Admin-only, never touches the currently logged-in admin or any
-        // active/super_admin account. Any linked records (customers/orders/etc created by or
-        // assigned to the employee, or other employees reporting to them) are detached first
-        // by nulling the FK column, discovered dynamically from information_schema — so this
-        // never needs a hardcoded list of every table that references users. Visit this URL
-        // once in the browser to run it.
-        Route::get('/purge-inactive-employees', function () {
-            $summary = ['deleted' => 0, 'skipped_self' => 0, 'skipped' => [], 'rows' => []];
-            $me = auth()->id();
-            $dbName = \DB::getDatabaseName();
 
-            // Discover every column in every table that has a FK pointing at users.id
-            $refs = \DB::select("
-                SELECT TABLE_NAME, COLUMN_NAME
-                FROM information_schema.KEY_COLUMN_USAGE
-                WHERE REFERENCED_TABLE_SCHEMA = ?
-                  AND REFERENCED_TABLE_NAME = 'users'
-                  AND REFERENCED_COLUMN_NAME = 'id'
-            ", [$dbName]);
-
-            $employees = \App\Models\User::where('status', 'inactive')
-                ->where('role', '!=', 'super_admin')
-                ->get(['id', 'name', 'email', 'employee_code', 'status']);
-
-            foreach ($employees as $emp) {
-                if ($emp->id === $me) {
-                    $summary['skipped_self']++;
-                    continue;
-                }
-
-                \DB::beginTransaction();
-                try {
-                    foreach ($refs as $ref) {
-                        $table = $ref->TABLE_NAME;
-                        $col   = $ref->COLUMN_NAME;
-                        if ($table === 'users' && $col === 'id') continue;
-                        try {
-                            // Prefer detaching (NULL) so the record no longer references this employee at all
-                            \DB::table($table)->where($col, $emp->id)->update([$col => null]);
-                        } catch (\Throwable $inner) {
-                            // Column is NOT NULL (e.g. customers.created_by) — reassign to the
-                            // currently logged-in admin instead so the employee can still be removed
-                            \DB::table($table)->where($col, $emp->id)->update([$col => $me]);
-                        }
-                    }
-                    $emp->delete();
-                    \DB::commit();
-                    $summary['rows'][] = ['id' => $emp->id, 'name' => $emp->name, 'email' => $emp->email, 'employee_code' => $emp->employee_code];
-                    $summary['deleted']++;
-                } catch (\Throwable $e) {
-                    \DB::rollBack();
-                    $summary['skipped'][] = ['id' => $emp->id, 'name' => $emp->name, 'reason' => $e->getMessage()];
-                }
-            }
-
-            return response()->json($summary);
-        });
-
-        // One-time: assign a proper 92xxxxx employee code to specific existing employees
-        // that don't have one yet (created before the auto-code system). Pass ?names=
-        // as a comma-separated list of exact employee names. Admin-only.
-        Route::get('/assign-employee-codes', function (\Illuminate\Http\Request $request) {
-            $names = collect(explode(',', (string) $request->get('names', '')))
-                ->map(fn($n) => trim($n))
-                ->filter()
-                ->values();
-
-            $summary = ['assigned' => [], 'not_found' => [], 'already_had_code' => []];
-
-            foreach ($names as $name) {
-                $emp = \App\Models\User::where('name', $name)->whereNull('employee_code')->first();
-                if (!$emp) {
-                    $existing = \App\Models\User::where('name', $name)->first();
-                    if ($existing && $existing->employee_code) {
-                        $summary['already_had_code'][] = ['name' => $existing->name, 'employee_code' => $existing->employee_code];
-                    } else {
-                        $summary['not_found'][] = $name;
-                    }
-                    continue;
-                }
-                $emp->employee_code = \App\Models\User::generateEmployeeCode();
-                $emp->save();
-                $summary['assigned'][] = ['id' => $emp->id, 'name' => $emp->name, 'employee_code' => $emp->employee_code];
-            }
-
-            return response()->json($summary);
-        });
 
         // Settings
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('/settings/branding', [SettingsController::class, 'updateBranding'])->name('settings.branding');
         Route::post('/settings/backup', [SettingsController::class, 'backup'])->name('settings.backup');
-        Route::post('/settings/restore', [SettingsController::class, 'restore'])->name('settings.restore');
 
         // Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
-        Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
     });
 
 // Invoices
@@ -693,7 +452,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::post('/settings', [\App\Http\Controllers\LeadImportController::class, 'saveSettings'])->name('settings');
         Route::post('/sync',   [\App\Http\Controllers\LeadImportController::class, 'sync'])->name('sync');
         Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
-        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
     });
 
     Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
@@ -713,16 +471,6 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     });
     Route::get('/alerts', [\App\Http\Controllers\AlertsController::class, 'index'])->name('alerts.index');
     Route::get('/alerts/count', [\App\Http\Controllers\AlertsController::class, 'count'])->name('alerts.count');
-    Route::prefix('lead-import')->name('lead-import.')->group(function() {
-        Route::get('/',        [\App\Http\Controllers\LeadImportController::class, 'index'])->name('index');
-        Route::post('/settings', [\App\Http\Controllers\LeadImportController::class, 'saveSettings'])->name('settings');
-        Route::post('/sync',   [\App\Http\Controllers\LeadImportController::class, 'sync'])->name('sync');
-        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
-        Route::post('/backfill', [\App\Http\Controllers\LeadImportController::class, 'backfillWeights'])->name('backfill');
-    });
-
-    Route::get('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'index'])->name('customer-lookup.index');
-    Route::post('/customer-lookup', [\App\Http\Controllers\CustomerLookupController::class, 'search'])->name('customer-lookup.search');
 
     Route::get('/sales-performance', [\App\Http\Controllers\SalesReportController::class, 'index'])->name('sales.performance');
     Route::resource('crm-tickets', CrmTicketController::class)->only(['index','create','store','show']);

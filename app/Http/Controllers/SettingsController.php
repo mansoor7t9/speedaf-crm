@@ -11,9 +11,23 @@ class SettingsController extends Controller {
         return back()->with('success','Settings saved.');
     }
     public function backup() {
-        $file = storage_path('backups/backup-'.now()->format('Y-m-d-H-i-s').'.sql');
-        $cmd  = sprintf('mysqldump -u%s -p%s %s > %s', config('database.connections.mysql.username'), config('database.connections.mysql.password'), config('database.connections.mysql.database'), $file);
-        exec($cmd); AuditLog::log('database_backup');
+        $dir = storage_path('backups');
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        $file = $dir.'/backup-'.now()->format('Y-m-d-H-i-s').'.sql';
+        $db   = config('database.connections.mysql');
+        // Arguments are shell-escaped and the password goes via MYSQL_PWD instead of the
+        // command line (visible in the process list); host/port were missing so it could only
+        // ever reach a local server.
+        $cmd = sprintf('MYSQL_PWD=%s mysqldump -h %s -P %s -u %s %s > %s 2>/dev/null',
+            escapeshellarg((string) $db['password']), escapeshellarg((string) $db['host']),
+            escapeshellarg((string) $db['port']), escapeshellarg((string) $db['username']),
+            escapeshellarg((string) $db['database']), escapeshellarg($file));
+        exec($cmd, $out, $code);
+        if ($code !== 0 || !is_file($file) || filesize($file) === 0) {
+            @unlink($file);
+            return back()->with('error', 'Backup failed — mysqldump is not available on this server. Use Railway\'s database backups instead.');
+        }
+        AuditLog::log('database_backup');
         return response()->download($file)->deleteFileAfterSend();
     }
 

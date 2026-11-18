@@ -136,11 +136,11 @@
             </div>
             <div class="col-md-6">
               <label class="form-label">Address</label>
-              <textarea name="address" id="cm_address" class="form-control" rows="2" maxlength="100"></textarea>
+              <textarea name="address" id="cm_address" class="form-control" rows="2" maxlength="500"></textarea>
             </div>
             <div class="col-md-6">
               <label class="form-label">Notes</label>
-              <textarea name="notes" id="cm_notes" class="form-control" rows="2" maxlength="300" placeholder="Any additional notes..."></textarea>
+              <textarea name="notes" id="cm_notes" class="form-control" rows="2" maxlength="2000" placeholder="Any additional notes..."></textarea>
             </div>
           </div>
         </div>

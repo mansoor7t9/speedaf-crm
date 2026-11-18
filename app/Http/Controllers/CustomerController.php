@@ -90,10 +90,13 @@ class CustomerController extends Controller
             'whatsapp'             => 'nullable|string|max:20',
             'email'                => 'nullable|email|max:150',
             'city'                 => 'nullable|string|max:100',
-            'address'              => 'nullable|string|max:100',
+            'address'              => 'nullable|string|max:500',
             'service_type'         => 'required|in:air_cargo,sea_cargo,both',
-            'source'               => 'required|in:online,offline',
-            'notes'                => 'nullable|string|max:300',
+            // online/offline is what the form offers; the rest are values older records
+            // already carry (lead import = social_media, legacy form = facebook/website/...).
+            // Rejecting them made "Update Customer" fail for those customers.
+            'source'               => 'required|in:online,offline,social_media,facebook,website,whatsapp,referral,tiktok,other',
+            'notes'                => 'nullable|string|max:2000',
             'assigned_to'          => 'nullable|exists:users,id',
             'contract_start_date'  => 'nullable|date',
             'contract_end_date'    => 'nullable|date|after_or_equal:contract_start_date',

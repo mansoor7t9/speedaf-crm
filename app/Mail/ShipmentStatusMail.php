@@ -36,7 +36,8 @@ class ShipmentStatusMail extends Mailable
         $introTemplate   = $setting->intro_message ?? 'Your shipment status has been updated.';
 
         $subject = strtr($subjectTemplate, $vars);
-        $this->introMessage = strtr($introTemplate, $vars);
+        // Intro is HTML (rich editor) — escape the data placed into it.
+        $this->introMessage = strtr($introTemplate, array_map('e', $vars));
 
         return $this->subject($subject)->view('emails.shipment-status');
     }

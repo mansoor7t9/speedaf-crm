@@ -26,7 +26,8 @@ class ShipmentLoadingMail extends Mailable
         $vars = EmailNotificationSetting::buildVars($this->order, 'Departed');
 
         $this->subjectLine = strtr($setting->subject_template ?: $default['subject'], $vars);
-        $this->introText   = strtr($setting->intro_message ?: $default['intro'], $vars);
+        // Intro is HTML (rich editor) — escape the data placed into it.
+        $this->introText   = strtr($setting->intro_message ?: $default['intro'], array_map('e', $vars));
     }
 
     public function build()

@@ -57,10 +57,16 @@ class Invoice extends Model {
     }
 
     public static function generateNumber(): string {
-        $s = InvoiceSetting::first();
-        $n = $s->invoice_current_number ?? 1001;
-        $s->increment('invoice_current_number');
-        return ($s->invoice_prefix ?? 'INV').'-'.$n;
+        // Row lock so two invoices created at the same moment can't get the same number.
+        return \DB::transaction(function () {
+            $s = InvoiceSetting::lockForUpdate()->first();
+            if (!$s) {
+                $s = InvoiceSetting::getSettings();
+            }
+            $n = $s->invoice_current_number ?? 1001;
+            InvoiceSetting::whereKey($s->getKey())->update(['invoice_current_number' => $n + 1]);
+            return ($s->invoice_prefix ?? 'INV').'-'.$n;
+        });
     }
     public function getStatusColorAttribute(): string {
         return match($this->status){'draft'=>'secondary','sent'=>'info','paid'=>'success','partial'=>'warning','overdue'=>'danger',default=>'secondary'};
@@ -88,7 +94,10 @@ class Invoice extends Model {
         $total = $sub-$disc+$tax;
         $bal = $total-$this->paid_amount;
         $this->update(['subtotal'=>$sub,'discount_amount'=>$disc,'tax_amount'=>$tax,'total_amount'=>$total,'balance_due'=>$bal]);
-        if ($bal<=0 && $total>0) $this->update(['status'=>'paid','paid_at'=>now()]);
+        if ($bal<=0 && $total>0) $this->update(['status'=>'paid','paid_at'=>$this->paid_at ?? now()]);
         elseif ($this->paid_amount>0 && $bal>0) $this->update(['status'=>'partial']);
+        // Items/amount changed after it was marked paid and nothing has actually been paid:
+        // don't leave it showing as Paid.
+        elseif ($this->paid_amount<=0 && $bal>0 && in_array($this->status, ['paid','partial'], true)) $this->update(['status'=>'sent','paid_at'=>null]);
     }
 }

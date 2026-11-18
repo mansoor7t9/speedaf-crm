@@ -40,9 +40,9 @@
                 <div class="col-md-4">
                     <label class="form-label fw-600">Status</label>
                     <select name="status" class="form-select">
-                        <option value="created" {{ $invoice->status === 'created' ? 'selected' : '' }}>Created</option>
-                        <option value="paid"    {{ $invoice->status === 'paid'    ? 'selected' : '' }}>Paid</option>
-                        <option value="unpaid"  {{ $invoice->status === 'unpaid'  ? 'selected' : '' }}>Unpaid</option>
+                        @foreach(['draft'=>'Draft','created'=>'Created','sent'=>'Unpaid (Sent)','partial'=>'Partially Paid','paid'=>'Paid','overdue'=>'Overdue','cancelled'=>'Void'] as $sv => $sl)
+                        <option value="{{ $sv }}" {{ $invoice->status === $sv ? 'selected' : '' }}>{{ $sl }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="col-12">

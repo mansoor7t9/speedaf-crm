@@ -17,6 +17,18 @@ class LeadImportController extends Controller
             ->first();
     }
 
+    /**
+     * The server fetches this URL itself, so it must never point at internal addresses
+     * (cloud metadata, Railway private network, localhost) — only Google Sheets.
+     */
+    private static function isAllowedSheetUrl(?string $url): bool
+    {
+        $parts = parse_url((string) $url);
+        $host  = strtolower($parts['host'] ?? '');
+        return ($parts['scheme'] ?? '') === 'https'
+            && in_array($host, ['docs.google.com', 'sheets.googleusercontent.com'], true);
+    }
+
     public function index()
     {
         $settings = $this->getMySettings();
@@ -25,7 +37,11 @@ class LeadImportController extends Controller
 
     public function saveSettings(Request $request)
     {
-        $request->validate(['csv_url' => 'required|url']);
+        $request->validate(['csv_url' => ['required', 'url', function ($attr, $value, $fail) {
+            if (!self::isAllowedSheetUrl($value)) {
+                $fail('Only a published Google Sheets link (https://docs.google.com/...) can be used.');
+            }
+        }]]);
         $branchId = auth()->user()->branch_id;
 
         $existing = $this->getMySettings();
@@ -54,6 +70,10 @@ class LeadImportController extends Controller
         }
 
         $myBranchId = auth()->user()->branch_id;
+
+        if (!self::isAllowedSheetUrl($settings->csv_url)) {
+            return redirect()->route('lead-import.index')->with('error', 'Saved link is not a Google Sheets link. Please save a published Google Sheet CSV link.');
+        }
 
         try {
             $response = Http::timeout(30)->get($settings->csv_url);
@@ -149,6 +169,10 @@ class LeadImportController extends Controller
         $settings = $this->getMySettings();
         if (!$settings || !$settings->csv_url) {
             return redirect()->route('lead-import.index')->with('error', 'Please save your Google Sheet CSV link first.');
+        }
+
+        if (!self::isAllowedSheetUrl($settings->csv_url)) {
+            return redirect()->route('lead-import.index')->with('error', 'Saved link is not a Google Sheets link. Please save a published Google Sheet CSV link.');
         }
 
         try {

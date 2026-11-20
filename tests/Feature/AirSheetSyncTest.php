@@ -227,4 +227,13 @@ CSV;
             ->assertSee('SF2035431882343')->assertSee('340,270')->assertSee('pay-partial', false);
         $this->actingAs($admin)->get('/orders?search=773443461200389')->assertOk()->assertSee('LF260099')->assertDontSee('LF260003');
     }
+
+    public function test_public_tracking_only_accepts_cple_number(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        $this->assertNotEmpty($o->cple_tracking_number);
+        $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk()->assertJson(['found' => true, 'tracking_number' => $o->cple_tracking_number]);
+        $this->getJson('/api/track/PK120146590355')->assertJson(['found' => false]);
+    }
 }

@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // must stay off: the framework's own /storage/{path} route would replace the app's file route in routes/web.php
             'throw' => false,
             'report' => false,
         ],

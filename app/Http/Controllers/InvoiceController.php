@@ -52,6 +52,9 @@ class InvoiceController extends Controller
             $query->where('archived', false);
             if ($tab === 'this_month') {
                 $query->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()]);
+            } elseif ($tab === 'unpaid') {
+                // Invoices generated from an order start as 'created' — they're unpaid too.
+                $query->whereIn('status', ['sent', 'created']);
             } elseif (isset($tabStatusMap[$tab])) {
                 $query->where('status', $tabStatusMap[$tab]);
             } elseif ($tab === 'all' && $f = $request->get('status')) {
@@ -67,7 +70,7 @@ class InvoiceController extends Controller
         $scopedForTotals = $buildBaseQuery()->where('archived', $tab === 'archived');
         $totals = [
             'count'       => (clone $scopedForTotals)->count(),
-            'outstanding' => (clone $scopedForTotals)->whereIn('status', ['sent', 'partial', 'overdue'])->sum('balance_due'),
+            'outstanding' => (clone $scopedForTotals)->whereIn('status', ['created', 'sent', 'partial', 'overdue'])->sum('balance_due'),
             'collected'   => (clone $scopedForTotals)->sum('paid_amount'),
         ];
 
@@ -76,7 +79,7 @@ class InvoiceController extends Controller
         $tabCounts = [
             'all'            => $tabCountsBase()->count(),
             'draft'          => $tabCountsBase()->where('status', 'draft')->count(),
-            'unpaid'         => $tabCountsBase()->where('status', 'sent')->count(),
+            'unpaid'         => $tabCountsBase()->whereIn('status', ['sent', 'created'])->count(),
             'partially_paid' => $tabCountsBase()->where('status', 'partial')->count(),
             'paid'           => $tabCountsBase()->where('status', 'paid')->count(),
             'overdue'        => $tabCountsBase()->where('status', 'overdue')->count(),
@@ -184,6 +187,11 @@ class InvoiceController extends Controller
             'terms'            => $request->terms ?? $settings->default_terms,
             'paid_amount'      => 0,
             'created_by'       => auth()->id(),
+            // Without a branch the invoice was invisible to everyone except HQ, including
+            // the person who created it. Use the billed orders' branch, else the creator's.
+            'branch_id'        => ($request->filled('order_ids')
+                                    ? \App\Models\Order::whereIn('id', $request->order_ids)->value('branch_id')
+                                    : null) ?? auth()->user()->branch_id,
         ]);
 
         // Save line items
@@ -284,6 +292,7 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->load(['customer', 'items', 'payments.createdBy', 'createdBy']);
         $settings = InvoiceSetting::getSettings();
         return view('invoices.show', compact('invoice', 'settings'));
@@ -291,6 +300,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->load(['items', 'customer']);
         $customers  = Customer::where('status', 'active')->get();
         $shipments  = Shipment::with('customer')->get();
@@ -301,43 +311,65 @@ class InvoiceController extends Controller
 
     public function update(Request $request, Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $request->validate([
             'customer_id'  => 'required|exists:customers,id',
             'invoice_date' => 'required|date',
-            'items'        => 'required|array|min:1',
+            'due_date'     => 'nullable|date',
+            'status'       => 'nullable|in:draft,created,sent,partial,paid,overdue,cancelled',
+            // The edit page only edits the header; line items are optional here and are
+            // only replaced when they're actually submitted.
+            'items'                 => 'nullable|array|min:1',
+            'items.*.description'   => 'required_with:items|string',
+            'items.*.quantity'      => 'nullable|numeric|min:0',
+            'items.*.unit_price'    => 'nullable|numeric|min:0',
         ]);
 
-        $invoice->update([
-            'customer_id'   => $request->customer_id,
-            'shipment_id'   => $request->shipment_id,
-            'invoice_date'  => $request->invoice_date,
-            'due_date'      => $request->due_date,
-            'status'        => $request->status,
-            'discount_type' => $request->discount_type ?? 'fixed',
-            'discount_value'=> $request->discount_value ?? 0,
-            'tax_percentage'=> $request->tax_percentage ?? 0,
-            'notes'         => $request->notes,
-            'terms'         => $request->terms,
-        ]);
+        \DB::transaction(function () use ($request, $invoice) {
+            $data = [
+                'customer_id'  => $request->customer_id,
+                'invoice_date' => $request->invoice_date,
+                'due_date'     => $request->due_date,
+                'status'       => $request->status ?: $invoice->status,
+            ];
+            // Only touch optional money/text fields that were actually submitted — the edit
+            // form doesn't send them, and resetting them to 0/null silently changed totals.
+            foreach (['shipment_id', 'discount_type', 'discount_value', 'tax_percentage', 'notes', 'terms'] as $f) {
+                if ($request->has($f)) {
+                    $data[$f] = $request->input($f);
+                }
+            }
+            $invoice->update($data);
 
-        // Delete old items and recreate
-        $invoice->items()->delete();
-        foreach ($request->items as $i => $item) {
-            if (empty($item['description'])) continue;
-            $total = ($item['quantity'] ?? 1) * ($item['unit_price'] ?? 0);
-            InvoiceItem::create([
-                'invoice_id'  => $invoice->id,
-                'description' => $item['description'],
-                'quantity'    => $item['quantity'] ?? 1,
-                'unit'        => $item['unit'] ?? 'pcs',
-                'unit_price'  => $item['unit_price'] ?? 0,
-                'total'       => $total,
-                'sort_order'  => $i,
-            ]);
-        }
+            if (is_array($request->items)) {
+                $invoice->items()->delete();
+                foreach ($request->items as $i => $item) {
+                    if (empty($item['description'])) continue;
+                    $qty  = (float) ($item['quantity'] ?? 1);
+                    $rate = (float) ($item['unit_price'] ?? 0);
+                    InvoiceItem::create([
+                        'invoice_id'      => $invoice->id,
+                        'description'     => $item['description'],
+                        'quantity'        => $qty,
+                        'unit'            => $item['unit'] ?? 'pcs',
+                        'unit_price'      => $rate,
+                        'total'           => $qty * $rate,
+                        'sort_order'      => $i,
+                        // keep these — they were dropped on every edit before
+                        'tracking_number' => $item['tracking_number'] ?? null,
+                        'pricing_basis'   => $item['pricing_basis'] ?? null,
+                    ]);
+                }
+            }
 
-        $invoice->load('items');
-        $invoice->recalculate();
+            if ($request->status === 'paid' && $invoice->wasChanged('status')) {
+                $invoice->update(['paid_amount' => $invoice->total_amount, 'paid_at' => now()]);
+            }
+
+            $invoice->load('items');
+            $invoice->recalculate();
+        });
+
         AuditLog::log('invoice_updated', $invoice);
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice updated.');
@@ -345,6 +377,7 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         AuditLog::log('invoice_deleted', $invoice, $invoice->toArray());
         // Unlink any orders/trackings that pointed at this invoice so they become
         // billable again, and clean up child rows before removing the invoice itself.
@@ -393,6 +426,7 @@ class InvoiceController extends Controller
 
     public function exportPdf(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->load(['customer', 'items', 'payments', 'createdBy', 'order.branch', 'order.assignedTo']);
         $settings = InvoiceSetting::getSettings();
         $siteCode = $invoice->order?->branch?->code ?? \App\Models\Branch::find($invoice->branch_id)?->code ?? 'HQ';
@@ -403,6 +437,7 @@ class InvoiceController extends Controller
 
     public function addPayment(Request $request, Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $request->validate([
             'amount'         => 'required|numeric|min:0.01',
             'payment_method' => 'required|in:cash,bank_transfer,jazzcash,easypaisa,cheque,other',
@@ -434,6 +469,7 @@ class InvoiceController extends Controller
 
     public function updateStatus(Request $request, Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $request->validate(['status' => 'required|in:draft,sent,paid,partial,overdue,cancelled']);
         $old = $invoice->status;
         $invoice->update(['status' => $request->status]);
@@ -493,6 +529,7 @@ class InvoiceController extends Controller
 
         // Handle logo upload
         if ($request->hasFile('logo')) {
+            $request->validate(['logo' => 'image|mimes:jpg,jpeg,png,webp|max:2048']);
             $file = $request->file('logo');
             $path = $file->store('invoice-logos', 'public');
             $data['logo_path'] = $path;
@@ -547,6 +584,7 @@ class InvoiceController extends Controller
 
     public function toggleRecurring(Invoice $invoice)
     {
+        $this->authorizeRecord($invoice);
         $invoice->update(['is_recurring' => !$invoice->is_recurring]);
         return back()->with('success', $invoice->is_recurring ? 'Marked as recurring invoice.' : 'Removed from recurring invoices.');
     }

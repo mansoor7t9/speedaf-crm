@@ -34,7 +34,7 @@
           </div>
           <div class="col-md-6">
             <label class="form-label fw-600">Phone</label>
-            <input type="text" name="phone" class="form-control" value="{{ old('phone',$user->phone) }}">
+            <input type="text" name="phone" class="form-control" value="{{ old('phone',$user->mobile) }}">
           </div>
           <div class="col-12">
             <label class="form-label fw-600">Profile Photo</label>

@@ -645,11 +645,14 @@ body {
             </div>
 
             {{-- ORDERS ▾ --}}
-            <div class="nav-pill {{ request()->routeIs(['orders*','sea*']) && !request()->routeIs('invoice-settings*') ? 'active' : '' }}">
+            <div class="nav-pill {{ request()->routeIs(['orders*','sea*','sheet-sync*']) && !request()->routeIs('invoice-settings*') ? 'active' : '' }}">
                 <button type="button" onclick="toggleNavPill(this)">Orders <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
                     <a href="{{ route('orders.index') }}"><i class="bi bi-airplane-fill"></i> By Air Orders</a>
                     <a href="{{ route('sea.index') }}"><i class="bi bi-water"></i> By Sea Orders</a>
+                    @if($u->isAdmin())
+                    <a href="{{ route('sheet-sync.index') }}"><i class="bi bi-table"></i> Air Sheet Sync</a>
+                    @endif
                 </div>
             </div>
 
@@ -697,7 +700,9 @@ body {
                     </div>
                 </li>
                 <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
+                @if(auth()->user()->isAdmin() || auth()->user()->isFinance() || auth()->user()->isFinanceDept())
                 <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>
+                @endif
                 <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>
                 <li>
                     <a class="dropdown-item text-danger" href="{{ route('logout') }}"

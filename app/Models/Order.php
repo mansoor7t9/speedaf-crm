@@ -188,14 +188,16 @@ class Order extends Model {
         self::ensureTrackingSequencesTable();
         $year   = date('Y');
         $prefix = strtolower($type)==='air'?'SPD-AIR':'SPD-SEA';
-        $seq = \DB::table('tracking_sequences')->where('type',$type)->where('year',$year)->first();
-        if (!$seq) {
-            \DB::table('tracking_sequences')->insert(['type'=>$type,'year'=>$year,'last_number'=>1]);
-            $num = 1;
-        } else {
-            \DB::table('tracking_sequences')->where('type',$type)->where('year',$year)->increment('last_number');
-            $num = $seq->last_number+1;
-        }
+        // Lock the sequence row so two simultaneous requests can't both read N and hand out N+1.
+        $num = \DB::transaction(function () use ($type, $year) {
+            $seq = \DB::table('tracking_sequences')->where('type',$type)->where('year',$year)->lockForUpdate()->first();
+            if (!$seq) {
+                \DB::table('tracking_sequences')->insert(['type'=>$type,'year'=>$year,'last_number'=>1]);
+                return 1;
+            }
+            \DB::table('tracking_sequences')->where('type',$type)->where('year',$year)->update(['last_number' => $seq->last_number + 1]);
+            return $seq->last_number + 1;
+        });
         return $prefix.'-'.$year.'-'.str_pad($num,4,'0',STR_PAD_LEFT);
     }
 
@@ -333,6 +335,32 @@ class Order extends Model {
             'net'        => $net,
             'is_profit'  => $net >= 0,
         ];
+    }
+
+    /**
+     * Called before deleting an order. Deletes the order's own invoice when it is safe,
+     * otherwise returns a message explaining why the order can't be deleted:
+     * - the invoice also bills other orders (deleting it would wipe their billing too), or
+     * - money has already been received against it.
+     */
+    public function releaseInvoiceForDeletion(): ?string {
+        if (!$this->invoice_id) {
+            return null;
+        }
+        $invoice = \App\Models\Invoice::find($this->invoice_id);
+        if (!$invoice) {
+            return null;
+        }
+        $shared = self::where('invoice_id', $invoice->id)->where('id', '!=', $this->id)->exists();
+        if ($shared) {
+            return "This order is billed on invoice {$invoice->invoice_number} together with other orders. Remove it from that invoice first.";
+        }
+        if ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
+            return "Invoice {$invoice->invoice_number} already has payments recorded. Void or delete the invoice first.";
+        }
+        $invoice->items()->delete();
+        $invoice->delete();
+        return null;
     }
 
     public function canGenerateInvoice(): bool {

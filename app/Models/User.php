@@ -255,6 +255,17 @@ class User extends Authenticatable
         };
     }
 
+    public function getAvatarUrlAttribute(): string
+    {
+        if ($this->profile_photo) {
+            return asset('storage/' . $this->profile_photo);
+        }
+        $initials = e(strtoupper(mb_substr((string) $this->name, 0, 2)));
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="20" fill="#ff6a00"/>'
+             . '<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="30" font-weight="700" fill="#fff">' . $initials . '</text></svg>';
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

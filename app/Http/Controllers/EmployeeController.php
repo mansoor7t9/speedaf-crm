@@ -15,6 +15,46 @@ class EmployeeController extends Controller
         User::ensureColumns();
     }
 
+    /** Roles the current user is allowed to hand out. */
+    protected function assignableRoles(): array
+    {
+        $roles = [
+            'admin', 'accounts', 'costing_team', 'customer_service', 'finance', 'office_boy',
+            'operations', 'operations_executive', 'operations_manager',
+            'sales', 'sales_executive', 'sales_manager', 'viewer',
+        ];
+        if (auth()->user()?->isSuperAdmin()) {
+            $roles[] = 'super_admin';
+        }
+        return $roles;
+    }
+
+    /**
+     * A branch admin may only manage employees of their own branch, and nobody except a
+     * super admin may modify a super admin account (otherwise a branch admin could reset the
+     * HQ password and take over the whole system).
+     */
+    protected function authorizeEmployee(User $employee): void
+    {
+        $me = auth()->user();
+        if ($employee->isSuperAdmin() && !$me->isSuperAdmin()) {
+            abort(403, 'Only a super admin can manage this account.');
+        }
+        if (!$me->isHQ() && (int) $employee->branch_id !== (int) $me->branch_id) {
+            abort(403, 'This employee belongs to another branch.');
+        }
+    }
+
+    /** Non-HQ admins can only create/move employees inside their own branch. */
+    protected function scopeBranch(array $data): array
+    {
+        $me = auth()->user();
+        if (!$me->isHQ()) {
+            $data['branch_id'] = $me->branch_id;
+        }
+        return $data;
+    }
+
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -83,8 +123,12 @@ class EmployeeController extends Controller
             'employee_status'      => 'nullable|in:active,on_leave,suspended,resigned,terminated',
             // Login
             'username' => 'nullable|string|max:50',
-            // Role
-            'role' => 'required|string',
+            // Role — must be one of the known roles; only HQ super admins may create other super admins
+            'role' => ['required', 'string', \Illuminate\Validation\Rule::in(array_filter(array_merge(
+                $this->assignableRoles(),
+                // keep an existing legacy role valid when editing other fields
+                $isUpdate ? [$request->route('employee')?->role] : []
+            )))],
             // Sales assignment
             'sales_team'           => 'nullable|string|max:100',
             'sales_manager_id'     => 'nullable|exists:users,id',
@@ -108,7 +152,7 @@ class EmployeeController extends Controller
     public function store(Request $request)
     {
         User::ensureColumns();
-        $data = $this->validatedData($request, false);
+        $data = $this->scopeBranch($this->validatedData($request, false));
 
         $creator = auth()->user();
         $plainPassword = $data['password'];
@@ -138,6 +182,7 @@ class EmployeeController extends Controller
 
     public function show(User $employee)
     {
+        $this->authorizeEmployee($employee);
         $stats = [
             'customers'  => $employee->customers()->count(),
             'inquiries'  => $employee->inquiries()->count(),
@@ -154,9 +199,14 @@ class EmployeeController extends Controller
 
     public function update(Request $request, User $employee)
     {
+        $this->authorizeEmployee($employee);
         User::ensureColumns();
-        $data = $this->validatedData($request, true);
+        $data = $this->scopeBranch($this->validatedData($request, true));
         $data['lead_auto_assignment'] = $request->boolean('lead_auto_assignment');
+        // An admin can't change their own role or deactivate themselves by accident.
+        if ((int) $employee->id === (int) auth()->id()) {
+            unset($data['role'], $data['status']);
+        }
 
         $old = $employee->toArray();
         $employee->update($data);
@@ -167,6 +217,7 @@ class EmployeeController extends Controller
 
     public function destroy(User $employee)
     {
+        $this->authorizeEmployee($employee);
         $employee->update(['status' => 'inactive', 'employee_status' => 'resigned']);
         AuditLog::log('employee_deleted', $employee);
         return redirect()->route('employees.index')->with('success', 'Employee account removed.');
@@ -174,6 +225,7 @@ class EmployeeController extends Controller
 
     public function toggleStatus(User $employee)
     {
+        $this->authorizeEmployee($employee);
         $employee->update(['status' => $employee->status === 'active' ? 'inactive' : 'active']);
         AuditLog::log('employee_status_toggled', $employee);
         return redirect()->route('employees.index')->with('success', $employee->status === 'active' ? 'Employee resumed.' : 'Employee paused.');
@@ -181,6 +233,7 @@ class EmployeeController extends Controller
 
     public function resetPassword(Request $request, User $employee)
     {
+        $this->authorizeEmployee($employee);
         $request->validate(['password' => 'required|min:8|confirmed']);
         $employee->update([
             'password' => Hash::make($request->password),

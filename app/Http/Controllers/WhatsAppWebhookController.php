@@ -50,6 +50,20 @@ class WhatsAppWebhookController extends Controller
      */
     public function handle(Request $request)
     {
+        // Verify the request really comes from Meta. Without this anyone on the internet could
+        // POST fake "customer" messages into the inbox. Enforced as soon as WHATSAPP_APP_SECRET
+        // is set on the server (Meta App Dashboard → App settings → Basic → App secret).
+        $appSecret = (string) (env('WHATSAPP_APP_SECRET') ?: config('services.whatsapp.app_secret'));
+        if ($appSecret !== '') {
+            $expected = 'sha256=' . hash_hmac('sha256', $request->getContent(), $appSecret);
+            if (!hash_equals($expected, (string) $request->header('X-Hub-Signature-256'))) {
+                Log::warning('WhatsApp webhook rejected: invalid signature', ['ip' => $request->ip()]);
+                return response()->json(['status' => 'invalid_signature'], 403);
+            }
+        } else {
+            Log::warning('WhatsApp webhook: WHATSAPP_APP_SECRET not set — signature not verified');
+        }
+
         // Record that a POST hit this endpoint at all, BEFORE any logic that could throw —
         // so we can tell "Meta never called us" apart from "Meta called us but we errored".
         // Wrapped defensively: if the cache table/driver isn't available, this must never
@@ -73,12 +87,19 @@ class WhatsAppWebhookController extends Controller
             // Incoming customer messages
             if (!empty($change['messages'])) {
                 foreach ($change['messages'] as $incoming) {
+                    // Meta retries deliveries — never store the same message twice.
+                    if (!empty($incoming['id']) && WhatsappMessage::where('wa_message_id', $incoming['id'])->exists()) {
+                        continue;
+                    }
                     $waId = $incoming['from'];
                     $contactName = $change['contacts'][0]['profile']['name'] ?? null;
 
                     // Try to auto-link to an existing customer by mobile number
                     $normalized = preg_replace('/[^0-9]/', '', $waId);
-                    $customer = \App\Models\Customer::where('mobile', 'LIKE', '%' . substr($normalized, -10))->first();
+                    // Need at least 10 digits, otherwise '%%' would match every customer.
+                    $customer = strlen($normalized) >= 10
+                        ? \App\Models\Customer::where('mobile', 'LIKE', '%' . substr($normalized, -10))->first()
+                        : null;
 
                     $conversation = $this->whatsapp->findOrCreateConversation(
                         $waId, $contactName, $customer?->id, $customer?->branch_id

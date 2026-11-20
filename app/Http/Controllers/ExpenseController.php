@@ -14,38 +14,10 @@ class ExpenseController extends Controller
         Expense::ensureColumns();
         $user = auth()->user();
 
-        $query = Expense::with(['employee','createdBy','approvedBy']);
+        $query = $this->filteredQuery($request);
+        $tab   = $request->get('tab', 'all');
 
-        // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->seesAllBranches()) {
-            $query->where('branch_id', $user->branch_id);
-        }
-
-        // Office boy / non-admin sees only their own submissions
-        if (!$user->canViewAllData()) {
-            $query->where('created_by', $user->id);
-        }
-
-        // Tabs
-        $tab = $request->get('tab', 'all');
-        if ($tab === 'pending')   $query->where('status', 'pending');
-        elseif ($tab === 'approved') $query->where('status', 'approved');
-        elseif ($tab === 'rejected') $query->where('status', 'rejected');
-        elseif ($tab === 'recurring') $query->where('is_recurring', true);
-
-        if ($s = $request->get('search')) {
-            $query->where(fn($q) => $q->where('description','LIKE',"%$s%")
-                ->orWhere('category','LIKE',"%$s%")
-                ->orWhereHas('employee', fn($q2) => $q2->where('name','LIKE',"%$s%")));
-        }
-        if ($t = $request->get('type'))         $query->where('type', $t);
-        if ($tab === 'all' && $s = $request->get('status')) $query->where('status', $s);
-        if ($c = $request->get('category'))     $query->where('category', $c);
-        if ($e = $request->get('employee_id'))  $query->where('employee_id', $e);
-        if ($f = $request->get('date_from'))    $query->whereDate('expense_date','>=',$f);
-        if ($t = $request->get('date_to'))      $query->whereDate('expense_date','<=',$t);
-
-        $perPage = (int) $request->get('per_page', 8);
+        $perPage = min(max((int) $request->get('per_page', 8), 1), 100);
         $expenses = $query->latest('expense_date')->paginate($perPage)->withQueryString();
 
         $baseExp = fn() => Expense::when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
@@ -124,6 +96,71 @@ class ExpenseController extends Controller
         ));
     }
 
+    /** Expense list query with the same scoping + filters as the Expenses page. */
+    private function filteredQuery(Request $request)
+    {
+        $user = auth()->user();
+        $query = Expense::with(['employee','createdBy','approvedBy']);
+
+        // Branch isolation - HQ sees all, others see only their branch
+        if (!$user->seesAllBranches()) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
+        // Office boy / non-admin sees only their own submissions
+        if (!$user->canViewAllData()) {
+            $query->where('created_by', $user->id);
+        }
+
+        // Tabs
+        $tab = $request->get('tab', 'all');
+        if ($tab === 'pending')   $query->where('status', 'pending');
+        elseif ($tab === 'approved') $query->where('status', 'approved');
+        elseif ($tab === 'rejected') $query->where('status', 'rejected');
+        elseif ($tab === 'recurring') $query->where('is_recurring', true);
+
+        if ($s = $request->get('search')) {
+            $query->where(fn($q) => $q->where('description','LIKE',"%$s%")
+                ->orWhere('category','LIKE',"%$s%")
+                ->orWhereHas('employee', fn($q2) => $q2->where('name','LIKE',"%$s%")));
+        }
+        if ($t = $request->get('type'))         $query->where('type', $t);
+        if ($tab === 'all' && $s = $request->get('status')) $query->where('status', $s);
+        if ($c = $request->get('category'))     $query->where('category', $c);
+        if ($e = $request->get('employee_id'))  $query->where('employee_id', $e);
+        if ($f = $request->get('date_from'))    $query->whereDate('expense_date','>=',$f);
+        if ($t = $request->get('date_to'))      $query->whereDate('expense_date','<=',$t);
+        return $query;
+    }
+
+    /** CSV export of the currently filtered expense list (the page's Export button). */
+    public function export(Request $request)
+    {
+        Expense::ensureColumns();
+        $rows = $this->filteredQuery($request)->latest('expense_date')->get();
+        $filename = 'expenses-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Date', 'Type', 'Category', 'Employee', 'Description', 'Amount', 'Payment Method', 'Status', 'Submitted By', 'Approved By']);
+            foreach ($rows as $e) {
+                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, [
+                    optional($e->expense_date)->format('Y-m-d'),
+                    $e->type,
+                    $e->category_label,
+                    $e->employee?->name,
+                    $e->description,
+                    $e->amount,
+                    $e->payment_method,
+                    $e->status,
+                    $e->createdBy?->name,
+                    $e->approvedBy?->name,
+                ]));
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
     public function create()
     {
         $employees = User::where('status','active')->orderBy('name')->get();
@@ -153,6 +190,7 @@ class ExpenseController extends Controller
         }
 
         if ($request->hasFile('receipt')) {
+            $request->validate(['receipt' => 'file|mimes:jpg,jpeg,png,webp,pdf|max:10240']);
             $path = $request->file('receipt')->store('expense-receipts', 'public');
             $data['receipt_path'] = $path;
         }
@@ -168,6 +206,7 @@ class ExpenseController extends Controller
 
     public function approve(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         if (!auth()->user()->canViewAllData()) {
             return response()->json(['success'=>false,'error'=>'Not authorized!'], 403);
         }
@@ -183,6 +222,7 @@ class ExpenseController extends Controller
 
     public function reject(Request $request, Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         if (!auth()->user()->canViewAllData()) {
             return response()->json(['success'=>false,'error'=>'Not authorized!'], 403);
         }
@@ -199,6 +239,7 @@ class ExpenseController extends Controller
 
     public function edit(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         $user = auth()->user();
 
         // Office boy / non-admin can't edit approved expenses, or expenses not their own
@@ -217,6 +258,7 @@ class ExpenseController extends Controller
 
     public function update(Request $request, Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         $user = auth()->user();
 
         if (!$user->canViewAllData()) {
@@ -231,6 +273,7 @@ class ExpenseController extends Controller
         $data = $request->only(['type','category','employee_id','amount','expense_date','description','payment_method']);
 
         if ($request->hasFile('receipt')) {
+            $request->validate(['receipt' => 'file|mimes:jpg,jpeg,png,webp,pdf|max:10240']);
             $path = $request->file('receipt')->store('expense-receipts', 'public');
             $data['receipt_path'] = $path;
         }
@@ -242,6 +285,7 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
         $user = auth()->user();
 
         if (!$user->canViewAllData()) {
@@ -260,19 +304,24 @@ class ExpenseController extends Controller
     // ── CASH ADVANCES (admin gives money to office boy) ──────────
     public function advances(Request $request)
     {
-        $query = CashAdvance::with(['employee','givenBy']);
+        $user  = auth()->user();
+        $query = CashAdvance::with(['employee','givenBy'])
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id));
         if ($e = $request->get('employee_id')) $query->where('employee_id', $e);
 
         $advances  = $query->latest('advance_date')->paginate(20)->withQueryString();
         $employees = User::where('status','active')->orderBy('name')->get();
 
-        $totalAdvances = CashAdvance::sum('amount');
+        $totalAdvances = CashAdvance::when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))->sum('amount');
 
         return view('expenses.advances', compact('advances','employees','totalAdvances'));
     }
 
     public function storeAdvance(Request $request)
     {
+        // Only management/finance hand out cash advances — an office boy must not be able to
+        // record advances to himself.
+        abort_unless(auth()->user()->canViewAllData(), 403);
         $request->validate([
             'employee_id'  => 'required|exists:users,id',
             'amount'       => 'required|numeric|min:0.01',
@@ -293,6 +342,8 @@ class ExpenseController extends Controller
 
     public function toggleRecurring(Expense $expense)
     {
+        $this->authorizeRecord($expense, false);
+        abort_unless(auth()->user()->canViewAllData(), 403);
         $expense->update(['is_recurring' => !$expense->is_recurring]);
         return back()->with('success', $expense->is_recurring ? 'Marked as recurring expense.' : 'Removed from recurring expenses.');
     }
@@ -328,6 +379,7 @@ class ExpenseController extends Controller
 
     public function storeBudget(Request $request)
     {
+        abort_unless(auth()->user()->canViewAllData(), 403);
         $request->validate(['category' => 'required|string', 'monthly_limit' => 'required|numeric|min:0']);
         ExpenseBudget::updateOrCreate(
             ['category' => $request->category, 'branch_id' => null],
@@ -359,6 +411,8 @@ class ExpenseController extends Controller
 
     public function destroyAdvance(CashAdvance $advance)
     {
+        abort_unless(auth()->user()->canViewAllData(), 403);
+        $this->authorizeRecord($advance, false);
         $advance->delete();
         return response()->json(['success' => true]);
     }

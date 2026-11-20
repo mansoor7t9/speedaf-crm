@@ -243,7 +243,7 @@ let currentMode = 'existing';
 @php
 $customerJson = $customers->map(function($c) {
     return ['id'=>$c->id,'name'=>$c->name,'mobile'=>$c->mobile,'company'=>$c->company_name];
-})->values()->toJson();
+})->values()->toJson(JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 @endphp
 const allCustomers = {!! $customerJson !!};
 

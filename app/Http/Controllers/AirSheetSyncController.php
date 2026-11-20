@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Branch;
+use App\Models\Setting;
+use App\Services\AirSheetSyncService;
+use Illuminate\Http\Request;
+
+/** Air Orders → Sheet Sync (admin only). */
+class AirSheetSyncController extends Controller
+{
+    public function index()
+    {
+        AirSheetSyncService::ensureColumns();
+        return view('sheet-sync.index', [
+            'url'      => Setting::get(AirSheetSyncService::SETTING_URL),
+            'branchId' => Setting::get(AirSheetSyncService::SETTING_BRANCH),
+            'enabled'  => Setting::get(AirSheetSyncService::SETTING_ENABLED, '1') === '1',
+            'last'     => json_decode((string) Setting::get(AirSheetSyncService::SETTING_LAST), true),
+            'branches' => Branch::orderBy('name')->get(),
+            'preview'  => session('sheet_preview'),
+        ]);
+    }
+
+    public function saveSettings(Request $request)
+    {
+        $request->validate([
+            'csv_url'   => ['required', 'url', function ($a, $v, $fail) {
+                if (!AirSheetSyncService::normalizeUrl($v)) {
+                    $fail('Only a Google Sheets link (https://docs.google.com/...) can be used.');
+                }
+            }],
+            'branch_id' => 'nullable|exists:branches,id',
+        ]);
+
+        foreach ([
+            AirSheetSyncService::SETTING_URL     => trim($request->csv_url),
+            AirSheetSyncService::SETTING_BRANCH  => $request->branch_id,
+            AirSheetSyncService::SETTING_ENABLED => $request->boolean('enabled') ? '1' : '0',
+            // Imported orders/invoices are recorded as created by whoever set up the sync.
+            AirSheetSyncService::SETTING_USER    => (string) auth()->id(),
+        ] as $k => $v) {
+            Setting::updateOrCreate(['key' => $k], ['value' => $v]);
+        }
+
+        return back()->with('success', 'Sheet settings saved. Use "Preview" to check the columns before the first sync.');
+    }
+
+    public function preview(AirSheetSyncService $sync)
+    {
+        try {
+            $result = $sync->run(true);
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        return back()->with('sheet_preview', $result);
+    }
+
+    public function run(AirSheetSyncService $sync)
+    {
+        @set_time_limit(300);
+        try {
+            $r = $sync->run(false);
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $msg = "Sync done: {$r['created']} new, {$r['updated']} updated, {$r['unchanged']} unchanged"
+             . (count($r['errors']) ? ', ' . count($r['errors']) . ' errors (see below)' : '') . '.';
+        return back()->with(count($r['errors']) ? 'error' : 'success', $msg);
+    }
+}

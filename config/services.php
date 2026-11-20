@@ -39,6 +39,8 @@ return [
         'token'            => env('WHATSAPP_TOKEN'),
         'phone_number_id'  => env('WHATSAPP_PHONE_NUMBER_ID'),
         'verify_token'     => env('WHATSAPP_VERIFY_TOKEN'),
+        // Meta App Secret — used to verify the X-Hub-Signature-256 header on webhook POSTs.
+        'app_secret'       => env('WHATSAPP_APP_SECRET'),
     ],
 
 ];

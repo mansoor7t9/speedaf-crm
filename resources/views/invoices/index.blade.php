@@ -275,7 +275,7 @@ let niSelectedIds = new Set();
 @php
 $niCustomerJson = ($customers ?? collect())->map(function($c) {
     return ['id'=>$c->id,'name'=>$c->name,'code'=>$c->customer_code,'city'=>$c->city];
-})->values()->toJson();
+})->values()->toJson(JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 @endphp
 const niCustomers = {!! $niCustomerJson !!};
 

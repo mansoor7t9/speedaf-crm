@@ -1,0 +1,173 @@
+@extends('layouts.app')
+@section('title', 'Air Sheet Sync')
+@section('content')
+
+@php
+    $statusLabels = [
+        'pending' => 'Pending', 'shipment_inbound' => 'Inbound', 'clearance_in_process' => 'Clearance',
+        'delivery_to_airport' => 'To Airport', 'flight_departed' => 'Flight Departed', 'customs' => 'Customs',
+        'khi_warehouse' => 'KHI Warehouse', 'payment_received' => 'Payment Received',
+        'departed_for_tcs' => 'Last Mile', 'delivered' => 'Delivered',
+    ];
+    $fieldLabels = [
+        'job_no' => 'Job #', 'inbound_date' => 'Inbound Date', 'sales' => 'Sales', 'customer' => 'Customer',
+        'phone' => 'Mobile', 'mark' => 'Mark', 'goods' => 'Goods', 'cn_tracking' => 'CN Tracking',
+        'pk_tracking' => 'PK Tracking', 'cartons' => 'Cartons', 'gross_weight' => 'Gross Weight', 'size' => 'Carton Size',
+        'vol_weight' => 'Vol. Weight', 'charge_weight' => 'Chargeable Weight', 'status' => 'Status', 'rate' => 'Rate / KG',
+        'bill' => 'Bill', 'last_mile' => 'Last Mile', 'cost_rate' => 'Cost / KG', 'total_cost' => 'Total Cost',
+        'profit' => 'Profit', 'received' => 'Received', 'balance' => 'Balance', 'payment' => 'Payment',
+    ];
+@endphp
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-table me-2" style="color:#ff6a00;"></i>Air Sheet Sync</h1>
+        <p class="page-subtitle">Google Sheet ke "Air" tab se Air orders khud CRM mein aate aur update hote hain</p>
+    </div>
+</div>
+
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+
+<div class="row g-3">
+<div class="col-lg-6">
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+        <div class="card-header py-2 px-4" style="background:#fff7ed;">
+            <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-gear-fill me-2" style="color:#ff6a00;"></i>Google Sheet Connection</h6>
+        </div>
+        <div class="card-body px-4 py-4">
+            <form action="{{ route('sheet-sync.settings') }}" method="POST">
+                @csrf
+                <label class="form-label fw-600" style="font-size:.82rem;">Published CSV link ("Air" tab)</label>
+                <input type="url" name="csv_url" class="form-control mb-1" required
+                       placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" value="{{ old('csv_url', $url) }}">
+                <div style="font-size:.72rem;color:#94a3b8;margin-bottom:14px;">
+                    File → Share → Publish to web → "Air" tab + "Comma-separated values (.csv)" → Publish.
+                </div>
+
+                <label class="form-label fw-600" style="font-size:.82rem;">Default branch</label>
+                <select name="branch_id" class="form-select mb-1">
+                    <option value="">— none —</option>
+                    @foreach($branches as $b)
+                        <option value="{{ $b->id }}" {{ (string) $branchId === (string) $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
+                    @endforeach
+                </select>
+                <div style="font-size:.72rem;color:#94a3b8;margin-bottom:14px;">
+                    Order usually SALES wale employee ki branch mein jata hai. Ye sirf tab use hogi jab SALES ka naam kisi CRM user se match na ho.
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" name="enabled" value="1" id="enabled" {{ $enabled ? 'checked' : '' }}>
+                    <label class="form-check-label" for="enabled" style="font-size:.82rem;">Automatic sync on (har 15–30 minute)</label>
+                </div>
+                <button type="submit" class="btn btn-crm btn-sm">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="border-radius:14px;overflow:hidden;border:2px solid #ff6a00;">
+        <div class="card-body px-4 py-4">
+            <div class="d-flex gap-2 flex-wrap">
+                <form action="{{ route('sheet-sync.preview') }}" method="POST">@csrf
+                    <button class="btn btn-outline-dark" {{ $url ? '' : 'disabled' }}><i class="bi bi-eye me-1"></i>Preview (kuch save nahi hoga)</button>
+                </form>
+                <form action="{{ route('sheet-sync.run') }}" method="POST" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerHTML='Syncing…';">@csrf
+                    <button class="btn btn-crm" {{ $url ? '' : 'disabled' }}><i class="bi bi-arrow-repeat me-1"></i>Sync Now</button>
+                </form>
+            </div>
+            <div style="font-size:.74rem;color:#64748b;margin-top:12px;">
+                Sheet master hai: sheet mein jo badlega woh CRM mein update ho jayega. Status sirf aage barhta hai, peeche nahi jata.
+                Pehli dafa poori sheet import hogi, is mein kuch minute lag sakte hain.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-lg-6">
+    <div class="card" style="border-radius:14px;overflow:hidden;">
+        <div class="card-header py-2 px-4" style="background:#f8fafc;">
+            <h6 class="mb-0 fw-600" style="font-size:.82rem;"><i class="bi bi-clock-history me-2"></i>Last sync</h6>
+        </div>
+        <div class="card-body px-4 py-3" style="font-size:.8rem;">
+            @if($last)
+                <div class="mb-2"><strong>{{ \Carbon\Carbon::parse($last['ran_at'])->diffForHumans() }}</strong> — {{ $last['rows'] }} rows</div>
+                <div class="d-flex gap-3 mb-2">
+                    <span class="badge bg-success">{{ $last['created'] }} new</span>
+                    <span class="badge bg-primary">{{ $last['updated'] }} updated</span>
+                    <span class="badge bg-secondary">{{ $last['unchanged'] }} unchanged</span>
+                    <span class="badge bg-danger">{{ count($last['errors']) }} errors</span>
+                </div>
+                @foreach($last['errors'] as $e)<div class="text-danger" style="font-size:.74rem;">{{ $e }}</div>@endforeach
+            @else
+                <span class="text-muted">Abhi tak sync nahi hua.</span>
+            @endif
+        </div>
+    </div>
+</div>
+</div>
+
+@if($preview)
+<div class="card mt-3" style="border-radius:14px;overflow:hidden;">
+    <div class="card-header py-2 px-4" style="background:#fff7ed;">
+        <h6 class="mb-0 fw-600" style="font-size:.85rem;"><i class="bi bi-eye me-2" style="color:#ff6a00;"></i>Preview — {{ $preview['rows'] }} rows (header row {{ $preview['header_row'] }})</h6>
+    </div>
+    <div class="card-body px-4 py-3" style="font-size:.8rem;">
+        <div class="d-flex gap-3 mb-3">
+            <span class="badge bg-success">{{ $preview['created'] }} naye orders banenge</span>
+            <span class="badge bg-primary">{{ $preview['updated'] }} update honge</span>
+            <span class="badge bg-secondary">{{ $preview['unchanged'] }} pehle jaise</span>
+        </div>
+
+        @if($preview['missing'])
+            <div class="alert alert-warning py-2">Ye columns sheet mein nahi mile: <strong>{{ collect($preview['missing'])->map(fn($m) => $fieldLabels[$m] ?? $m)->join(', ') }}</strong></div>
+        @endif
+        @if($preview['unknown_sales'])
+            <div class="alert alert-warning py-2">Ye SALES naam kisi CRM employee se match nahi hue (order unassigned rahega): <strong>{{ implode(', ', $preview['unknown_sales']) }}</strong></div>
+        @endif
+        @if($preview['unknown_statuses'])
+            <div class="alert alert-warning py-2">Ye STATUS values samajh nahi aayin (status PK tracking ke hisaab se rakha jayega): <strong>{{ implode(', ', $preview['unknown_statuses']) }}</strong></div>
+        @endif
+        @foreach(array_merge($preview['warnings'], $preview['errors']) as $w)
+            <div class="text-danger" style="font-size:.74rem;">{{ $w }}</div>
+        @endforeach
+
+        <div class="mb-2 mt-2"><strong>Pehchane gaye columns:</strong>
+            @foreach($preview['columns'] as $field => $header)
+                <span class="badge bg-light text-dark border me-1 mb-1">{{ $header }} → {{ $fieldLabels[$field] ?? $field }}</span>
+            @endforeach
+        </div>
+        @if($preview['unmapped'])
+            <div class="mb-3 text-muted">Ignore kiye gaye columns: {{ implode(', ', $preview['unmapped']) }}</div>
+        @endif
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Job #</th><th>Customer</th><th>PK Tracking</th><th class="text-end">Bill</th><th>Sheet Status</th><th>CRM Status</th><th>Sales</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach($preview['preview'] as $p)
+                    <tr>
+                        <td class="fw-600">{{ $p['job'] }}</td>
+                        <td>{{ $p['customer'] }}</td>
+                        <td>{{ $p['pk'] }}</td>
+                        <td class="text-end">{{ number_format($p['bill']) }}</td>
+                        <td>{{ $p['status'] }}</td>
+                        <td>{{ isset($p['new_status']) ? ($statusLabels[$p['new_status']] ?? $p['new_status']) : '—' }}</td>
+                        <td>{{ $p['sales_user'] ?? '—' }}</td>
+                        <td>
+                            @if($p['action'] === 'created')<span class="badge bg-success">New</span>
+                            @elseif($p['action'] === 'updated')<span class="badge bg-primary">Update</span>
+                            @else<span class="badge bg-secondary">Same</span>@endif
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @if($preview['rows'] > count($preview['preview']))
+                <div class="text-muted mt-2" style="font-size:.74rem;">Pehli {{ count($preview['preview']) }} rows dikhayi gayi hain.</div>
+            @endif
+        </div>
+    </div>
+</div>
+@endif
+@endsection

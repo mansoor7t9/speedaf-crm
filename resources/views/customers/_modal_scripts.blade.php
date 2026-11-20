@@ -22,6 +22,21 @@ function openCreateCustomerModal() {
     new bootstrap.Modal(document.getElementById('customerModal')).show();
 }
 
+// Setting a <select> to a value it has no <option> for leaves it blank, and the
+// required field then silently blocks the form submit (the 'Edit button does nothing'
+// bug for customers imported with source=social_media etc). Keep legacy values selectable.
+function setSelectValue(id, value) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    value = value == null ? '' : String(value);
+    if (value !== '' && !Array.from(sel.options).some(o => o.value === value)) {
+        const opt = new Option(value.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), value);
+        opt.dataset.legacy = '1';
+        sel.add(opt);
+    }
+    sel.value = value;
+}
+
 function openEditCustomerModal(cust, contractStart, contractEnd) {
     resetCustomerModalForm();
     document.getElementById('customerModalTitle').textContent = 'Edit Customer — ' + cust.name;
@@ -36,11 +51,11 @@ function openEditCustomerModal(cust, contractStart, contractEnd) {
     document.getElementById('cm_company_name').value = cust.company_name || '';
     document.getElementById('cm_contract_start').value = contractStart || '';
     document.getElementById('cm_contract_end').value = contractEnd || '';
-    document.getElementById('cm_assigned_to').value = cust.assigned_to || '';
-    document.getElementById('cm_service_type').value = cust.service_type || 'air_cargo';
+    setSelectValue('cm_assigned_to', cust.assigned_to || '');
+    setSelectValue('cm_service_type', cust.service_type || 'air_cargo');
     document.getElementById('cm_customer_label').value = cust.customer_label || '';
     document.getElementById('cm_customer_category').value = cust.customer_category || '';
-    document.getElementById('cm_source').value = cust.source || 'offline';
+    setSelectValue('cm_source', cust.source || 'offline');
     document.getElementById('cm_city').value = cust.city || '';
     document.getElementById('cm_mobile').value = cust.mobile || '';
     document.getElementById('cm_whatsapp').value = cust.whatsapp || '';

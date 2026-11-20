@@ -126,9 +126,11 @@ class TrackingApiController extends Controller
         $number = strtoupper(trim($number));
 
         try {
+            // MySQL's default collation is case-insensitive, so a plain equality matches
+            // regardless of case and (unlike UPPER(col) = ?) can use an index.
             $order = Order::with('customer')
-                ->whereRaw('UPPER(cple_tracking_number) = ?', [$number])
-                ->orWhereRaw('UPPER(speedaf_tracking_number) = ?', [$number])
+                ->where(fn ($q) => $q->where('cple_tracking_number', $number)
+                                     ->orWhere('speedaf_tracking_number', $number))
                 ->first();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Tracking API query failed', ['number' => $number, 'error' => $e->getMessage()]);

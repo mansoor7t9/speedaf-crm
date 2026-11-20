@@ -434,14 +434,39 @@ class AirSheetSyncService
     protected function syncRow(array $row, bool $dryRun, array &$summary): array
     {
         $job      = strtoupper($row['job_no']);
-        $hash     = sha1(json_encode(array_diff_key($row, ['_line' => 1])));
+
+        // Values typed into the Preview for cells that are blank in the sheet (or a SALES name
+        // with no CRM user). The sheet stays master: an override only fills a blank cell.
+        $edited = [];
+        $salesOverrideId = null;
+        foreach ($this->overridesFor($job) as $field => $value) {
+            if ($field === 'sales_user_id') {
+                $salesOverrideId = (int) $value ?: null;
+                $edited[] = 'sales';
+            } elseif (trim((string) ($row[$field] ?? '')) === '' && $value !== '') {
+                $row[$field] = $value;
+                $edited[] = $field;
+            }
+        }
+
+        $hash     = sha1(json_encode(array_diff_key($row, ['_line' => 1])) . '|' . $salesOverrideId);
         $cnList   = array_values(array_filter(array_map('trim', preg_split('/[\r\n,;\/]+/', $row['cn_tracking'] ?? ''))));
         $pk       = strtoupper(preg_replace('/\s+/', '', $row['pk_tracking'] ?? ''));
         $pk       = $pk !== '' ? $pk : null;
 
         $order = $this->findOrder($job, $pk, $cnList);
+
+        // ── resolve people ────────────────────────────────────────────────
+        $sales = $this->resolveSales($row['sales'] ?? '');
+        if (!$sales && $salesOverrideId) {
+            $sales = User::find($salesOverrideId);
+        }
+
         $info = [
             'row'      => array_diff_key($row, ['_line' => 1]),
+            'edited'   => $edited,
+            'sales_user' => $sales?->name,
+            'sales_user_id' => $sales?->id,
             'job'      => $job,
             'customer' => $row['customer'] ?: ($row['mark'] ?? ''),
             'pk'       => $pk,
@@ -453,8 +478,6 @@ class AirSheetSyncService
             return $info + ['action' => 'unchanged', 'order_id' => $order->id];
         }
 
-        // ── resolve people ────────────────────────────────────────────────
-        $sales = $this->resolveSales($row['sales'] ?? '');
         if (($row['sales'] ?? '') !== '' && !$sales) {
             $summary['unknown_sales'][] = $row['sales'];
         }
@@ -486,7 +509,7 @@ class AirSheetSyncService
         $newStatus = $order ? $this->forward($current, $baseline) : $baseline;
 
         $action = $order ? 'updated' : 'created';
-        $info += ['action' => $action, 'order_id' => $order?->id, 'new_status' => $newStatus, 'sales_user' => $sales?->name];
+        $info += ['action' => $action, 'order_id' => $order?->id, 'new_status' => $newStatus];
 
         if ($dryRun) {
             return $info;
@@ -792,6 +815,68 @@ class AirSheetSyncService
         $invoice->forceFill(['paid_amount' => $paid])->save();
         $invoice->load('items');
         $invoice->recalculate();
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Preview edits (overrides)
+    // ─────────────────────────────────────────────────────────────────────────
+    public const EDITABLE_FIELDS = [
+        'inbound_date', 'customer', 'phone', 'mark', 'goods', 'cn_tracking', 'pk_tracking', 'cartons',
+        'gross_weight', 'size', 'vol_weight', 'charge_weight', 'status', 'rate', 'bill', 'last_mile',
+        'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment', 'last_update', 'sales_user_id',
+    ];
+
+    protected ?array $overrideCache = null;
+
+    public static function ensureOverridesTable(): void
+    {
+        try {
+            if (!Schema::hasTable('sheet_overrides')) {
+                Schema::create('sheet_overrides', function ($t) {
+                    $t->id();
+                    $t->string('job_no', 50);
+                    $t->string('field', 40);
+                    $t->text('value')->nullable();
+                    $t->unsignedBigInteger('updated_by')->nullable();
+                    $t->timestamps();
+                    $t->unique(['job_no', 'field']);
+                });
+            }
+        } catch (\Throwable $e) {
+            Log::warning('AirSheetSync ensureOverridesTable failed: ' . $e->getMessage());
+        }
+    }
+
+    public static function saveOverride(string $job, string $field, ?string $value, ?int $userId): void
+    {
+        self::ensureOverridesTable();
+        $job = strtoupper(trim($job));
+        $value = trim((string) $value);
+        if ($value === '') {
+            DB::table('sheet_overrides')->where('job_no', $job)->where('field', $field)->delete();
+            return;
+        }
+        DB::table('sheet_overrides')->updateOrInsert(
+            ['job_no' => $job, 'field' => $field],
+            ['value' => $value, 'updated_by' => $userId, 'updated_at' => now(), 'created_at' => now()]
+        );
+    }
+
+    protected function overridesFor(string $job): array
+    {
+        if ($this->overrideCache === null) {
+            $this->overrideCache = [];
+            try {
+                self::ensureOverridesTable();
+                foreach (DB::table('sheet_overrides')->get() as $o) {
+                    $this->overrideCache[strtoupper($o->job_no)][$o->field] = (string) $o->value;
+                }
+            } catch (\Throwable $e) {
+                // table unavailable — sync without edits
+            }
+        }
+        return $this->overrideCache[$job] ?? [];
     }
 
     // ─────────────────────────────────────────────────────────────────────────

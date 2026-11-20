@@ -19,6 +19,7 @@ class AirSheetSyncController extends Controller
             'enabled'  => Setting::get(AirSheetSyncService::SETTING_ENABLED, '1') === '1',
             'last'     => json_decode((string) Setting::get(AirSheetSyncService::SETTING_LAST), true),
             'branches' => Branch::orderBy('name')->get(),
+            'users'    => \App\Models\User::where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'preview'  => $preview ?? session('sheet_preview'),
         ]);
     }
@@ -69,5 +70,20 @@ class AirSheetSyncController extends Controller
         $msg = "Sync done: {$r['created']} new, {$r['updated']} updated, {$r['unchanged']} unchanged"
              . (count($r['errors']) ? ', ' . count($r['errors']) . ' errors (see below)' : '') . '.';
         return back()->with(count($r['errors']) ? 'error' : 'success', $msg);
+    }
+
+    /** Autosave one edited cell from the Preview table. */
+    public function saveOverride(Request $request)
+    {
+        $data = $request->validate([
+            'job'   => 'required|string|max:50',
+            'field' => ['required', \Illuminate\Validation\Rule::in(AirSheetSyncService::EDITABLE_FIELDS)],
+            'value' => 'nullable|string|max:2000',
+        ]);
+        if ($data['field'] === 'sales_user_id' && !empty($data['value'])) {
+            $request->validate(['value' => 'exists:users,id']);
+        }
+        AirSheetSyncService::saveOverride($data['job'], $data['field'], $data['value'] ?? null, auth()->id());
+        return response()->json(['success' => true]);
     }
 }

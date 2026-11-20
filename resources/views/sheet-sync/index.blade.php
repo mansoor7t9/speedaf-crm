@@ -143,6 +143,11 @@
         @if($preview['unmapped'])
             <div class="mb-3 text-muted">Ignore kiye gaye columns: {{ implode(', ', $preview['unmapped']) }}</div>
         @endif
+        <div class="alert alert-light border py-2 mb-2" style="font-size:.76rem;">
+            <i class="bi bi-pencil-square me-1" style="color:#ff6a00;"></i>
+            Jo cell sheet mein khali hai (peela) ya jis ka SALES employee nahi mila (laal), wahin type / select kar dein — khud save ho jata hai.
+            <strong>Sync Now</strong> par yehi values CRM mein jayengi. Baad mein sheet mein wo cell bhar diya to sheet wali value chalegi.
+        </div>
 
         <div class="table-responsive" style="max-height:70vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;">
             <table class="table table-sm table-bordered align-top mb-0" style="font-size:.74rem;white-space:nowrap;">
@@ -160,11 +165,32 @@
                 @foreach($preview['preview'] as $p)
                     <tr>
                         @foreach($preview['columns'] as $field => $header)
-                            @php $v = $p['row'][$field] ?? ''; @endphp
-                            <td class="{{ $field === 'job_no' ? 'fw-600' : '' }}">{!! nl2br(e($v)) !!}</td>
+                            @php
+                                $v = $p['row'][$field] ?? '';
+                                $wasEdited = in_array($field, $p['edited'] ?? [], true);
+                                $editable = $field !== 'job_no' && $field !== 'sales' && ($v === '' || $wasEdited);
+                            @endphp
+                            @if($editable)
+                                <td class="p-1"><input type="text" class="form-control form-control-sm sheet-edit {{ $wasEdited ? 'is-edited' : '' }}"
+                                    data-job="{{ $p['job'] }}" data-field="{{ $field }}" value="{{ $v }}" placeholder="—"></td>
+                            @else
+                                <td class="{{ $field === 'job_no' ? 'fw-600' : '' }}">{!! nl2br(e($v)) !!}</td>
+                            @endif
                         @endforeach
                         <td>{{ isset($p['new_status']) ? ($statusLabels[$p['new_status']] ?? $p['new_status']) : '—' }}</td>
-                        <td>{!! $p['sales_user'] ? e($p['sales_user']) : '<span class="text-danger">not found</span>' !!}</td>
+                        <td class="p-1">
+                            @if(!($p['sales_user'] ?? null) || in_array('sales', $p['edited'] ?? [], true))
+                                <select class="form-select form-select-sm sheet-edit {{ in_array('sales', $p['edited'] ?? [], true) ? 'is-edited' : 'is-missing' }}"
+                                        data-job="{{ $p['job'] }}" data-field="sales_user_id">
+                                    <option value="">— select —</option>
+                                    @foreach($users as $u)
+                                        <option value="{{ $u->id }}" {{ ($p['sales_user_id'] ?? null) == $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                {{ $p['sales_user'] }}
+                            @endif
+                        </td>
                         <td>
                             @if($p['action'] === 'created')<span class="badge bg-success">New</span>
                             @elseif($p['action'] === 'updated')<span class="badge bg-primary">Update</span>
@@ -180,5 +206,32 @@
             @endif
     </div>
 </div>
+<style>
+.sheet-edit { min-width:110px; font-size:.74rem; padding:2px 6px; height:28px; background:#fffbeb; border:1px dashed #f59e0b; }
+.sheet-edit.is-edited { background:#fff7ed; border:1px solid #ff6a00; color:#c2410c; font-weight:600; }
+.sheet-edit.is-missing { background:#fef2f2; border:1px dashed #ef4444; }
+.sheet-edit.saved { box-shadow:0 0 0 2px rgba(16,185,129,.35); }
+</style>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.sheet-edit').forEach(el => {
+    el.addEventListener('change', async () => {
+        el.classList.remove('saved');
+        try {
+            const res = await fetch(@json(route('sheet-sync.override')), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+                           'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                body: JSON.stringify({ job: el.dataset.job, field: el.dataset.field, value: el.value })
+            });
+            if (!res.ok) throw new Error((await res.json()).message || 'Save failed');
+            el.classList.add('saved', 'is-edited');
+            el.classList.remove('is-missing');
+        } catch (e) { alert(e.message); }
+    });
+});
+</script>
+@endpush

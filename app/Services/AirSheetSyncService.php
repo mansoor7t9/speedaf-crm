@@ -134,6 +134,11 @@ class AirSheetSyncService
     }
 
     /** Name of the tab to read when the whole document is published. */
+    /** Calculated from the rates (or not shown at all) — never edited in the preview. */
+    public const AUTO_FIELDS = ['bill', 'total_cost', 'profit', 'last_mile', 'received', 'balance'];
+    /** Sheet columns left out of the preview table. */
+    public const HIDDEN_PREVIEW_FIELDS = ['last_mile', 'received', 'balance'];
+
     public const TAB_NAME = 'Air';
 
     public static function fetchCsv(string $url): string
@@ -445,6 +450,8 @@ class AirSheetSyncService
             } elseif ($field === 'customer_id') {
                 $customerOverrideId = (int) $value ?: null;
                 $edited[] = 'customer';
+            } elseif (in_array($field, self::AUTO_FIELDS, true)) {
+                continue; // worked out from the per-kg rates, never typed in
             } elseif (trim((string) ($row[$field] ?? '')) === '' && $value !== '') {
                 $row[$field] = $value;
                 $edited[] = $field;
@@ -482,6 +489,7 @@ class AirSheetSyncService
             'pk'       => $pk,
             'bill'     => self::num($row['bill'] ?? 0),
             'status'   => $row['status'] ?? '',
+            'money'    => self::money($row),
         ];
 
         if ($order && $order->sheet_row_hash === $hash && $order->sheet_job_no === $job) {
@@ -498,12 +506,8 @@ class AirSheetSyncService
 
         // ── numbers ───────────────────────────────────────────────────────
         $gw       = self::num($row['gross_weight'] ?? 0);
-        $cw       = self::num($row['charge_weight'] ?? 0) ?: $gw;
-        $rate     = self::num($row['rate'] ?? 0);
-        $bill     = self::num($row['bill'] ?? 0) ?: round($cw * $rate, 2);
-        $costRate = self::num($row['cost_rate'] ?? 0);
-        $totalCost= self::num($row['total_cost'] ?? 0) ?: round($cw * $costRate, 2);
-        $profit   = array_key_exists('profit', $row) && $row['profit'] !== '' ? self::num($row['profit']) : ($bill - $totalCost);
+        ['cw' => $cw, 'rate' => $rate, 'bill' => $bill, 'cost_rate' => $costRate,
+         'total_cost' => $totalCost, 'profit' => $profit] = self::money($row);
         $received = self::num($row['received'] ?? 0);
         $ctns     = (int) self::num($row['cartons'] ?? 0);
         [$l, $w, $h] = self::dims($row['size'] ?? '');
@@ -682,6 +686,26 @@ class AirSheetSyncService
             ?? User::where('status', 'active')->whereRaw('LOWER(name) LIKE ?', [$key . ' %'])->orderBy('id')->first()
             ?? User::where('status', 'active')->whereRaw('LOWER(name) LIKE ?', ['%' . $key . '%'])->orderBy('id')->first();
         return $this->userCache[$key] = $u;
+    }
+
+    /**
+     * Bill, total cost and profit follow from the per-kg rates:
+     * bill = C.W × rate, total cost = C.W × cost/kg, profit = bill − total cost.
+     * A value written in the sheet itself still wins.
+     */
+    public static function money(array $row): array
+    {
+        $cw        = self::num($row['charge_weight'] ?? 0) ?: self::num($row['gross_weight'] ?? 0);
+        $rate      = self::num($row['rate'] ?? 0);
+        $costRate  = self::num($row['cost_rate'] ?? 0);
+        $bill      = self::num($row['bill'] ?? 0) ?: round($cw * $rate, 2);
+        $totalCost = self::num($row['total_cost'] ?? 0) ?: round($cw * $costRate, 2);
+        $profit    = trim((string) ($row['profit'] ?? '')) !== ''
+            ? self::num($row['profit'])
+            : ($bill > 0 && $totalCost > 0 ? round($bill - $totalCost, 2) : 0.0);
+
+        return ['cw' => $cw, 'rate' => $rate, 'cost_rate' => $costRate,
+                'bill' => $bill, 'total_cost' => $totalCost, 'profit' => $profit];
     }
 
     protected static function normPhone(?string $raw): string

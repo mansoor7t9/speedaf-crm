@@ -267,6 +267,44 @@
         </div>
     </div>
 
+    {{-- Rate & profit per KG: Bill, Total Cost and Profit work themselves out --}}
+    @php
+        $pCw   = (float) ($order->total_chargeable_weight ?: $order->total_weight_kg);
+        $pSell = (float) ($order->selling_price_per_kg ?: $order->rate_per_kg);
+        $pCost = (float) $order->cost_price_per_kg;
+    @endphp
+    <div class="card mb-4">
+        <div class="card-header py-3 px-4">
+            <h6 class="mb-0 fw-600">💰 Rate & Profit (per KG)</h6>
+        </div>
+        <div class="card-body px-4 py-3">
+            <div class="row g-2">
+                <div class="col-4">
+                    <label class="form-label fw-600" style="font-size:.74rem;">C.W (KG)</label>
+                    <input type="number" step="0.01" min="0" name="pricing[cw]" id="pCw" class="form-control form-control-sm pricing-inp" value="{{ $pCw ?: '' }}">
+                </div>
+                <div class="col-4">
+                    <label class="form-label fw-600" style="font-size:.74rem;">Sell / KG</label>
+                    <input type="number" step="0.01" min="0" name="pricing[sell]" id="pSell" class="form-control form-control-sm pricing-inp" value="{{ $pSell ?: '' }}">
+                </div>
+                <div class="col-4">
+                    <label class="form-label fw-600" style="font-size:.74rem;">Cost / KG</label>
+                    <input type="number" step="0.01" min="0" name="pricing[cost]" id="pCost" class="form-control form-control-sm pricing-inp" value="{{ $pCost ?: '' }}">
+                </div>
+            </div>
+            <div class="d-flex justify-content-between pt-3 pb-1" style="font-size:.83rem;">
+                <span style="color:var(--crm-muted);">Total Bill</span><span class="fw-600" id="pBill">—</span>
+            </div>
+            <div class="d-flex justify-content-between py-1" style="font-size:.83rem;">
+                <span style="color:var(--crm-muted);">Total Cost</span><span class="fw-600" id="pTotalCost">—</span>
+            </div>
+            <div class="d-flex justify-content-between py-1" style="font-size:.83rem;">
+                <span style="color:var(--crm-muted);">Profit</span><span class="fw-700" id="pProfit">—</span>
+            </div>
+            <div class="form-text">Bill = C.W × Sell/KG · Cost = C.W × Cost/KG · Profit = Bill − Cost</div>
+        </div>
+    </div>
+
     {{-- Live Summary --}}
     <div class="card mb-4">
         <div class="card-header py-3 px-4">
@@ -341,10 +379,26 @@ function applyGlobalRate() {
     calcTotal();
 }
 
+function calcPricing() {
+    const cw = parseFloat(document.getElementById('pCw')?.value) || 0;
+    const sell = parseFloat(document.getElementById('pSell')?.value) || 0;
+    const cost = parseFloat(document.getElementById('pCost')?.value) || 0;
+    const bill = cw * sell, totalCost = cw * cost, profit = bill - totalCost;
+    const pkr = n => 'PKR ' + Math.round(n).toLocaleString('en-PK');
+    document.getElementById('pBill').textContent = bill ? pkr(bill) : '—';
+    document.getElementById('pTotalCost').textContent = totalCost ? pkr(totalCost) : '—';
+    const pe = document.getElementById('pProfit');
+    pe.textContent = (bill && totalCost) ? pkr(profit) : '—';
+    pe.style.color = (bill && totalCost && profit < 0) ? '#dc2626' : '#059669';
+    return bill;
+}
+
 function calcTotal() {
     let totalWeight = 0, totalFreight = 0;
     document.querySelectorAll('.weight-inp').forEach(el  => totalWeight  += parseFloat(el.value) || 0);
     document.querySelectorAll('.freight-inp').forEach(el => totalFreight += parseFloat(el.value) || 0);
+    const pricedBill = calcPricing();
+    if (pricedBill > 0) totalFreight = pricedBill;
     const extra = [...document.querySelectorAll('.extra-charge')].reduce((s, el) => s + (parseFloat(el.value) || 0), 0);
     const total = totalFreight + extra;
 
@@ -400,5 +454,6 @@ function removeItem(btn) {
 // Init
 calcTotal();
 document.querySelectorAll('.extra-charge').forEach(el => el.addEventListener('input', calcTotal));
+document.querySelectorAll('.pricing-inp').forEach(el => el.addEventListener('input', calcTotal));
 </script>
 @endpush

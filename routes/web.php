@@ -173,7 +173,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         // Google Sheet ("Air" tab) → Air orders
         Route::get('/sheet-sync', [\App\Http\Controllers\AirSheetSyncController::class, 'index'])->name('sheet-sync.index');
         Route::post('/sheet-sync/settings', [\App\Http\Controllers\AirSheetSyncController::class, 'saveSettings'])->name('sheet-sync.settings');
-        Route::match(['get', 'post'], '/sheet-sync/preview', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview');
+        // Preview posts to the page's own address so the tab / history entry stays "Air Sheet Sync".
+        Route::post('/sheet-sync', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview');
+        Route::match(['get', 'post'], '/sheet-sync/preview', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview.page');
         Route::post('/sheet-sync/run', [\App\Http\Controllers\AirSheetSyncController::class, 'run'])->name('sheet-sync.run');
         Route::post('/sheet-sync/override', [\App\Http\Controllers\AirSheetSyncController::class, 'saveOverride'])->name('sheet-sync.override');
 

@@ -236,4 +236,30 @@ CSV;
         $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk()->assertJson(['found' => true, 'tracking_number' => $o->cple_tracking_number]);
         $this->getJson('/api/track/PK120146590355')->assertJson(['found' => false]);
     }
+
+    public function test_speedaf_progress_updates_order_and_public_tracking_is_live(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::where('sheet_job_no', 'LF260099')->first();
+        Order::whereKey($o->id)->update(['speedaf_tracking_number' => 'PK120199999999']);   // in transit, flight_departed
+        \Illuminate\Support\Facades\Http::fake([
+            'speedaf.com/*' => \Illuminate\Support\Facades\Http::response(['success' => true, 'data' => [[
+                'mailNo' => 'PK120199999999',
+                'tracks' => [
+                    ['action' => '220', 'time' => '2026-11-19 10:00:00', 'msgEng' => 'Flight departed'],
+                    ['action' => '370', 'time' => '2026-11-20 12:00:00', 'msgEng' => 'Customs clearance completed'],
+                ],
+            ]]]),
+        ]);
+
+        // Customer tracks on cple.pk → live refresh moves it to KHI warehouse
+        $res = $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk();
+        $this->assertSame('khi_warehouse', $o->fresh()->status);
+        $this->assertSame('Customs clearance completed', $res->json('last_update.message'));
+
+        // Never backwards: Speedaf repeats an older scan
+        Order::whereKey($o->id)->update(['status' => 'delivered']);
+        $this->artisan('shipments:sync-status')->assertExitCode(0);
+        $this->assertSame('delivered', $o->fresh()->status);
+    }
 }

@@ -59,7 +59,9 @@ return [
     // intentionally excluded — the sync job never sets or unsets it.
     'air_status_order' => [
         'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport',
-        'flight_departed', 'customs', 'khi_warehouse', 'departed_for_tcs', 'delivered',
+        // payment_received must be listed, otherwise an order at Payment Received was treated as
+        // "unknown" and a later Speedaf KHI scan could move it backwards to khi_warehouse.
+        'flight_departed', 'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered',
     ],
 
     /*
@@ -81,6 +83,6 @@ return [
 
     // Canonical forward order for sea_status (payment_received excluded — manual/COD only).
     'sea_status_order' => [
-        'pending', 'inbound', 'loading', 'customs', 'khi_warehouse', 'last_mile', 'delivered',
+        'pending', 'inbound', 'loading', 'customs', 'khi_warehouse', 'payment_received', 'last_mile', 'delivered',
     ],
 ];

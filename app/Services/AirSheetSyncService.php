@@ -40,6 +40,7 @@ class AirSheetSyncService
 
     /** Normalized header => field. First matching alias wins. */
     protected const HEADERS = [
+        'sr_no'         => ['SRNO', 'SR', 'SNO', 'SERIAL', 'SERIALNO'],
         'job_no'        => ['JOB', 'JOBNO', 'JOBNUMBER'],
         'inbound_date'  => ['INBOUNDDATE', 'DATE'],
         'sales'         => ['SALES', 'SALESPERSON', 'SALESMAN'],
@@ -436,17 +437,21 @@ class AirSheetSyncService
         // with no CRM user). The sheet stays master: an override only fills a blank cell.
         $edited = [];
         $salesOverrideId = null;
+        $customerOverrideId = null;
         foreach ($this->overridesFor($job) as $field => $value) {
             if ($field === 'sales_user_id') {
                 $salesOverrideId = (int) $value ?: null;
                 $edited[] = 'sales';
+            } elseif ($field === 'customer_id') {
+                $customerOverrideId = (int) $value ?: null;
+                $edited[] = 'customer';
             } elseif (trim((string) ($row[$field] ?? '')) === '' && $value !== '') {
                 $row[$field] = $value;
                 $edited[] = $field;
             }
         }
 
-        $hash     = sha1(json_encode(array_diff_key($row, ['_line' => 1])) . '|' . $salesOverrideId);
+        $hash     = sha1(json_encode(array_diff_key($row, ['_line' => 1, 'sr_no' => 1])) . '|' . $salesOverrideId . '|' . $customerOverrideId);
         $cnList   = array_values(array_filter(array_map('trim', preg_split('/[\r\n,;\/]+/', $row['cn_tracking'] ?? ''))));
         $pk       = strtoupper(preg_replace('/\s+/', '', $row['pk_tracking'] ?? ''));
         $pk       = $pk !== '' ? $pk : null;
@@ -459,7 +464,15 @@ class AirSheetSyncService
             $sales = User::find($salesOverrideId);
         }
 
+        $branchForLookup = $sales?->branch_id ?? $order?->branch_id;
+        $matchedCustomer = $order && !$customerOverrideId
+            ? $order->customer
+            : $this->findCustomer($row, $branchForLookup, $customerOverrideId);
+
         $info = [
+            'customer_id'     => $matchedCustomer?->id,
+            'customer_name'   => $matchedCustomer?->name,
+            'customer_mobile' => $matchedCustomer?->mobile,
             'row'      => array_diff_key($row, ['_line' => 1]),
             'edited'   => $edited,
             'sales_user' => $sales?->name,
@@ -511,10 +524,10 @@ class AirSheetSyncService
             return $info;
         }
 
-        DB::transaction(function () use (&$order, $row, $job, $hash, $cnList, $pk, $sales, $branchId, $syncUserId,
+        DB::transaction(function () use (&$order, $row, $job, $hash, $cnList, $pk, $sales, $branchId, $syncUserId, $customerOverrideId,
             $gw, $cw, $rate, $bill, $costRate, $profit, $received, $ctns, $l, $w, $h, $inbound, $newStatus, $current, &$info) {
 
-            $customer = $this->resolveCustomer($row, $branchId, $sales?->id, $syncUserId);
+            $customer = $this->resolveCustomer($row, $branchId, $sales?->id, $syncUserId, $customerOverrideId);
 
             $data = [
                 'sheet_job_no'            => $job,
@@ -671,28 +684,47 @@ class AirSheetSyncService
         return $this->userCache[$key] = $u;
     }
 
-    protected function resolveCustomer(array $row, ?int $branchId, ?int $salesId, ?int $syncUserId): Customer
+    protected static function normPhone(?string $raw): string
     {
+        $phone = preg_replace('/[^0-9+]/', '', (string) $raw);
+        // Sheets drop the leading 0: 3175743047 → 03175743047
+        return preg_match('/^3\d{9}$/', $phone) ? '0' . $phone : $phone;
+    }
+
+    /**
+     * Existing CRM customer for this row, without creating anything:
+     * 1) the customer picked in the Preview (saved by id), 2) same phone, 3) same name/mark.
+     */
+    public function findCustomer(array $row, ?int $branchId, ?int $pickedId = null): ?Customer
+    {
+        if ($pickedId) {
+            $c = Customer::find($pickedId);
+            if ($c) return $c;
+        }
         $name  = trim($row['customer'] ?? '');
         $mark  = trim($row['mark'] ?? '');
-        $phone = preg_replace('/[^0-9+]/', '', $row['phone'] ?? '');
-        // Sheets drop the leading 0: 3175743047 → 03175743047
-        if (preg_match('/^3\d{9}$/', $phone)) {
-            $phone = '0' . $phone;
-        }
+        $phone = self::normPhone($row['phone'] ?? '');
         $display = $name !== '' ? $name : ($mark !== '' ? $mark : 'Unknown (sheet)');
-        $key = strtolower($display) . '|' . $phone;
-        if (isset($this->customerCache[$key])) return $this->customerCache[$key];
 
         $c = null;
         if (strlen($phone) >= 10) {
             $c = Customer::where('mobile', 'LIKE', '%' . substr($phone, -10))->first();
         }
-        if (!$c) {
-            $c = Customer::whereRaw('LOWER(name) = ?', [strtolower($display)])
-                ->when($branchId, fn ($q) => $q->orderByRaw('branch_id = ? DESC', [$branchId]))
-                ->first();
-        }
+        return $c ?: Customer::whereRaw('LOWER(name) = ?', [strtolower($display)])
+            ->when($branchId, fn ($q) => $q->orderByRaw('branch_id = ? DESC', [$branchId]))
+            ->first();
+    }
+
+    protected function resolveCustomer(array $row, ?int $branchId, ?int $salesId, ?int $syncUserId, ?int $pickedId = null): Customer
+    {
+        $name  = trim($row['customer'] ?? '');
+        $mark  = trim($row['mark'] ?? '');
+        $phone = self::normPhone($row['phone'] ?? '');
+        $display = $name !== '' ? $name : ($mark !== '' ? $mark : 'Unknown (sheet)');
+        $key = ($pickedId ? "id:{$pickedId}" : strtolower($display)) . '|' . $phone;
+        if (isset($this->customerCache[$key])) return $this->customerCache[$key];
+
+        $c = $this->findCustomer($row, $branchId, $pickedId);
         if (!$c) {
             $c = Customer::create([
                 'name'          => $display,
@@ -802,7 +834,7 @@ class AirSheetSyncService
     public const EDITABLE_FIELDS = [
         'inbound_date', 'customer', 'phone', 'mark', 'goods', 'cn_tracking', 'pk_tracking', 'cartons',
         'gross_weight', 'size', 'vol_weight', 'charge_weight', 'rate', 'bill', 'last_mile',
-        'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment', 'sales_user_id',
+        'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment', 'sales_user_id', 'customer_id',
     ];
 
     protected ?array $overrideCache = null;

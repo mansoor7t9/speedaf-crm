@@ -10,7 +10,7 @@
         'departed_for_tcs' => 'Last Mile', 'delivered' => 'Delivered',
     ];
     $fieldLabels = [
-        'job_no' => 'Job #', 'inbound_date' => 'Inbound Date', 'sales' => 'Sales', 'customer' => 'Customer',
+        'sr_no' => 'Sr No', 'job_no' => 'Job #', 'inbound_date' => 'Inbound Date', 'sales' => 'Sales', 'customer' => 'Customer',
         'phone' => 'Mobile', 'mark' => 'Mark', 'goods' => 'Goods', 'cn_tracking' => 'CN Tracking',
         'pk_tracking' => 'PK Tracking', 'cartons' => 'Cartons', 'gross_weight' => 'Gross Weight', 'size' => 'Carton Size',
         'vol_weight' => 'Vol. Weight', 'charge_weight' => 'Chargeable Weight', 'status' => 'Status', 'rate' => 'Rate / KG',
@@ -169,10 +169,22 @@
                             @php
                                 $v = $p['row'][$field] ?? '';
                                 $wasEdited = in_array($field, $p['edited'] ?? [], true);
-                                $editable = $field !== 'job_no' && $field !== 'sales' && ($v === '' || $wasEdited);
+                                $editable = !in_array($field, ['job_no', 'sales', 'sr_no'], true) && ($v === '' || $wasEdited);
                             @endphp
-                            @if($editable)
-                                <td class="p-1"><input type="text" class="form-control form-control-sm sheet-edit {{ $wasEdited ? 'is-edited' : '' }}"
+                            @if($field === 'customer')
+                                @php $picked = in_array('customer', $p['edited'] ?? [], true); @endphp
+                                <td class="p-1" style="min-width:230px;">
+                                    <input type="text" list="custList" autocomplete="off"
+                                        class="form-control form-control-sm cust-pick {{ $picked ? 'is-edited' : ($p['customer_id'] ?? null ? 'is-linked' : 'is-new') }}"
+                                        data-job="{{ $p['job'] }}" data-id="{{ $p['customer_id'] ?? '' }}"
+                                        value="{{ ($p['customer_id'] ?? null) ? ($p['customer_name'] . ' (#' . $p['customer_id'] . ')') : $v }}"
+                                        placeholder="Customer chunein…">
+                                    <div class="cust-hint">{{ ($p['customer_id'] ?? null) ? 'CRM customer #' . $p['customer_id'] : ($v !== '' ? 'Naya customer banega: ' . $v : '') }}</div>
+                                </td>
+                            @elseif($field === 'phone' && ($p['customer_id'] ?? null) && ($p['customer_mobile'] ?? ''))
+                                <td class="text-muted" data-phone-for="{{ $p['job'] }}">{{ $p['customer_mobile'] }}</td>
+                            @elseif($editable)
+                                <td class="p-1" @if($field === 'phone') data-phone-for="{{ $p['job'] }}" @endif><input type="text" class="form-control form-control-sm sheet-edit {{ $wasEdited ? 'is-edited' : '' }}"
                                     data-job="{{ $p['job'] }}" data-field="{{ $field }}" value="{{ $v }}" placeholder="—"></td>
                             @else
                                 <td class="{{ $field === 'job_no' ? 'fw-600' : '' }}">{!! nl2br(e($v)) !!}</td>
@@ -213,7 +225,20 @@
             @endif
     </div>
 </div>
+<datalist id="custList">
+    @foreach($customers as $c)
+        <option value="{{ $c->name }} (#{{ $c->id }})">{{ $c->mobile }}{{ $c->customer_code ? ' · ' . $c->customer_code : '' }}</option>
+    @endforeach
+</datalist>
+<script>
+window.CUST_MOBILE = @json($customers->pluck('mobile', 'id'));
+</script>
 <style>
+.cust-pick { font-size:.74rem; height:28px; padding:2px 6px; }
+.cust-pick.is-linked { border:1px solid #86efac; background:#f0fdf4; }
+.cust-pick.is-new { border:1px dashed #f59e0b; background:#fffbeb; }
+.cust-pick.is-edited { border:1px solid #ff6a00; background:#fff7ed; font-weight:600; }
+.cust-hint { font-size:.62rem; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
 .sheet-edit { min-width:110px; font-size:.74rem; padding:2px 6px; height:28px; background:#fffbeb; border:1px dashed #f59e0b; }
 .sheet-edit.is-edited { background:#fff7ed; border:1px solid #ff6a00; color:#c2410c; font-weight:600; }
 .sheet-edit.is-missing { background:#fef2f2; border:1px dashed #ef4444; }
@@ -224,6 +249,37 @@
 
 @push('scripts')
 <script>
+async function saveSheetOverride(job, field, value) {
+    const res = await fetch(@json(route('sheet-sync.override')), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+                   'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+        body: JSON.stringify({ job, field, value })
+    });
+    if (!res.ok) throw new Error((await res.json()).message || 'Save failed');
+}
+// Customer picker: choose an existing CRM customer → saved by id, their number shows by itself
+document.querySelectorAll('.cust-pick').forEach(el => {
+    el.addEventListener('change', async () => {
+        const m = el.value.match(/\(#(\d+)\)\s*$/);
+        const id = m ? m[1] : '';
+        const hint = el.parentElement.querySelector('.cust-hint');
+        if (el.value.trim() !== '' && !id) {
+            hint.textContent = 'List se customer chunein (naam ke saath #id)';
+            el.classList.add('is-new'); return;
+        }
+        try {
+            await saveSheetOverride(el.dataset.job, 'customer_id', id);
+            el.classList.remove('is-new', 'is-linked'); el.classList.add('is-edited', 'saved');
+            hint.textContent = id ? 'CRM customer #' + id + ' — save ho gaya' : 'Sheet wala naam use hoga';
+            const phoneCell = document.querySelector('[data-phone-for="' + el.dataset.job + '"]');
+            if (phoneCell && id && window.CUST_MOBILE[id]) {
+                phoneCell.className = 'text-muted';
+                phoneCell.textContent = window.CUST_MOBILE[id];
+            }
+        } catch (e) { alert(e.message); }
+    });
+});
 document.querySelectorAll('.sheet-edit').forEach(el => {
     el.addEventListener('change', async () => {
         el.classList.remove('saved');

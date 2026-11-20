@@ -144,19 +144,27 @@
             <div class="mb-3 text-muted">Ignore kiye gaye columns: {{ implode(', ', $preview['unmapped']) }}</div>
         @endif
 
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Job #</th><th>Customer</th><th>PK Tracking</th><th class="text-end">Bill</th><th>Sheet Status</th><th>CRM Status</th><th>Sales</th><th>Action</th></tr></thead>
+        <div class="table-responsive" style="max-height:70vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;">
+            <table class="table table-sm table-bordered align-top mb-0" style="font-size:.74rem;white-space:nowrap;">
+                <thead style="position:sticky;top:0;z-index:2;">
+                    <tr>
+                        @foreach($preview['columns'] as $field => $header)
+                            <th style="background:#0f2a4a;color:#fff;font-weight:600;">{{ $header }}</th>
+                        @endforeach
+                        <th style="background:#ff6a00;color:#fff;">CRM STATUS</th>
+                        <th style="background:#ff6a00;color:#fff;">CRM SALES</th>
+                        <th style="background:#ff6a00;color:#fff;">ACTION</th>
+                    </tr>
+                </thead>
                 <tbody>
                 @foreach($preview['preview'] as $p)
                     <tr>
-                        <td class="fw-600">{{ $p['job'] }}</td>
-                        <td>{{ $p['customer'] }}</td>
-                        <td>{{ $p['pk'] }}</td>
-                        <td class="text-end">{{ number_format($p['bill']) }}</td>
-                        <td>{{ $p['status'] }}</td>
+                        @foreach($preview['columns'] as $field => $header)
+                            @php $v = $p['row'][$field] ?? ''; @endphp
+                            <td class="{{ $field === 'job_no' ? 'fw-600' : '' }}">{!! nl2br(e($v)) !!}</td>
+                        @endforeach
                         <td>{{ isset($p['new_status']) ? ($statusLabels[$p['new_status']] ?? $p['new_status']) : '—' }}</td>
-                        <td>{{ $p['sales_user'] ?? '—' }}</td>
+                        <td>{!! $p['sales_user'] ? e($p['sales_user']) : '<span class="text-danger">not found</span>' !!}</td>
                         <td>
                             @if($p['action'] === 'created')<span class="badge bg-success">New</span>
                             @elseif($p['action'] === 'updated')<span class="badge bg-primary">Update</span>
@@ -166,10 +174,10 @@
                 @endforeach
                 </tbody>
             </table>
+        </div>
             @if($preview['rows'] > count($preview['preview']))
                 <div class="text-muted mt-2" style="font-size:.74rem;">Pehli {{ count($preview['preview']) }} rows dikhayi gayi hain.</div>
             @endif
-        </div>
     </div>
 </div>
 @endif

@@ -173,7 +173,7 @@ CSV;
             'csv_url' => 'https://docs.google.com/spreadsheets/d/e/ABC/pub?output=csv', 'branch_id' => 3, 'enabled' => 1,
         ])->assertSessionHasNoErrors();
 
-        $this->actingAs($admin)->post('/sheet-sync/preview')->assertSessionHas('sheet_preview');
+        $this->actingAs($admin)->post('/sheet-sync/preview')->assertOk()->assertSee('INBOUND')->assertSee('LF260099');
         $this->assertSame(0, Order::count());
         $page = $this->actingAs($admin)->withSession(['sheet_preview' => (new AirSheetSyncService)->run(true)])->get('/sheet-sync');
         $page->assertOk()->assertSee('LF260003')->assertSee('naye orders banenge', false);

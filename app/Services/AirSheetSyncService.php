@@ -237,6 +237,9 @@ class AirSheetSyncService
                 }
             }
         }
+        // keep the sheet's own column order (for showing the preview like the sheet)
+        uksort($columns, fn ($a, $b) => $colIndex[$a] <=> $colIndex[$b]);
+
         $unmapped = [];
         foreach ($header as $idx => $h) {
             if (!isset($usedIdx[$idx]) && trim((string) $h) !== '') {
@@ -419,6 +422,7 @@ class AirSheetSyncService
 
         $order = $this->findOrder($job, $pk, $cnList);
         $info = [
+            'row'      => array_diff_key($row, ['_line' => 1]),
             'job'      => $job,
             'customer' => $row['customer'] ?: ($row['mark'] ?? ''),
             'pk'       => $pk,
@@ -761,7 +765,8 @@ class AirSheetSyncService
         if (!$url) {
             throw new \RuntimeException('No Google Sheet link saved yet (Air Orders → Sheet Sync).');
         }
-        $summary = $this->sync(self::fetchCsv($url), $dryRun);
+        // Preview shows every row; the stored last-run log keeps only a few.
+        $summary = $this->sync(self::fetchCsv($url), $dryRun, $dryRun ? null : 20);
         if (!$dryRun) {
             $store = $summary;
             $store['preview'] = array_slice($store['preview'], 0, 20);

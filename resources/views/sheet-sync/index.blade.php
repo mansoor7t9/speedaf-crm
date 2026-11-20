@@ -184,7 +184,7 @@
                                     <input type="text" list="custList" autocomplete="off"
                                         class="form-control form-control-sm cust-pick {{ $picked ? 'is-edited' : ($p['customer_id'] ?? null ? 'is-linked' : 'is-new') }}"
                                         data-job="{{ $p['job'] }}" data-id="{{ $p['customer_id'] ?? '' }}"
-                                        value="{{ ($p['customer_id'] ?? null) ? ($p['customer_name'] . ' (#' . $p['customer_id'] . ')') : $v }}"
+                                        value="{{ ($p['customer_id'] ?? null) ? ($p['customer_name'] . (!empty($p['customer_company']) ? ' — ' . $p['customer_company'] : '') . ' (#' . $p['customer_id'] . ')') : $v }}"
                                         placeholder="Customer chunein…">
                                     @if(!empty($p['customer_company']))<div class="cust-company">{{ $p['customer_company'] }}</div>@endif
                                     <div class="cust-hint">{{ ($p['customer_id'] ?? null) ? 'CRM customer #' . $p['customer_id'] : ($v !== '' ? 'Naya customer banega: ' . $v : '') }}</div>
@@ -237,7 +237,7 @@
 </div>
 <datalist id="custList">
     @foreach($customers as $c)
-        <option value="{{ $c->name }} (#{{ $c->id }})">{{ $c->company_name ? $c->company_name . ' · ' : '' }}{{ $c->mobile }}{{ $c->customer_code ? ' · ' . $c->customer_code : '' }}</option>
+        <option value="{{ $c->name }}{{ $c->company_name ? ' — ' . $c->company_name : '' }} (#{{ $c->id }})">{{ $c->mobile }}{{ $c->customer_code ? ' · ' . $c->customer_code : '' }}</option>
     @endforeach
 </datalist>
 <script>

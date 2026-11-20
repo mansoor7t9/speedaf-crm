@@ -345,6 +345,8 @@ CSV;
 
         $pv = $this->actingAs($admin)->post('/sheet-sync/preview');
         $pv->assertOk()->assertSee('id="custList"', false)->assertSee('Ashar Traders (#' . $existing->id . ')', false);
+        $existing->update(['company_name' => 'Ashar Group']);
+        $this->actingAs($admin)->post('/sheet-sync/preview')->assertSee('Ashar Traders — Ashar Group (#' . $existing->id . ')', false);
 
         $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260099', 'field' => 'customer_id', 'value' => (string) $existing->id])->assertOk();
         $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260099', 'field' => 'customer_id', 'value' => '999999'])->assertStatus(422);

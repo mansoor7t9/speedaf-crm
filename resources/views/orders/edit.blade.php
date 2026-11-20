@@ -30,7 +30,7 @@
                     <select name="customer_id" class="form-select select2" required>
                         @foreach($customers as $c)
                         <option value="{{ $c->id }}" {{ $order->customer_id == $c->id ? 'selected' : '' }}>
-                            {{ $c->name }} ({{ $c->mobile }})
+                            {{ $c->name }}{{ $c->company_name ? ' — ' . $c->company_name : '' }} ({{ $c->mobile }})
                         </option>
                         @endforeach
                     </select>

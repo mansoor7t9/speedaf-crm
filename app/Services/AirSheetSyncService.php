@@ -1,0 +1,705 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\InvoicePayment;
+use App\Models\InvoiceSetting;
+use App\Models\Order;
+use App\Models\OrderHistory;
+use App\Models\OrderItem;
+use App\Models\Setting;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+/**
+ * Imports / updates Air orders from the "Air" tab of the KX Ships Google Sheet.
+ *
+ * - The sheet is the master: every sync makes the CRM order match its row.
+ * - Rows are identified by JOB # (e.g. LF260003), stored in orders.sheet_job_no.
+ * - Columns are found by header name, not position, so moving/adding/hiding
+ *   columns in the sheet doesn't break anything.
+ * - Status only moves forward, so a sheet status never undoes progress that
+ *   the Speedaf auto-sync already recorded.
+ * - Unchanged rows are skipped using a hash of the row.
+ */
+class AirSheetSyncService
+{
+    public const SETTING_URL     = 'air_sheet_csv_url';
+    public const SETTING_BRANCH  = 'air_sheet_default_branch_id';
+    public const SETTING_USER    = 'air_sheet_sync_user_id';
+    public const SETTING_ENABLED = 'air_sheet_sync_enabled';
+    public const SETTING_LAST    = 'air_sheet_last_result';
+
+    /** Normalized header => field. First matching alias wins. */
+    protected const HEADERS = [
+        'job_no'        => ['JOB', 'JOBNO', 'JOBNUMBER'],
+        'inbound_date'  => ['INBOUNDDATE', 'DATE'],
+        'sales'         => ['SALES', 'SALESPERSON', 'SALESMAN'],
+        'customer'      => ['CUSTOMER', 'CUSTOMERNAME'],
+        'phone'         => ['MOBILE', 'PHONE', 'CONTACT', 'NUMBER', 'WHATSAPP', 'CUSTOMERNUMBER', 'MOBILENO', 'PHONENO'],
+        'mark'          => ['MARK', 'SHIPPINGMARK'],
+        'goods'         => ['GOODS', 'PRODUCT', 'ITEM', 'DESCRIPTION'],
+        'cn_tracking'   => ['CNCHINATRACKING', 'CNTRACKING', 'CHINATRACKING', 'CN'],
+        'pk_tracking'   => ['PKTRACKING', 'SPEEDAFTRACKING', 'PK'],
+        'cartons'       => ['CTNS', 'CTN', 'CARTONS', 'CARTON'],
+        'gross_weight'  => ['GWKG', 'GW', 'GROSSWEIGHT'],
+        'size'          => ['CTNSIZECM', 'CTNSIZE', 'SIZE'],
+        'vol_weight'    => ['VWKG', 'VW', 'VOLUMEWEIGHT'],
+        'charge_weight' => ['CWKG', 'CW', 'CHARGEABLEWEIGHT'],
+        'status'        => ['STATUS'],
+        'rate'          => ['RATEPERKG', 'RATE', 'RATEKG', 'SELLRATE'],
+        'bill'          => ['BILL', 'BILLAMOUNT', 'TOTALBILL'],
+        'last_mile'     => ['LASTMILE'],
+        'cost_rate'     => ['COSTKG', 'COSTPERKG', 'COST'],
+        'total_cost'    => ['TOTALCOST'],
+        'profit'        => ['PROFIT'],
+        'received'      => ['RECEIVED', 'RECEIVEDAMOUNT'],
+        'balance'       => ['BALANCE'],
+        'payment'       => ['PAYMENT', 'PAYMENTSTATUS'],
+    ];
+
+    /** Air status sequence (same as config/speedaf.php air_status_order + payment). */
+    protected const STATUS_ORDER = [
+        'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport',
+        'flight_departed', 'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered',
+    ];
+
+    protected array $userCache = [];
+    protected array $customerCache = [];
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Schema (project rule: no migrations on Railway — ensure lazily)
+    // ─────────────────────────────────────────────────────────────────────────
+    public static function ensureColumns(): void
+    {
+        try {
+            Order::ensureShipperColumns();
+            Order::ensureCpleColumn();
+            Order::ensureNewOrderColumns();
+            if (!Schema::hasColumn('orders', 'sheet_job_no')) {
+                Schema::table('orders', function ($t) {
+                    $t->string('sheet_job_no', 50)->nullable()->index();
+                    $t->string('sheet_row_hash', 40)->nullable();
+                    $t->timestamp('sheet_synced_at')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {
+            Log::warning('AirSheetSync ensureColumns failed: ' . $e->getMessage());
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // URL helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Accepts a "Publish to web" CSV link, or a normal sheet link
+     * (…/spreadsheets/d/{id}/edit#gid=N) which is converted to its CSV export.
+     * Only Google hosts are allowed (the server fetches this URL itself).
+     */
+    public static function normalizeUrl(?string $url): ?string
+    {
+        $url = trim((string) $url);
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+        if (($parts['scheme'] ?? '') !== 'https' || !in_array($host, ['docs.google.com', 'sheets.googleusercontent.com'], true)) {
+            return null;
+        }
+        // Published link: make sure it asks for CSV
+        if (str_contains($url, '/pub')) {
+            if (!str_contains($url, 'output=csv')) {
+                $url .= (str_contains($url, '?') ? '&' : '?') . 'output=csv';
+            }
+            return $url;
+        }
+        // Normal link: /spreadsheets/d/{id}/edit#gid=123 → export CSV
+        if (preg_match('#/spreadsheets/d/([a-zA-Z0-9_-]+)#', $url, $m)) {
+            $gid = null;
+            if (preg_match('/[#&?]gid=(\d+)/', $url, $g)) {
+                $gid = $g[1];
+            }
+            return "https://docs.google.com/spreadsheets/d/{$m[1]}/export?format=csv" . ($gid !== null ? "&gid={$gid}" : '');
+        }
+        return $url;
+    }
+
+    public static function fetchCsv(string $url): string
+    {
+        $response = Http::timeout(60)->withHeaders(['User-Agent' => 'CPLE-CRM/1.0'])->get($url);
+        if (!$response->successful()) {
+            throw new \RuntimeException("Google Sheet returned HTTP {$response->status()}. Make sure the sheet is published to the web (File → Share → Publish to web).");
+        }
+        $body = $response->body();
+        if (stripos(ltrim($body), '<!DOCTYPE html') === 0 || stripos(ltrim($body), '<html') === 0) {
+            throw new \RuntimeException('Google returned a web page instead of CSV — the sheet is not published/shared publicly.');
+        }
+        return $body;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Parsing
+    // ─────────────────────────────────────────────────────────────────────────
+    public static function normHeader(string $h): string
+    {
+        return preg_replace('/[^A-Z0-9]/', '', strtoupper($h));
+    }
+
+    /**
+     * @return array{columns: array<string,string>, rows: array<int,array>, unmapped: array<int,string>, header_row: int}
+     */
+    public function parse(string $csv): array
+    {
+        $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv); // BOM
+        $fh = fopen('php://temp', 'r+');
+        fwrite($fh, $csv);
+        rewind($fh);
+        $lines = [];
+        while (($r = fgetcsv($fh, 0, ',', '"', '')) !== false) {
+            $lines[] = $r;
+        }
+        fclose($fh);
+
+        // Header row = first row that has both a JOB and a CUSTOMER/MARK column
+        $headerIdx = null;
+        foreach ($lines as $i => $r) {
+            $norm = array_map(fn ($c) => self::normHeader((string) $c), $r);
+            if (array_intersect($norm, self::HEADERS['job_no']) && (array_intersect($norm, self::HEADERS['customer']) || array_intersect($norm, self::HEADERS['mark']))) {
+                $headerIdx = $i;
+                break;
+            }
+            if ($i > 20) break;
+        }
+        if ($headerIdx === null) {
+            throw new \RuntimeException('Could not find the header row (needs a "JOB #" and a "CUSTOMER" or "MARK" column).');
+        }
+
+        $header = $lines[$headerIdx];
+        $colIndex = [];  // field => column index
+        $columns  = [];  // field => original header text
+        $usedIdx  = [];
+        foreach (self::HEADERS as $field => $aliases) {
+            foreach ($aliases as $alias) {
+                foreach ($header as $idx => $h) {
+                    if (isset($usedIdx[$idx])) continue;
+                    if (self::normHeader((string) $h) === $alias) {
+                        $colIndex[$field] = $idx;
+                        $columns[$field]  = trim(preg_replace('/\s+/', ' ', (string) $h));
+                        $usedIdx[$idx] = true;
+                        continue 3;
+                    }
+                }
+            }
+        }
+        $unmapped = [];
+        foreach ($header as $idx => $h) {
+            if (!isset($usedIdx[$idx]) && trim((string) $h) !== '') {
+                $unmapped[] = trim(preg_replace('/\s+/', ' ', (string) $h));
+            }
+        }
+
+        $rows = [];
+        for ($i = $headerIdx + 1; $i < count($lines); $i++) {
+            $r = $lines[$i];
+            $row = ['_line' => $i + 1];
+            foreach ($colIndex as $field => $idx) {
+                $row[$field] = trim((string) ($r[$idx] ?? ''));
+            }
+            if (($row['job_no'] ?? '') === '') {
+                continue; // blank / totals / notes rows
+            }
+            $rows[] = $row;
+        }
+
+        return ['columns' => $columns, 'rows' => $rows, 'unmapped' => $unmapped, 'header_row' => $headerIdx + 1];
+    }
+
+    public static function num($v): float
+    {
+        $v = str_replace([',', ' ', 'Rs.', 'Rs', 'PKR', '¥', '$'], '', (string) $v);
+        return is_numeric($v) ? (float) $v : 0.0;
+    }
+
+    public static function date($v): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') return null;
+        // Sheet shows 27-Aug-2026; Pakistani day-first formats before US month-first.
+        foreach (['d-M-Y', 'j-M-Y', 'd-M-y', 'd/m/Y', 'd/m/y', 'Y-m-d', 'd.m.Y', 'm/d/Y'] as $fmt) {
+            try {
+                $d = Carbon::createFromFormat('!' . $fmt, $v);
+                if ($d && $d->year >= 2000 && $d->year <= 2100) {
+                    return $d->toDateString();
+                }
+            } catch (\Throwable $e) {
+                // try next format
+            }
+        }
+        try {
+            return Carbon::parse($v)->toDateString();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** "58×23×46" / "47.5*70*40" → [L, W, H] */
+    public static function dims($v): array
+    {
+        $parts = preg_split('/\s*[x×X*]\s*/u', trim((string) $v));
+        if (count($parts) !== 3) return [null, null, null];
+        $nums = array_map(fn ($p) => is_numeric(trim($p)) ? (float) trim($p) : null, $parts);
+        return in_array(null, $nums, true) ? [null, null, null] : $nums;
+    }
+
+    /** Sheet STATUS text → CRM air status key (null = unknown text). */
+    public static function mapStatus(string $s): ?string
+    {
+        $s = strtolower(trim($s));
+        if ($s === '') return null;
+        $rules = [
+            'delivered'            => ['delivered', 'received by customer', 'complete'],
+            'departed_for_tcs'     => ['tcs', 'courier', 'last mile', 'out for delivery', 'dispatch', 'leopard', 'trax', 'm&p', 'on the way'],
+            'payment_received'     => ['payment received'],
+            'khi_warehouse'        => ['karachi', 'khi', 'warehouse', 'arrived pk', 'pk warehouse', 'reached'],
+            'customs'              => ['custom', 'clearance pk'],
+            'flight_departed'      => ['flight', 'depart', 'in transit', 'transit', 'shipped', 'on air'],
+            'delivery_to_airport'  => ['airport'],
+            'clearance_in_process' => ['clearance', 'export'],
+            'shipment_inbound'     => ['inbound', 'received in china', 'china', 'received', 'loading', 'loaded'],
+            'pending'              => ['pending', 'booked', 'booking', 'waiting'],
+        ];
+        foreach ($rules as $status => $words) {
+            foreach ($words as $w) {
+                if (str_contains($s, $w)) return $status;
+            }
+        }
+        return null;
+    }
+
+    protected function forward(string $current, string $target): string
+    {
+        $a = array_search($current, self::STATUS_ORDER, true);
+        $b = array_search($target, self::STATUS_ORDER, true);
+        if ($a === false) return $target;
+        if ($b === false) return $current;
+        return $b > $a ? $target : $current;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Sync
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * @return array summary: created, updated, unchanged, errors[], warnings[], preview[]
+     */
+    public function sync(string $csv, bool $dryRun = false, ?int $limitPreview = 50): array
+    {
+        self::ensureColumns();
+        $parsed = $this->parse($csv);
+
+        $summary = [
+            'ran_at'      => now()->toDateTimeString(),
+            'dry_run'     => $dryRun,
+            'rows'        => count($parsed['rows']),
+            'header_row'  => $parsed['header_row'],
+            'columns'     => $parsed['columns'],
+            'unmapped'    => $parsed['unmapped'],
+            'missing'     => array_values(array_diff(['job_no', 'customer', 'cn_tracking', 'pk_tracking', 'charge_weight', 'rate', 'bill'], array_keys($parsed['columns']))),
+            'created'     => 0,
+            'updated'     => 0,
+            'unchanged'   => 0,
+            'errors'      => [],
+            'warnings'    => [],
+            'unknown_statuses' => [],
+            'unknown_sales'    => [],
+            'preview'     => [],
+        ];
+
+        $seenJobs = [];
+        foreach ($parsed['rows'] as $row) {
+            $job = strtoupper($row['job_no']);
+            if (isset($seenJobs[$job])) {
+                $summary['warnings'][] = "JOB {$job} appears more than once (sheet line {$row['_line']}) — only the first row is used.";
+                continue;
+            }
+            $seenJobs[$job] = true;
+
+            try {
+                $result = $this->syncRow($row, $dryRun, $summary);
+                $summary[$result['action']]++;
+                if ($limitPreview === null || count($summary['preview']) < $limitPreview) {
+                    $summary['preview'][] = $result;
+                }
+            } catch (\Throwable $e) {
+                $summary['errors'][] = "JOB {$job} (line {$row['_line']}): " . $e->getMessage();
+                Log::warning('AirSheetSync row failed', ['job' => $job, 'error' => $e->getMessage()]);
+            }
+        }
+
+        $summary['unknown_statuses'] = array_values(array_unique($summary['unknown_statuses']));
+        $summary['unknown_sales']    = array_values(array_unique($summary['unknown_sales']));
+        return $summary;
+    }
+
+    protected function syncRow(array $row, bool $dryRun, array &$summary): array
+    {
+        $job      = strtoupper($row['job_no']);
+        $hash     = sha1(json_encode(array_diff_key($row, ['_line' => 1])));
+        $cnList   = array_values(array_filter(array_map('trim', preg_split('/[\r\n,;\/]+/', $row['cn_tracking'] ?? ''))));
+        $pk       = strtoupper(preg_replace('/\s+/', '', $row['pk_tracking'] ?? ''));
+        $pk       = $pk !== '' ? $pk : null;
+
+        $order = $this->findOrder($job, $pk, $cnList);
+        $info = [
+            'job'      => $job,
+            'customer' => $row['customer'] ?: ($row['mark'] ?? ''),
+            'pk'       => $pk,
+            'bill'     => self::num($row['bill'] ?? 0),
+            'status'   => $row['status'] ?? '',
+        ];
+
+        if ($order && $order->sheet_row_hash === $hash && $order->sheet_job_no === $job) {
+            return $info + ['action' => 'unchanged', 'order_id' => $order->id];
+        }
+
+        // ── resolve people ────────────────────────────────────────────────
+        $sales = $this->resolveSales($row['sales'] ?? '');
+        if (($row['sales'] ?? '') !== '' && !$sales) {
+            $summary['unknown_sales'][] = $row['sales'];
+        }
+        $branchId = $sales?->branch_id
+            ?? ($order?->branch_id)
+            ?? (Setting::get(self::SETTING_BRANCH) ? (int) Setting::get(self::SETTING_BRANCH) : null);
+        $syncUserId = Setting::get(self::SETTING_USER) ? (int) Setting::get(self::SETTING_USER) : null;
+
+        // ── numbers ───────────────────────────────────────────────────────
+        $gw       = self::num($row['gross_weight'] ?? 0);
+        $cw       = self::num($row['charge_weight'] ?? 0) ?: $gw;
+        $rate     = self::num($row['rate'] ?? 0);
+        $bill     = self::num($row['bill'] ?? 0) ?: round($cw * $rate, 2);
+        $costRate = self::num($row['cost_rate'] ?? 0);
+        $totalCost= self::num($row['total_cost'] ?? 0) ?: round($cw * $costRate, 2);
+        $profit   = array_key_exists('profit', $row) && $row['profit'] !== '' ? self::num($row['profit']) : ($bill - $totalCost);
+        $received = self::num($row['received'] ?? 0);
+        $ctns     = (int) self::num($row['cartons'] ?? 0);
+        [$l, $w, $h] = self::dims($row['size'] ?? '');
+        $inbound  = self::date($row['inbound_date'] ?? '');
+
+        // ── status (forward only) ─────────────────────────────────────────
+        $sheetStatus = self::mapStatus($row['status'] ?? '');
+        if (($row['status'] ?? '') !== '' && !$sheetStatus) {
+            $summary['unknown_statuses'][] = $row['status'];
+        }
+        $baseline = $sheetStatus ?? ($pk ? 'shipment_inbound' : 'pending');
+        $current  = $order?->status ?? 'pending';
+        $newStatus = $order ? $this->forward($current, $baseline) : $baseline;
+
+        $action = $order ? 'updated' : 'created';
+        $info += ['action' => $action, 'order_id' => $order?->id, 'new_status' => $newStatus, 'sales_user' => $sales?->name];
+
+        if ($dryRun) {
+            return $info;
+        }
+
+        DB::transaction(function () use (&$order, $row, $job, $hash, $cnList, $pk, $sales, $branchId, $syncUserId,
+            $gw, $cw, $rate, $bill, $costRate, $profit, $received, $ctns, $l, $w, $h, $inbound, $newStatus, $current, &$info) {
+
+            $customer = $this->resolveCustomer($row, $branchId, $sales?->id, $syncUserId);
+
+            $data = [
+                'sheet_job_no'            => $job,
+                'sheet_row_hash'          => $hash,
+                'sheet_synced_at'         => now(),
+                'customer_id'             => $customer->id,
+                'customer_reference'      => $row['mark'] ?? null,
+                'cargo_description'       => $row['goods'] ?? null,
+                'shipment_type'           => 'air',
+                'origin_city'             => 'China',
+                'destination_city'        => 'Pakistan',
+                'speedaf_tracking_number' => $pk,
+                'tcs_tracking_number'     => ($row['last_mile'] ?? '') !== '' ? $row['last_mile'] : ($order?->tcs_tracking_number),
+                'rate_per_kg'             => $rate,
+                'selling_price_per_kg'    => $rate,
+                'cost_price_per_kg'       => $costRate,
+                'profit_amount'           => max($profit, 0),
+                'loss_amount'             => $profit < 0 ? abs($profit) : 0,
+                'total_weight_kg'         => $gw,
+                'total_chargeable_weight' => $cw,
+                'total_pieces'            => $ctns,
+                'carton_length_cm'        => $l,
+                'carton_width_cm'         => $w,
+                'carton_height_cm'        => $h,
+                'freight_amount'          => $bill,
+                'total_amount'            => $bill,
+                'additional_charges'      => 0,
+                'status'                  => $newStatus,
+                'assigned_to'             => $sales?->id ?? $order?->assigned_to,
+                'branch_id'               => $branchId,
+                'payment_received'        => $bill > 0 && $received >= $bill,
+            ];
+            if ($inbound) {
+                $data['order_date']   = $inbound;
+                $data['inbound_date'] = $inbound;
+            }
+            if ($newStatus === 'delivered' && !($order?->delivery_date)) {
+                $data['delivery_date'] = now()->toDateString();
+            }
+
+            if (!$order) {
+                $cple = Order::generateCpleTracking('air');
+                $order = new Order();
+                $order->forceFill($this->onlyColumns('orders', $data + [
+                    'order_number'         => $job,
+                    'cple_tracking_number' => $cple,
+                    'created_by'           => $syncUserId,
+                ]))->save();
+                OrderHistory::insert([
+                    'order_id'   => $order->id,
+                    'old_status' => null,
+                    'new_status' => $newStatus,
+                    'notes'      => "Imported from Google Sheet (JOB {$job})",
+                    'changed_by' => null,
+                    'created_at' => now(),
+                ]);
+            } else {
+                $order->forceFill($this->onlyColumns('orders', $data))->save();
+                if ($current !== $newStatus) {
+                    OrderHistory::insert([
+                        'order_id'   => $order->id,
+                        'old_status' => $current,
+                        'new_status' => $newStatus,
+                        'notes'      => "Updated from Google Sheet (JOB {$job}): " . ($row['status'] ?? ''),
+                        'changed_by' => null,
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+            $info['order_id'] = $order->id;
+
+            // ── one item per sheet row (CN numbers kept together) ─────────
+            $itemData = [
+                'product_name'          => ($row['goods'] ?? '') !== '' ? $row['goods'] : 'Shipment',
+                'china_tracking_number' => $cnList ? implode(', ', $cnList) : null,
+                'speedaf_tracking_number' => $pk,
+                'quantity'              => $ctns ?: 1,
+                'weight_kg'             => $cw,
+                'actual_weight_kg'      => $gw,
+                'chargeable_weight_kg'  => $cw,
+                'rate_per_kg'           => $rate,
+                'freight_amount'        => $bill,
+                'length_cm'             => $l,
+                'width_cm'              => $w,
+                'height_cm'             => $h,
+                'status'                => $newStatus === 'delivered' ? 'delivered' : 'pending',
+            ];
+            $items = $order->items()->get();
+            if ($items->count() === 1) {
+                $items->first()->update($this->onlyItemColumns($itemData));
+            } elseif ($items->isEmpty()) {
+                OrderItem::create($this->onlyItemColumns($itemData + ['order_id' => $order->id]));
+            }
+            // (orders that were entered in the CRM with several items keep their items)
+
+            $this->syncInvoice($order, $row, $bill, $received, $syncUserId);
+        });
+
+        return $info;
+    }
+
+    protected function onlyItemColumns(array $data): array
+    {
+        return $this->onlyColumns('order_items', $data);
+    }
+
+    /** Drop keys for columns this database doesn't have (schema grew lazily over time). */
+    protected function onlyColumns(string $table, array $data): array
+    {
+        static $cols = [];
+        if (!isset($cols[$table])) {
+            try {
+                $cols[$table] = array_flip(Schema::getColumnListing($table));
+            } catch (\Throwable $e) {
+                $cols[$table] = [];
+            }
+        }
+        return $cols[$table] ? array_intersect_key($data, $cols[$table]) : $data;
+    }
+
+    protected function findOrder(string $job, ?string $pk, array $cnList): ?Order
+    {
+        $o = Order::where('sheet_job_no', $job)->first();
+        if ($o) return $o;
+
+        // Order entered by hand in the CRM before the sheet sync existed:
+        // match by China tracking first, then by a PK number used by exactly one order.
+        foreach ($cnList as $cn) {
+            $ids = OrderItem::where('china_tracking_number', $cn)->pluck('order_id')->unique();
+            $cands = Order::whereIn('id', $ids)->whereNull('sheet_job_no')->where('shipment_type', 'air')->get();
+            if ($cands->count() === 1) return $cands->first();
+        }
+        if ($pk) {
+            $cands = Order::where('speedaf_tracking_number', $pk)->whereNull('sheet_job_no')->where('shipment_type', 'air')->get();
+            if ($cands->count() === 1) return $cands->first();
+        }
+        return null;
+    }
+
+    protected function resolveSales(string $name): ?User
+    {
+        $name = trim($name);
+        if ($name === '') return null;
+        $key = strtolower($name);
+        if (array_key_exists($key, $this->userCache)) return $this->userCache[$key];
+
+        $u = User::where('status', 'active')->whereRaw('LOWER(name) = ?', [$key])->first()
+            ?? User::where('status', 'active')->whereRaw('LOWER(name) LIKE ?', [$key . ' %'])->orderBy('id')->first()
+            ?? User::where('status', 'active')->whereRaw('LOWER(name) LIKE ?', ['%' . $key . '%'])->orderBy('id')->first();
+        return $this->userCache[$key] = $u;
+    }
+
+    protected function resolveCustomer(array $row, ?int $branchId, ?int $salesId, ?int $syncUserId): Customer
+    {
+        $name  = trim($row['customer'] ?? '');
+        $mark  = trim($row['mark'] ?? '');
+        $phone = preg_replace('/[^0-9+]/', '', $row['phone'] ?? '');
+        $display = $name !== '' ? $name : ($mark !== '' ? $mark : 'Unknown (sheet)');
+        $key = strtolower($display) . '|' . $phone;
+        if (isset($this->customerCache[$key])) return $this->customerCache[$key];
+
+        $c = null;
+        if (strlen($phone) >= 10) {
+            $c = Customer::where('mobile', 'LIKE', '%' . substr($phone, -10))->first();
+        }
+        if (!$c) {
+            $c = Customer::whereRaw('LOWER(name) = ?', [strtolower($display)])
+                ->when($branchId, fn ($q) => $q->orderByRaw('branch_id = ? DESC', [$branchId]))
+                ->first();
+        }
+        if (!$c) {
+            $c = Customer::create([
+                'name'          => $display,
+                'mobile'        => $phone,
+                'whatsapp'      => $phone,
+                'status'        => 'active',
+                'source'        => 'offline',
+                'service_type'  => 'air_cargo',
+                'notes'         => $mark !== '' ? "Mark: {$mark} (imported from Google Sheet)" : 'Imported from Google Sheet',
+                'assigned_to'   => $salesId,
+                'created_by'    => $syncUserId,
+                'branch_id'     => $branchId,
+                'customer_code' => Customer::generateCode($branchId),
+            ]);
+        } elseif ($phone !== '' && empty($c->mobile)) {
+            $c->update(['mobile' => $phone, 'whatsapp' => $c->whatsapp ?: $phone]);
+        }
+        return $this->customerCache[$key] = $c;
+    }
+
+    /**
+     * Each sheet order gets one invoice (bill amount) and one payment row holding the
+     * sheet's RECEIVED amount, kept in step on every sync. Invoices that already
+     * existed in the CRM keep their own lines; only the sheet payment is synced.
+     */
+    protected function syncInvoice(Order $order, array $row, float $bill, float $received, ?int $syncUserId): void
+    {
+        if ($bill <= 0 && $received <= 0) return;
+
+        $invoice = $order->invoice_id ? Invoice::find($order->invoice_id) : null;
+        $ownedBySync = $invoice && str_contains((string) $invoice->notes, '[sheet-sync]');
+
+        if (!$invoice) {
+            $settings = InvoiceSetting::getSettings();
+            $date = $order->inbound_date ? Carbon::parse($order->inbound_date)->toDateString() : now()->toDateString();
+            $invoice = Invoice::create([
+                'invoice_number'  => Invoice::generateNumber(),
+                'customer_id'     => $order->customer_id,
+                'order_id'        => $order->id,
+                'invoice_date'    => $date,
+                'due_date'        => Carbon::parse($date)->addDays($settings->default_due_days ?? 7)->toDateString(),
+                'status'          => 'created',
+                'discount_type'   => 'fixed',
+                'discount_value'  => 0,
+                'tax_percentage'  => 0,
+                'currency'        => $settings->currency ?? 'PKR',
+                'currency_symbol' => $settings->currency_symbol ?? 'Rs.',
+                'notes'           => "Order: {$order->order_number} [sheet-sync]",
+                'terms'           => $settings->default_terms ?? '',
+                'paid_amount'     => 0,
+                'created_by'      => $syncUserId,
+                'branch_id'       => $order->branch_id,
+            ]);
+            $order->forceFill(['invoice_id' => $invoice->id])->save();
+            $ownedBySync = true;
+        }
+
+        if ($ownedBySync) {
+            $cw   = (float) $order->total_chargeable_weight;
+            $rate = (float) $order->rate_per_kg;
+            $invoice->items()->delete();
+            InvoiceItem::create([
+                'invoice_id'      => $invoice->id,
+                'description'     => $order->cargo_description ?: 'Air Freight',
+                'tracking_number' => $order->speedaf_tracking_number ?: $order->sheet_job_no,
+                'quantity'        => $cw > 0 ? $cw : 1,
+                'unit'            => 'kg',
+                'unit_price'      => $cw > 0 ? $rate : $bill,
+                'total'           => $bill,
+                'pricing_basis'   => 'kg',
+                'sort_order'      => 0,
+            ]);
+            $invoice->update([
+                'customer_id' => $order->customer_id,
+                'branch_id'   => $order->branch_id,
+            ]);
+        }
+
+        // Sheet payment row (one per order, updated in place)
+        $ref = 'SHEET-' . $order->sheet_job_no;
+        $payment = InvoicePayment::where('invoice_id', $invoice->id)->where('reference_number', $ref)->first();
+        if ($received > 0) {
+            $payData = [
+                'invoice_id'       => $invoice->id,
+                'amount'           => $received,
+                'payment_method'   => 'cash',
+                'payment_date'     => $payment?->payment_date ?? now()->toDateString(),
+                'reference_number' => $ref,
+                'notes'            => 'Received amount from Google Sheet' . (($row['payment'] ?? '') !== '' ? " ({$row['payment']})" : ''),
+                'created_by'       => $syncUserId,
+            ];
+            $payment ? $payment->update($payData) : InvoicePayment::create($payData);
+        } elseif ($payment) {
+            $payment->delete();
+        }
+
+        $paid = (float) InvoicePayment::where('invoice_id', $invoice->id)->sum('amount');
+        $invoice->forceFill(['paid_amount' => $paid])->save();
+        $invoice->load('items');
+        $invoice->recalculate();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Entry point used by the command and the "Sync now" button
+    // ─────────────────────────────────────────────────────────────────────────
+    public function run(bool $dryRun = false): array
+    {
+        $url = self::normalizeUrl(Setting::get(self::SETTING_URL));
+        if (!$url) {
+            throw new \RuntimeException('No Google Sheet link saved yet (Air Orders → Sheet Sync).');
+        }
+        $summary = $this->sync(self::fetchCsv($url), $dryRun);
+        if (!$dryRun) {
+            $store = $summary;
+            $store['preview'] = array_slice($store['preview'], 0, 20);
+            $store['errors']  = array_slice($store['errors'], 0, 50);
+            Setting::updateOrCreate(['key' => self::SETTING_LAST], ['value' => json_encode($store)]);
+        }
+        return $summary;
+    }
+}

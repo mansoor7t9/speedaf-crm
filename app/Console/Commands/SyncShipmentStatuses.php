@@ -56,7 +56,9 @@ class SyncShipmentStatuses extends Command
 
         $this->info("Checking {$orders->count()} active shipment(s) against Speedaf...");
 
-        $byTracking = $orders->keyBy('speedaf_tracking_number');
+        // Several orders can share one Speedaf number (consolidated parcels in the
+        // Google Sheet) — keep all of them, not just the last one.
+        $byTracking = $orders->groupBy(fn ($o) => strtoupper(trim($o->speedaf_tracking_number)));
         $results    = $speedaf->track($byTracking->keys()->all());
 
         $airMap   = config('speedaf.air_action_map', []);
@@ -69,10 +71,10 @@ class SyncShipmentStatuses extends Command
         $historyRows = [];
 
         foreach ($results as $trackingNumber => $latest) {
-            $order = $byTracking->get($trackingNumber);
-            if (!$order || !$latest || empty($latest['action'])) {
+            if (!$latest || empty($latest['action'])) {
                 continue;
             }
+          foreach ($byTracking->get(strtoupper(trim((string) $trackingNumber)), collect()) as $order) {
 
             $isAir        = $order->shipment_type === 'air';
             $map          = $isAir ? $airMap : $seaMap;
@@ -136,6 +138,7 @@ class SyncShipmentStatuses extends Command
 
             $this->info("  updated {$order->order_number} ({$trackingNumber}): {$currentStatus} -> {$mappedStatus}");
             $updated++;
+          }
         }
 
         if (!empty($historyRows) && !$dryRun) {

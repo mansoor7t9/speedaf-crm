@@ -52,7 +52,7 @@ class MobileController extends Controller
         $airStats = [
             'pending'   => (clone $baseAir)->where('status','pending')->count(),
             'inbound'   => (clone $baseAir)->where('status','shipment_inbound')->count(),
-            'transit'   => (clone $baseAir)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
+            'transit'   => (clone $baseAir)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed','flight_arrived'])->count(),
             'customs'   => (clone $baseAir)->where('status','customs')->count(),
             'khi'       => (clone $baseAir)->where('status','khi_warehouse')->count(),
             'payment'   => (clone $baseAir)->where('status','payment_received')->count(),

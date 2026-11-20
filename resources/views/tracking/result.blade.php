@@ -105,6 +105,7 @@
             ['clearance_in_process','Clearance'],
             ['delivery_to_airport','To Airport'],
             ['flight_departed','Departed'],
+            ['flight_arrived','Arrived'],
             ['customs','Customs'],
             ['khi_warehouse','KHI WH'],
             ['payment_received','Payment'],

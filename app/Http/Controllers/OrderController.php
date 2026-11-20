@@ -84,6 +84,7 @@ class OrderController extends Controller
             'clearance_in_process' => (clone $statsBase)->where('status','clearance_in_process')->count(),
             'delivery_to_airport'  => (clone $statsBase)->where('status','delivery_to_airport')->count(),
             'flight_departed'      => (clone $statsBase)->where('status','flight_departed')->count(),
+            'flight_arrived'       => (clone $statsBase)->where('status','flight_arrived')->count(),
             'customs'              => (clone $statsBase)->where('status','customs')->count(),
             'khi_warehouse'        => (clone $statsBase)->where('status','khi_warehouse')->count(),
             'payment_received'     => (clone $statsBase)->where('status','payment_received')->count(),
@@ -452,8 +453,9 @@ public function show(Order $order)
     public function updateStatus(Request $request, Order $order)
     {
         $this->authorizeRecord($order);
+        Order::ensureStatusColumn();
         $request->validate(['status' => ['required', 'string', \Illuminate\Validation\Rule::in([
-            'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport', 'flight_departed',
+            'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport', 'flight_departed', 'flight_arrived',
             'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered', 'cancelled',
         ])]]);
 

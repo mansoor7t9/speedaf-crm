@@ -21,7 +21,7 @@
         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
             <h1 class="page-title mb-0">{{ $order->order_number }}</h1>
             @php
-            $sColors=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6','flight_departed'=>'#6366f1','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444'];
+            $sColors=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6','flight_departed'=>'#6366f1','flight_arrived'=>'#0891b2','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444'];
             $sc = $sColors[$order->status] ?? '#94a3b8';
             @endphp
             <span style="background:{{ $sc }};color:#fff;padding:4px 12px;border-radius:6px;font-size:.78rem;font-weight:700;">{{ $order->status_label }}</span>
@@ -73,7 +73,7 @@
     <div class="section-title"><i class="bi bi-geo-alt-fill"></i>Shipment Progress</div>
     <div style="padding:20px 20px 16px;">
     @php
-    $steps=[['pending','Pending'],['shipment_inbound','Inbound'],['clearance_in_process','Clearance'],['delivery_to_airport','Airport'],['flight_departed','Departed'],['customs','Customs'],['khi_warehouse','KHI WH'],['payment_received','Payment'],['departed_for_tcs','TCS'],['delivered','Delivered']];
+    $steps=[['pending','Pending'],['shipment_inbound','Inbound'],['clearance_in_process','Clearance'],['delivery_to_airport','Airport'],['flight_departed','Departed'],['flight_arrived','Arrived'],['customs','Customs'],['khi_warehouse','KHI WH'],['payment_received','Payment'],['departed_for_tcs','TCS'],['delivered','Delivered']];
     $cur=$order->status_step;
     @endphp
     <div style="display:flex;overflow-x:auto;padding-bottom:8px;">

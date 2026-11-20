@@ -32,7 +32,28 @@ class Order extends Model {
         } catch (\Throwable $e) {}
     }
 
+    /**
+     * orders.status may have been created as a fixed ENUM — a new status such as
+     * "flight_arrived" would then fail with "Data truncated". Widen it to VARCHAR once.
+     */
+    public static function ensureStatusColumn(): void {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        try {
+            if (\Illuminate\Support\Facades\Cache::get('orders_status_is_varchar')) return;
+            $col = \DB::selectOne("SHOW COLUMNS FROM orders WHERE Field = 'status'");
+            if ($col && stripos($col->Type, 'enum') !== false) {
+                \DB::statement("ALTER TABLE orders MODIFY status VARCHAR(40) NOT NULL DEFAULT 'pending'");
+            }
+            \Illuminate\Support\Facades\Cache::forever('orders_status_is_varchar', true);
+        } catch (\Throwable $e) {
+            // not MySQL (tests) or no permission — nothing to do
+        }
+    }
+
     public static function ensureCpleColumn(): void {
+        self::ensureStatusColumn();
         try {
             if (!Schema::hasColumn('orders', 'cple_tracking_number')) {
                 Schema::table('orders', function ($t) {
@@ -246,6 +267,7 @@ class Order extends Model {
             'clearance_in_process'  => 'info',
             'delivery_to_airport'   => 'info',
             'flight_departed'       => 'primary',
+            'flight_arrived'        => 'info',
             'customs'               => 'warning',
             'khi_warehouse'         => 'success',
             'payment_received'      => 'warning',
@@ -264,6 +286,7 @@ class Order extends Model {
             'clearance_in_process'  => 'Clearance in Process',
             'delivery_to_airport'   => 'Delivery to Airport',
             'flight_departed'       => 'Flight Departed',
+            'flight_arrived'        => 'Flight Arrived',
             'customs'               => 'Customs',
             'khi_warehouse'         => 'Arrived KHI Warehouse',
             'payment_received'      => 'Payment Received',
@@ -282,11 +305,12 @@ class Order extends Model {
             'clearance_in_process'  => 3,
             'delivery_to_airport'   => 4,
             'flight_departed'       => 5,
-            'customs'               => 6,
-            'khi_warehouse'         => 7,
-            'payment_received'      => 8,
-            'departed_for_tcs'      => 9,
-            'delivered'             => 10,
+            'flight_arrived'        => 6,
+            'customs'               => 7,
+            'khi_warehouse'         => 8,
+            'payment_received'      => 9,
+            'departed_for_tcs'      => 10,
+            'delivered'             => 11,
             default                 => 1,
         };
     }
@@ -297,7 +321,8 @@ class Order extends Model {
             'shipment_inbound'      => 'clearance_in_process',
             'clearance_in_process'  => 'delivery_to_airport',
             'delivery_to_airport'   => 'flight_departed',
-            'flight_departed'       => 'customs',
+            'flight_departed'       => 'flight_arrived',
+            'flight_arrived'        => 'customs',
             'customs'               => 'khi_warehouse',
             'khi_warehouse'         => 'payment_received',
             'payment_received'      => 'departed_for_tcs',
@@ -312,6 +337,7 @@ class Order extends Model {
             'clearance_in_process'  => 'Clearance Started',
             'delivery_to_airport'   => 'Sent to Airport',
             'flight_departed'       => 'Flight Departed',
+            'flight_arrived'        => 'Flight Arrived',
             'customs'               => 'Reached Customs',
             'khi_warehouse'         => 'Arrived KHI',
             'payment_received'      => 'Payment Collected',

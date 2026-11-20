@@ -16,6 +16,7 @@ class TrackingApiController extends Controller
         'clearance_in_process'  => 'Clearance in Process',
         'delivery_to_airport'   => 'Delivery to Airport',
         'flight_departed'       => 'Flight Departed',
+        'flight_arrived'        => 'Flight Arrived',
         'customs'               => 'Customs',
         'khi_warehouse'         => 'Arrived KHI Warehouse',
         'payment_received'      => 'Payment Received',

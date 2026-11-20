@@ -69,7 +69,7 @@ class AirSheetSyncService
     /** Air status sequence (same as config/speedaf.php air_status_order + payment). */
     protected const STATUS_ORDER = [
         'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport',
-        'flight_departed', 'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered',
+        'flight_departed', 'flight_arrived', 'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered',
     ];
 
     protected array $userCache = [];

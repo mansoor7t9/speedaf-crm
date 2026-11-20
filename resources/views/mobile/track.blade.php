@@ -38,6 +38,7 @@ $statusColors = [
     'clearance_in_process'  => ['bg'=>'#f0f9ff','text'=>'#0284c7','dot'=>'#0ea5e9'],
     'delivery_to_airport'   => ['bg'=>'#faf5ff','text'=>'#7c3aed','dot'=>'#8b5cf6'],
     'flight_departed'       => ['bg'=>'#eef2ff','text'=>'#4338ca','dot'=>'#6366f1'],
+    'flight_arrived'        => ['bg'=>'#ecfeff','text'=>'#0e7490','dot'=>'#0891b2'],
     'customs'               => ['bg'=>'#fffbeb','text'=>'#d97706','dot'=>'#f59e0b'],
     'khi_warehouse'         => ['bg'=>'#f0fdf4','text'=>'#15803d','dot'=>'#22c55e'],
     'payment_received'      => ['bg'=>'#fffbeb','text'=>'#b45309','dot'=>'#f59e0b'],
@@ -99,7 +100,7 @@ $cur = $order->status_step;
     <div style="overflow-x:auto;padding-bottom:4px;">
         <div style="display:flex;min-width:560px;">
         @php
-        $steps = [['pending','Pending'],['shipment_inbound','Inbound'],['clearance_in_process','Clearance'],['delivery_to_airport','Airport'],['flight_departed','Departed'],['customs','Customs'],['khi_warehouse','KHI WH'],['payment_received','Payment'],['departed_for_tcs','TCS'],['delivered','Delivered']];
+        $steps = [['pending','Pending'],['shipment_inbound','Inbound'],['clearance_in_process','Clearance'],['delivery_to_airport','Airport'],['flight_departed','Departed'],['flight_arrived','Arrived'],['customs','Customs'],['khi_warehouse','KHI WH'],['payment_received','Payment'],['departed_for_tcs','TCS'],['delivered','Delivered']];
         @endphp
         @foreach($steps as $i => [$k,$l])
         @php $done=$i+1<$cur; $active=$i+1===$cur; @endphp

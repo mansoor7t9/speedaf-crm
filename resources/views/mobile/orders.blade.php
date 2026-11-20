@@ -44,6 +44,7 @@ $colors = [
     'clearance_in_process'  => '#0ea5e9',
     'delivery_to_airport'   => '#8b5cf6',
     'flight_departed'       => '#6366f1',
+    'flight_arrived'        => '#0891b2',
     'customs'               => '#f59e0b',
     'khi_warehouse'         => '#10b981',
     'payment_received'      => '#f59e0b',

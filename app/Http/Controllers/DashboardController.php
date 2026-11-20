@@ -61,7 +61,7 @@ class DashboardController extends Controller
             'total_orders'    => (clone $baseOrders)->when($dateFrom, $dateFilter)->count(),
             'pending'         => (clone $baseAirOrders)->where('status','pending')->count(),
             'shipment_inbound'=> (clone $baseAirOrders)->where('status','shipment_inbound')->count(),
-            'flight_departed' => (clone $baseAirOrders)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed'])->count(),
+            'flight_departed' => (clone $baseAirOrders)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed','flight_arrived'])->count(),
             'customs'         => (clone $baseAirOrders)->where('status','customs')->count(),
             'khi_warehouse'   => (clone $baseAirOrders)->where('status','khi_warehouse')->count(),
             'payments'        => (clone $baseAirOrders)->where('status','payment_received')->count(),
@@ -233,7 +233,7 @@ class DashboardController extends Controller
         // Shipments status donut
         $delayedCount = 0;
         try {
-            $delayedCount = $scopeO()->whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+            $delayedCount = $scopeO()->whereIn('status',['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','flight_arrived','customs','khi_warehouse','payment_received','departed_for_tcs'])
                 ->when(!$user->seesAllBranches(), $branchFilter)
                 ->where('updated_at','<',now()->subDays(2))->count();
         } catch (\Throwable $e) {}

@@ -32,6 +32,7 @@ class SpeedafStatusUpdater
 
     public static function ensureColumns(): void
     {
+        Order::ensureStatusColumn();
         try {
             if (!Schema::hasColumn('orders', 'speedaf_checked_at')) {
                 Schema::table('orders', function ($t) {
@@ -51,7 +52,44 @@ class SpeedafStatusUpdater
         return Order::with('customer')
             ->whereNotNull('speedaf_tracking_number')
             ->where('speedaf_tracking_number', '!=', '')
-            ->whereNotIn('status', ['delivered', 'cancelled']);
+            ->whereNotIn('status', ['delivered', 'cancelled'])
+            // air stops at KHI WH: Payment / Last Mile / Delivered are updated by hand
+            ->where(fn ($q) => $q->where('shipment_type', 'sea')->orWhereNotIn('status', config('speedaf.air_stop_statuses', [])));
+    }
+
+    /** Which CRM status does one Speedaf scan stand for? (wording first, numeric code as fallback) */
+    public function statusForEvent(array $e, array $map, bool $isAir): ?string
+    {
+        if ($isAir) {
+            $text = trim(($e['message'] ?? '') . ' ' . ($e['actionName'] ?? ''));
+            if ($text !== '') {
+                foreach (config('speedaf.air_text_rules', []) as $regex => $status) {
+                    if (@preg_match($regex, $text)) return $status;
+                }
+            }
+        }
+        return $map[(string) ($e['action'] ?? '')] ?? null;
+    }
+
+    /**
+     * Furthest status Speedaf's scans have reached (so a late or missing scan can't hold a parcel back),
+     * with the time / wording of the first scan that reached it.
+     *
+     * @return array{0:?string,1:?string,2:?string}
+     */
+    protected function furthestStatus(array $events, array $map, array $sequence): array
+    {
+        $best = [null, null, null];
+        $bestIdx = -1;
+        foreach ($events as $e) {
+            $st = $this->statusForEvent($e, $map, true);
+            if (!$st || in_array($st, self::OWN_DATE_STATUSES, true)) continue;
+            $idx = array_search($st, $sequence, true);
+            if ($idx === false || $idx <= $bestIdx) continue;
+            $bestIdx = $idx;
+            $best = [$st, $e['time'] ?? null, $e['message'] ?? ''];
+        }
+        return $best;
     }
 
     /**
@@ -92,6 +130,9 @@ class SpeedafStatusUpdater
         if (!$order->speedaf_tracking_number || in_array($order->status, ['delivered', 'cancelled'], true)) {
             return;
         }
+        if ($order->shipment_type !== 'sea' && in_array($order->status, config('speedaf.air_stop_statuses', []), true)) {
+            return;   // air: Speedaf is not followed beyond KHI WH
+        }
         $checked = $order->speedaf_checked_at ? \Carbon\Carbon::parse($order->speedaf_checked_at) : null;
         if ($checked && $checked->gt(now()->subMinutes($minutes))) {
             return;
@@ -115,7 +156,12 @@ class SpeedafStatusUpdater
         $isAir    = $order->shipment_type === 'air';
         $map      = config($isAir ? 'speedaf.air_action_map' : 'speedaf.sea_action_map', []);
         $sequence = config($isAir ? 'speedaf.air_status_order' : 'speedaf.sea_status_order', []);
-        $mapped   = $map[$latest['action']] ?? null;
+        $mapped = null; $eventAt = null; $eventMsg = null;
+        if ($isAir && !empty($latest['events'])) {
+            [$mapped, $eventAt, $eventMsg] = $this->furthestStatus($latest['events'], $map, $sequence);
+        } else {
+            $mapped = $map[$latest['action']] ?? null;
+        }
         if (in_array($mapped, self::OWN_DATE_STATUSES, true)) {
             $mapped = null; // Speedaf never decides booking/inbound
         }
@@ -147,7 +193,7 @@ class SpeedafStatusUpdater
             $update['sea_status'] = $mapped;
             $update['status'] = BulkScanController::$seaToMainStatus[$mapped] ?? $order->status;
         }
-        $eventDate = self::eventTime($latest['time'] ?? null) ?? now();
+        $eventDate = self::eventTime($eventAt ?: ($latest['time'] ?? null)) ?? now();
         if (isset(BulkScanController::$dateFieldMap[$mapped])) {
             $update[BulkScanController::$dateFieldMap[$mapped]] = $eventDate->toDateString();
         }
@@ -158,7 +204,7 @@ class SpeedafStatusUpdater
             'old_status'      => $current,
             'new_status'      => $mapped,
             'tracking_number' => $order->speedaf_tracking_number,
-            'notes'           => 'Auto-updated from Speedaf tracking: ' . ($latest['message'] ?: ($latest['actionName'] ?? '')),
+            'notes'           => 'Auto-updated from Speedaf tracking: ' . ($eventMsg ?: ($latest['message'] ?: ($latest['actionName'] ?? ''))),
             'changed_by'      => null,
             'created_at'      => $eventDate,
         ]);
@@ -197,12 +243,13 @@ class SpeedafStatusUpdater
     {
         if (!$events) return;
         $limitIdx = $upTo !== null ? array_search($upTo, $sequence, true) : false;
+        $isAir = $order->shipment_type === 'air';
 
         // first time each status was reached, moving forward only
         $firstSeen = [];
         $bestIdx = -1;
         foreach ($events as $e) {
-            $st = $map[$e['action']] ?? null;
+            $st = $this->statusForEvent($e, $map, $isAir);
             $at = self::eventTime($e['time'] ?? null);
             if (!$st || !$at) continue;
             // Inbound is OUR date (when the parcel actually reached the China warehouse, from the
@@ -217,7 +264,6 @@ class SpeedafStatusUpdater
         }
         if (!$firstSeen) return;
 
-        $isAir = $order->shipment_type === 'air';
         $orderDates = [];
         foreach ($firstSeen as $status => [$at, $msg]) {
             $mainStatus = $isAir ? $status : (BulkScanController::$seaToMainStatus[$status] ?? $status);

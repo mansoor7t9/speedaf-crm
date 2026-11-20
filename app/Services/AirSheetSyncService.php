@@ -54,8 +54,6 @@ class AirSheetSyncService
         'size'          => ['CTNSIZECM', 'CTNSIZE', 'SIZE'],
         'vol_weight'    => ['VWKG', 'VW', 'VOLUMEWEIGHT'],
         'charge_weight' => ['CWKG', 'CW', 'CHARGEABLEWEIGHT'],
-        'status'        => ['STATUS'],
-        'last_update'   => ['LASTUPDATE', 'STATUSDATE', 'UPDATEDAT'],
         'rate'          => ['RATEPERKG', 'RATE', 'RATEKG', 'SELLRATE'],
         'bill'          => ['BILL', 'BILLAMOUNT', 'TOTALBILL'],
         'last_mile'     => ['LASTMILE'],
@@ -400,7 +398,7 @@ class AirSheetSyncService
             'unchanged'   => 0,
             'errors'      => [],
             'warnings'    => [],
-            'unknown_statuses' => [],
+            'unknown_statuses' => [],   // kept for the view; STATUS column is no longer read
             'unknown_sales'    => [],
             'preview'     => [],
         ];
@@ -426,7 +424,6 @@ class AirSheetSyncService
             }
         }
 
-        $summary['unknown_statuses'] = array_values(array_unique($summary['unknown_statuses']));
         $summary['unknown_sales']    = array_values(array_unique($summary['unknown_sales']));
         return $summary;
     }
@@ -499,14 +496,13 @@ class AirSheetSyncService
         [$l, $w, $h] = self::dims($row['size'] ?? '');
         $inbound  = self::date($row['inbound_date'] ?? '');
 
-        // ── status (forward only) ─────────────────────────────────────────
-        $sheetStatus = self::mapStatus($row['status'] ?? '');
-        if (($row['status'] ?? '') !== '' && !$sheetStatus) {
-            $summary['unknown_statuses'][] = $row['status'];
-        }
-        $baseline = $sheetStatus ?? ($pk ? 'shipment_inbound' : 'pending');
-        $current  = $order?->status ?? 'pending';
-        $newStatus = $order ? $this->forward($current, $baseline) : $baseline;
+        // ── status ────────────────────────────────────────────────────────
+        // The sheet's STATUS column is ignored on purpose. A row in the sheet means the parcel
+        // reached our China warehouse, so a new order starts at Inbound (on the sheet's inbound
+        // date). Everything after that comes from Speedaf's own tracking, with Speedaf's dates,
+        // right after this sync (and every 15 min by the cron). Existing orders keep their status.
+        $current   = $order?->status ?? 'pending';
+        $newStatus = $order ? $current : ($inbound || $pk ? 'shipment_inbound' : 'pending');
 
         $action = $order ? 'updated' : 'created';
         $info += ['action' => $action, 'order_id' => $order?->id, 'new_status' => $newStatus];
@@ -549,7 +545,7 @@ class AirSheetSyncService
                 'freight_amount'          => $bill,
                 'total_amount'            => $bill,
                 'additional_charges'      => 0,
-                'status'                  => $newStatus,
+                'status'                  => $newStatus,   // unchanged for existing orders
                 'assigned_to'             => $sales?->id ?? $order?->assigned_to,
                 'branch_id'               => $branchId,
                 'payment_received'        => $bill > 0 && $received >= $bill,
@@ -558,11 +554,7 @@ class AirSheetSyncService
                 $data['order_date']   = $inbound;
                 $data['inbound_date'] = $inbound;
             }
-            // Date of the sheet's current status = its LAST UPDATE column (not today).
-            $statusAt = self::dateTime($row['last_update'] ?? '');
-            if ($newStatus === 'delivered' && !($order?->delivery_date) && $statusAt) {
-                $data['delivery_date'] = $statusAt->toDateString();
-            }
+
 
             if (!$order) {
                 $cple = Order::generateCpleTracking('air');
@@ -582,10 +574,6 @@ class AirSheetSyncService
                 if ($inbound && $newStatus !== 'pending') {
                     $rows[] = ['shipment_inbound', Carbon::parse($inbound)->setTime(12, 0), "Inbound (Google Sheet JOB {$job})"];
                 }
-                if (!in_array($newStatus, ['pending', 'shipment_inbound'], true)) {
-                    // real dates for the in-between steps are filled from Speedaf's history right after the sync
-                    $rows[] = [$newStatus, $statusAt ?? now(), "Imported from Google Sheet (JOB {$job}): " . ($row['status'] ?? '')];
-                }
                 foreach ($rows as [$st, $at, $note]) {
                     OrderHistory::insert([
                         'order_id'   => $order->id,
@@ -598,16 +586,6 @@ class AirSheetSyncService
                 }
             } else {
                 $order->forceFill($this->onlyColumns('orders', $data))->save();
-                if ($current !== $newStatus) {
-                    OrderHistory::insert([
-                        'order_id'   => $order->id,
-                        'old_status' => $current,
-                        'new_status' => $newStatus,
-                        'notes'      => "Updated from Google Sheet (JOB {$job}): " . ($row['status'] ?? ''),
-                        'changed_by' => null,
-                        'created_at' => $statusAt ?? now(),
-                    ]);
-                }
             }
             $info['order_id'] = $order->id;
             $this->touchedIds[] = $order->id;
@@ -626,7 +604,7 @@ class AirSheetSyncService
                 'length_cm'             => $l,
                 'width_cm'              => $w,
                 'height_cm'             => $h,
-                'status'                => $newStatus === 'delivered' ? 'delivered' : 'pending',
+                'status'                => 'pending',
             ];
             $items = $order->items()->get();
             if ($items->count() === 1) {
@@ -823,8 +801,8 @@ class AirSheetSyncService
     // ─────────────────────────────────────────────────────────────────────────
     public const EDITABLE_FIELDS = [
         'inbound_date', 'customer', 'phone', 'mark', 'goods', 'cn_tracking', 'pk_tracking', 'cartons',
-        'gross_weight', 'size', 'vol_weight', 'charge_weight', 'status', 'rate', 'bill', 'last_mile',
-        'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment', 'last_update', 'sales_user_id',
+        'gross_weight', 'size', 'vol_weight', 'charge_weight', 'rate', 'bill', 'last_mile',
+        'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment', 'sales_user_id',
     ];
 
     protected ?array $overrideCache = null;

@@ -77,7 +77,8 @@
                 </form>
             </div>
             <div style="font-size:.74rem;color:#64748b;margin-top:12px;">
-                Sheet master hai: sheet mein jo badlega woh CRM mein update ho jayega. Status sirf aage barhta hai, peeche nahi jata.
+                Sheet master hai: sheet mein jo badlega woh CRM mein update ho jayega. Sheet ka STATUS column use nahi hota —
+                naya parcel Inbound se shuru hota hai aur aage ka har status Speedaf tracking se, Speedaf ki dates ke saath, khud lagta hai.
                 Pehli dafa poori sheet import hogi, is mein kuch minute lag sakte hain.
             </div>
         </div>
@@ -177,7 +178,13 @@
                                 <td class="{{ $field === 'job_no' ? 'fw-600' : '' }}">{!! nl2br(e($v)) !!}</td>
                             @endif
                         @endforeach
-                        <td>{{ isset($p['new_status']) ? ($statusLabels[$p['new_status']] ?? $p['new_status']) : '—' }}</td>
+                        <td>
+                            @if(($p['action'] ?? '') === 'created')
+                                Inbound <div class="text-muted" style="font-size:.66rem;">aage Speedaf se</div>
+                            @else
+                                {{ isset($p['new_status']) ? ($statusLabels[$p['new_status']] ?? $p['new_status']) : '—' }}
+                            @endif
+                        </td>
                         <td class="p-1">
                             @if(!($p['sales_user'] ?? null) || in_array('sales', $p['edited'] ?? [], true))
                                 <select class="form-select form-select-sm sheet-edit {{ in_array('sales', $p['edited'] ?? [], true) ? 'is-edited' : 'is-missing' }}"

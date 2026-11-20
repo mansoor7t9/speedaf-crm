@@ -400,4 +400,33 @@ CSV;
         \App\Models\Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_URL], ['value' => 'https://docs.google.com/spreadsheets/d/e/X/pub?gid=1&single=true&output=csv']);
         $this->actingAs($admin)->post('/sheet-sync/preview')->assertOk()->assertSee('Customer ka sales person');
     }
+
+    public function test_only_ticked_rows_are_synced_and_synced_rows_are_hidden_in_next_preview(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(['docs.google.com/*' => \Illuminate\Support\Facades\Http::response($this->csv, 200)]);
+        \App\Models\Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_URL], ['value' => 'https://docs.google.com/spreadsheets/d/e/X/pub?gid=1&single=true&output=csv']);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+
+        $this->actingAs($admin)->post('/sheet-sync/preview')->assertOk()
+            ->assertSee('name="jobs[]"', false)->assertSee('value="LF260003"', false)->assertSee('value="LF260099"', false);
+
+        // selected mode with nothing ticked -> refused, nothing created
+        $this->actingAs($admin)->post('/sheet-sync/run', ['selected' => 1])->assertSessionHas('error');
+        $this->assertSame(0, Order::count());
+
+        // tick one row only
+        $this->actingAs($admin)->post('/sheet-sync/run', ['selected' => 1, 'jobs' => ['LF260099']])->assertSessionHas('success');
+        $this->assertSame(1, Order::count());
+        $this->assertNotNull(Order::where('sheet_job_no', 'LF260099')->first());
+
+        // next preview hides the finished row, still lists the two not yet added
+        $pv = $this->actingAs($admin)->post('/sheet-sync/preview')->assertOk();
+        $pv->assertSee('value="LF260003"', false)->assertDontSee('value="LF260099"', false)->assertSee('pehle se poori synced', false);
+        // ...but can be shown on request
+        $this->actingAs($admin)->post('/sheet-sync/preview', ['show_all' => 1])->assertSee('value="LF260099"', false);
+
+        // plain Sync Now (no selection) still imports everything
+        $this->actingAs($admin)->post('/sheet-sync/run')->assertSessionHas('success');
+        $this->assertSame(3, Order::count());
+    }
 }

@@ -73,7 +73,7 @@
                     <button class="btn btn-outline-dark" {{ $url ? '' : 'disabled' }}><i class="bi bi-eye me-1"></i>Preview (kuch save nahi hoga)</button>
                 </form>
                 <form action="{{ route('sheet-sync.run') }}" method="POST" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerHTML='Syncing…';">@csrf
-                    <button class="btn btn-crm" {{ $url ? '' : 'disabled' }}><i class="bi bi-arrow-repeat me-1"></i>Sync Now</button>
+                    <button class="btn btn-crm" {{ $url ? '' : 'disabled' }}><i class="bi bi-arrow-repeat me-1"></i>Sync Now (poori sheet)</button>
                 </form>
             </div>
             <div style="font-size:.74rem;color:#64748b;margin-top:12px;">
@@ -114,6 +114,24 @@
         <h6 class="mb-0 fw-600" style="font-size:.85rem;"><i class="bi bi-eye me-2" style="color:#ff6a00;"></i>Preview — {{ $preview['rows'] }} rows (header row {{ $preview['header_row'] }})</h6>
     </div>
     <div class="card-body px-4 py-3" style="font-size:.8rem;">
+        <form id="selForm" action="{{ route('sheet-sync.run') }}" method="POST" onsubmit="return confirmSelected(this);">@csrf
+            <input type="hidden" name="selected" value="1">
+        </form>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;">
+            <button type="submit" form="selForm" class="btn btn-crm btn-sm" id="selBtn"><i class="bi bi-check2-square me-1"></i>Selected rows sync karo (<span id="selCount">0</span>)</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tickRows('new')">Sab naye tick karo</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tickRows('none')">Tick hatao</button>
+            <span class="text-muted" style="font-size:.74rem;">Sirf tick ki hui rows CRM mein jayengi. Baqi rows preview mein hi rahengi.</span>
+            <span class="ms-auto d-flex align-items-center gap-2">
+                @if(($preview['hidden_unchanged'] ?? 0) > 0)
+                    <span class="text-muted" style="font-size:.74rem;">{{ $preview['hidden_unchanged'] }} rows pehle se poori synced hain (chhupi hui)</span>
+                @endif
+                <button type="submit" form="toggleForm" class="btn btn-link btn-sm p-0" style="font-size:.74rem;">{{ ($preview['show_all'] ?? false) ? 'Synced rows chhupao' : 'Synced rows bhi dikhao' }}</button>
+            </span>
+        </div>
+        <form id="toggleForm" action="{{ route('sheet-sync.preview') }}" method="POST">@csrf
+            @if(!($preview['show_all'] ?? false))<input type="hidden" name="show_all" value="1">@endif
+        </form>
         <div class="d-flex gap-3 mb-3">
             <span class="badge bg-success">{{ $preview['created'] }} naye orders banenge</span>
             <span class="badge bg-primary">{{ $preview['updated'] }} update honge</span>
@@ -154,6 +172,7 @@
             <table class="table table-sm table-bordered align-top mb-0" style="font-size:.74rem;white-space:nowrap;">
                 <thead style="position:sticky;top:0;z-index:2;">
                     <tr>
+                        <th style="background:#0f2a4a;color:#fff;width:34px;"><input type="checkbox" id="tickAll" title="Sab tick / un-tick"></th>
                         @php $shownCols = collect($preview['columns'])->except(\App\Services\AirSheetSyncService::HIDDEN_PREVIEW_FIELDS)->all(); @endphp
                         @foreach($shownCols as $field => $header)
                             <th style="background:#0f2a4a;color:#fff;font-weight:600;">{{ $header }}@if(in_array($field, ['bill','total_cost','profit'], true))<i class="bi bi-calculator ms-1" title="Khud calculate hota hai" style="opacity:.7;"></i>@endif</th>
@@ -169,6 +188,7 @@
                         data-fixed-bill="{{ \App\Services\AirSheetSyncService::num($p['row']['bill'] ?? '') ?: '' }}"
                         data-fixed-cost="{{ \App\Services\AirSheetSyncService::num($p['row']['total_cost'] ?? '') ?: '' }}"
                         data-fixed-profit="{{ trim((string) ($p['row']['profit'] ?? '')) !== '' ? \App\Services\AirSheetSyncService::num($p['row']['profit']) : '' }}">
+                        <td class="text-center"><input type="checkbox" class="row-tick" form="selForm" name="jobs[]" value="{{ $p['job'] }}" data-action="{{ $p['action'] }}"></td>
                         @foreach($shownCols as $field => $header)
                             @php
                                 $v = $p['row'][$field] ?? '';
@@ -309,6 +329,29 @@ document.querySelectorAll('.cust-pick').forEach(el => {
         } catch (e) { alert(e.message); }
     });
 });
+// Row selection: only ticked rows are synced
+function refreshTickCount() {
+    const n = document.querySelectorAll('.row-tick:checked').length;
+    document.getElementById('selCount').textContent = n;
+    document.getElementById('selBtn').disabled = n === 0;
+}
+function tickRows(mode) {
+    document.querySelectorAll('.row-tick').forEach(c => { c.checked = mode === 'new' ? c.dataset.action === 'created' : false; });
+    refreshTickCount();
+}
+function confirmSelected(form) {
+    const n = document.querySelectorAll('.row-tick:checked').length;
+    if (!n) { alert('Pehle kam az kam ek row tick karein.'); return false; }
+    const b = document.getElementById('selBtn'); b.disabled = true; b.textContent = 'Syncing…';
+    return true;
+}
+document.querySelectorAll('.row-tick').forEach(c => c.addEventListener('change', refreshTickCount));
+document.getElementById('tickAll')?.addEventListener('change', e => {
+    document.querySelectorAll('.row-tick').forEach(c => c.checked = e.target.checked);
+    refreshTickCount();
+});
+refreshTickCount();
+
 // Bill = C.W × Rate, Total Cost = C.W × Cost/KG, Profit = Bill − Total Cost (live, as you type)
 function sheetNum(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isNaN(n) ? 0 : n; }
 function recalcRow(tr) {

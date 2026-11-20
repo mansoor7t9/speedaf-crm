@@ -1,0 +1,159 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\InvoicePayment;
+use App\Models\InvoiceSetting;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\User;
+use App\Services\AirSheetSyncService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class AirSheetSyncTest extends TestCase
+{
+    /** Same layout as the real "Air" tab, incl. hidden columns and a multi-line CN cell. */
+    private string $csv = <<<'CSV'
+SR NO,JOB #,"INBOUND
+DATE",SALES,CUSTOMER,HIDDEN F,MARK,GOODS,CN (China Tracking),PK TRACKING,CTNS,"G.W
+(KG)",CTN SIZE (cm),"V.W
+(KG)","C.W
+(KG)",P,Q,R,STATUS,"RATE /
+PER KG",BILL,LAST MILE,COST / KG,"TOTAL
+COST",PROFIT,RECEIVED,BALANCE,PAYMENT,"DIVIDED
+PROFIT"
+1,LF260003,27-Aug-2026,Mansoor,Wirecraft,,A&O/WE,"Power Supply
+供电电源","SF1577120557135
+SF2035431882343
+SF2055361821330",PK120146590355,3,48.61,58×23×46,30.68,48.61,,,,Delivered,"7,000","340,270",,"7,000","340,270",0,"340,270",0,Paid,
+2,LF260021,28-Sep-2026,Meena,,,MA,Fabric 补料,SF1578546617158,PK120146590355,1,1.95,30*31*8.5,1.32,1.95,,,,Delivered,"4,500","8,775",,"4,500","8,775",0,"8,775",0,Paid,
+3,LF260099,10-Nov-2026,Mansoor,Ashar,,MOAZZAM/MA,Medicine 药品,773443461200389,,1,43.55,47.5*70*40,22.17,43.55,,,,In Transit,"8,000","348,400",,"7,500","326,625","21,775","100,000","248,400",Partial,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+CSV;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $generic = function (string $table, array $cols, callable $extra = null) {
+            Schema::create($table, function (Blueprint $t) use ($cols, $extra) {
+                $t->id();
+                foreach (array_unique($cols) as $c) {
+                    if (!in_array($c, ['id', 'created_at', 'updated_at'], true)) {
+                        $t->string($c)->nullable();
+                    }
+                }
+                if ($extra) $extra($t);
+                $t->timestamps();
+            });
+        };
+
+        $generic('branches', ['name', 'code', 'type', 'status', 'country_id']);
+        Schema::create('users', function (Blueprint $t) {
+            $t->id(); $t->string('name'); $t->string('email'); $t->string('password'); $t->string('role')->default('sales');
+            $t->string('status')->default('active'); $t->unsignedBigInteger('branch_id')->nullable(); $t->timestamps();
+        });
+        $generic('customers', (new Customer)->getFillable(), fn ($t) => $t->softDeletes());
+        $generic('orders', array_diff((new Order)->getFillable(), ['shipper_name', 'cple_tracking_number', 'charge_unit', 'customer_reference', 'carton_length_cm', 'carton_width_cm', 'carton_height_cm']), fn ($t) => $t->softDeletes());
+        $generic('order_items', (new OrderItem)->getFillable());
+        Schema::create('order_history', function (Blueprint $t) {
+            $t->id(); foreach ((new \App\Models\OrderHistory)->getFillable() as $c) $t->string($c)->nullable(); $t->timestamp('created_at')->nullable();
+        });
+        $generic('invoices', array_merge((new Invoice)->getFillable(), ['subtotal', 'discount_amount', 'tax_amount', 'total_amount', 'balance_due', 'paid_at', 'order_id', 'branch_id']), fn ($t) => $t->softDeletes());
+        $generic('invoice_items', array_merge((new InvoiceItem)->getFillable(), ['tracking_number', 'pricing_basis']));
+        Schema::create('invoice_payments', function (Blueprint $t) {
+            $t->id(); foreach ((new InvoicePayment)->getFillable() as $c) $t->string($c)->nullable(); $t->timestamp('created_at')->nullable();
+        });
+        $generic('invoice_settings', array_merge((new InvoiceSetting)->getFillable(), ['invoice_prefix', 'invoice_current_number']));
+        Schema::create('settings', function (Blueprint $t) { $t->id(); $t->string('key'); $t->text('value')->nullable(); $t->string('description')->nullable(); });
+
+        DB::table('branches')->insert(['id' => 3, 'name' => 'Multan', 'code' => 'MUL']);
+        User::forceCreate(['name' => 'Mansoor Ahmed', 'email' => 'm@x.com', 'password' => Hash::make('x'), 'role' => 'admin', 'branch_id' => 3]);
+        User::forceCreate(['name' => 'Meena', 'email' => 'meena@x.com', 'password' => Hash::make('x'), 'role' => 'sales', 'branch_id' => 3]);
+    }
+
+    public function test_parse_maps_headers_by_name(): void
+    {
+        $p = (new AirSheetSyncService)->parse($this->csv);
+        $this->assertCount(3, $p['rows']);
+        foreach (['job_no', 'inbound_date', 'sales', 'customer', 'mark', 'goods', 'cn_tracking', 'pk_tracking', 'cartons',
+                  'gross_weight', 'size', 'vol_weight', 'charge_weight', 'status', 'rate', 'bill', 'last_mile',
+                  'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment'] as $f) {
+            $this->assertArrayHasKey($f, $p['columns'], "column $f not detected");
+        }
+        $this->assertSame('2026-08-27', AirSheetSyncService::date('27-Aug-2026'));
+        $this->assertSame([58.0, 23.0, 46.0], AirSheetSyncService::dims('58×23×46'));
+        $this->assertSame(340270.0, AirSheetSyncService::num('340,270'));
+    }
+
+    public function test_dry_run_saves_nothing(): void
+    {
+        $r = (new AirSheetSyncService)->sync($this->csv, true);
+        $this->assertSame(3, $r['created']);
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_sync_creates_orders_invoices_and_is_idempotent(): void
+    {
+        $svc = new AirSheetSyncService;
+        $r = $svc->sync($this->csv);
+        $this->assertSame([], $r['errors']);
+        $this->assertSame(3, $r['created']);
+
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        $this->assertSame('delivered', $o->status);
+        $this->assertSame('PK120146590355', $o->speedaf_tracking_number);
+        $this->assertEquals(340270, (float) $o->total_amount);
+        $this->assertEquals(48.61, (float) $o->total_chargeable_weight);
+        $this->assertSame('Mansoor Ahmed', $o->assignedTo->name);
+        $this->assertEquals(3, $o->branch_id);
+        $this->assertStringContainsString('SF2035431882343', $o->items->first()->china_tracking_number);
+        $this->assertSame('paid', $o->invoice->status);
+
+        // Customer blank → named after MARK
+        $this->assertSame('MA', Order::where('sheet_job_no', 'LF260021')->first()->customer->name);
+
+        // Partial payment
+        $p = Order::where('sheet_job_no', 'LF260099')->first();
+        $this->assertSame('flight_departed', $p->status);
+        $this->assertSame('partial', $p->invoice->status);
+        $this->assertEquals(248400, (float) $p->invoice->balance_due);
+
+        // Second run: nothing changes, no duplicates
+        $r2 = $svc->sync($this->csv);
+        $this->assertSame(3, $r2['unchanged']);
+        $this->assertSame(3, Order::count());
+        $this->assertSame(3, Invoice::count());
+        $this->assertSame(3, InvoicePayment::count());
+    }
+
+    public function test_sheet_never_moves_status_backwards(): void
+    {
+        $svc = new AirSheetSyncService;
+        $svc->sync($this->csv);
+        // Speedaf sync moved LF260099 to KHI warehouse meanwhile
+        Order::where('sheet_job_no', 'LF260099')->update(['status' => 'khi_warehouse']);
+        // sheet row edited (received more money), still says "In Transit"
+        $svc->sync(str_replace('"100,000","248,400"', '"348,400",0', $this->csv));
+        $p = Order::where('sheet_job_no', 'LF260099')->first();
+        $this->assertSame('khi_warehouse', $p->status);
+        $this->assertSame('paid', $p->invoice->fresh()->status);
+    }
+
+    public function test_existing_crm_order_is_matched_not_duplicated(): void
+    {
+        $id = DB::table('orders')->insertGetId(['order_number' => 'PK20261234', 'shipment_type' => 'air', 'status' => 'shipment_inbound', 'branch_id' => 3]);
+        DB::table('order_items')->insert(['order_id' => $id, 'product_name' => 'Medicine', 'china_tracking_number' => '773443461200389']);
+        AirSheetSyncService::ensureColumns();
+        (new AirSheetSyncService)->sync($this->csv);
+        $this->assertSame(3, Order::count());
+        $this->assertSame('LF260099', Order::find($id)->sheet_job_no);
+    }
+}

@@ -296,4 +296,35 @@ CSV;
         $this->assertStringStartsWith('2026-09-07', $steps['delivered']['date']);
         $this->assertStringStartsWith('2026-08-27', $steps['pending']['date']);
     }
+
+    public function test_preview_edits_fill_blank_cells_and_missing_sales(): void
+    {
+        $csv = str_replace('10-Nov-2026,Mansoor,Ashar', '10-Nov-2026,Haseeb,Ashar', $this->csv);   // no CRM user "Haseeb"
+        \Illuminate\Support\Facades\Http::fake(['docs.google.com/*' => \Illuminate\Support\Facades\Http::response($csv, 200)]);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $meena = User::where('name', 'Meena')->first();
+        \App\Models\Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_URL], ['value' => 'https://docs.google.com/spreadsheets/d/e/X/pub?gid=1&single=true&output=csv']);
+
+        // preview shows editable inputs for blank cells
+        $pv = $this->actingAs($admin)->post('/sheet-sync/preview');
+        if (getenv('DUMP_PREVIEW_HTML')) file_put_contents(getenv('DUMP_PREVIEW_HTML'), $pv->getContent());
+        $pv->assertOk()->assertSee('data-field="customer"', false);
+
+        // LF260021 has a blank CUSTOMER and PHONE in the sheet
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260021', 'field' => 'customer', 'value' => 'Ali Raza'])->assertOk();
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260021', 'field' => 'phone', 'value' => '3001234567'])->assertOk();
+        // a filled cell can't be overwritten by an edit (sheet is master)
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260003', 'field' => 'customer', 'value' => 'Someone Else'])->assertOk();
+        // sales person picked by hand
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260099', 'field' => 'sales_user_id', 'value' => (string) $meena->id])->assertOk();
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260099', 'field' => 'password', 'value' => 'x'])->assertStatus(422);
+
+        $this->actingAs($admin)->post('/sheet-sync/run')->assertSessionHas('success');
+
+        $o = Order::where('sheet_job_no', 'LF260021')->first();
+        $this->assertSame('Ali Raza', $o->customer->name);
+        $this->assertSame('03001234567', $o->customer->mobile);
+        $this->assertSame('Wirecraft', Order::where('sheet_job_no', 'LF260003')->first()->customer->name);
+        $this->assertSame($meena->id, (int) Order::where('sheet_job_no', 'LF260099')->first()->assigned_to);
+    }
 }

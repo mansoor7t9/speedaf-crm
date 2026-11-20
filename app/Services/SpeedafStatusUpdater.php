@@ -124,6 +124,7 @@ class SpeedafStatusUpdater
         if (!$mapped || $mapped === $current || !$this->movesForward($sequence, $current, $mapped)) {
             if (!$dryRun) {
                 DB::table('orders')->where('id', $order->id)->update($base);
+                $this->backfillHistory($order, $latest['events'] ?? [], $map, $sequence, $current);
             }
             return ($mapped && $mapped !== $current) ? 'skipped' : 'same';
         }
@@ -140,8 +141,9 @@ class SpeedafStatusUpdater
             $update['sea_status'] = $mapped;
             $update['status'] = BulkScanController::$seaToMainStatus[$mapped] ?? $order->status;
         }
+        $eventDate = self::eventTime($latest['time'] ?? null) ?? now();
         if (isset(BulkScanController::$dateFieldMap[$mapped])) {
-            $update[BulkScanController::$dateFieldMap[$mapped]] = now()->toDateString();
+            $update[BulkScanController::$dateFieldMap[$mapped]] = $eventDate->toDateString();
         }
         DB::table('orders')->where('id', $order->id)->update($update);
 
@@ -152,8 +154,9 @@ class SpeedafStatusUpdater
             'tracking_number' => $order->speedaf_tracking_number,
             'notes'           => 'Auto-updated from Speedaf tracking: ' . ($latest['message'] ?: ($latest['actionName'] ?? '')),
             'changed_by'      => null,
-            'created_at'      => now(),
+            'created_at'      => $eventDate,
         ]);
+        $this->backfillHistory($order, $latest['events'] ?? [], $map, $sequence, $mapped);
 
         try {
             ShipmentNotificationService::notify($order->fresh(), $mapped);
@@ -163,6 +166,71 @@ class SpeedafStatusUpdater
 
         $order->status = $update['status'];
         return 'updated';
+    }
+
+    public static function eventTime(?string $t): ?\Carbon\Carbon
+    {
+        if (!$t) return null;
+        try {
+            return \Carbon\Carbon::parse($t);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Rebuild the step dates from Speedaf's full scan history, so a parcel imported
+     * today (e.g. from the Google Sheet) shows the real day it departed, cleared customs,
+     * reached Karachi and was delivered — not today's date. Idempotent.
+     */
+    public function backfillHistory(Order $order, array $events, array $map, array $sequence, ?string $upTo): void
+    {
+        if (!$events) return;
+        $limitIdx = $upTo !== null ? array_search($upTo, $sequence, true) : false;
+
+        // first time each status was reached, moving forward only
+        $firstSeen = [];
+        $bestIdx = -1;
+        foreach ($events as $e) {
+            $st = $map[$e['action']] ?? null;
+            $at = self::eventTime($e['time'] ?? null);
+            if (!$st || !$at) continue;
+            $idx = array_search($st, $sequence, true);
+            if ($idx === false || $idx <= $bestIdx) continue;
+            if ($limitIdx !== false && $idx > $limitIdx) continue;
+            $bestIdx = $idx;
+            $firstSeen[$st] = [$at, $e['message'] ?? ''];
+        }
+        if (!$firstSeen) return;
+
+        $isAir = $order->shipment_type === 'air';
+        $orderDates = [];
+        foreach ($firstSeen as $status => [$at, $msg]) {
+            $mainStatus = $isAir ? $status : (BulkScanController::$seaToMainStatus[$status] ?? $status);
+            $row = OrderHistory::where('order_id', $order->id)->where('new_status', $status)->orderBy('id')->first();
+            if ($row) {
+                // only correct rows written automatically (sync / import), never a staff entry
+                if ($row->changed_by === null && (string) $row->created_at !== $at->toDateTimeString()) {
+                    DB::table('order_history')->where('id', $row->id)->update(['created_at' => $at]);
+                }
+            } else {
+                OrderHistory::insert([
+                    'order_id'        => $order->id,
+                    'old_status'      => null,
+                    'new_status'      => $status,
+                    'tracking_number' => $order->speedaf_tracking_number,
+                    'notes'           => 'From Speedaf tracking history: ' . $msg,
+                    'changed_by'      => null,
+                    'created_at'      => $at,
+                ]);
+            }
+            if (isset(BulkScanController::$dateFieldMap[$mainStatus])) {
+                $orderDates[BulkScanController::$dateFieldMap[$mainStatus]] = $at->toDateString();
+            }
+        }
+        if ($orderDates) {
+            DB::table('orders')->where('id', $order->id)->update($orderDates);
+        }
     }
 
     protected function movesForward(array $sequence, ?string $from, string $to): bool

@@ -262,4 +262,35 @@ CSV;
         $this->artisan('shipments:sync-status')->assertExitCode(0);
         $this->assertSame('delivered', $o->fresh()->status);
     }
+
+    public function test_old_parcels_get_real_dates_not_today(): void
+    {
+        \App\Models\Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_URL], ['value' => 'https://docs.google.com/spreadsheets/d/e/X/pub?gid=1&single=true&output=csv']);
+        \Illuminate\Support\Facades\Http::fake([
+            'docs.google.com/*' => \Illuminate\Support\Facades\Http::response($this->csv, 200),
+            'speedaf.com/*' => \Illuminate\Support\Facades\Http::response(['success' => true, 'data' => [[
+                'mailNo' => 'PK120146590355',
+                'tracks' => [
+                    ['action' => '5',   'time' => '2026-09-07 15:30:00', 'msgEng' => 'Delivered'],
+                    ['action' => '370', 'time' => '2026-09-05 10:00:00', 'msgEng' => 'Customs cleared'],
+                    ['action' => '220', 'time' => '2026-09-02 08:00:00', 'msgEng' => 'Flight departed'],
+                    ['action' => '191', 'time' => '2026-09-01 09:00:00', 'msgEng' => 'To airport'],
+                ],
+            ]]]),
+        ]);
+        (new AirSheetSyncService)->run(false);
+
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        $this->assertSame('2026-08-27', $o->created_at->toDateString());
+        $this->assertSame('2026-09-07', \Carbon\Carbon::parse($o->delivery_date)->toDateString());
+        $hist = \App\Models\OrderHistory::where('order_id', $o->id)->pluck('created_at', 'new_status')->map(fn ($d) => substr((string) $d, 0, 10));
+        $this->assertSame('2026-08-27', $hist['shipment_inbound']);
+        $this->assertSame('2026-09-02', $hist['flight_departed']);
+        $this->assertSame('2026-09-05', $hist['khi_warehouse']);
+        $this->assertSame('2026-09-07', $hist['delivered']);
+
+        $steps = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->json('steps'))->keyBy('key');
+        $this->assertStringStartsWith('2026-09-07', $steps['delivered']['date']);
+        $this->assertStringStartsWith('2026-08-27', $steps['pending']['date']);
+    }
 }

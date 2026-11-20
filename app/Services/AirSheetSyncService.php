@@ -55,6 +55,7 @@ class AirSheetSyncService
         'vol_weight'    => ['VWKG', 'VW', 'VOLUMEWEIGHT'],
         'charge_weight' => ['CWKG', 'CW', 'CHARGEABLEWEIGHT'],
         'status'        => ['STATUS'],
+        'last_update'   => ['LASTUPDATE', 'STATUSDATE', 'UPDATEDAT'],
         'rate'          => ['RATEPERKG', 'RATE', 'RATEKG', 'SELLRATE'],
         'bill'          => ['BILL', 'BILLAMOUNT', 'TOTALBILL'],
         'last_mile'     => ['LASTMILE'],
@@ -73,6 +74,8 @@ class AirSheetSyncService
     ];
 
     protected array $userCache = [];
+    /** ids of orders created/updated in this run */
+    protected array $touchedIds = [];
     protected array $customerCache = [];
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -296,6 +299,22 @@ class AirSheetSyncService
         }
     }
 
+    /** "05-Oct-2026 11:27" → Carbon (null if empty / unparseable) */
+    public static function dateTime($v): ?Carbon
+    {
+        $v = trim((string) $v);
+        if ($v === '') return null;
+        foreach (['d-M-Y H:i', 'd-M-Y H:i:s', 'd/m/Y H:i', 'Y-m-d H:i:s', 'Y-m-d H:i'] as $fmt) {
+            try {
+                $d = Carbon::createFromFormat($fmt, $v);
+                if ($d && $d->year >= 2000) return $d;
+            } catch (\Throwable $e) {
+            }
+        }
+        $d = self::date($v);
+        return $d ? Carbon::parse($d)->setTime(12, 0) : null;
+    }
+
     /** "58×23×46" / "47.5*70*40" → [L, W, H] */
     public static function dims($v): array
     {
@@ -516,8 +535,10 @@ class AirSheetSyncService
                 $data['order_date']   = $inbound;
                 $data['inbound_date'] = $inbound;
             }
-            if ($newStatus === 'delivered' && !($order?->delivery_date)) {
-                $data['delivery_date'] = now()->toDateString();
+            // Date of the sheet's current status = its LAST UPDATE column (not today).
+            $statusAt = self::dateTime($row['last_update'] ?? '');
+            if ($newStatus === 'delivered' && !($order?->delivery_date) && $statusAt) {
+                $data['delivery_date'] = $statusAt->toDateString();
             }
 
             if (!$order) {
@@ -527,15 +548,31 @@ class AirSheetSyncService
                     'order_number'         => $job,
                     'cple_tracking_number' => $cple,
                     'created_by'           => $syncUserId,
-                ]))->save();
-                OrderHistory::insert([
-                    'order_id'   => $order->id,
-                    'old_status' => null,
-                    'new_status' => $newStatus,
-                    'notes'      => "Imported from Google Sheet (JOB {$job})",
-                    'changed_by' => null,
-                    'created_at' => now(),
-                ]);
+                ]));
+                // Old parcels keep their real dates: the order "starts" on its inbound date.
+                if ($inbound) {
+                    $order->created_at = Carbon::parse($inbound)->setTimeFrom(now());
+                }
+                $order->save();
+
+                $rows = [];
+                if ($inbound && $newStatus !== 'pending') {
+                    $rows[] = ['shipment_inbound', Carbon::parse($inbound)->setTime(12, 0), "Inbound (Google Sheet JOB {$job})"];
+                }
+                if (!in_array($newStatus, ['pending', 'shipment_inbound'], true)) {
+                    // real dates for the in-between steps are filled from Speedaf's history right after the sync
+                    $rows[] = [$newStatus, $statusAt ?? now(), "Imported from Google Sheet (JOB {$job}): " . ($row['status'] ?? '')];
+                }
+                foreach ($rows as [$st, $at, $note]) {
+                    OrderHistory::insert([
+                        'order_id'   => $order->id,
+                        'old_status' => null,
+                        'new_status' => $st,
+                        'notes'      => $note,
+                        'changed_by' => null,
+                        'created_at' => $at,
+                    ]);
+                }
             } else {
                 $order->forceFill($this->onlyColumns('orders', $data))->save();
                 if ($current !== $newStatus) {
@@ -545,11 +582,12 @@ class AirSheetSyncService
                         'new_status' => $newStatus,
                         'notes'      => "Updated from Google Sheet (JOB {$job}): " . ($row['status'] ?? ''),
                         'changed_by' => null,
-                        'created_at' => now(),
+                        'created_at' => $statusAt ?? now(),
                     ]);
                 }
             }
             $info['order_id'] = $order->id;
+            $this->touchedIds[] = $order->id;
 
             // ── one item per sheet row (CN numbers kept together) ─────────
             $itemData = [
@@ -768,6 +806,20 @@ class AirSheetSyncService
         // Preview shows every row; the stored last-run log keeps only a few.
         $summary = $this->sync(self::fetchCsv($url), $dryRun, $dryRun ? null : 20);
         if (!$dryRun) {
+            // New/changed orders: read their full Speedaf history now, so every step gets
+            // its real date (inbound, departed, customs, KHI, delivered) instead of today's.
+            try {
+                $ids = $this->touchedIds;
+                if ($ids) {
+                    $orders = Order::with('customer')->whereIn('id', $ids)
+                        ->whereNotNull('speedaf_tracking_number')->where('speedaf_tracking_number', '!=', '')->get();
+                    $r = app(SpeedafStatusUpdater::class)->refresh($orders);
+                    $summary['speedaf_checked'] = $r['checked'];
+                    $summary['speedaf_updated'] = $r['updated'];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('AirSheetSync: Speedaf history refresh failed: ' . $e->getMessage());
+            }
             $store = $summary;
             $store['preview'] = array_slice($store['preview'], 0, 20);
             $store['errors']  = array_slice($store['errors'], 0, 50);

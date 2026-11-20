@@ -1,5 +1,5 @@
 @php
-$statusColors=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6','flight_departed'=>'#6366f1','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f97316','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444'];
+$statusColors=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6','flight_departed'=>'#6366f1','flight_arrived'=>'#0891b2','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f97316','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444'];
 $sc = $statusColors[$order->status] ?? '#94a3b8';
 $items = $order->items;
 @endphp

@@ -5,7 +5,7 @@
 @php
     $statusLabels = [
         'pending' => 'Pending', 'shipment_inbound' => 'Inbound', 'clearance_in_process' => 'Clearance',
-        'delivery_to_airport' => 'To Airport', 'flight_departed' => 'Flight Departed', 'customs' => 'Customs',
+        'delivery_to_airport' => 'To Airport', 'flight_departed' => 'Flight Departed', 'flight_arrived' => 'Flight Arrived', 'customs' => 'Customs',
         'khi_warehouse' => 'KHI Warehouse', 'payment_received' => 'Payment Received',
         'departed_for_tcs' => 'Last Mile', 'delivered' => 'Delivered',
     ];

@@ -108,6 +108,7 @@ class SpeedafTrackingService
                 // Full history, oldest first — used to rebuild real step dates.
                 $events = array_reverse(array_map(fn ($t) => [
                     'action'  => (string) ($t['action'] ?? ''),
+                    'actionName' => $t['actionName'] ?? '',
                     'message' => $t['msgEng'] ?? ($t['message'] ?? ''),
                     'time'    => $t['time'] ?? null,
                 ], $tracks));

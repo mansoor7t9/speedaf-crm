@@ -253,21 +253,42 @@ CSV;
             'speedaf.com/*' => \Illuminate\Support\Facades\Http::response(['success' => true, 'data' => [[
                 'mailNo' => 'PK120199999999',
                 'tracks' => [
-                    ['action' => '220', 'time' => '2026-11-19 10:00:00', 'msgEng' => 'Flight departed'],
-                    ['action' => '370', 'time' => '2026-11-20 12:00:00', 'msgEng' => 'Customs clearance completed'],
+                    ['action' => '220', 'time' => '2026-11-19 10:00:00', 'msgEng' => 'Flight Departed'],
+                    ['action' => '230', 'time' => '2026-11-19 20:00:00', 'msgEng' => 'Cargo Flight Arrived'],
+                    ['action' => '360', 'time' => '2026-11-20 12:00:00', 'msgEng' => 'Customs Clearance Started'],
                 ],
             ]]]),
         ]);
 
-        // Customer tracks on cple.pk → live refresh moves it to KHI warehouse
+        // Customer tracks on cple.pk → live refresh moves it to PK Customs (not "Clearance")
         $res = $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk();
-        $this->assertSame('khi_warehouse', $o->fresh()->status);
-        $this->assertSame('Customs clearance completed', $res->json('last_update.message'));
+        $this->assertSame('customs', $o->fresh()->status);
+        $this->assertSame('Customs Clearance Started', $res->json('last_update.message'));
 
-        // Never backwards: Speedaf repeats an older scan
+        // Never backwards, and nothing after KHI WH is touched by Speedaf
         Order::whereKey($o->id)->update(['status' => 'delivered']);
         $this->artisan('shipments:sync-status')->assertExitCode(0);
         $this->assertSame('delivered', $o->fresh()->status);
+    }
+
+    public function test_speedaf_text_and_codes_map_to_the_agreed_air_stages(): void
+    {
+        $u = app(\App\Services\SpeedafStatusUpdater::class);
+        $map = config('speedaf.air_action_map');
+        $st = fn ($msg, $code = '') => $u->statusForEvent(['message' => $msg, 'action' => $code], $map, true);
+        $this->assertSame('clearance_in_process', $st('Customs declaration in progress'));
+        $this->assertSame('delivery_to_airport', $st('Handover completed'));
+        $this->assertSame('flight_departed', $st('Flight Departed'));
+        $this->assertSame('flight_arrived', $st('Cargo Flight Arrived'));
+        $this->assertSame('customs', $st('Customs Clearance Started'));
+        $this->assertSame('khi_warehouse', $st('Arrived at Karachi warehouse'));
+        // the China declaration wording beats a reused code
+        $this->assertSame('clearance_in_process', $st('Customs declaration in progress', '360'));
+        // wording unknown → numeric code
+        $this->assertSame('customs', $st('something new', '360'));
+        // last mile / delivered are manual: Speedaf codes 1, 2, 5 change nothing
+        $this->assertNull($st('Delivered', '5'));
+        $this->assertNull($st('Picked up', '1'));
     }
 
     public function test_old_parcels_get_real_dates_not_today(): void
@@ -278,10 +299,12 @@ CSV;
             'speedaf.com/*' => \Illuminate\Support\Facades\Http::response(['success' => true, 'data' => [[
                 'mailNo' => 'PK120146590355',
                 'tracks' => [
-                    ['action' => '5',   'time' => '2026-09-07 15:30:00', 'msgEng' => 'Delivered'],
-                    ['action' => '370', 'time' => '2026-09-05 10:00:00', 'msgEng' => 'Customs cleared'],
-                    ['action' => '220', 'time' => '2026-09-02 08:00:00', 'msgEng' => 'Flight departed'],
-                    ['action' => '191', 'time' => '2026-09-01 09:00:00', 'msgEng' => 'To airport'],
+                    ['action' => '5',   'time' => '2026-09-08 15:30:00', 'msgEng' => 'Delivered'],
+                    ['action' => '3',   'time' => '2026-09-06 10:00:00', 'msgEng' => 'Arrived at Karachi warehouse'],
+                    ['action' => '360', 'time' => '2026-09-05 10:00:00', 'msgEng' => 'Customs Clearance Started'],
+                    ['action' => '230', 'time' => '2026-09-03 08:00:00', 'msgEng' => 'Cargo Flight Arrived'],
+                    ['action' => '220', 'time' => '2026-09-02 08:00:00', 'msgEng' => 'Flight Departed'],
+                    ['action' => '191', 'time' => '2026-09-01 09:00:00', 'msgEng' => 'Handover completed'],
                     ['action' => '100', 'time' => '2026-08-29 09:00:00', 'msgEng' => 'Tracking created'],
                 ],
             ]]]),
@@ -292,15 +315,19 @@ CSV;
 
         $o = Order::where('sheet_job_no', 'LF260003')->first();
         $this->assertSame('2026-08-27', $o->created_at->toDateString());
-        $this->assertSame('2026-09-07', \Carbon\Carbon::parse($o->delivery_date)->toDateString());
+        // Speedaf stops at KHI WH — "Delivered" is for staff to set
+        $this->assertSame('khi_warehouse', $o->status);
         $hist = \App\Models\OrderHistory::where('order_id', $o->id)->pluck('created_at', 'new_status')->map(fn ($d) => substr((string) $d, 0, 10));
         $this->assertSame('2026-08-27', $hist['shipment_inbound']);
+        $this->assertSame('2026-09-01', $hist['delivery_to_airport']);
         $this->assertSame('2026-09-02', $hist['flight_departed']);
-        $this->assertSame('2026-09-05', $hist['khi_warehouse']);
-        $this->assertSame('2026-09-07', $hist['delivered']);
+        $this->assertSame('2026-09-03', $hist['flight_arrived']);
+        $this->assertSame('2026-09-05', $hist['customs']);
+        $this->assertSame('2026-09-06', $hist['khi_warehouse']);
+        $this->assertArrayNotHasKey('delivered', $hist->all());
 
         $steps = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->json('steps'))->keyBy('key');
-        $this->assertStringStartsWith('2026-09-07', $steps['delivered']['date']);
+        $this->assertStringStartsWith('2026-09-06', $steps['khi_warehouse']['date']);
         $this->assertStringStartsWith('2026-08-27', $steps['pending']['date']);
     }
 
@@ -431,5 +458,24 @@ CSV;
         // plain Sync Now (no selection) still imports everything
         $this->actingAs($admin)->post('/sheet-sync/run')->assertSessionHas('success');
         $this->assertSame(3, Order::count());
+    }
+
+    public function test_flight_arrived_status_and_speedaf_stops_at_khi(): void
+    {
+        $o = new Order(['status' => 'flight_departed', 'shipment_type' => 'air']);
+        $this->assertSame('flight_arrived', $o->next_status);
+        $o->status = 'flight_arrived';
+        $this->assertSame('Flight Arrived', $o->status_label);
+        $this->assertSame('customs', $o->next_status);
+        $this->assertLessThan((new Order(['status' => 'customs']))->status_step, $o->status_step);
+
+        (new AirSheetSyncService)->sync($this->csv);
+        $a = Order::where('sheet_job_no', 'LF260003')->first();
+        $b = Order::where('sheet_job_no', 'LF260099')->first();
+        Order::whereKey($a->id)->update(['speedaf_tracking_number' => 'PKA', 'status' => 'khi_warehouse']);
+        Order::whereKey($b->id)->update(['speedaf_tracking_number' => 'PKB', 'status' => 'flight_arrived']);
+        $ids = \App\Services\SpeedafStatusUpdater::activeQuery()->pluck('id')->all();
+        $this->assertNotContains($a->id, $ids);   // at KHI WH → no longer followed on Speedaf
+        $this->assertContains($b->id, $ids);
     }
 }

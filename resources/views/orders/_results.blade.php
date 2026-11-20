@@ -20,6 +20,7 @@
                     'clearance_in_process'=>'Clearance',
                     'delivery_to_airport'=>'Outbound',
                     'flight_departed'=>'Departed',
+                    'flight_arrived'=>'Flight Arrived',
                     'customs'=>'PK Customs',
                     'khi_warehouse'=>'KHI WH',
                     'payment_received'=>'Payment',
@@ -101,6 +102,7 @@
             ['clearance_in_process','Clearance',  $stats['clearance_in_process']??0],
             ['delivery_to_airport', 'Outbound',   $stats['delivery_to_airport']??0],
             ['flight_departed',     'Departed',   $stats['flight_departed']??0],
+            ['flight_arrived',      'Arrived',    $stats['flight_arrived']??0],
             ['customs',             'PK Customs', $stats['customs']??0],
             ['khi_warehouse',       'KHI WH',     $stats['khi_warehouse']??0],
             ['payment_received',    'Payment',    $stats['payment_received']??0],
@@ -200,13 +202,13 @@
 $statusColors = [
     'pending'=>'#94a3b8','shipment_inbound'=>'#ff8300',
     'clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6',
-    'flight_departed'=>'#6366f1','customs'=>'#f59e0b',
+    'flight_departed'=>'#6366f1','flight_arrived'=>'#0891b2','customs'=>'#f59e0b',
     'khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b',
     'departed_for_tcs'=>'#8b5cf6','delivered'=>'#16a34a','cancelled'=>'#ef4444',
 ];
 $statusLabelsShort = [
     'pending'=>'Book Parcel','shipment_inbound'=>'Inbound','clearance_in_process'=>'CN Customs',
-    'delivery_to_airport'=>'Awaiting Flight','flight_departed'=>'Flight Departed','customs'=>'PK Customs',
+    'delivery_to_airport'=>'Awaiting Flight','flight_departed'=>'Flight Departed','flight_arrived'=>'Flight Arrived','customs'=>'PK Customs',
     'khi_warehouse'=>'Arrived at KHI W.H','payment_received'=>'Payment','departed_for_tcs'=>'Last Mile',
     'delivered'=>'Delivered','cancelled'=>'Cancelled',
 ];

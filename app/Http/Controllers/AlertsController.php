@@ -16,7 +16,7 @@ class AlertsController extends Controller
         // ── AIR ORDERS ──────────────────────────────────
         $activeAirStatuses = [
             'pending','shipment_inbound','clearance_in_process',
-            'delivery_to_airport','flight_departed','customs',
+            'delivery_to_airport','flight_departed','flight_arrived','customs',
             'khi_warehouse','payment_received','departed_for_tcs'
         ];
 
@@ -133,7 +133,7 @@ class AlertsController extends Controller
         $user = auth()->user();
 
         $airCount = Order::where('shipment_type','air')
-            ->whereIn('status', ['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','customs','khi_warehouse','payment_received','departed_for_tcs'])
+            ->whereIn('status', ['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','flight_arrived','customs','khi_warehouse','payment_received','departed_for_tcs'])
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when(!$user->canViewAllData(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))
             ->where('updated_at', '<', now()->subDays(2))

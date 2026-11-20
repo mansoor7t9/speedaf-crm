@@ -31,37 +31,48 @@ return [
     'timeout' => 15,
 
     /*
-     * Air shipment: Speedaf action code => CPLE Order.status key.
-     * Order of CPLE statuses (for reference, see App\Models\Order):
-     * pending -> shipment_inbound -> clearance_in_process -> delivery_to_airport
-     * -> flight_departed -> customs -> khi_warehouse -> payment_received (manual only)
-     * -> departed_for_tcs -> delivered
+     * Air shipment — CRM status flow (App\Models\Order):
+     *   pending -> shipment_inbound -> clearance_in_process -> delivery_to_airport
+     *   -> flight_departed -> flight_arrived -> customs -> khi_warehouse
+     *   -> payment_received -> departed_for_tcs -> delivered
+     *
+     * Speedaf drives only the middle of that flow: from "CN Clearance" up to "KHI WH".
+     * Inbound is CPLE's own date, and everything after KHI WH (Payment, Last Mile,
+     * Delivered) is updated by hand — Speedaf is not checked any more once a parcel
+     * reaches KHI WH.
+     *
+     * 1) The wording of Speedaf's scan is read first (air_text_rules, first match wins),
+     * 2) the numeric action code (air_action_map) is the fallback.
      */
-    'air_action_map' => [
-        '402'  => 'clearance_in_process', // China export customs declaration in progress
-        '360'  => 'clearance_in_process', // same code reused for PK import declaration-in-progress; safe because status never moves backward
-        '191'  => 'delivery_to_airport',  // domestic handover complete / delivered to airport
-        '220'  => 'flight_departed',      // cargo flight departed
-        '230'  => 'flight_departed',      // cargo flight arrived — still "in flight" phase until PK customs scan appears
-        '370'  => 'khi_warehouse',        // PK clearance finished -> heading to KHI warehouse
-        '375'  => 'khi_warehouse',        // delivering to KHI central warehouse
-        '3'    => 'khi_warehouse',        // DC arrival
-        '3001' => 'khi_warehouse',        // DC arrival (sub-code)
-        '1'    => 'departed_for_tcs',     // picked up by local courier
-        '2'    => 'departed_for_tcs',     // site departure (local leg)
-        '2002' => 'departed_for_tcs',     // site departure (sub-code)
-        '5'    => 'delivered',            // collected / signed for
+    'air_text_rules' => [
+        '/customs\s+declaration\s+in\s+progress/i' => 'clearance_in_process', // CN Clearance
+        '/handover\s+(is\s+)?complet/i'             => 'delivery_to_airport',  // CN Airport
+        '/flight\s+depart/i'                         => 'flight_departed',      // Departed
+        '/flight\s+arriv/i'                          => 'flight_arrived',       // Cargo Flight Arrived
+        '/customs\s+clearance\s+start/i'            => 'customs',              // PK Customs
+        '/arriv\w*.{0,40}(karachi|khi)/i'            => 'khi_warehouse',        // Arrived at Karachi warehouse
     ],
 
-    // Canonical forward order for air — used to make sure the sync command
-    // never moves a status BACKWARD even if Speedaf sends an out-of-order
-    // or ambiguous code. payment_received is a manual/COD-only status and is
-    // intentionally excluded — the sync job never sets or unsets it.
+    'air_action_map' => [
+        '402'  => 'clearance_in_process', // CN customs declaration in progress
+        '191'  => 'delivery_to_airport',  // CN handover completed / to airport
+        '220'  => 'flight_departed',      // cargo flight departed
+        '230'  => 'flight_arrived',       // cargo flight arrived
+        '360'  => 'customs',              // PK customs clearance started
+        '370'  => 'customs',              // PK clearance finished — still in the customs phase
+        '375'  => 'customs',              // on the way to the KHI warehouse — not arrived yet
+        '3'    => 'khi_warehouse',        // arrived at the Karachi DC / warehouse
+        '3001' => 'khi_warehouse',        // same (sub-code)
+        // Last Mile (1, 2, 2002) and Delivered (5) are deliberately NOT mapped: updated by hand.
+    ],
+
+    // Air parcels in these statuses are no longer checked on Speedaf.
+    'air_stop_statuses' => ['khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered', 'cancelled'],
+
+    // Canonical forward order for air — the sync never moves a status BACKWARD.
     'air_status_order' => [
         'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport',
-        // payment_received must be listed, otherwise an order at Payment Received was treated as
-        // "unknown" and a later Speedaf KHI scan could move it backwards to khi_warehouse.
-        'flight_departed', 'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered',
+        'flight_departed', 'flight_arrived', 'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered',
     ],
 
     /*

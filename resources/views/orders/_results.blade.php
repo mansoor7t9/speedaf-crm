@@ -184,12 +184,11 @@
 .sheet-table .pay-partial { background:#fef3c7; color:#b45309; }
 .sheet-table .pay-unpaid { background:#fee2e2; color:#b91c1c; }
 .sheet-table .neg { color:#dc2626; }
-.sheet-summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 22px; padding:10px 16px; border-top:1px solid #eef1f5; }
-.sheet-summary .ss-item { display:flex; flex-direction:column; line-height:1.15; }
-.sheet-summary .ss-label { font-size:.62rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:#94a3b8; }
-.sheet-summary .ss-val { font-size:.9rem; font-weight:700; color:#0f2a4a; font-variant-numeric:tabular-nums; }
-.sheet-summary .ss-val small { font-size:.66rem; color:#94a3b8; font-weight:600; }
-.sheet-summary .ss-note { margin-left:auto; font-size:.68rem; color:#94a3b8; }
+.sheet-table tfoot td {
+    position:sticky; bottom:0; z-index:2; background:#f1f5f9; font-weight:700; padding:8px 10px;
+    border-top:2px solid #cbd5e1; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums;
+}
+.sheet-table tfoot td.sticky-l, .sheet-table tfoot td.sticky-l2, .sheet-table tfoot td.sticky-r { z-index:4; }
 .sheet-table .row-actions { justify-content:center; }
 </style>
 @endonce
@@ -215,55 +214,6 @@ $fmt  = fn($v, $d = 0) => ($v === null || (float) $v == 0.0) ? '' : number_forma
 $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'received'=>0,'balance'=>0];
 @endphp
 
-@php
-$calc = [];
-foreach ($orders as $order) {
-$items      = $order->items;
-$cnList     = $items->pluck('china_tracking_number')->filter()->flatMap(fn($c) => preg_split('/\s*,\s*/', $c))->filter()->unique()->values();
-$spdTracking= $order->speedaf_tracking_number ?: $items->first()?->speedaf_tracking_number;
-$goods      = $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join("\n");
-$ctns       = (int) ($order->total_pieces ?: $items->sum('quantity'));
-$gw         = (float) $order->total_weight_kg;
-$cw         = (float) ($order->total_chargeable_weight ?: $gw);
-$L = $order->carton_length_cm; $W = $order->carton_width_cm; $H = $order->carton_height_cm;
-if (!$L) { $fi = $items->first(); $L = $fi?->length_cm; $W = $fi?->width_cm; $H = $fi?->height_cm; }
-$sizeTxt    = ($L && $W && $H) ? rtrim(rtrim(number_format($L,1),'0'),'.').'×'.rtrim(rtrim(number_format($W,1),'0'),'.').'×'.rtrim(rtrim(number_format($H,1),'0'),'.') : '';
-$vw         = ($L && $W && $H) ? round($L * $W * $H / 6000 * max($ctns, 1), 2) : null;
-$rate       = (float) ($order->rate_per_kg ?: $order->selling_price_per_kg);
-$bill       = (float) $order->total_amount;
-$costRate   = (float) $order->cost_price_per_kg;
-$totalCost  = $costRate > 0 ? round($cw * $costRate, 2) : null;
-$profit     = ((float) $order->profit_amount || (float) $order->loss_amount)
-                ? (float) $order->profit_amount - (float) $order->loss_amount
-                : ($totalCost !== null ? $bill - $totalCost : null);
-$inv        = $order->invoice;
-$received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
-$balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
-$payState   = $bill <= 0 ? null : ($balance <= 0.5 ? 'paid' : ($received > 0 ? 'partial' : 'unpaid'));
-$nextStatus = $order->next_status;
-$nextLabel  = $order->next_status_label;
-$sColor     = $statusColors[$order->status] ?? '#94a3b8';
-$btnColor   = $statusColors[$nextStatus] ?? '#ff8300';
-$salesName  = $order->assignedTo?->name;
-[$sBg, $sFg] = $salesColor($salesName);
-$sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['vw'] += (float) $vw; $sum['cw'] += $cw; $sum['bill'] += $bill;
-$sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['received'] += $received; $sum['balance'] += max($balance, 0);
-$calc[$order->id] = compact('items','cnList','spdTracking','goods','ctns','gw','cw','sizeTxt','vw','rate','bill','costRate','totalCost','profit','received','balance','payState','nextStatus','nextLabel','sColor','btnColor','salesName','sBg','sFg');
-}
-@endphp
-@if($orders->count())
-<div class="sheet-summary">
-    <div class="ss-item"><span class="ss-label">CTNS</span><span class="ss-val">{{ number_format($sum['ctns']) }}</span></div>
-    <div class="ss-item"><span class="ss-label">G.W</span><span class="ss-val">{{ number_format($sum['gw'], 2) }} <small>kg</small></span></div>
-    <div class="ss-item"><span class="ss-label">C.W</span><span class="ss-val">{{ number_format($sum['cw'], 2) }} <small>kg</small></span></div>
-    <div class="ss-item"><span class="ss-label">Bill</span><span class="ss-val">{{ number_format($sum['bill']) }}</span></div>
-    <div class="ss-item"><span class="ss-label">Total Cost</span><span class="ss-val">{{ number_format($sum['cost']) }}</span></div>
-    <div class="ss-item"><span class="ss-label">Profit</span><span class="ss-val" style="color:{{ $sum['profit'] < 0 ? '#dc2626' : '#16a34a' }};">{{ number_format($sum['profit']) }}</span></div>
-    <div class="ss-item"><span class="ss-label">Received</span><span class="ss-val">{{ number_format($sum['received']) }}</span></div>
-    <div class="ss-item"><span class="ss-label">Balance</span><span class="ss-val" style="color:{{ $sum['balance'] > 0 ? '#dc2626' : '#16a34a' }};">{{ number_format($sum['balance']) }}</span></div>
-    <div class="ss-note">is page ke {{ $orders->count() }} orders</div>
-</div>
-@endif
 <div class="sheet-wrap">
 <table class="sheet-table">
     <thead>
@@ -298,7 +248,38 @@ $calc[$order->id] = compact('items','cnList','spdTracking','goods','ctns','gw','
     </thead>
     <tbody>
 @forelse($orders as $order)
-@php extract($calc[$order->id]); @endphp
+@php
+$items      = $order->items;
+$cnList     = $items->pluck('china_tracking_number')->filter()->flatMap(fn($c) => preg_split('/\s*,\s*/', $c))->filter()->unique()->values();
+$spdTracking= $order->speedaf_tracking_number ?: $items->first()?->speedaf_tracking_number;
+$goods      = $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join("\n");
+$ctns       = (int) ($order->total_pieces ?: $items->sum('quantity'));
+$gw         = (float) $order->total_weight_kg;
+$cw         = (float) ($order->total_chargeable_weight ?: $gw);
+$L = $order->carton_length_cm; $W = $order->carton_width_cm; $H = $order->carton_height_cm;
+if (!$L) { $fi = $items->first(); $L = $fi?->length_cm; $W = $fi?->width_cm; $H = $fi?->height_cm; }
+$sizeTxt    = ($L && $W && $H) ? rtrim(rtrim(number_format($L,1),'0'),'.').'×'.rtrim(rtrim(number_format($W,1),'0'),'.').'×'.rtrim(rtrim(number_format($H,1),'0'),'.') : '';
+$vw         = ($L && $W && $H) ? round($L * $W * $H / 6000 * max($ctns, 1), 2) : null;
+$rate       = (float) ($order->rate_per_kg ?: $order->selling_price_per_kg);
+$bill       = (float) $order->total_amount;
+$costRate   = (float) $order->cost_price_per_kg;
+$totalCost  = $costRate > 0 ? round($cw * $costRate, 2) : null;
+$profit     = ((float) $order->profit_amount || (float) $order->loss_amount)
+                ? (float) $order->profit_amount - (float) $order->loss_amount
+                : ($totalCost !== null ? $bill - $totalCost : null);
+$inv        = $order->invoice;
+$received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
+$balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
+$payState   = $bill <= 0 ? null : ($balance <= 0.5 ? 'paid' : ($received > 0 ? 'partial' : 'unpaid'));
+$nextStatus = $order->next_status;
+$nextLabel  = $order->next_status_label;
+$sColor     = $statusColors[$order->status] ?? '#94a3b8';
+$btnColor   = $statusColors[$nextStatus] ?? '#ff8300';
+$salesName  = $order->assignedTo?->name;
+[$sBg, $sFg] = $salesColor($salesName);
+$sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['vw'] += (float) $vw; $sum['cw'] += $cw; $sum['bill'] += $bill;
+$sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['received'] += $received; $sum['balance'] += max($balance, 0);
+@endphp
         <tr id="row-{{ $order->id }}"
             data-order-id="{{ $order->id }}"
             data-status="{{ $order->status }}"
@@ -368,6 +349,29 @@ $calc[$order->id] = compact('items','cnList','spdTracking','goods','ctns','gw','
         </tr>
 @endforelse
     </tbody>
+    @if($orders->count())
+    <tfoot>
+        <tr>
+            <td class="sticky-l"></td>
+            <td class="sticky-l2" style="text-align:left;">Page total</td>
+            <td colspan="8"></td>
+            <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
+            <td>{{ number_format($sum['gw'], 2) }}</td>
+            <td></td>
+            <td>{{ number_format($sum['vw'], 2) }}</td>
+            <td>{{ number_format($sum['cw'], 2) }}</td>
+            <td colspan="2"></td>
+            <td>{{ number_format($sum['bill']) }}</td>
+            <td colspan="2"></td>
+            <td>{{ number_format($sum['cost']) }}</td>
+            <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
+            <td>{{ number_format($sum['received']) }}</td>
+            <td class="{{ $sum['balance'] > 0 ? 'neg' : '' }}">{{ number_format($sum['balance']) }}</td>
+            <td></td>
+            <td class="sticky-r"></td>
+        </tr>
+    </tfoot>
+    @endif
 </table>
 </div>
 </div>{{-- /.oa-card --}}

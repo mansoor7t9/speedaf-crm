@@ -16,8 +16,10 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
+        Order::ensureCpleColumn();
+        Order::ensureNewOrderColumns();
         $user  = auth()->user();
-        $query = Order::with(['customer', 'items', 'assignedTo', 'branch'])->where('shipment_type','air');
+        $query = Order::with(['customer', 'items', 'assignedTo', 'branch', 'invoice'])->where('shipment_type','air');
 
         // Branch isolation - HQ sees all, others see only their branch
         if (!$user->seesAllBranches()) {
@@ -32,12 +34,21 @@ class OrderController extends Controller
             });
         }
 
-        if ($s = $request->get('search')) {
-            $query->where(function($q) use ($s) {
+        if ($s = trim((string) $request->get('search'))) {
+            $hasJobCol = \Illuminate\Support\Facades\Schema::hasColumn('orders', 'sheet_job_no');
+            // Search everything the sheet-style table shows: job #, tracking numbers, mark,
+            // customer name / phone and China tracking on the items.
+            $query->where(function($q) use ($s, $hasJobCol) {
                 $q->where('order_number', 'LIKE', "%$s%")
+                  ->orWhere('cple_tracking_number', 'LIKE', "%$s%")
+                  ->orWhere('speedaf_tracking_number', 'LIKE', "%$s%")
+                  ->orWhere('tcs_tracking_number', 'LIKE', "%$s%")
+                  ->orWhere('customer_reference', 'LIKE', "%$s%")
+                  ->when($hasJobCol, fn($q3) => $q3->orWhere('sheet_job_no', 'LIKE', "%$s%"))
                   ->orWhereHas('customer', function($q2) use ($s) {
-                      $q2->where('name', 'LIKE', "%$s%");
-                  });
+                      $q2->where('name', 'LIKE', "%$s%")->orWhere('mobile', 'LIKE', "%$s%");
+                  })
+                  ->orWhereHas('items', fn($q2) => $q2->where('china_tracking_number', 'LIKE', "%$s%"));
             });
         }
 

@@ -171,8 +171,9 @@
 .sheet-table td.r { text-align:right; font-variant-numeric:tabular-nums; }
 .sheet-table td.multi { white-space:normal; min-width:150px; max-width:220px; line-height:1.35; }
 .sheet-table .sticky-l { position:sticky; left:0; z-index:2; width:34px; min-width:34px; max-width:34px; padding-left:0; padding-right:0; }
-.sheet-table .sticky-l2 { position:sticky; left:34px; z-index:2; box-shadow:2px 0 0 #e2e8f0; }
-.sheet-table thead .sticky-l, .sheet-table thead .sticky-l2 { z-index:4; }
+.sheet-table .sticky-l2 { position:sticky; left:34px; z-index:2; width:44px; min-width:44px; max-width:44px; padding-left:4px; padding-right:4px; }
+.sheet-table .sticky-l3 { position:sticky; left:78px; z-index:2; box-shadow:2px 0 0 #e2e8f0; }
+.sheet-table thead .sticky-l, .sheet-table thead .sticky-l2, .sheet-table thead .sticky-l3 { z-index:4; }
 .sheet-table .sticky-r { position:sticky; right:0; z-index:2; box-shadow:-2px 0 0 #e2e8f0; }
 .sheet-table thead .sticky-r { z-index:4; }
 .sheet-table .job { font-weight:700; color:#0f2a4a; text-decoration:none; }
@@ -188,7 +189,7 @@
     position:sticky; bottom:0; z-index:2; background:#f1f5f9; font-weight:700; padding:8px 10px;
     border-top:2px solid #cbd5e1; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums;
 }
-.sheet-table tfoot td.sticky-l, .sheet-table tfoot td.sticky-l2, .sheet-table tfoot td.sticky-r { z-index:4; }
+.sheet-table tfoot td.sticky-l, .sheet-table tfoot td.sticky-l2, .sheet-table tfoot td.sticky-l3, .sheet-table tfoot td.sticky-r { z-index:4; }
 .sheet-table .row-actions { justify-content:center; gap:3px; }
 .sheet-table td.sticky-r { padding:4px 6px; }
 .sheet-table .row-actions .icon-btn { width:22px; height:22px; min-width:22px; font-size:.66rem; border-radius:5px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
@@ -221,7 +222,8 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
     <thead>
         <tr>
             <th class="sticky-l" style="width:34px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
-            <th class="sticky-l2">Job #</th>
+            <th class="sticky-l2">Sr</th>
+            <th class="sticky-l3">Job #</th>
             <th>Inbound Date</th>
             <th>Sales</th>
             <th>Customer</th>
@@ -285,7 +287,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             data-ship-type="{{ $order->shipment_type }}"
             data-items='@json($items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
             <td class="sticky-l"><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
-            <td class="sticky-l2 l">
+            <td class="sticky-l2" style="color:#94a3b8;font-weight:600;">{{ ($orders->firstItem() ?? 1) + $loop->index }}</td>
+            <td class="sticky-l3 l">
                 <span title="{{ $statusLabelsShort[$order->status] ?? $order->status_label }}" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:{{ $sColor }};margin-right:4px;vertical-align:middle;"></span><a href="{{ route('orders.show', $order) }}" class="job">{{ $order->sheet_job_no ?: $order->order_number }}</a>
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
@@ -334,7 +337,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
         </tr>
 @empty
         <tr>
-            <td colspan="23">
+            <td colspan="24">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
@@ -348,7 +351,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
     <tfoot>
         <tr>
             <td class="sticky-l"></td>
-            <td class="sticky-l2" style="text-align:left;">Page total</td>
+            <td class="sticky-l2"></td>
+            <td class="sticky-l3" style="text-align:left;">Page total</td>
             <td colspan="8"></td>
             <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
             <td>{{ number_format($sum['gw'], 2) }}</td>

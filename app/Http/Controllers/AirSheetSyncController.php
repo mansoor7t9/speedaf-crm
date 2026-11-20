@@ -20,6 +20,8 @@ class AirSheetSyncController extends Controller
             'last'     => json_decode((string) Setting::get(AirSheetSyncService::SETTING_LAST), true),
             'branches' => Branch::orderBy('name')->get(),
             'users'    => \App\Models\User::where('status', 'active')->orderBy('name')->get(['id', 'name']),
+            // only needed for the customer picker in the preview table
+            'customers'=> $preview ? \App\Models\Customer::orderBy('name')->limit(5000)->get(['id', 'name', 'mobile', 'customer_code']) : collect(),
             'preview'  => $preview ?? session('sheet_preview'),
         ]);
     }
@@ -82,6 +84,9 @@ class AirSheetSyncController extends Controller
         ]);
         if ($data['field'] === 'sales_user_id' && !empty($data['value'])) {
             $request->validate(['value' => 'exists:users,id']);
+        }
+        if ($data['field'] === 'customer_id' && !empty($data['value'])) {
+            $request->validate(['value' => 'exists:customers,id']);
         }
         AirSheetSyncService::saveOverride($data['job'], $data['field'], $data['value'] ?? null, auth()->id());
         return response()->json(['success' => true]);

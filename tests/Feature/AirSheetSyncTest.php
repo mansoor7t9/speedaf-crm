@@ -311,7 +311,7 @@ CSV;
         // preview shows editable inputs for blank cells
         $pv = $this->actingAs($admin)->post('/sheet-sync/preview');
         if (getenv('DUMP_PREVIEW_HTML')) file_put_contents(getenv('DUMP_PREVIEW_HTML'), $pv->getContent());
-        $pv->assertOk()->assertSee('data-field="customer"', false);
+        $pv->assertOk()->assertSee('cust-pick', false)->assertSee('data-field="last_mile"', false);
 
         // LF260021 has a blank CUSTOMER and PHONE in the sheet
         $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260021', 'field' => 'customer', 'value' => 'Ali Raza'])->assertOk();
@@ -329,5 +329,24 @@ CSV;
         $this->assertSame('03001234567', $o->customer->mobile);
         $this->assertSame('Wirecraft', Order::where('sheet_job_no', 'LF260003')->first()->customer->name);
         $this->assertSame($meena->id, (int) Order::where('sheet_job_no', 'LF260099')->first()->assigned_to);
+    }
+
+    public function test_customer_picked_in_preview_is_saved_by_id(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(['docs.google.com/*' => \Illuminate\Support\Facades\Http::response($this->csv, 200)]);
+        \App\Models\Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_URL], ['value' => 'https://docs.google.com/spreadsheets/d/e/X/pub?gid=1&single=true&output=csv']);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $existing = Customer::forceCreate(['name' => 'Ashar Traders', 'mobile' => '03215550000', 'status' => 'active', 'branch_id' => 3]);
+
+        $pv = $this->actingAs($admin)->post('/sheet-sync/preview');
+        $pv->assertOk()->assertSee('id="custList"', false)->assertSee('Ashar Traders (#' . $existing->id . ')', false);
+
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260099', 'field' => 'customer_id', 'value' => (string) $existing->id])->assertOk();
+        $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260099', 'field' => 'customer_id', 'value' => '999999'])->assertStatus(422);
+
+        $this->actingAs($admin)->post('/sheet-sync/run')->assertSessionHas('success');
+        $o = Order::where('sheet_job_no', 'LF260099')->first();
+        $this->assertSame($existing->id, (int) $o->customer_id);
+        $this->assertSame('03215550000', $o->customer->mobile);
     }
 }

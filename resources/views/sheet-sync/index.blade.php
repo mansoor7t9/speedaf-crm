@@ -186,6 +186,7 @@
                                         data-job="{{ $p['job'] }}" data-id="{{ $p['customer_id'] ?? '' }}"
                                         value="{{ ($p['customer_id'] ?? null) ? ($p['customer_name'] . ' (#' . $p['customer_id'] . ')') : $v }}"
                                         placeholder="Customer chunein…">
+                                    @if(!empty($p['customer_company']))<div class="cust-company">{{ $p['customer_company'] }}</div>@endif
                                     <div class="cust-hint">{{ ($p['customer_id'] ?? null) ? 'CRM customer #' . $p['customer_id'] : ($v !== '' ? 'Naya customer banega: ' . $v : '') }}</div>
                                 </td>
                             @elseif($field === 'phone' && ($p['customer_id'] ?? null) && ($p['customer_mobile'] ?? ''))
@@ -234,17 +235,19 @@
 </div>
 <datalist id="custList">
     @foreach($customers as $c)
-        <option value="{{ $c->name }} (#{{ $c->id }})">{{ $c->mobile }}{{ $c->customer_code ? ' · ' . $c->customer_code : '' }}</option>
+        <option value="{{ $c->name }} (#{{ $c->id }})">{{ $c->company_name ? $c->company_name . ' · ' : '' }}{{ $c->mobile }}{{ $c->customer_code ? ' · ' . $c->customer_code : '' }}</option>
     @endforeach
 </datalist>
 <script>
 window.CUST_MOBILE = @json($customers->pluck('mobile', 'id'));
+window.CUST_COMPANY = @json($customers->pluck('company_name', 'id'));
 </script>
 <style>
 .cust-pick { font-size:.74rem; height:28px; padding:2px 6px; }
 .cust-pick.is-linked { border:1px solid #86efac; background:#f0fdf4; }
 .cust-pick.is-new { border:1px dashed #f59e0b; background:#fffbeb; }
 .cust-pick.is-edited { border:1px solid #ff6a00; background:#fff7ed; font-weight:600; }
+.cust-company { font-size:.68rem; color:#475569; font-weight:600; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
 .cust-hint { font-size:.62rem; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
 .calc-cell { text-align:right; font-weight:600; }
 .calc-cell.is-auto { background:#f0f9ff; color:#0369a1; }
@@ -274,6 +277,9 @@ document.querySelectorAll('.cust-pick').forEach(el => {
         const m = el.value.match(/\(#(\d+)\)\s*$/);
         const id = m ? m[1] : '';
         const hint = el.parentElement.querySelector('.cust-hint');
+        let co = el.parentElement.querySelector('.cust-company');
+        if (!co) { co = document.createElement('div'); co.className = 'cust-company'; hint.before(co); }
+        co.textContent = (id && window.CUST_COMPANY[id]) ? window.CUST_COMPANY[id] : '';
         if (el.value.trim() !== '' && !id) {
             hint.textContent = 'List se customer chunein (naam ke saath #id)';
             el.classList.add('is-new'); return;

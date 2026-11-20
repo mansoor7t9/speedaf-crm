@@ -480,6 +480,7 @@ class AirSheetSyncService
             'customer_id'     => $matchedCustomer?->id,
             'customer_name'   => $matchedCustomer?->name,
             'customer_mobile' => $matchedCustomer?->mobile,
+            'customer_company' => $matchedCustomer?->company_name,
             'row'      => array_diff_key($row, ['_line' => 1]),
             'edited'   => $edited,
             'sales_user' => $sales?->name,

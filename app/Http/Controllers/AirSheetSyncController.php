@@ -21,7 +21,7 @@ class AirSheetSyncController extends Controller
             'branches' => Branch::orderBy('name')->get(),
             'users'    => \App\Models\User::where('status', 'active')->orderBy('name')->get(['id', 'name']),
             // only needed for the customer picker in the preview table
-            'customers'=> $preview ? \App\Models\Customer::orderBy('name')->limit(5000)->get(['id', 'name', 'mobile', 'customer_code']) : collect(),
+            'customers'=> $preview ? \App\Models\Customer::orderBy('name')->limit(5000)->get(['id', 'name', 'company_name', 'mobile', 'customer_code']) : collect(),
             'preview'  => $preview ?? session('sheet_preview'),
         ]);
     }

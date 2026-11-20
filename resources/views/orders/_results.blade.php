@@ -184,11 +184,12 @@
 .sheet-table .pay-partial { background:#fef3c7; color:#b45309; }
 .sheet-table .pay-unpaid { background:#fee2e2; color:#b91c1c; }
 .sheet-table .neg { color:#dc2626; }
-.sheet-table thead tr.totals td {
-    position:sticky; top:33px; z-index:3; background:#fff7ed; color:#0f2a4a; font-weight:700; padding:7px 10px;
-    border-bottom:2px solid #fdba74; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; font-size:.74rem;
-}
-.sheet-table thead tr.totals td.sticky-l, .sheet-table thead tr.totals td.sticky-l2, .sheet-table thead tr.totals td.sticky-r { z-index:5; }
+.sheet-summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 22px; padding:10px 16px; border-top:1px solid #eef1f5; }
+.sheet-summary .ss-item { display:flex; flex-direction:column; line-height:1.15; }
+.sheet-summary .ss-label { font-size:.62rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:#94a3b8; }
+.sheet-summary .ss-val { font-size:.9rem; font-weight:700; color:#0f2a4a; font-variant-numeric:tabular-nums; }
+.sheet-summary .ss-val small { font-size:.66rem; color:#94a3b8; font-weight:600; }
+.sheet-summary .ss-note { margin-left:auto; font-size:.68rem; color:#94a3b8; }
 .sheet-table .row-actions { justify-content:center; }
 </style>
 @endonce
@@ -250,6 +251,19 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
 $calc[$order->id] = compact('items','cnList','spdTracking','goods','ctns','gw','cw','sizeTxt','vw','rate','bill','costRate','totalCost','profit','received','balance','payState','nextStatus','nextLabel','sColor','btnColor','salesName','sBg','sFg');
 }
 @endphp
+@if($orders->count())
+<div class="sheet-summary">
+    <div class="ss-item"><span class="ss-label">CTNS</span><span class="ss-val">{{ number_format($sum['ctns']) }}</span></div>
+    <div class="ss-item"><span class="ss-label">G.W</span><span class="ss-val">{{ number_format($sum['gw'], 2) }} <small>kg</small></span></div>
+    <div class="ss-item"><span class="ss-label">C.W</span><span class="ss-val">{{ number_format($sum['cw'], 2) }} <small>kg</small></span></div>
+    <div class="ss-item"><span class="ss-label">Bill</span><span class="ss-val">{{ number_format($sum['bill']) }}</span></div>
+    <div class="ss-item"><span class="ss-label">Total Cost</span><span class="ss-val">{{ number_format($sum['cost']) }}</span></div>
+    <div class="ss-item"><span class="ss-label">Profit</span><span class="ss-val" style="color:{{ $sum['profit'] < 0 ? '#dc2626' : '#16a34a' }};">{{ number_format($sum['profit']) }}</span></div>
+    <div class="ss-item"><span class="ss-label">Received</span><span class="ss-val">{{ number_format($sum['received']) }}</span></div>
+    <div class="ss-item"><span class="ss-label">Balance</span><span class="ss-val" style="color:{{ $sum['balance'] > 0 ? '#dc2626' : '#16a34a' }};">{{ number_format($sum['balance']) }}</span></div>
+    <div class="ss-note">is page ke {{ $orders->count() }} orders</div>
+</div>
+@endif
 <div class="sheet-wrap">
 <table class="sheet-table">
     <thead>
@@ -281,27 +295,6 @@ $calc[$order->id] = compact('items','cnList','spdTracking','goods','ctns','gw','
             <th class="money">Payment</th>
             <th class="sticky-r">Actions</th>
         </tr>
-        @if($orders->count())
-        <tr class="totals">
-            <td class="sticky-l"></td>
-            <td class="sticky-l2" style="text-align:left;">Page total</td>
-            <td colspan="8"></td>
-            <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
-            <td>{{ number_format($sum['gw'], 2) }}</td>
-            <td></td>
-            <td>{{ number_format($sum['vw'], 2) }}</td>
-            <td>{{ number_format($sum['cw'], 2) }}</td>
-            <td colspan="2"></td>
-            <td>{{ number_format($sum['bill']) }}</td>
-            <td colspan="2"></td>
-            <td>{{ number_format($sum['cost']) }}</td>
-            <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
-            <td>{{ number_format($sum['received']) }}</td>
-            <td class="{{ $sum['balance'] > 0 ? 'neg' : '' }}">{{ number_format($sum['balance']) }}</td>
-            <td></td>
-            <td class="sticky-r"></td>
-        </tr>
-        @endif
     </thead>
     <tbody>
 @forelse($orders as $order)

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 :root {
@@ -29,7 +29,7 @@
 }
 
 * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+html, body { height:100%; font-family:'Comfortaa',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
 
 /* Top bar */
 .topbar {
@@ -86,7 +86,7 @@ html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); 
 .form-control, .form-select {
     width:100%; padding:12px 14px;
     border:1.5px solid #e2e8f0; border-radius:10px;
-    font-size:.88rem; font-family:'Inter',sans-serif;
+    font-size:.88rem; font-family:'Comfortaa',sans-serif;
     background:#fff; color:var(--text);
     appearance:none; -webkit-appearance:none;
     outline:none; transition:border-color .15s;
@@ -98,7 +98,7 @@ html, body { height:100%; font-family:'Inter',sans-serif; background:var(--bg); 
     display:block; width:100%; padding:14px;
     border-radius:12px; border:none;
     font-size:.92rem; font-weight:700;
-    font-family:'Inter',sans-serif;
+    font-family:'Comfortaa',sans-serif;
     cursor:pointer; transition:all .15s;
     text-align:center; text-decoration:none;
 }
@@ -215,6 +215,11 @@ window.addEventListener('appinstalled', () => {
     document.getElementById('installBanner').style.display = 'none';
 });
 </script>
+<style>
+/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+   ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
+body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+</style>
 </head>
 <body>
 

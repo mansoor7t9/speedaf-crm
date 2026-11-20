@@ -14,6 +14,12 @@ a { color: #ff8300; }
 .contact-box { background: #fff7ed; border: 1px solid #ffe4c4; border-radius: 10px; padding: 16px 20px; margin-top: 12px; }
 footer { margin-top: 48px; font-size: .8rem; color: #94a3b8; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 20px; }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+   ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
+body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+</style>
 </head>
 <body>
 

@@ -84,10 +84,12 @@ CSV;
         $p = (new AirSheetSyncService)->parse($this->csv);
         $this->assertCount(3, $p['rows']);
         foreach (['job_no', 'inbound_date', 'sales', 'customer', 'mark', 'goods', 'cn_tracking', 'pk_tracking', 'cartons',
-                  'gross_weight', 'size', 'vol_weight', 'charge_weight', 'status', 'rate', 'bill', 'last_mile',
+                  'gross_weight', 'size', 'vol_weight', 'charge_weight', 'rate', 'bill', 'last_mile',
                   'cost_rate', 'total_cost', 'profit', 'received', 'balance', 'payment'] as $f) {
             $this->assertArrayHasKey($f, $p['columns'], "column $f not detected");
         }
+        // the sheet's STATUS column is deliberately not used — status comes from Speedaf
+        $this->assertContains('STATUS', $p['unmapped']);
         $this->assertSame('2026-08-27', AirSheetSyncService::date('27-Aug-2026'));
         $this->assertSame([58.0, 23.0, 46.0], AirSheetSyncService::dims('58×23×46'));
         $this->assertSame(340270.0, AirSheetSyncService::num('340,270'));
@@ -108,7 +110,8 @@ CSV;
         $this->assertSame(3, $r['created']);
 
         $o = Order::where('sheet_job_no', 'LF260003')->first();
-        $this->assertSame('delivered', $o->status);
+        // sheet says Delivered, but status only comes from Speedaf → starts at Inbound
+        $this->assertSame('shipment_inbound', $o->status);
         $this->assertSame('PK120146590355', $o->speedaf_tracking_number);
         $this->assertEquals(340270, (float) $o->total_amount);
         $this->assertEquals(48.61, (float) $o->total_chargeable_weight);
@@ -122,7 +125,7 @@ CSV;
 
         // Partial payment
         $p = Order::where('sheet_job_no', 'LF260099')->first();
-        $this->assertSame('flight_departed', $p->status);
+        $this->assertSame('shipment_inbound', $p->status);
         $this->assertSame('partial', $p->invoice->status);
         $this->assertEquals(248400, (float) $p->invoice->balance_due);
 
@@ -213,7 +216,7 @@ CSV;
         $this->assertSame('03175743047', $o->customer->mobile);
         $this->assertSame('779421787538', $o->tcs_tracking_number);
         $this->assertSame('Abdul Qadeer', $o->assignedTo->name);
-        $this->assertSame('clearance_in_process', $o->status);
+        $this->assertSame('shipment_inbound', $o->status);
     }
 
     public function test_air_orders_page_shows_sheet_columns(): void

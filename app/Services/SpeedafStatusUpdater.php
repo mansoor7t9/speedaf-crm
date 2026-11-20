@@ -164,8 +164,12 @@ class SpeedafStatusUpdater
         ]);
         $this->backfillHistory($order, $latest['events'] ?? [], $map, $sequence, $mapped);
 
+        // Only tell the customer about fresh movement. Importing an old parcel (e.g. delivered
+        // last month) must not send "your parcel was delivered" emails today.
         try {
-            ShipmentNotificationService::notify($order->fresh(), $mapped);
+            if ($eventDate->gt(now()->subDays(2))) {
+                ShipmentNotificationService::notify($order->fresh(), $mapped);
+            }
         } catch (\Throwable $e) {
             Log::error('ShipmentNotificationService::notify failed during Speedaf auto-update', ['order_id' => $order->id, 'error' => $e->getMessage()]);
         }

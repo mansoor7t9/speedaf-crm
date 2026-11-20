@@ -458,7 +458,6 @@ class AirSheetSyncService
             }
         }
 
-        $hash     = sha1(json_encode(array_diff_key($row, ['_line' => 1, 'sr_no' => 1])) . '|' . $salesOverrideId . '|' . $customerOverrideId);
         $cnList   = array_values(array_filter(array_map('trim', preg_split('/[\r\n,;\/]+/', $row['cn_tracking'] ?? ''))));
         $pk       = strtoupper(preg_replace('/\s+/', '', $row['pk_tracking'] ?? ''));
         $pk       = $pk !== '' ? $pk : null;
@@ -476,11 +475,26 @@ class AirSheetSyncService
             ? $order->customer
             : $this->findCustomer($row, $branchForLookup, $customerOverrideId);
 
+        // The sales person already assigned to the customer in the CRM wins over
+        // whatever name the sheet has; the sheet / a hand-picked name is only the fallback.
+        $salesFromCustomer = false;
+        if ($matchedCustomer && $matchedCustomer->assigned_to) {
+            $custSales = User::find($matchedCustomer->assigned_to);
+            if ($custSales) {
+                $sales = $custSales;
+                $salesFromCustomer = true;
+            }
+        }
+
+        $hash = sha1(json_encode(array_diff_key($row, ['_line' => 1, 'sr_no' => 1]))
+            . '|' . $salesOverrideId . '|' . $customerOverrideId . '|' . ($sales?->id ?? ''));
+
         $info = [
             'customer_id'     => $matchedCustomer?->id,
             'customer_name'   => $matchedCustomer?->name,
             'customer_mobile' => $matchedCustomer?->mobile,
             'customer_company' => $matchedCustomer?->company_name,
+            'sales_from_customer' => $salesFromCustomer,
             'row'      => array_diff_key($row, ['_line' => 1]),
             'edited'   => $edited,
             'sales_user' => $sales?->name,

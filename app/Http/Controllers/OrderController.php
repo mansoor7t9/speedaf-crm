@@ -347,6 +347,31 @@ public function show(Order $order)
             }
         }
 
+        // Rate & profit per KG: bill, total cost and profit are worked out, never typed
+        if (is_array($request->input('pricing'))) {
+            $p    = $request->input('pricing');
+            $cw   = max(0, (float) ($p['cw'] ?? 0));
+            $sell = max(0, (float) ($p['sell'] ?? 0));
+            $cost = max(0, (float) ($p['cost'] ?? 0));
+            if ($cw > 0 || $sell > 0 || $cost > 0) {
+                $order->refresh();
+                $bill   = round($cw * $sell, 2);
+                $profit = $cost > 0 ? round($bill - $cw * $cost, 2) : 0;
+                $extra  = (float) $order->customs_charges + (float) $order->handling_charges
+                        + (float) $order->delivery_charges + (float) $order->additional_charges;
+                $order->update([
+                    'total_chargeable_weight' => $cw,
+                    'rate_per_kg'             => $sell,
+                    'selling_price_per_kg'    => $sell,
+                    'cost_price_per_kg'       => $cost,
+                    'freight_amount'          => $bill,
+                    'total_amount'            => $bill + $extra,
+                    'profit_amount'           => max($profit, 0),
+                    'loss_amount'             => $profit < 0 ? abs($profit) : 0,
+                ]);
+            }
+        }
+
         return redirect()->route('orders.show', $order)->with('success', 'Order updated!');
     }
 

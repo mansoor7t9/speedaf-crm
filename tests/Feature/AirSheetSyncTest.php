@@ -311,7 +311,8 @@ CSV;
         // preview shows editable inputs for blank cells
         $pv = $this->actingAs($admin)->post('/sheet-sync/preview');
         if (getenv('DUMP_PREVIEW_HTML')) file_put_contents(getenv('DUMP_PREVIEW_HTML'), $pv->getContent());
-        $pv->assertOk()->assertSee('cust-pick', false)->assertSee('data-field="last_mile"', false);
+        $pv->assertOk()->assertSee('cust-pick', false)->assertDontSee('data-field="last_mile"', false)
+            ->assertSee('data-calc="bill"', false)->assertDontSee('>RECEIVED<', false)->assertDontSee('>BALANCE<', false);
 
         // LF260021 has a blank CUSTOMER and PHONE in the sheet
         $this->actingAs($admin)->postJson('/sheet-sync/override', ['job' => 'LF260021', 'field' => 'customer', 'value' => 'Ali Raza'])->assertOk();
@@ -348,5 +349,33 @@ CSV;
         $o = Order::where('sheet_job_no', 'LF260099')->first();
         $this->assertSame($existing->id, (int) $o->customer_id);
         $this->assertSame('03215550000', $o->customer->mobile);
+    }
+
+    public function test_bill_cost_and_profit_come_from_per_kg_rates(): void
+    {
+        $m = AirSheetSyncService::money(['charge_weight' => '12.5', 'rate' => '1,450', 'cost_rate' => '1100', 'bill' => '', 'total_cost' => '', 'profit' => '']);
+        $this->assertEquals(18125, $m['bill']);
+        $this->assertEquals(13750, $m['total_cost']);
+        $this->assertEquals(4375, $m['profit']);
+        // no cost yet -> no made-up profit
+        $this->assertEquals(0, AirSheetSyncService::money(['charge_weight' => '10', 'rate' => '1000'])['profit']);
+        // a value written in the sheet still wins
+        $this->assertEquals(20000, AirSheetSyncService::money(['charge_weight' => '10', 'rate' => '1000', 'bill' => '20,000'])['bill']);
+        // bill/profit can't be typed in the preview; they're calculated
+        $this->assertContains('bill', AirSheetSyncService::AUTO_FIELDS);
+        $this->assertContains('profit', AirSheetSyncService::AUTO_FIELDS);
+    }
+
+    public function test_order_edit_calculates_bill_cost_and_profit(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $cust = Customer::forceCreate(['name' => 'Ali', 'mobile' => '03001234567', 'branch_id' => 3]);
+        $order = Order::forceCreate(['order_number' => 'T1', 'customer_id' => $cust->id, 'branch_id' => 3, 'shipment_type' => 'air', 'status' => 'shipment_inbound']);
+        $this->actingAs($admin)->put(route('orders.update', $order), ['pricing' => ['cw' => '10', 'sell' => '1500', 'cost' => '1200']])->assertRedirect();
+        $order->refresh();
+        $this->assertEquals(15000, (float) $order->total_amount);
+        $this->assertEquals(1200, (float) $order->cost_price_per_kg);
+        $this->assertEquals(3000, (float) $order->profit_amount);
+        $this->assertEquals(0, (float) $order->loss_amount);
     }
 }

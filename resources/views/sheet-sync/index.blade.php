@@ -154,8 +154,9 @@
             <table class="table table-sm table-bordered align-top mb-0" style="font-size:.74rem;white-space:nowrap;">
                 <thead style="position:sticky;top:0;z-index:2;">
                     <tr>
-                        @foreach($preview['columns'] as $field => $header)
-                            <th style="background:#0f2a4a;color:#fff;font-weight:600;">{{ $header }}</th>
+                        @php $shownCols = collect($preview['columns'])->except(\App\Services\AirSheetSyncService::HIDDEN_PREVIEW_FIELDS)->all(); @endphp
+                        @foreach($shownCols as $field => $header)
+                            <th style="background:#0f2a4a;color:#fff;font-weight:600;">{{ $header }}@if(in_array($field, ['bill','total_cost','profit'], true))<i class="bi bi-calculator ms-1" title="Khud calculate hota hai" style="opacity:.7;"></i>@endif</th>
                         @endforeach
                         <th style="background:#ff6a00;color:#fff;">CRM STATUS</th>
                         <th style="background:#ff6a00;color:#fff;">CRM SALES</th>
@@ -164,14 +165,20 @@
                 </thead>
                 <tbody>
                 @foreach($preview['preview'] as $p)
-                    <tr>
-                        @foreach($preview['columns'] as $field => $header)
+                    <tr data-job="{{ $p['job'] }}" data-cw="{{ $p['money']['cw'] ?? 0 }}" data-rate="{{ $p['money']['rate'] ?? 0 }}" data-cost="{{ $p['money']['cost_rate'] ?? 0 }}"
+                        data-fixed-bill="{{ \App\Services\AirSheetSyncService::num($p['row']['bill'] ?? '') ?: '' }}"
+                        data-fixed-cost="{{ \App\Services\AirSheetSyncService::num($p['row']['total_cost'] ?? '') ?: '' }}"
+                        data-fixed-profit="{{ trim((string) ($p['row']['profit'] ?? '')) !== '' ? \App\Services\AirSheetSyncService::num($p['row']['profit']) : '' }}">
+                        @foreach($shownCols as $field => $header)
                             @php
                                 $v = $p['row'][$field] ?? '';
                                 $wasEdited = in_array($field, $p['edited'] ?? [], true);
                                 $editable = !in_array($field, ['job_no', 'sales', 'sr_no'], true) && ($v === '' || $wasEdited);
                             @endphp
-                            @if($field === 'customer')
+                            @if(in_array($field, ['bill', 'total_cost', 'profit'], true))
+                                @php $m = $p['money'][$field] ?? 0; @endphp
+                                <td class="calc-cell {{ $v === '' ? 'is-auto' : '' }} {{ $field === 'profit' && $m < 0 ? 'neg' : '' }}" data-calc="{{ $field }}">{{ $v !== '' ? $v : ($m ? number_format($m) : '') }}</td>
+                            @elseif($field === 'customer')
                                 @php $picked = in_array('customer', $p['edited'] ?? [], true); @endphp
                                 <td class="p-1" style="min-width:230px;">
                                     <input type="text" list="custList" autocomplete="off"
@@ -239,6 +246,9 @@ window.CUST_MOBILE = @json($customers->pluck('mobile', 'id'));
 .cust-pick.is-new { border:1px dashed #f59e0b; background:#fffbeb; }
 .cust-pick.is-edited { border:1px solid #ff6a00; background:#fff7ed; font-weight:600; }
 .cust-hint { font-size:.62rem; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
+.calc-cell { text-align:right; font-weight:600; }
+.calc-cell.is-auto { background:#f0f9ff; color:#0369a1; }
+.calc-cell.neg { color:#dc2626; }
 .sheet-edit { min-width:110px; font-size:.74rem; padding:2px 6px; height:28px; background:#fffbeb; border:1px dashed #f59e0b; }
 .sheet-edit.is-edited { background:#fff7ed; border:1px solid #ff6a00; color:#c2410c; font-weight:600; }
 .sheet-edit.is-missing { background:#fef2f2; border:1px dashed #ef4444; }
@@ -280,6 +290,26 @@ document.querySelectorAll('.cust-pick').forEach(el => {
         } catch (e) { alert(e.message); }
     });
 });
+// Bill = C.W × Rate, Total Cost = C.W × Cost/KG, Profit = Bill − Total Cost (live, as you type)
+function sheetNum(v) { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isNaN(n) ? 0 : n; }
+function recalcRow(tr) {
+    const val = (f, dflt) => { const i = tr.querySelector('.sheet-edit[data-field="' + f + '"]'); return i ? sheetNum(i.value) : dflt; };
+    const gw = val('gross_weight', 0);
+    let cw = val('charge_weight', sheetNum(tr.dataset.cw)); if (!cw) cw = gw;
+    const rate = val('rate', sheetNum(tr.dataset.rate)), cost = val('cost_rate', sheetNum(tr.dataset.cost));
+    const bill = tr.dataset.fixedBill !== '' ? sheetNum(tr.dataset.fixedBill) : cw * rate;
+    const total = tr.dataset.fixedCost !== '' ? sheetNum(tr.dataset.fixedCost) : cw * cost;
+    const profit = tr.dataset.fixedProfit !== '' ? sheetNum(tr.dataset.fixedProfit) : (bill > 0 && total > 0 ? bill - total : 0);
+    const out = { bill, total_cost: total, profit };
+    tr.querySelectorAll('.calc-cell.is-auto').forEach(td => {
+        const n = Math.round(out[td.dataset.calc] || 0);
+        td.textContent = n ? n.toLocaleString('en-US') : '';
+        td.classList.toggle('neg', n < 0);
+    });
+}
+document.querySelectorAll('.sheet-edit[data-field="rate"], .sheet-edit[data-field="cost_rate"], .sheet-edit[data-field="charge_weight"], .sheet-edit[data-field="gross_weight"]')
+    .forEach(el => el.addEventListener('input', () => recalcRow(el.closest('tr'))));
+
 document.querySelectorAll('.sheet-edit').forEach(el => {
     el.addEventListener('change', async () => {
         el.classList.remove('saved');

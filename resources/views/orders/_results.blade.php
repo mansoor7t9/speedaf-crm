@@ -239,7 +239,6 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
             <th>C.W (KG)</th>
             <th class="hl">Rate / Per KG</th>
             <th class="hl">Bill</th>
-            <th>Last Mile</th>
             <th class="money">Cost / KG</th>
             <th class="money">Total Cost</th>
             <th class="money">Profit</th>
@@ -262,12 +261,13 @@ if (!$L) { $fi = $items->first(); $L = $fi?->length_cm; $W = $fi?->width_cm; $H 
 $sizeTxt    = ($L && $W && $H) ? rtrim(rtrim(number_format($L,1),'0'),'.').'×'.rtrim(rtrim(number_format($W,1),'0'),'.').'×'.rtrim(rtrim(number_format($H,1),'0'),'.') : '';
 $vw         = ($L && $W && $H) ? round($L * $W * $H / 6000 * max($ctns, 1), 2) : null;
 $rate       = (float) ($order->rate_per_kg ?: $order->selling_price_per_kg);
-$bill       = (float) $order->total_amount;
+$bill       = (float) $order->total_amount ?: round($cw * $rate, 2);
 $costRate   = (float) $order->cost_price_per_kg;
 $totalCost  = $costRate > 0 ? round($cw * $costRate, 2) : null;
-$profit     = ((float) $order->profit_amount || (float) $order->loss_amount)
-                ? (float) $order->profit_amount - (float) $order->loss_amount
-                : ($totalCost !== null ? $bill - $totalCost : null);
+// Profit = Bill − Total Cost, worked out from the per-kg rates
+$profit     = ($totalCost !== null && $bill > 0)
+                ? $bill - $totalCost
+                : (((float) $order->profit_amount || (float) $order->loss_amount) ? (float) $order->profit_amount - (float) $order->loss_amount : null);
 $inv        = $order->invoice;
 $received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
 $balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
@@ -308,7 +308,6 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="r fw-600">{{ $fmt($cw, 2) }}</td>
             <td class="r">{{ $fmt($rate) }}</td>
             <td class="r fw-600">{{ $fmt($bill) }}</td>
-            <td style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->tcs_tracking_number }}</td>
             <td class="r">{{ $fmt($costRate) }}</td>
             <td class="r">{{ $fmt($totalCost) }}</td>
             <td class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
@@ -337,7 +336,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
         </tr>
 @empty
         <tr>
-            <td colspan="24">
+            <td colspan="23">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
@@ -361,7 +360,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td>{{ number_format($sum['cw'], 2) }}</td>
             <td></td>
             <td>{{ number_format($sum['bill']) }}</td>
-            <td colspan="2"></td>
+            <td></td>
             <td>{{ number_format($sum['cost']) }}</td>
             <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
             <td></td>

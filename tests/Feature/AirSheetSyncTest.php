@@ -156,4 +156,32 @@ CSV;
         $this->assertSame(3, Order::count());
         $this->assertSame('LF260099', Order::find($id)->sheet_job_no);
     }
+
+    public function test_admin_page_preview_and_sync_with_faked_google(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(['docs.google.com/*' => \Illuminate\Support\Facades\Http::response($this->csv, 200)]);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $sales = User::where('name', 'Meena')->first();
+
+        $this->actingAs($sales)->get('/sheet-sync')->assertForbidden();
+
+        $this->actingAs($admin)->post('/sheet-sync/settings', [
+            'csv_url' => 'http://169.254.169.254/x', 'branch_id' => 3,
+        ])->assertSessionHasErrors('csv_url');
+
+        $this->actingAs($admin)->post('/sheet-sync/settings', [
+            'csv_url' => 'https://docs.google.com/spreadsheets/d/e/ABC/pub?output=csv', 'branch_id' => 3, 'enabled' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->post('/sheet-sync/preview')->assertSessionHas('sheet_preview');
+        $this->assertSame(0, Order::count());
+        $page = $this->actingAs($admin)->withSession(['sheet_preview' => (new AirSheetSyncService)->run(true)])->get('/sheet-sync');
+        $page->assertOk()->assertSee('LF260003')->assertSee('naye orders banenge', false);
+
+        $this->actingAs($admin)->post('/sheet-sync/run')->assertSessionHas('success');
+        $this->assertSame(3, Order::count());
+
+        $this->artisan('sheets:sync-air')->assertExitCode(0);
+        $this->assertSame(3, Order::count());
+    }
 }

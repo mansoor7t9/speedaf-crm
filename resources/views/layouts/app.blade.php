@@ -645,11 +645,14 @@ body {
             </div>
 
             {{-- ORDERS ▾ --}}
-            <div class="nav-pill {{ request()->routeIs(['orders*','sea*']) && !request()->routeIs('invoice-settings*') ? 'active' : '' }}">
+            <div class="nav-pill {{ request()->routeIs(['orders*','sea*','sheet-sync*']) && !request()->routeIs('invoice-settings*') ? 'active' : '' }}">
                 <button type="button" onclick="toggleNavPill(this)">Orders <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
                     <a href="{{ route('orders.index') }}"><i class="bi bi-airplane-fill"></i> By Air Orders</a>
                     <a href="{{ route('sea.index') }}"><i class="bi bi-water"></i> By Sea Orders</a>
+                    @if($u->isAdmin())
+                    <a href="{{ route('sheet-sync.index') }}"><i class="bi bi-table"></i> Air Sheet Sync</a>
+                    @endif
                 </div>
             </div>
 

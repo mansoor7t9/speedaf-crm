@@ -170,6 +170,12 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {
+        // Google Sheet ("Air" tab) → Air orders
+        Route::get('/sheet-sync', [\App\Http\Controllers\AirSheetSyncController::class, 'index'])->name('sheet-sync.index');
+        Route::post('/sheet-sync/settings', [\App\Http\Controllers\AirSheetSyncController::class, 'saveSettings'])->name('sheet-sync.settings');
+        Route::post('/sheet-sync/preview', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview');
+        Route::post('/sheet-sync/run', [\App\Http\Controllers\AirSheetSyncController::class, 'run'])->name('sheet-sync.run');
+
         // Safe diagnostic — shows whether env vars are visible to the running app, never the actual values
         Route::get('/whatsapp-webhook-status', function () {
             \App\Models\WhatsappConversation::ensureTables();

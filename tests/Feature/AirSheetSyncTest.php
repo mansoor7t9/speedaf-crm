@@ -410,6 +410,9 @@ CSV;
         $this->actingAs($admin)->post('/sheet-sync/preview')->assertOk()
             ->assertSee('name="jobs[]"', false)->assertSee('value="LF260003"', false)->assertSee('value="LF260099"', false);
 
+        // refreshing the preview page (a plain GET, e.g. F5 or reopening the tab) must not 405
+        $this->actingAs($admin)->get('/sheet-sync/preview')->assertOk()->assertSee('name="jobs[]"', false);
+
         // selected mode with nothing ticked -> refused, nothing created
         $this->actingAs($admin)->post('/sheet-sync/run', ['selected' => 1])->assertSessionHas('error');
         $this->assertSame(0, Order::count());

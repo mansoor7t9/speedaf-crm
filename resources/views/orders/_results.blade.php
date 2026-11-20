@@ -295,7 +295,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             </td>
             <td>{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
             <td>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
-            <td class="l">{{ $order->customer->name ?? '' }}</td>
+            <td class="l">{{ $order->customer->name ?? '' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif</td>
             <td>{{ $order->customer->mobile ?? '' }}</td>
             <td>{{ $order->customer_reference }}</td>
             <td class="multi">{!! nl2br(e($goods)) !!}</td>

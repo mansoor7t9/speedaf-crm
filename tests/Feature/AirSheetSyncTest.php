@@ -228,6 +228,10 @@ CSV;
         $res->assertOk()
             ->assertSee('CN (China Tracking)')->assertSee('Rate / Per KG')->assertSee('LF260003')
             ->assertSee('SF2035431882343')->assertSee('340,270')->assertSee('pay-partial', false);
+        $cust = Order::where('sheet_job_no', 'LF260003')->first()->customer;
+        $cust->update(['company_name' => 'Acme Traders Pvt']);
+        $this->actingAs($admin)->get('/orders')->assertSee('Acme Traders Pvt');
+        $this->actingAs($admin)->get('/orders?search=Acme+Traders')->assertSee('LF260003')->assertDontSee('LF260099');
         $this->actingAs($admin)->get('/orders?search=773443461200389')->assertOk()->assertSee('LF260099')->assertDontSee('LF260003');
     }
 

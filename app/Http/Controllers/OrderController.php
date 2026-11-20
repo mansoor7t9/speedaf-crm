@@ -46,7 +46,7 @@ class OrderController extends Controller
                   ->orWhere('customer_reference', 'LIKE', "%$s%")
                   ->when($hasJobCol, fn($q3) => $q3->orWhere('sheet_job_no', 'LIKE', "%$s%"))
                   ->orWhereHas('customer', function($q2) use ($s) {
-                      $q2->where('name', 'LIKE', "%$s%")->orWhere('mobile', 'LIKE', "%$s%");
+                      $q2->where('name', 'LIKE', "%$s%")->orWhere('mobile', 'LIKE', "%$s%")->orWhere('company_name', 'LIKE', "%$s%");
                   })
                   ->orWhereHas('items', fn($q2) => $q2->where('china_tracking_number', 'LIKE', "%$s%"));
             });

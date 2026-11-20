@@ -189,7 +189,9 @@
     border-top:2px solid #cbd5e1; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums;
 }
 .sheet-table tfoot td.sticky-l, .sheet-table tfoot td.sticky-l2, .sheet-table tfoot td.sticky-r { z-index:4; }
-.sheet-table .row-actions { justify-content:center; }
+.sheet-table .row-actions { justify-content:center; gap:3px; }
+.sheet-table td.sticky-r { padding:4px 6px; }
+.sheet-table .row-actions .icon-btn { width:22px; height:22px; min-width:22px; font-size:.66rem; border-radius:5px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
 </style>
 @endonce
 
@@ -233,17 +235,14 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
             <th>CTN Size (cm)</th>
             <th>V.W (KG)</th>
             <th>C.W (KG)</th>
-            <th>Status</th>
             <th class="hl">Rate / Per KG</th>
             <th class="hl">Bill</th>
             <th>Last Mile</th>
             <th class="money">Cost / KG</th>
             <th class="money">Total Cost</th>
             <th class="money">Profit</th>
-            <th class="money">Received</th>
-            <th class="money">Balance</th>
             <th class="money">Payment</th>
-            <th class="sticky-r">Actions</th>
+            <th class="sticky-r" style="padding:9px 6px;"></th>
         </tr>
     </thead>
     <tbody>
@@ -287,7 +286,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             data-items='@json($items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
             <td class="sticky-l"><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
             <td class="sticky-l2 l">
-                <a href="{{ route('orders.show', $order) }}" class="job">{{ $order->sheet_job_no ?: $order->order_number }}</a>
+                <span title="{{ $statusLabelsShort[$order->status] ?? $order->status_label }}" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:{{ $sColor }};margin-right:4px;vertical-align:middle;"></span><a href="{{ route('orders.show', $order) }}" class="job">{{ $order->sheet_job_no ?: $order->order_number }}</a>
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
@@ -304,15 +303,12 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td>{{ $sizeTxt }}</td>
             <td class="r">{{ $fmt($vw, 2) }}</td>
             <td class="r fw-600">{{ $fmt($cw, 2) }}</td>
-            <td><span class="status-badge" style="background:{{ $sColor }}1a;color:{{ $sColor }};"><span class="dot" style="background:{{ $sColor }};"></span>{{ $statusLabelsShort[$order->status] ?? $order->status_label }}</span></td>
             <td class="r">{{ $fmt($rate) }}</td>
             <td class="r fw-600">{{ $fmt($bill) }}</td>
             <td style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->tcs_tracking_number }}</td>
             <td class="r">{{ $fmt($costRate) }}</td>
             <td class="r">{{ $fmt($totalCost) }}</td>
             <td class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
-            <td class="r">{{ $fmt($received) }}</td>
-            <td class="r {{ $balance > 0.5 ? 'neg' : '' }}">{{ $bill > 0 ? number_format(max($balance, 0)) : '' }}</td>
             <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
             <td class="sticky-r">
                 <div class="row-actions">
@@ -328,7 +324,6 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                     </button>
                     @endif
                     @endif
-                    <a href="{{ route('orders.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
                     <a href="{{ route('orders.edit', $order) }}" class="icon-btn" title="Edit"><i class="bi bi-pencil"></i></a>
                     @if($order->invoice_id)
                     <a href="{{ route('invoices.show', $order->invoice_id) }}" class="icon-btn" style="color:#10b981;border-color:rgba(16,185,129,.3);" title="Invoice"><i class="bi bi-receipt"></i></a>
@@ -339,7 +334,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
         </tr>
 @empty
         <tr>
-            <td colspan="26">
+            <td colspan="23">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
@@ -360,13 +355,11 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td></td>
             <td>{{ number_format($sum['vw'], 2) }}</td>
             <td>{{ number_format($sum['cw'], 2) }}</td>
-            <td colspan="2"></td>
+            <td></td>
             <td>{{ number_format($sum['bill']) }}</td>
             <td colspan="2"></td>
             <td>{{ number_format($sum['cost']) }}</td>
             <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
-            <td>{{ number_format($sum['received']) }}</td>
-            <td class="{{ $sum['balance'] > 0 ? 'neg' : '' }}">{{ number_format($sum['balance']) }}</td>
             <td></td>
             <td class="sticky-r"></td>
         </tr>

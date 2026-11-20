@@ -148,6 +148,15 @@ class TrackingApiController extends Controller
             ], 404));
         }
 
+        // Live check: if Speedaf hasn't been asked about this parcel in the last 10 minutes,
+        // ask now (short timeout) so the customer always sees the latest movement.
+        try {
+            app(\App\Services\SpeedafStatusUpdater::class)->refreshIfStale($order, 10);
+            $order = $order->fresh(['customer']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Live Speedaf refresh failed', ['order' => $order->id, 'error' => $e->getMessage()]);
+        }
+
         $isSea = $order->shipment_type === 'sea';
         $steps = $isSea ? self::SEA_STEPS : self::AIR_STEPS;
         $keys  = array_keys($steps);
@@ -230,6 +239,10 @@ class TrackingApiController extends Controller
         return $this->withCors(response()->json([
             'found'                 => true,
             'tracking_number'       => $order->cple_tracking_number,
+            // Latest scan text (Speedaf's own wording, never their name or number)
+            'last_update'           => ($order->speedaf_last_event && stripos($order->speedaf_last_event, 'speedaf') === false)
+                                        ? ['message' => $order->speedaf_last_event, 'time' => $order->speedaf_last_event_at]
+                                        : null,
             'shipment_type'         => $order->shipment_type,
             'origin'                => $originLabel,
             'destination'           => $destinationLabel,

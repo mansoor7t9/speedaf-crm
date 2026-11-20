@@ -21,6 +21,7 @@ class SpeedafTrackingService
     protected string $endpoint;
     protected int $batchSize;
     protected int $timeout;
+    protected int $retries = 2;
 
     public function __construct()
     {
@@ -36,6 +37,14 @@ class SpeedafTrackingService
      * @return array<string, array{action:string,actionName:string,message:string,time:string}|null>
      *         keyed by the tracking number as given, null if Speedaf has no data for it
      */
+    /** Shorter limits when a customer is waiting on the tracking page. */
+    public function setTimeouts(int $timeout, int $retries): static
+    {
+        $this->timeout = $timeout;
+        $this->retries = $retries;
+        return $this;
+    }
+
     public function track(array $mailNos): array
     {
         $mailNos = array_values(array_unique(array_filter($mailNos)));
@@ -59,7 +68,7 @@ class SpeedafTrackingService
 
         try {
             $response = Http::timeout($this->timeout)
-                ->retry(2, 500)
+                ->when($this->retries > 0, fn ($h) => $h->retry($this->retries, 500))
                 ->acceptJson()
                 ->post($this->endpoint, ['mailNoList' => $mailNos]);
 

@@ -13,6 +13,10 @@ if (window.self !== window.top) { document.documentElement.classList.add('in-tab
 html.in-tab .top-nav, html.in-tab .history-bar-wrap { display:none !important; }
 html.in-tab .main-content { margin-top:0 !important; height:100vh !important; }
 .tab-pane-frame { flex:1; width:100%; border:0; display:block; background:#f8fafc; }
+#tabLoading { display:none; position:fixed; top:88px; left:0; right:0; bottom:0; z-index:900; background:rgba(248,250,252,.82); align-items:center; justify-content:center; flex-direction:column; gap:12px; font-weight:600; font-size:.9rem; color:#475569; }
+#tabLoading.on { display:flex; }
+#tabLoading .tl-spin { width:38px; height:38px; border-radius:50%; border:4px solid #fed7aa; border-top-color:#ff6a00; animation:tlspin .8s linear infinite; }
+@keyframes tlspin { to { transform:rotate(360deg); } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -766,6 +770,7 @@ document.addEventListener('click', function(e) {
         @yield('content')
     </div>
     <div id="tabFrames" style="display:contents;"></div>
+    <div id="tabLoading"><div class="tl-spin"></div><div>Load ho raha hai… (page yahin khulega)</div></div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
@@ -911,7 +916,26 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         return f;
     }
 
+    // "loading…" overlay while a form posts / a page loads in this tab (long syncs no longer look blank)
+    let loadingTimer = null;
+    function showLoading() {
+        document.getElementById('tabLoading')?.classList.add('on');
+        clearTimeout(loadingTimer);
+        loadingTimer = setTimeout(hideLoading, 600000);   // safety net, e.g. when the response is a file download
+    }
+    function hideLoading() {
+        clearTimeout(loadingTimer);
+        document.getElementById('tabLoading')?.classList.remove('on');
+    }
+    function loadsInPlace(form) {
+        const t = form.getAttribute('target');
+        if (t && t !== '_self') return false;
+        const action = new URL(form.getAttribute('action') || window.location.href, window.location.href);
+        return !/\/(logout|login)$|\/export|\/pdf|\/excel|\/download|\/backup|\/storage\//i.test(action.pathname);
+    }
+
     function onFrameLoad(f) {
+        hideLoading();
         let loc, title;
         try { loc = f.contentWindow.location; title = f.contentDocument.title; } catch (e) { return; }
         // Links inside a tab: another page opens as its own tab (the list stays where it was);
@@ -920,6 +944,10 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
             const doc = f.contentDocument;
             if (!doc.__cpleTabs) {
                 doc.__cpleTabs = true;
+                f.contentWindow.addEventListener('submit', e => {
+                    if (e.defaultPrevented || !e.target || !e.target.getAttribute) return;
+                    if (f.style.display !== 'none' && loadsInPlace(e.target)) showLoading();
+                });
                 f.contentWindow.addEventListener('click', e => {
                     const a = e.target.closest && e.target.closest('a');
                     if (!isAppLink(a) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
@@ -954,6 +982,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
             // same page asked with other filters → load them in that tab
             try { const cur = pane.contentWindow.location; if (cur.pathname + cur.search !== url && url !== path) pane.src = url; } catch (e) {}
         }
+        hideLoading();
         Object.values(panes).forEach(el => { el.style.display = 'none'; });
         pane.style.display = pane === origin ? '' : 'block';
         active = path;
@@ -1054,10 +1083,30 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         const form = e.target;
         if (!origin.contains(form) || origin.style.display === 'none') return;
         if (form.target || e.defaultPrevented) return;   // AJAX forms cancel the submit themselves
-        // let the form post as usual, but into a frame for this tab
-        const f = replaceOriginWith('about:blank', true);
+        if (!loadsInPlace(form)) return;                  // downloads / logout: normal browser behaviour
+        // Post into a hidden frame for this tab; this page stays on screen under a
+        // "loading…" overlay, and the result replaces it in the same tab once it arrives.
+        const path = active;
+        const f = document.createElement('iframe');
+        f.className = 'tab-pane-frame';
+        f.dataset.path = path;
         f.name = 'tabframe' + Date.now();
+        f.style.display = 'none';
+        let swapped = false;
+        f.addEventListener('load', () => {
+            if (f.contentWindow.location.href === 'about:blank') return;
+            if (!swapped) {
+                swapped = true;
+                const old = panes[path];
+                if (old === origin) origin.style.display = 'none'; else if (old && old !== f) old.remove();
+                panes[path] = f;
+                if (active === path) f.style.display = 'block';
+            }
+            onFrameLoad(f);
+        });
+        frames.appendChild(f);
         form.target = f.name;
+        showLoading();
     });
 
     function replaceOriginWith(href, blank) {

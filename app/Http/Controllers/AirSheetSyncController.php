@@ -50,22 +50,38 @@ class AirSheetSyncController extends Controller
         return back()->with('success', 'Sheet settings saved. Use "Preview" to check the columns before the first sync.');
     }
 
-    public function preview(AirSheetSyncService $sync)
+    public function preview(Request $request, AirSheetSyncService $sync)
     {
         try {
             $result = $sync->run(true);
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+        // Rows already fully in the CRM (nothing new / changed) are hidden unless asked for.
+        $result['show_all'] = $request->boolean('show_all');
+        $result['hidden_unchanged'] = 0;
+        if (!$result['show_all']) {
+            $before = count($result['preview']);
+            $result['preview'] = array_values(array_filter($result['preview'], fn ($p) => ($p['action'] ?? '') !== 'unchanged'));
+            $result['hidden_unchanged'] = $before - count($result['preview']);
+        }
         // Render directly (not via a session flash) — the full sheet is too big for the session.
         return $this->index($result);
     }
 
-    public function run(AirSheetSyncService $sync)
+    public function run(Request $request, AirSheetSyncService $sync)
     {
         @set_time_limit(300);
+        // From the preview only the ticked rows go in; the plain "Sync Now" button syncs everything.
+        $only = null;
+        if ($request->boolean('selected')) {
+            $only = array_values(array_filter(array_map('strval', (array) $request->input('jobs', []))));
+            if (!$only) {
+                return back()->with('error', 'Pehle preview mein se kam az kam ek row tick karein.');
+            }
+        }
         try {
-            $r = $sync->run(false);
+            $r = $sync->run(false, $only);
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

@@ -385,7 +385,7 @@ class AirSheetSyncService
     /**
      * @return array summary: created, updated, unchanged, errors[], warnings[], preview[]
      */
-    public function sync(string $csv, bool $dryRun = false, ?int $limitPreview = 50): array
+    public function sync(string $csv, bool $dryRun = false, ?int $limitPreview = 50, ?array $only = null): array
     {
         self::ensureColumns();
         $parsed = $this->parse($csv);
@@ -410,8 +410,12 @@ class AirSheetSyncService
         ];
 
         $seenJobs = [];
+        $onlyJobs = $only === null ? null : array_flip(array_map('strtoupper', array_map('trim', $only)));
         foreach ($parsed['rows'] as $row) {
             $job = strtoupper($row['job_no']);
+            if ($onlyJobs !== null && !isset($onlyJobs[$job])) {
+                continue;   // not ticked in the preview
+            }
             if (isset($seenJobs[$job])) {
                 $summary['warnings'][] = "JOB {$job} appears more than once (sheet line {$row['_line']}) — only the first row is used.";
                 continue;
@@ -931,14 +935,14 @@ class AirSheetSyncService
     // ─────────────────────────────────────────────────────────────────────────
     // Entry point used by the command and the "Sync now" button
     // ─────────────────────────────────────────────────────────────────────────
-    public function run(bool $dryRun = false): array
+    public function run(bool $dryRun = false, ?array $only = null): array
     {
         $url = self::normalizeUrl(Setting::get(self::SETTING_URL));
         if (!$url) {
             throw new \RuntimeException('No Google Sheet link saved yet (Air Orders → Sheet Sync).');
         }
         // Preview shows every row; the stored last-run log keeps only a few.
-        $summary = $this->sync(self::fetchCsv($url), $dryRun, $dryRun ? null : 20);
+        $summary = $this->sync(self::fetchCsv($url), $dryRun, $dryRun ? null : 20, $only);
         if (!$dryRun) {
             // New/changed orders: read their full Speedaf history now, so every step gets
             // its real date (inbound, departed, customs, KHI, delivered) instead of today's.

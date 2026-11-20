@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /** Air Orders → Sheet Sync (admin only). */
 class AirSheetSyncController extends Controller
 {
-    public function index()
+    public function index(?array $preview = null)
     {
         AirSheetSyncService::ensureColumns();
         return view('sheet-sync.index', [
@@ -19,7 +19,7 @@ class AirSheetSyncController extends Controller
             'enabled'  => Setting::get(AirSheetSyncService::SETTING_ENABLED, '1') === '1',
             'last'     => json_decode((string) Setting::get(AirSheetSyncService::SETTING_LAST), true),
             'branches' => Branch::orderBy('name')->get(),
-            'preview'  => session('sheet_preview'),
+            'preview'  => $preview ?? session('sheet_preview'),
         ]);
     }
 
@@ -54,7 +54,8 @@ class AirSheetSyncController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
-        return back()->with('sheet_preview', $result);
+        // Render directly (not via a session flash) — the full sheet is too big for the session.
+        return $this->index($result);
     }
 
     public function run(AirSheetSyncService $sync)

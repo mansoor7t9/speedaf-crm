@@ -215,4 +215,16 @@ CSV;
         $this->assertSame('Abdul Qadeer', $o->assignedTo->name);
         $this->assertSame('clearance_in_process', $o->status);
     }
+
+    public function test_air_orders_page_shows_sheet_columns(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $res = $this->actingAs($admin)->get('/orders');
+        if (getenv('DUMP_ORDERS_HTML')) file_put_contents(getenv('DUMP_ORDERS_HTML'), $res->getContent());
+        $res->assertOk()
+            ->assertSee('CN (China Tracking)')->assertSee('Rate / Per KG')->assertSee('LF260003')
+            ->assertSee('SF2035431882343')->assertSee('340,270')->assertSee('pay-partial', false);
+        $this->actingAs($admin)->get('/orders?search=773443461200389')->assertOk()->assertSee('LF260099')->assertDontSee('LF260003');
+    }
 }

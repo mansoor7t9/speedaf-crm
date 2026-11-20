@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title','Orders')
+@section('title','Air Orders')
 @section('content')
 
 <style>

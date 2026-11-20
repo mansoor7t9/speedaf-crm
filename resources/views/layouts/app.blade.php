@@ -192,69 +192,55 @@ body {
 
 .history-bar-wrap {
     display: flex;
-    align-items: stretch;
-    background: #fff;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
     border-bottom: 1px solid var(--border);
     position: fixed;
     top: 56px;
     left: 0;
     right: 0;
-    height: 22px;
+    height: 32px;
+    padding: 0 8px;
     z-index: 105;
 }
 .history-home-btn {
     display: flex; align-items: center; justify-content: center;
-    width: 22px; flex-shrink: 0;
-    color: #64748b; text-decoration: none;
-    border-right: 1px solid var(--border);
+    width: 26px; height: 24px; flex-shrink: 0; border-radius: 7px;
+    color: #64748b; text-decoration: none; font-size: .78rem;
     transition: all .15s;
-    font-size: .62rem;
 }
-.history-home-btn:hover { background: var(--bg-tint); color: var(--dark); }
-.history-home-btn.active-home { color: #ff6a00; background: #fff3e8; }
+.history-home-btn:hover { background: #eef2f7; color: var(--dark); }
+.history-home-btn.active-home { color: #fff; background: #ff6a00; }
 .history-bar {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    padding: 0 28px 0 8px;
-    background: #fff;
-    overflow-x: auto;
-    white-space: nowrap;
-    flex: 1;
+    display: flex; align-items: center; gap: 4px;
+    overflow-x: auto; overflow-y: hidden; white-space: nowrap; flex: 1;
+    scrollbar-width: none;
 }
-.history-bar::-webkit-scrollbar { height: 3px; }
+.history-bar::-webkit-scrollbar { display: none; }
 .history-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: transparent;
-    border: none;
-    border-right: 1px solid var(--border);
-    border-bottom: 2px solid transparent;
-    color: #64748b;
-    font-size: .62rem;
-    font-weight: 600;
-    padding: 4px 10px;
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: all .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; max-width: 190px; padding: 0 6px 0 9px; flex-shrink: 0;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 7px;
+    color: #475569; font-size: .7rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, border-color .15s, color .15s;
 }
-.history-tab:hover { background: var(--bg-tint); color: var(--dark); }
-.history-tab.current-page {
-    background: #fff3e8;
-    border-bottom-color: #ff6a00;
-    color: #ff6a00;
-    font-weight: 700;
-}
+.history-tab .tab-ico { font-size: .72rem; color: #94a3b8; flex-shrink: 0; }
+.history-tab .tab-title { overflow: hidden; text-overflow: ellipsis; }
+.history-tab:hover { border-color: #cbd5e1; color: var(--dark); }
+.history-tab.current-page { background: #fff3e8; border-color: #ffb27a; color: #c2410c; }
+.history-tab.current-page .tab-ico { color: #ff6a00; }
 .history-tab .tab-close {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 11px; height: 11px; border-radius: 50%;
-    margin-left: 2px; font-size: .5rem; color: inherit; opacity: .55;
-    transition: all .15s;
+    width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;
+    font-size: .8rem; color: inherit; opacity: .45; transition: all .15s;
 }
 .history-tab .tab-close:hover { opacity: 1; background: rgba(0,0,0,.08); }
-.history-tab.current-page .tab-close:hover { background: rgba(255,106,0,.15); }
+.history-clear-btn {
+    flex-shrink: 0; border: none; background: transparent; color: #94a3b8;
+    font-size: .66rem; font-weight: 600; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+}
+.history-clear-btn:hover { background: #eef2f7; color: #ef4444; }
 .profile-avatar-btn::after { display: none !important; }
 
 /* User info at bottom */
@@ -334,8 +320,8 @@ body {
 /* ── MAIN CONTENT ─────────────────────────── */
 .main-content {
     margin-left: 0;
-    margin-top: 78px;
-    height: calc(100vh - 78px);
+    margin-top: 88px;
+    height: calc(100vh - 88px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -742,6 +728,7 @@ document.addEventListener('click', function(e) {
     <div class="history-bar-wrap">
         <a href="{{ route('dashboard') }}" class="history-home-btn" id="historyHomeBtn" title="Home"><i class="bi bi-house-door-fill"></i></a>
         <div class="history-bar" id="historyBar"></div>
+        <button type="button" class="history-clear-btn" id="historyClearBtn" title="Close all tabs" onclick="closeAllHistoryTabs()" style="display:none;"><i class="bi bi-x-lg me-1"></i>Close all</button>
     </div>
 
     {{-- Page Content --}}
@@ -826,60 +813,115 @@ $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('cont
 // permanently removes from the DOM the first time this fires, breaking those modals forever.
 setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
 
-// Recent Pages History Bar — a fixed Home button plus tabs for opened pages,
-// in the order they were first opened, each closable.
+// Recent Pages History Bar — Home button + one tab per page (like browser tabs).
+// - one tab per page: the same list with different filters (?status=…, ?page=2) reuses its tab
+//   and remembers the last filters, instead of piling up duplicate "Orders" tabs
+// - each tab gets an icon for its section and a readable title
+// - titles are escaped (they can contain customer / order text)
 (function() {
-    const MAX_HISTORY = 8;
-    const HOME_URL = '{{ route('dashboard') }}'.replace(window.location.origin, '');
-    const currentUrl = window.location.pathname + window.location.search;
-    const currentTitle = document.title.trim();
-    const isHome = currentUrl === HOME_URL;
+    const MAX_TABS = 10;
+    const STORE = 'cpleTabs.v2';
+    const HOME_PATH = new URL('{{ route('dashboard') }}', window.location.origin).pathname;
+    const path = window.location.pathname;
+    const fullUrl = path + window.location.search;
+    const isHome = path === HOME_PATH || path === '/';
 
-    let history = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
-    // Drop any legacy pinned Home entry from an earlier version of this feature
-    history = history.filter(h => !h.pinned && h.url !== HOME_URL);
+    const SECTIONS = [
+        [/^\/orders(\/|$)/, 'bi-airplane-fill', 'Air'],
+        [/^\/sea(\/|$)/, 'bi-water', 'Sea'],
+        [/^\/sheet-sync/, 'bi-table', null],
+        [/^\/customers?(\/|$)|^\/customer-lookup/, 'bi-people-fill', null],
+        [/^\/invoices?(\/|$)|^\/invoice-settings|^\/credit-notes/, 'bi-receipt', null],
+        [/^\/expenses/, 'bi-wallet2', null],
+        [/^\/containers/, 'bi-box-seam-fill', null],
+        [/^\/operations|^\/scanner|^\/bulk-scan/, 'bi-upc-scan', null],
+        [/^\/track/, 'bi-geo-alt-fill', null],
+        [/^\/whatsapp/, 'bi-whatsapp', null],
+        [/^\/emails?/, 'bi-envelope-fill', null],
+        [/^\/employees/, 'bi-person-badge-fill', null],
+        [/^\/branches/, 'bi-diagram-3-fill', null],
+        [/^\/queries|^\/sea-costing|^\/lead-import/, 'bi-chat-square-text-fill', null],
+        [/^\/complaints|^\/crm-tickets/, 'bi-headset', null],
+        [/^\/reports|^\/sales-report|^\/finance/, 'bi-bar-chart-fill', null],
+        [/^\/settings|^\/profile/, 'bi-gear-fill', null],
+    ];
+    const sectionFor = p => SECTIONS.find(([re]) => re.test(p)) || [null, 'bi-file-earmark', null];
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    // Only append the current page if it isn't already present — never reorder on revisit
-    if (!isHome) {
-        const exists = history.some(h => h.url === currentUrl);
-        if (!exists) {
-            history.push({ url: currentUrl, title: currentTitle });
-            while (history.length > MAX_HISTORY) history.shift();
+    function niceTitle(p) {
+        let t = (document.title || document.querySelector('.page-title')?.textContent || '').trim();
+        t = t.replace(/\s*[|\-–]\s*(CPLE|Speedaf).*$/i, '').replace(/\s+/g, ' ').trim();
+        const [, , prefix] = sectionFor(p);
+        // detail pages (e.g. /orders/123) show the record number — add the section so
+        // "PK20262591" reads as "Air · PK20262591"
+        if (prefix && /\/\d+(\/|$)/.test(p) && !t.toLowerCase().startsWith(prefix.toLowerCase())) {
+            t = prefix + ' · ' + t;
         }
+        return t || p;
     }
 
-    localStorage.setItem('speedafPageHistory', JSON.stringify(history));
-    renderHistoryBar(history, currentUrl);
+    let tabs = [];
+    try { tabs = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { tabs = []; }
+    try { localStorage.removeItem('speedafPageHistory'); } catch (e) {}
 
-    const homeBtn = document.getElementById('historyHomeBtn');
-    if (homeBtn && isHome) homeBtn.classList.add('active-home');
+    if (!isHome) {
+        const existing = tabs.find(t => t.path === path);
+        if (existing) {
+            existing.url = fullUrl;           // remember latest filters, keep its position
+            existing.title = niceTitle(path);
+        } else {
+            tabs.push({ path, url: fullUrl, title: niceTitle(path) });
+            while (tabs.length > MAX_TABS) {
+                const i = tabs.findIndex(t => t.path !== path);
+                tabs.splice(i === -1 ? 0 : i, 1);
+            }
+        }
+    }
+    save();
+    render();
+    if (isHome) document.getElementById('historyHomeBtn')?.classList.add('active-home');
 
-    function renderHistoryBar(list, activeUrl) {
+    function save() { try { localStorage.setItem(STORE, JSON.stringify(tabs)); } catch (e) {} }
+
+    function render() {
         const bar = document.getElementById('historyBar');
         if (!bar) return;
-        bar.innerHTML = list.map(h => {
-            const isCurrent = h.url === activeUrl;
-            const closeBtn = '<span class="tab-close" onclick="closeHistoryTab(event, \'' + h.url.replace(/'/g, "\\'") + '\')"><i class="bi bi-x"></i></span>';
-            return '<a href="' + h.url + '" class="history-tab' + (isCurrent ? ' current-page' : '') + '">' +
-                   '<span>' + h.title + '</span>' + closeBtn + '</a>';
+        bar.innerHTML = tabs.map(t => {
+            const cur = t.path === path;
+            return '<a href="' + esc(t.url) + '" class="history-tab' + (cur ? ' current-page' : '') + '" title="' + esc(t.title) + '">' +
+                   '<i class="bi ' + sectionFor(t.path)[1] + ' tab-ico"></i>' +
+                   '<span class="tab-title">' + esc(t.title) + '</span>' +
+                   '<span class="tab-close" data-path="' + esc(t.path) + '" title="Close"><i class="bi bi-x"></i></span></a>';
         }).join('');
+        bar.querySelectorAll('.tab-close').forEach(x => x.addEventListener('click', e => {
+            e.preventDefault(); e.stopPropagation(); closeTab(x.dataset.path);
+        }));
+        // middle-click closes too, like a browser
+        bar.querySelectorAll('.history-tab').forEach(a => a.addEventListener('auxclick', e => {
+            if (e.button === 1) { e.preventDefault(); closeTab(a.querySelector('.tab-close').dataset.path); }
+        }));
+        const clr = document.getElementById('historyClearBtn');
+        if (clr) clr.style.display = tabs.length > 1 ? '' : 'none';
+        bar.querySelector('.current-page')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     }
 
-    window.closeHistoryTab = function(evt, url) {
-        evt.preventDefault();
-        evt.stopPropagation();
-        let list = JSON.parse(localStorage.getItem('speedafPageHistory') || '[]');
-        const idx = list.findIndex(h => h.url === url);
+    function closeTab(p) {
+        const idx = tabs.findIndex(t => t.path === p);
         if (idx === -1) return;
-        const wasCurrent = url === currentUrl;
-        list.splice(idx, 1);
-        localStorage.setItem('speedafPageHistory', JSON.stringify(list));
-        if (wasCurrent) {
-            const fallback = list[idx - 1] || list[0];
-            window.location.href = fallback ? fallback.url : HOME_URL;
+        tabs.splice(idx, 1);
+        save();
+        if (p === path) {
+            const next = tabs[idx] || tabs[idx - 1];
+            window.location.href = next ? next.url : HOME_PATH;
         } else {
-            renderHistoryBar(list, currentUrl);
+            render();
         }
+    }
+
+    window.closeAllHistoryTabs = function () {
+        tabs = isHome ? [] : tabs.filter(t => t.path === path);
+        save();
+        render();
     };
 })();
 </script>

@@ -205,8 +205,10 @@
                                 {{ isset($p['new_status']) ? ($statusLabels[$p['new_status']] ?? $p['new_status']) : '—' }}
                             @endif
                         </td>
-                        <td class="p-1">
-                            @if(!($p['sales_user'] ?? null) || in_array('sales', $p['edited'] ?? [], true))
+                        <td class="p-1" data-sales-for="{{ $p['job'] }}">
+                            @if(!empty($p['sales_from_customer']))
+                                {{ $p['sales_user'] }} <div class="cust-hint">Customer ka sales person</div>
+                            @elseif(!($p['sales_user'] ?? null) || in_array('sales', $p['edited'] ?? [], true))
                                 <select class="form-select form-select-sm sheet-edit {{ in_array('sales', $p['edited'] ?? [], true) ? 'is-edited' : 'is-missing' }}"
                                         data-job="{{ $p['job'] }}" data-field="sales_user_id">
                                     <option value="">— select —</option>
@@ -241,6 +243,8 @@
 <script>
 window.CUST_MOBILE = @json($customers->pluck('mobile', 'id'));
 window.CUST_COMPANY = @json($customers->pluck('company_name', 'id'));
+window.CUST_SALES = @json($customers->pluck('assigned_to', 'id'));
+window.USER_NAMES = @json($users->pluck('name', 'id'));
 </script>
 <style>
 .cust-pick { font-size:.74rem; height:28px; padding:2px 6px; }
@@ -288,6 +292,15 @@ document.querySelectorAll('.cust-pick').forEach(el => {
             await saveSheetOverride(el.dataset.job, 'customer_id', id);
             el.classList.remove('is-new', 'is-linked'); el.classList.add('is-edited', 'saved');
             hint.textContent = id ? 'CRM customer #' + id + ' — save ho gaya' : 'Sheet wala naam use hoga';
+            // customer's own sales person replaces whatever the sheet / dropdown had
+            const salesId = id ? window.CUST_SALES[id] : null;
+            const salesCell = document.querySelector('[data-sales-for="' + el.dataset.job + '"]');
+            if (salesCell && salesId && window.USER_NAMES[salesId]) {
+                salesCell.innerHTML = '';
+                salesCell.append(window.USER_NAMES[salesId]);
+                const h = document.createElement('div'); h.className = 'cust-hint'; h.textContent = 'Customer ka sales person';
+                salesCell.append(h);
+            }
             const phoneCell = document.querySelector('[data-phone-for="' + el.dataset.job + '"]');
             if (phoneCell && id && window.CUST_MOBILE[id]) {
                 phoneCell.className = 'text-muted';

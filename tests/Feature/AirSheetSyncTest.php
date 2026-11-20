@@ -382,4 +382,20 @@ CSV;
         $this->assertEquals(3000, (float) $order->profit_amount);
         $this->assertEquals(0, (float) $order->loss_amount);
     }
+
+    public function test_customers_own_sales_person_beats_the_sheet(): void
+    {
+        $meena = User::where('name', 'Meena')->first();
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        // sheet says "Mansoor" for Wirecraft, but the CRM customer belongs to Meena
+        Customer::forceCreate(['name' => 'Wirecraft', 'mobile' => '03001119999', 'status' => 'active', 'branch_id' => 3, 'assigned_to' => $meena->id]);
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        $this->assertSame($meena->id, (int) $o->assigned_to);
+
+        // preview says so too
+        \Illuminate\Support\Facades\Http::fake(['docs.google.com/*' => \Illuminate\Support\Facades\Http::response($this->csv, 200)]);
+        \App\Models\Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_URL], ['value' => 'https://docs.google.com/spreadsheets/d/e/X/pub?gid=1&single=true&output=csv']);
+        $this->actingAs($admin)->post('/sheet-sync/preview')->assertOk()->assertSee('Customer ka sales person');
+    }
 }

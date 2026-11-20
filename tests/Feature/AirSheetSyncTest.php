@@ -184,4 +184,35 @@ CSV;
         $this->artisan('sheets:sync-air')->assertExitCode(0);
         $this->assertSame(3, Order::count());
     }
+
+    public function test_real_sheet_statuses_and_helpers(): void
+    {
+        $map = [
+            'Arrived at CN W.H' => 'shipment_inbound', 'CN Customs' => 'clearance_in_process',
+            'Awaiting Flight' => 'delivery_to_airport', 'Flight Departed' => 'flight_departed',
+            'PK Customs' => 'customs', 'Arrived at KHI W.H' => 'khi_warehouse', 'Delivered' => 'delivered',
+        ];
+        foreach ($map as $in => $out) {
+            $this->assertSame($out, AirSheetSyncService::mapStatus($in), $in);
+        }
+        $html = '... items.push({name: "Executive Dashboard", pageUrl: "x", gid: "1083115923",initialSheet: true}); items.push({name: "Air", pageUrl: "https:\/\/docs.google.com\/x", gid: "1042588174",initialSheet: false});';
+        $this->assertSame('1042588174', AirSheetSyncService::gidFromPubHtml($html, 'Air'));
+    }
+
+    public function test_real_header_layout_and_pk_only_rows(): void
+    {
+        $csv = "SR NO,JOB #,INBOUND DATE,SALES,CUSTOMER,PHONE,MARK,GOODS,CN (China Tracking),PK TRACKING,CTNS,G.W (KG),CTN SIZE (cm),V.W (KG),C.W (KG),SPEEDAF STAGE,SPEEDAF DETAIL,LAST UPDATE,STATUS,RATE / PER KG ,BILL,LAST MILE ,COST / KG,TOTAL COST,PROFIT,RECEIVED,BALANCE,PAYMENT,DIVIDED PROFIT,LILY ,REMARKS\r\n"
+             . "15,LF260046,09-Oct-2026,Qadeer,Abu Bakr LHE,3175743047,Qadeer,Packaging,JYM188066278696,JYM188066278696,1,1.2,27*17*19,1.45,1.5,Arrived IN KHI,done,20-Oct-2026 13:21,CN Customs,\"4,500\",\"6,750\",\"779,421,787,538\",\"4,500\",\"6,750\",0,\"6,750\",0,Paid,0,,Old: Paid\r\n"
+             . ",,,,,,,,,PK120165935555,,,,,,Waiting Flight,clearance in progress,20-Nov-2026 13:24,CN Customs,,,,,,,,,,,,\r\n";
+        User::forceCreate(['name' => 'Abdul Qadeer', 'email' => 'q@x.com', 'password' => Hash::make('x'), 'role' => 'sales', 'branch_id' => 3]);
+        $r = (new AirSheetSyncService)->sync($csv);
+        $this->assertSame([], $r['errors']);
+        $this->assertSame(1, $r['created']);
+        $this->assertSame(1, $r['skipped_no_job']);
+        $o = Order::where('sheet_job_no', 'LF260046')->first();
+        $this->assertSame('03175743047', $o->customer->mobile);
+        $this->assertSame('779421787538', $o->tcs_tracking_number);
+        $this->assertSame('Abdul Qadeer', $o->assignedTo->name);
+        $this->assertSame('clearance_in_process', $o->status);
+    }
 }

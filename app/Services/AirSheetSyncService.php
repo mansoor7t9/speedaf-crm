@@ -131,8 +131,21 @@ class AirSheetSyncService
         return $url;
     }
 
+    /** Name of the tab to read when the whole document is published. */
+    public const TAB_NAME = 'Air';
+
     public static function fetchCsv(string $url): string
     {
+        // When the whole document is published, '/pub?output=csv' without a gid exports the
+        // FIRST tab (here 'Executive Dashboard'), which Google refuses with HTTP 400. Look up
+        // the 'Air' tab's gid from the published HTML and ask for that tab only.
+        if (str_contains($url, '/pub') && !preg_match('/[?&]gid=\d+/', $url)) {
+            $gid = self::findTabGid($url, self::TAB_NAME);
+            if ($gid !== null) {
+                $url .= (str_contains($url, '?') ? '&' : '?') . "gid={$gid}&single=true";
+            }
+        }
+
         $response = Http::timeout(60)->withHeaders(['User-Agent' => 'CPLE-CRM/1.0'])->get($url);
         if (!$response->successful()) {
             throw new \RuntimeException("Google Sheet returned HTTP {$response->status()}. Make sure the sheet is published to the web (File → Share → Publish to web).");
@@ -142,6 +155,32 @@ class AirSheetSyncService
             throw new \RuntimeException('Google returned a web page instead of CSV — the sheet is not published/shared publicly.');
         }
         return $body;
+    }
+
+    /** Find a tab's gid in the published-to-web HTML of the spreadsheet. */
+    public static function findTabGid(string $pubUrl, string $tabName): ?string
+    {
+        try {
+            $htmlUrl = preg_replace('#/pub(html)?(\?.*)?$#', '/pubhtml', $pubUrl);
+            $html = Http::timeout(30)->withHeaders(['User-Agent' => 'CPLE-CRM/1.0'])->get($htmlUrl)->body();
+            return self::gidFromPubHtml($html, $tabName);
+        } catch (\Throwable $e) {
+            Log::warning('AirSheetSync: could not look up tab gid: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    public static function gidFromPubHtml(string $html, string $tabName): ?string
+    {
+        $name = preg_quote($tabName, '/');
+        if (preg_match('/name:\s*"' . $name . '"[^}]*?gid:\s*"?(\d+)/', $html, $m)) {
+            return $m[1];
+        }
+        // fallback: tab links in the sheet menu
+        if (preg_match('/gid=(\d+)[^>]*>\s*' . $name . '\s*</', $html, $m)) {
+            return $m[1];
+        }
+        return null;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -206,6 +245,7 @@ class AirSheetSyncService
         }
 
         $rows = [];
+        $skipped = 0;
         for ($i = $headerIdx + 1; $i < count($lines); $i++) {
             $r = $lines[$i];
             $row = ['_line' => $i + 1];
@@ -213,12 +253,16 @@ class AirSheetSyncService
                 $row[$field] = trim((string) ($r[$idx] ?? ''));
             }
             if (($row['job_no'] ?? '') === '') {
-                continue; // blank / totals / notes rows
+                // blank rows, totals, or PK-only rows not booked yet (no JOB #)
+                if (count(array_filter($row, fn ($v, $k) => $k !== '_line' && $v !== '', ARRAY_FILTER_USE_BOTH)) > 0) {
+                    $skipped++;
+                }
+                continue;
             }
             $rows[] = $row;
         }
 
-        return ['columns' => $columns, 'rows' => $rows, 'unmapped' => $unmapped, 'header_row' => $headerIdx + 1];
+        return ['columns' => $columns, 'rows' => $rows, 'unmapped' => $unmapped, 'header_row' => $headerIdx + 1, 'skipped_no_job' => $skipped];
     }
 
     public static function num($v): float
@@ -263,16 +307,32 @@ class AirSheetSyncService
     {
         $s = strtolower(trim($s));
         if ($s === '') return null;
+        // Exact values used in the KX Ships sheet's STATUS dropdown
+        $exact = [
+            'arrived at cn w.h'  => 'shipment_inbound',
+            'inbound in wh'      => 'shipment_inbound',
+            'cn customs'         => 'clearance_in_process',
+            'awaiting flight'    => 'delivery_to_airport',
+            'waiting flight'     => 'delivery_to_airport',
+            'flight departed'    => 'flight_departed',
+            'pk customs'         => 'customs',
+            'arrived at khi w.h' => 'khi_warehouse',
+            'arrived in khi'     => 'khi_warehouse',
+            'delivered'          => 'delivered',
+        ];
+        if (isset($exact[$s])) {
+            return $exact[$s];
+        }
         $rules = [
             'delivered'            => ['delivered', 'received by customer', 'complete'],
             'departed_for_tcs'     => ['tcs', 'courier', 'last mile', 'out for delivery', 'dispatch', 'leopard', 'trax', 'm&p', 'on the way'],
             'payment_received'     => ['payment received'],
             'khi_warehouse'        => ['karachi', 'khi', 'warehouse', 'arrived pk', 'pk warehouse', 'reached'],
+            'clearance_in_process' => ['cn custom', 'china custom', 'export'],
             'customs'              => ['custom', 'clearance pk'],
+            'delivery_to_airport'  => ['airport', 'awaiting flight', 'waiting flight'],
             'flight_departed'      => ['flight', 'depart', 'in transit', 'transit', 'shipped', 'on air'],
-            'delivery_to_airport'  => ['airport'],
-            'clearance_in_process' => ['clearance', 'export'],
-            'shipment_inbound'     => ['inbound', 'received in china', 'china', 'received', 'loading', 'loaded'],
+            'shipment_inbound'     => ['inbound', 'cn w.h', 'cn warehouse', 'received in china', 'china', 'received', 'loading', 'loaded'],
             'pending'              => ['pending', 'booked', 'booking', 'waiting'],
         ];
         foreach ($rules as $status => $words) {
@@ -309,6 +369,7 @@ class AirSheetSyncService
             'dry_run'     => $dryRun,
             'rows'        => count($parsed['rows']),
             'header_row'  => $parsed['header_row'],
+            'skipped_no_job' => $parsed['skipped_no_job'],
             'columns'     => $parsed['columns'],
             'unmapped'    => $parsed['unmapped'],
             'missing'     => array_values(array_diff(['job_no', 'customer', 'cn_tracking', 'pk_tracking', 'charge_weight', 'rate', 'bill'], array_keys($parsed['columns']))),
@@ -424,7 +485,10 @@ class AirSheetSyncService
                 'origin_city'             => 'China',
                 'destination_city'        => 'Pakistan',
                 'speedaf_tracking_number' => $pk,
-                'tcs_tracking_number'     => ($row['last_mile'] ?? '') !== '' ? $row['last_mile'] : ($order?->tcs_tracking_number),
+                // number cells come through as "779,421,787,538" — strip the thousands commas
+                'tcs_tracking_number'     => ($row['last_mile'] ?? '') !== ''
+                    ? (preg_match('/^[\d,]+$/', $row['last_mile']) ? str_replace(',', '', $row['last_mile']) : $row['last_mile'])
+                    : ($order?->tcs_tracking_number),
                 'rate_per_kg'             => $rate,
                 'selling_price_per_kg'    => $rate,
                 'cost_price_per_kg'       => $costRate,
@@ -569,6 +633,10 @@ class AirSheetSyncService
         $name  = trim($row['customer'] ?? '');
         $mark  = trim($row['mark'] ?? '');
         $phone = preg_replace('/[^0-9+]/', '', $row['phone'] ?? '');
+        // Sheets drop the leading 0: 3175743047 → 03175743047
+        if (preg_match('/^3\d{9}$/', $phone)) {
+            $phone = '0' . $phone;
+        }
         $display = $name !== '' ? $name : ($mark !== '' ? $mark : 'Unknown (sheet)');
         $key = strtolower($display) . '|' . $phone;
         if (isset($this->customerCache[$key])) return $this->customerCache[$key];

@@ -128,6 +128,9 @@
         @if($preview['unknown_statuses'])
             <div class="alert alert-warning py-2">Ye STATUS values samajh nahi aayin (status PK tracking ke hisaab se rakha jayega): <strong>{{ implode(', ', $preview['unknown_statuses']) }}</strong></div>
         @endif
+        @if(($preview['skipped_no_job'] ?? 0) > 0)
+            <div class="alert alert-info py-2">{{ $preview['skipped_no_job'] }} rows mein JOB # nahi hai (sirf PK number) — ye skip ki gayi hain. JOB # likhte hi agli sync mein aa jayengi.</div>
+        @endif
         @foreach(array_merge($preview['warnings'], $preview['errors']) as $w)
             <div class="text-danger" style="font-size:.74rem;">{{ $w }}</div>
         @endforeach

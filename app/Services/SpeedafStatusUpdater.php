@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\Schema;
  */
 class SpeedafStatusUpdater
 {
+    /** Steps whose date always comes from CPLE itself, never from Speedaf. */
+    public const OWN_DATE_STATUSES = ['pending', 'shipment_inbound', 'inbound'];
+
     public function __construct(protected SpeedafTrackingService $speedaf)
     {
     }
@@ -113,6 +116,9 @@ class SpeedafStatusUpdater
         $map      = config($isAir ? 'speedaf.air_action_map' : 'speedaf.sea_action_map', []);
         $sequence = config($isAir ? 'speedaf.air_status_order' : 'speedaf.sea_status_order', []);
         $mapped   = $map[$latest['action']] ?? null;
+        if (in_array($mapped, self::OWN_DATE_STATUSES, true)) {
+            $mapped = null; // Speedaf never decides booking/inbound
+        }
         $current  = $isAir ? $order->status : ($order->sea_status ?? 'pending');
 
         $base = [
@@ -195,6 +201,10 @@ class SpeedafStatusUpdater
             $st = $map[$e['action']] ?? null;
             $at = self::eventTime($e['time'] ?? null);
             if (!$st || !$at) continue;
+            // Inbound is OUR date (when the parcel actually reached the China warehouse, from the
+            // sheet / staff). Speedaf's tracking usually goes live 1–2 days later, so its dates are
+            // never used for booking or inbound — only for the steps after it.
+            if (in_array($st, self::OWN_DATE_STATUSES, true)) continue;
             $idx = array_search($st, $sequence, true);
             if ($idx === false || $idx <= $bestIdx) continue;
             if ($limitIdx !== false && $idx > $limitIdx) continue;

@@ -275,9 +275,12 @@ CSV;
                     ['action' => '370', 'time' => '2026-09-05 10:00:00', 'msgEng' => 'Customs cleared'],
                     ['action' => '220', 'time' => '2026-09-02 08:00:00', 'msgEng' => 'Flight departed'],
                     ['action' => '191', 'time' => '2026-09-01 09:00:00', 'msgEng' => 'To airport'],
+                    ['action' => '100', 'time' => '2026-08-29 09:00:00', 'msgEng' => 'Tracking created'],
                 ],
             ]]]),
         ]);
+        // even if someone maps a Speedaf code to inbound, Speedaf's (later) date must not be used
+        config(['speedaf.air_action_map' => config('speedaf.air_action_map') + ['100' => 'shipment_inbound']]);
         (new AirSheetSyncService)->run(false);
 
         $o = Order::where('sheet_job_no', 'LF260003')->first();

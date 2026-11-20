@@ -9,12 +9,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json">
 <title>Sign In — Speedaf CRM</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Comfortaa', sans-serif;
     min-height: 100vh;
     background: #f6f4ee;
     display: flex;
@@ -134,6 +134,11 @@ body {
     .brand-panel { display: none; }
     .form-panel { padding: 32px 20px; }
 }
+</style>
+<style>
+/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+   ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
+body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
 </style>
 </head>
 <body>

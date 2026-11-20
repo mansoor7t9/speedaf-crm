@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Download Speedaf CRM App</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body {
-    font-family:'Inter',sans-serif;
+    font-family:'Comfortaa',sans-serif;
     min-height:100vh;
     background: linear-gradient(160deg,#ff9433 0%,#ff8300 40%,#e56900 100%);
     display:flex; align-items:center; justify-content:center;
@@ -37,6 +37,11 @@ p.sub { font-size:.88rem;color:#64748b;margin-top:8px;margin-bottom:28px; }
 .steps h6 { font-size:.8rem;font-weight:800;color:#0f172a;margin-bottom:12px; }
 .step { display:flex;gap:10px;margin-bottom:14px;font-size:.82rem;color:#475569;line-height:1.5; }
 .step-num { width:22px;height:22px;border-radius:50%;background:#fff7ed;color:#ff8300;font-weight:800;font-size:.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+</style>
+<style>
+/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+   ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
+body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
 </style>
 </head>
 <body>

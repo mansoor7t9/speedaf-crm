@@ -6,7 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title','Dashboard')</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
@@ -38,7 +38,7 @@
     --radius:       12px;
     --radius-sm:    8px;
     --sidebar-w:    248px;
-    --font:         'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font:         'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -579,6 +579,11 @@ body {
 /* Page transition */
 .page-content { animation: fadeIn .2s ease; }
 @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+</style>
+<style>
+/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+   ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
+body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
 </style>
 </head>
 <body>

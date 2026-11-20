@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title','Dashboard')</title>
+<script>
+// Page is open inside a CRM tab (iframe): hide the outer chrome (nav + tab bar) — the shell has it.
+if (window.self !== window.top) { document.documentElement.classList.add('in-tab'); }
+</script>
+<style>
+html.in-tab .top-nav, html.in-tab .history-bar-wrap { display:none !important; }
+html.in-tab .main-content { margin-top:0 !important; height:100vh !important; }
+.tab-pane-frame { flex:1; width:100%; border:0; display:block; background:#f8fafc; }
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -731,8 +740,8 @@ document.addEventListener('click', function(e) {
         <button type="button" class="history-clear-btn" id="historyClearBtn" title="Close all tabs" onclick="closeAllHistoryTabs()" style="display:none;"><i class="bi bi-x-lg me-1"></i>Close all</button>
     </div>
 
-    {{-- Page Content --}}
-    <div class="page-content">
+    {{-- Page Content (the page this window was opened on; other tabs live in iframes next to it) --}}
+    <div class="page-content" id="originPane">
 
         {{-- Flash messages --}}
         @if(session('success'))
@@ -756,6 +765,7 @@ document.addEventListener('click', function(e) {
 
         @yield('content')
     </div>
+    <div id="tabFrames" style="display:contents;"></div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
@@ -813,18 +823,19 @@ $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('cont
 // permanently removes from the DOM the first time this fires, breaking those modals forever.
 setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch(e){} }); }, 4000);
 
-// Recent Pages History Bar — Home button + one tab per page (like browser tabs).
-// - one tab per page: the same list with different filters (?status=…, ?page=2) reuses its tab
-//   and remembers the last filters, instead of piling up duplicate "Orders" tabs
-// - each tab gets an icon for its section and a readable title
-// - titles are escaped (they can contain customer / order text)
+// CRM tabs — like browser tabs inside the CRM.
+// Each open page is a tab; switching tabs does NOT reload the site: every tab keeps its own page
+// (scroll position, filters, half-filled forms) alive in its own frame, and the tab you
+// originally opened is kept as-is too. Only the very first page load is a normal load.
 (function() {
+    if (window.self !== window.top) return;     // inside a tab frame: the outer shell handles tabs
+
     const MAX_TABS = 10;
     const STORE = 'cpleTabs.v2';
     const HOME_PATH = new URL('{{ route('dashboard') }}', window.location.origin).pathname;
-    const path = window.location.pathname;
-    const fullUrl = path + window.location.search;
-    const isHome = path === HOME_PATH || path === '/';
+    const LOGIN_PATH = new URL('{{ route('login') }}', window.location.origin).pathname;
+    const originPath = window.location.pathname;
+    const originUrl = originPath + window.location.search;
 
     const SECTIONS = [
         [/^\/orders(\/|$)/, 'bi-airplane-fill', 'Air'],
@@ -847,82 +858,224 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     ];
     const sectionFor = p => SECTIONS.find(([re]) => re.test(p)) || [null, 'bi-file-earmark', null];
     const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-    function niceTitle(p) {
-        let t = (document.title || document.querySelector('.page-title')?.textContent || '').trim();
-        t = t.replace(/\s*[|\-–]\s*(CPLE|Speedaf).*$/i, '').replace(/\s+/g, ' ').trim();
-        const [, , prefix] = sectionFor(p);
-        // detail pages (e.g. /orders/123) show the record number — add the section so
-        // "PK20262591" reads as "Air · PK20262591"
-        if (prefix && /\/\d+(\/|$)/.test(p) && !t.toLowerCase().startsWith(prefix.toLowerCase())) {
-            t = prefix + ' · ' + t;
-        }
+    function niceTitle(p, raw) {
+        let t = String(raw || '').replace(/\s+/g, ' ').trim();
+        const prefix = sectionFor(p)[2];
+        if (prefix && /\/\d+(\/|$)/.test(p) && !t.toLowerCase().startsWith(prefix.toLowerCase())) t = prefix + ' · ' + t;
         return t || p;
     }
 
     let tabs = [];
     try { tabs = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { tabs = []; }
     try { localStorage.removeItem('speedafPageHistory'); } catch (e) {}
+    const save = () => { try { localStorage.setItem(STORE, JSON.stringify(tabs)); } catch (e) {} };
 
-    if (!isHome) {
-        const existing = tabs.find(t => t.path === path);
-        if (existing) {
-            existing.url = fullUrl;           // remember latest filters, keep its position
-            existing.title = niceTitle(path);
-        } else {
-            tabs.push({ path, url: fullUrl, title: niceTitle(path) });
-            while (tabs.length > MAX_TABS) {
-                const i = tabs.findIndex(t => t.path !== path);
-                tabs.splice(i === -1 ? 0 : i, 1);
-            }
-        }
-    }
+    // panes: path -> element (the origin page, or an iframe)
+    const panes = {};
+    const frames = document.getElementById('tabFrames');
+    const origin = document.getElementById('originPane');
+    panes[originPath] = origin;
+    let active = originPath;
+
+    // the page this window was opened on is a tab (Home/dashboard is the pinned Home button)
+    if (originPath !== HOME_PATH) upsert(originPath, originUrl, niceTitle(originPath, document.title));
     save();
-    render();
-    if (isHome) document.getElementById('historyHomeBtn')?.classList.add('active-home');
 
-    function save() { try { localStorage.setItem(STORE, JSON.stringify(tabs)); } catch (e) {} }
-
-    function render() {
-        const bar = document.getElementById('historyBar');
-        if (!bar) return;
-        bar.innerHTML = tabs.map(t => {
-            const cur = t.path === path;
-            return '<a href="' + esc(t.url) + '" class="history-tab' + (cur ? ' current-page' : '') + '" title="' + esc(t.title) + '">' +
-                   '<i class="bi ' + sectionFor(t.path)[1] + ' tab-ico"></i>' +
-                   '<span class="tab-title">' + esc(t.title) + '</span>' +
-                   '<span class="tab-close" data-path="' + esc(t.path) + '" title="Close"><i class="bi bi-x"></i></span></a>';
-        }).join('');
-        bar.querySelectorAll('.tab-close').forEach(x => x.addEventListener('click', e => {
-            e.preventDefault(); e.stopPropagation(); closeTab(x.dataset.path);
-        }));
-        // middle-click closes too, like a browser
-        bar.querySelectorAll('.history-tab').forEach(a => a.addEventListener('auxclick', e => {
-            if (e.button === 1) { e.preventDefault(); closeTab(a.querySelector('.tab-close').dataset.path); }
-        }));
-        const clr = document.getElementById('historyClearBtn');
-        if (clr) clr.style.display = tabs.length > 1 ? '' : 'none';
-        bar.querySelector('.current-page')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    function upsert(path, url, title) {
+        const t = tabs.find(t => t.path === path);
+        if (t) { t.url = url; if (title) t.title = title; return t; }
+        tabs.push({ path, url, title: title || path });
+        while (tabs.length > MAX_TABS) {
+            const i = tabs.findIndex(x => x.path !== path && x.path !== active);
+            const [gone] = tabs.splice(i === -1 ? 0 : i, 1);
+            dropPane(gone.path);
+        }
+        return tabs[tabs.length - 1];
     }
 
-    function closeTab(p) {
-        const idx = tabs.findIndex(t => t.path === p);
+    function dropPane(path) {
+        const el = panes[path];
+        if (el && el !== origin) el.remove();
+        if (el === origin) origin.style.display = 'none';
+        delete panes[path];
+    }
+
+    function makeFrame(path, url) {
+        const f = document.createElement('iframe');
+        f.className = 'tab-pane-frame';
+        f.dataset.path = path;
+        f.src = url;
+        f.addEventListener('load', () => onFrameLoad(f));
+        frames.appendChild(f);
+        panes[path] = f;
+        return f;
+    }
+
+    function onFrameLoad(f) {
+        let loc, title;
+        try { loc = f.contentWindow.location; title = f.contentDocument.title; } catch (e) { return; }
+        // Links inside a tab: another page opens as its own tab (the list stays where it was);
+        // the same page with other filters / page number stays in this tab.
+        try {
+            const doc = f.contentDocument;
+            if (!doc.__cpleTabs) {
+                doc.__cpleTabs = true;
+                f.contentWindow.addEventListener('click', e => {
+                    const a = e.target.closest && e.target.closest('a');
+                    if (!isAppLink(a) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                    const u = new URL(a.href, window.location.origin);
+                    if (u.pathname === f.contentWindow.location.pathname) return;
+                    e.preventDefault();
+                    openUrl(a.href);
+                });
+            }
+        } catch (e) {}
+        if (loc.pathname === LOGIN_PATH) { window.location.href = loc.href; return; }   // session expired
+        const oldPath = f.dataset.path, newPath = loc.pathname, newUrl = loc.pathname + loc.search;
+        if (newPath !== oldPath) {
+            // navigated inside the tab: the tab now shows another page
+            const other = tabs.findIndex(t => t.path === newPath);
+            if (other !== -1 && panes[newPath] && panes[newPath] !== f) { dropPane(newPath); tabs.splice(other, 1); }
+            const t = tabs.find(t => t.path === oldPath);
+            if (t) { t.path = newPath; }
+            delete panes[oldPath]; panes[newPath] = f; f.dataset.path = newPath;
+            if (active === oldPath) active = newPath;
+        }
+        upsert(newPath, newUrl, niceTitle(newPath, title));
+        save(); render();
+        if (active === newPath) { document.title = title; history.replaceState(null, '', newUrl); }
+    }
+
+    function activate(path, url) {
+        url = url || (tabs.find(t => t.path === path) || {}).url || path;
+        let pane = panes[path];
+        if (!pane) pane = makeFrame(path, url);
+        else if (pane !== origin && url && pane.dataset.path === path) {
+            // same page asked with other filters → load them in that tab
+            try { const cur = pane.contentWindow.location; if (cur.pathname + cur.search !== url && url !== path) pane.src = url; } catch (e) {}
+        }
+        Object.values(panes).forEach(el => { el.style.display = 'none'; });
+        pane.style.display = pane === origin ? '' : 'block';
+        active = path;
+        const t = tabs.find(t => t.path === path);
+        try { document.title = pane === origin ? document.title : (pane.contentDocument?.title || t?.title || document.title); } catch (e) {}
+        history.replaceState(null, '', (t && t.url) || url);
+        document.getElementById('historyHomeBtn')?.classList.toggle('active-home', path === HOME_PATH);
+        render();
+    }
+
+    function openUrl(href) {
+        const u = new URL(href, window.location.origin);
+        const path = u.pathname, url = u.pathname + u.search;
+        if (path !== HOME_PATH) upsert(path, url, niceTitle(path, panes[path] ? null : (sectionFor(path)[2] || path)));
+        save();
+        activate(path, url);
+    }
+
+    function closeTab(path) {
+        const idx = tabs.findIndex(t => t.path === path);
         if (idx === -1) return;
         tabs.splice(idx, 1);
         save();
-        if (p === path) {
+        dropPane(path);
+        if (path === active) {
             const next = tabs[idx] || tabs[idx - 1];
-            window.location.href = next ? next.url : HOME_PATH;
+            next ? activate(next.path, next.url) : activate(HOME_PATH, HOME_PATH);
         } else {
             render();
         }
     }
 
     window.closeAllHistoryTabs = function () {
-        tabs = isHome ? [] : tabs.filter(t => t.path === path);
-        save();
-        render();
+        tabs.filter(t => t.path !== active).forEach(t => dropPane(t.path));
+        tabs = tabs.filter(t => t.path === active);
+        save(); render();
     };
+
+    function render() {
+        const bar = document.getElementById('historyBar');
+        if (!bar) return;
+        bar.innerHTML = tabs.map(t =>
+            '<a href="' + esc(t.url) + '" class="history-tab' + (t.path === active ? ' current-page' : '') + '" data-path="' + esc(t.path) + '" title="' + esc(t.title) + '">' +
+            '<i class="bi ' + sectionFor(t.path)[1] + ' tab-ico"></i><span class="tab-title">' + esc(t.title) + '</span>' +
+            '<span class="tab-close" title="Close"><i class="bi bi-x"></i></span></a>').join('');
+        const clr = document.getElementById('historyClearBtn');
+        if (clr) clr.style.display = tabs.length > 1 ? '' : 'none';
+        bar.querySelector('.current-page')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
+
+    // tab bar clicks (no page reload)
+    const bar = document.getElementById('historyBar');
+    bar?.addEventListener('click', e => {
+        const tab = e.target.closest('.history-tab');
+        if (!tab || e.ctrlKey || e.metaKey || e.shiftKey) return;   // ctrl/cmd-click still opens a real browser tab
+        e.preventDefault();
+        if (e.target.closest('.tab-close')) closeTab(tab.dataset.path);
+        else activate(tab.dataset.path);
+    });
+    bar?.addEventListener('auxclick', e => {
+        const tab = e.target.closest('.history-tab');
+        if (tab && e.button === 1) { e.preventDefault(); closeTab(tab.dataset.path); }
+    });
+    document.getElementById('historyHomeBtn')?.addEventListener('click', e => {
+        if (e.ctrlKey || e.metaKey) return;
+        e.preventDefault(); activate(HOME_PATH, HOME_PATH);
+    });
+
+    // Links/forms that would navigate THIS window open as a tab instead, so other tabs survive.
+    function isAppLink(a) {
+        if (!a || a.target || a.hasAttribute('download') || a.dataset.bsToggle) return false;
+        const href = a.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return false;
+        const u = new URL(a.href, window.location.origin);
+        if (u.origin !== window.location.origin) return false;
+        if (/\/(logout|login)$|\/export|\/pdf|\/excel|\/download|\/backup|\/storage\//i.test(u.pathname)) return false;
+        return true;
+    }
+    document.querySelector('.top-nav')?.addEventListener('click', e => {
+        const a = e.target.closest('a');
+        if (!isAppLink(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        openUrl(a.href);
+        document.querySelectorAll('.nav-pill.open').forEach(p => p.classList.remove('open'));
+    });
+    // listen on window (bubble) so the page's own handlers run first and can still cancel
+    window.addEventListener('click', e => {
+        if (!origin.contains(e.target) || origin.style.display === 'none') return;
+        const a = e.target.closest('a');
+        if (!isAppLink(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0 || e.defaultPrevented) return;
+        e.preventDefault();
+        const u = new URL(a.href, window.location.origin);
+        // same page with other filters/page → stays in this tab; another page → its own tab
+        if (u.pathname === active) replaceOriginWith(a.href);
+        else openUrl(a.href);
+    });
+    window.addEventListener('submit', e => {
+        const form = e.target;
+        if (!origin.contains(form) || origin.style.display === 'none') return;
+        if (form.target || e.defaultPrevented) return;   // AJAX forms cancel the submit themselves
+        // let the form post as usual, but into a frame for this tab
+        const f = replaceOriginWith('about:blank', true);
+        f.name = 'tabframe' + Date.now();
+        form.target = f.name;
+    });
+
+    function replaceOriginWith(href, blank) {
+        const path = active;
+        const f = document.createElement('iframe');
+        f.className = 'tab-pane-frame';
+        f.dataset.path = path;
+        f.addEventListener('load', () => { if (f.contentWindow.location.href !== 'about:blank') onFrameLoad(f); });
+        frames.appendChild(f);
+        origin.style.display = 'none';
+        panes[path] = f;
+        f.style.display = 'block';
+        if (!blank) f.src = href;
+        return f;
+    }
+
+    render();
+    document.getElementById('historyHomeBtn')?.classList.toggle('active-home', originPath === HOME_PATH);
 })();
 </script>
 @stack('scripts')

@@ -128,9 +128,10 @@ class TrackingApiController extends Controller
         try {
             // MySQL's default collation is case-insensitive, so a plain equality matches
             // regardless of case and (unlike UPPER(col) = ?) can use an index.
+            // Customers track ONLY with the CPLE number we issue (PK2026xxxx / PKS…).
+            // Speedaf's own PK numbers are internal and deliberately not searchable here.
             $order = Order::with('customer')
-                ->where(fn ($q) => $q->where('cple_tracking_number', $number)
-                                     ->orWhere('speedaf_tracking_number', $number))
+                ->where('cple_tracking_number', $number)
                 ->first();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Tracking API query failed', ['number' => $number, 'error' => $e->getMessage()]);
@@ -228,7 +229,7 @@ class TrackingApiController extends Controller
 
         return $this->withCors(response()->json([
             'found'                 => true,
-            'tracking_number'       => $order->cple_tracking_number ?: $order->speedaf_tracking_number,
+            'tracking_number'       => $order->cple_tracking_number,
             'shipment_type'         => $order->shipment_type,
             'origin'                => $originLabel,
             'destination'           => $destinationLabel,

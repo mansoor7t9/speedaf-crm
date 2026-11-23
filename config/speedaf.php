@@ -50,15 +50,18 @@ return [
         '/flight\s+depart/i'                         => 'flight_departed',      // Departed
         '/flight\s+arriv/i'                          => 'flight_arrived',       // Cargo Flight Arrived
         '/customs\s+clearance\s+start/i'            => 'customs',              // PK Customs
+        // Speedaf also writes just "Customs Clearance in Progress" for BOTH the China and the Pakistan
+        // side — the sync decides which one by the scan's place, else by whether the flight has gone.
+        '/customs\s+clearance/i'                     => 'customs_auto',
         '/arriv\w*.{0,40}(karachi|khi)/i'            => 'khi_warehouse',        // Arrived at Karachi warehouse
     ],
 
     'air_action_map' => [
-        '402'  => 'clearance_in_process', // CN customs declaration in progress
+        '402'  => 'customs_auto',         // customs processing — China or Pakistan (decided from the scan's place / flight)
         '191'  => 'delivery_to_airport',  // CN handover completed / to airport
         '220'  => 'flight_departed',      // cargo flight departed
         '230'  => 'flight_arrived',       // cargo flight arrived
-        '360'  => 'customs',              // PK customs clearance started
+        '360'  => 'customs_auto',         // customs processing — China or Pakistan (same rule)
         '370'  => 'customs',              // PK clearance finished — still in the customs phase
         '375'  => 'customs',              // on the way to the KHI warehouse — not arrived yet
         '3'    => 'khi_warehouse',        // arrived at the Karachi DC / warehouse

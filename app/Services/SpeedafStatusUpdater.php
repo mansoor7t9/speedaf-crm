@@ -76,8 +76,8 @@ class SpeedafStatusUpdater
 
     /**
      * Scans oldest → newest with their CRM status. "customs_auto" (Speedaf's own "Customs Clearance
-     * in Progress", used on both sides of the border) becomes China's Clearance or Pakistan's Customs:
-     * first by the place written on the scan, otherwise by whether the flight has already gone.
+     * in Progress", used on both sides of the border) becomes China's Clearance or Pakistan's Customs
+     * by order only: seen before Flight Departed → China Clearance; after Flight Departed / Arrived → PK Customs.
      *
      * @return array<int, array{0:array,1:?string}>
      */
@@ -88,8 +88,7 @@ class SpeedafStatusUpdater
         foreach ($events as $e) {
             $st = $this->statusForEvent($e, $map, $isAir);
             if ($st === 'customs_auto') {
-                $side = $this->sideOfScan($e);
-                $st = ($side === 'pk' || ($side === null && $seenFlight)) ? 'customs' : 'clearance_in_process';
+                $st = $seenFlight ? 'customs' : 'clearance_in_process';
             }
             if (in_array($st, ['flight_departed', 'flight_arrived', 'customs', 'khi_warehouse'], true)) {
                 $seenFlight = true;
@@ -97,22 +96,6 @@ class SpeedafStatusUpdater
             $out[] = [$e, $st];
         }
         return $out;
-    }
-
-    /** 'pk' / 'cn' when the scan itself names a place (city, country, org…), otherwise null. */
-    protected function sideOfScan(array $e): ?string
-    {
-        $places = [];
-        foreach ((array) ($e['raw'] ?? []) as $k => $v) {
-            if (!is_scalar($v) || !preg_match('/loc|city|country|org|site|station|area|place|addr|nation/i', (string) $k)) continue;
-            if (preg_match('/dest|receiv|consign|target|^to/i', (string) $k)) continue;   // where it is going, not where it is
-            $places[] = (string) $v;
-        }
-        $text = strtolower(implode(' ', $places));
-        if ($text === '') return null;
-        if (preg_match('/pakistan|karachi|lahore|islamabad|\bpk\b/', $text)) return 'pk';
-        if (preg_match('/china|shenzhen|guangzhou|yiwu|shanghai|beijing|hong kong|\bcn\b/', $text)) return 'cn';
-        return null;
     }
 
     /**

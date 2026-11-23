@@ -492,11 +492,13 @@ CSV;
         // after the flight has left / arrived → Pakistan's Customs
         $this->assertSame(['flight_departed', 'customs'], $of([$ev('220', 'Flight Departed'), $ev('402', 'Customs Clearance in Progress')]));
         $this->assertSame(['flight_arrived', 'customs'], $of([$ev('230', 'Cargo Flight Arrived'), $ev('360', 'Customs Clearance in Progress')]));
-        // the scan's own place beats the guess, even with no flight scan at all
-        $this->assertSame(['customs'], $of([$ev('402', 'Customs Clearance in Progress', ['city' => 'Karachi', 'country' => 'Pakistan'])]));
-        $this->assertSame(['flight_departed', 'clearance_in_process'], $of([$ev('220', 'Flight Departed'), $ev('402', 'Customs Clearance in Progress', ['city' => 'Shenzhen'])]));
-        // a destination field is not where the scan happened
-        $this->assertSame(['clearance_in_process'], $of([$ev('402', 'Customs Clearance in Progress', ['destCountry' => 'Pakistan', 'city' => 'Shenzhen'])]));
+        // order only: a place written on the scan does not change the rule
+        $this->assertSame(['clearance_in_process'], $of([$ev('402', 'Customs Clearance in Progress', ['city' => 'Karachi', 'country' => 'Pakistan'])]));
+        $this->assertSame(['flight_departed', 'customs'], $of([$ev('220', 'Flight Departed'), $ev('402', 'Customs Clearance in Progress', ['city' => 'Shenzhen'])]));
+        // China customs first, then flight, then Pakistan customs
+        $this->assertSame(['clearance_in_process', 'flight_departed', 'flight_arrived', 'customs'], $of([
+            $ev('402', 'Customs Clearance in Progress'), $ev('220', 'Flight Departed'), $ev('230', 'Cargo Flight Arrived'), $ev('402', 'Customs Clearance in Progress'),
+        ]));
     }
 
     public function test_admin_can_set_any_status_even_backwards_and_it_is_logged(): void

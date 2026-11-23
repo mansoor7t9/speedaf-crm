@@ -159,6 +159,43 @@
         </div>
     </div>
 
+    @if(auth()->user()->isAdmin())
+    {{-- Admin: fix a wrong status (any direction) + what Speedaf actually sent --}}
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
+        <div class="section-title"><i class="bi bi-sliders"></i>Admin: Status badlo</div>
+        <div style="padding:14px 20px;">
+            <form method="POST" action="{{ route('orders.force-status', $order) }}" class="d-flex flex-wrap gap-2 align-items-center"
+                  onsubmit="return confirm('Status badal dein? Ye timeline mein darj hoga.');">
+                @csrf
+                <select name="status" class="form-select form-select-sm" style="max-width:240px;">
+                    @foreach(['pending','shipment_inbound','clearance_in_process','delivery_to_airport','flight_departed','flight_arrived','customs','khi_warehouse','payment_received','departed_for_tcs','delivered','cancelled'] as $st)
+                        <option value="{{ $st }}" @selected($order->status === $st)>{{ ucwords(str_replace('_', ' ', $st)) }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn-crm btn-sm">Status set karo</button>
+                <span class="text-muted" style="font-size:.72rem;">Peeche bhi ja sakta hai. Sirf admin ko dikhta hai.</span>
+            </form>
+            @php $spScans = json_decode((string) ($order->speedaf_events ?? ''), true) ?: []; @endphp
+            @if($spScans)
+                <div class="mt-3" style="font-size:.74rem;font-weight:700;color:#475569;">Speedaf ke asli scans (CRM ne kya samjha)</div>
+                <div class="table-responsive"><table class="table table-sm mb-0" style="font-size:.72rem;">
+                    <thead><tr><th>Time</th><th>Code</th><th>Naam</th><th>Message</th><th>CRM status</th><th>Jagah</th></tr></thead>
+                    <tbody>
+                    @php $resolved = app(\App\Services\SpeedafStatusUpdater::class)->resolveEvents($spScans, config('speedaf.air_action_map'), $order->shipment_type === 'air'); @endphp
+                    @foreach(array_reverse($resolved) as [$e, $st])
+                        <tr>
+                            <td>{{ $e['time'] ?? '' }}</td><td>{{ $e['action'] ?? '' }}</td><td>{{ $e['actionName'] ?? '' }}</td>
+                            <td>{{ $e['message'] ?? '' }}</td>
+                            <td>{{ $st ? ucwords(str_replace('_', ' ', $st)) : '—' }}</td>
+                            <td class="text-muted">{{ collect((array) ($e['raw'] ?? []))->filter(fn ($v, $k) => is_scalar($v) && preg_match('/loc|city|country|org|site|station|area|place|addr/i', (string) $k))->implode(' · ') }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody></table></div>
+            @endif
+        </div>
+    </div>
+    @endif
+
     {{-- Timeline --}}
     <div class="card" style="border-radius:14px;overflow:hidden;">
         <div class="section-title"><i class="bi bi-clock-history"></i>Shipment Timeline</div>

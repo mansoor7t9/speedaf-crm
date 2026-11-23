@@ -109,6 +109,7 @@ class SpeedafTrackingService
                 $events = array_reverse(array_map(fn ($t) => [
                     'action'  => (string) ($t['action'] ?? ''),
                     'actionName' => $t['actionName'] ?? '',
+                    'raw'     => $t,   // everything Speedaf sent for this scan (place, org…) — kept for diagnosis
                     'message' => $t['msgEng'] ?? ($t['message'] ?? ''),
                     'time'    => $t['time'] ?? null,
                 ], $tracks));

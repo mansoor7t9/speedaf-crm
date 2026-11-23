@@ -284,8 +284,9 @@ CSV;
         $this->assertSame('khi_warehouse', $st('Arrived at Karachi warehouse'));
         // the China declaration wording beats a reused code
         $this->assertSame('clearance_in_process', $st('Customs declaration in progress', '360'));
-        // wording unknown → numeric code
-        $this->assertSame('customs', $st('something new', '360'));
+        // wording unknown → numeric code (customs_auto: China or Pakistan, decided from the scan's context)
+        $this->assertSame('customs_auto', $st('something new', '360'));
+        $this->assertSame('customs_auto', $st('Customs Clearance in Progress'));
         // last mile / delivered are manual: Speedaf codes 1, 2, 5 change nothing
         $this->assertNull($st('Delivered', '5'));
         $this->assertNull($st('Picked up', '1'));
@@ -477,5 +478,46 @@ CSV;
         $ids = \App\Services\SpeedafStatusUpdater::activeQuery()->pluck('id')->all();
         $this->assertNotContains($a->id, $ids);   // at KHI WH → no longer followed on Speedaf
         $this->assertContains($b->id, $ids);
+    }
+
+    public function test_customs_clearance_in_progress_is_china_before_the_flight_and_pakistan_after(): void
+    {
+        $u = app(\App\Services\SpeedafStatusUpdater::class);
+        $map = config('speedaf.air_action_map');
+        $ev = fn ($code, $msg, $raw = []) => ['action' => $code, 'message' => $msg, 'actionName' => '', 'time' => '2026-11-01 10:00:00', 'raw' => $raw];
+        $of = fn (array $events) => collect($u->resolveEvents($events, $map, true))->pluck(1)->all();
+
+        // same wording, before the flight → China's Clearance
+        $this->assertSame(['clearance_in_process'], $of([$ev('402', 'Customs Clearance in Progress')]));
+        // after the flight has left / arrived → Pakistan's Customs
+        $this->assertSame(['flight_departed', 'customs'], $of([$ev('220', 'Flight Departed'), $ev('402', 'Customs Clearance in Progress')]));
+        $this->assertSame(['flight_arrived', 'customs'], $of([$ev('230', 'Cargo Flight Arrived'), $ev('360', 'Customs Clearance in Progress')]));
+        // the scan's own place beats the guess, even with no flight scan at all
+        $this->assertSame(['customs'], $of([$ev('402', 'Customs Clearance in Progress', ['city' => 'Karachi', 'country' => 'Pakistan'])]));
+        $this->assertSame(['flight_departed', 'clearance_in_process'], $of([$ev('220', 'Flight Departed'), $ev('402', 'Customs Clearance in Progress', ['city' => 'Shenzhen'])]));
+        // a destination field is not where the scan happened
+        $this->assertSame(['clearance_in_process'], $of([$ev('402', 'Customs Clearance in Progress', ['destCountry' => 'Pakistan', 'city' => 'Shenzhen'])]));
+    }
+
+    public function test_admin_can_set_any_status_even_backwards_and_it_is_logged(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        Order::whereKey($o->id)->update(['status' => 'delivered', 'delivery_date' => '2026-11-10']);
+
+        $this->actingAs($admin)->post(route('orders.force-status', $o), ['status' => 'customs'])->assertSessionHas('success');
+        $o->refresh();
+        $this->assertSame('customs', $o->status);
+        $this->assertNull($o->delivery_date);
+        $h = \App\Models\OrderHistory::where('order_id', $o->id)->where('new_status', 'customs')->latest('id')->first();
+        $this->assertStringContainsString('manually corrected', $h->notes);
+
+        // not for everybody
+        $staff = User::where('id', '!=', $admin->id)->where('role', '!=', 'admin')->first();
+        if ($staff) {
+            $this->actingAs($staff)->post(route('orders.force-status', $o), ['status' => 'delivered'])->assertForbidden();
+            $this->assertSame('customs', $o->fresh()->status);
+        }
     }
 }

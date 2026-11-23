@@ -450,6 +450,43 @@ public function show(Order $order)
         ]);
     }
 
+    /** Admin correction: set any status, also backwards. Logged in the timeline. */
+    public function forceStatus(Request $request, Order $order)
+    {
+        $this->authorizeRecord($order);
+        Order::ensureStatusColumn();
+        $request->validate(['status' => ['required', 'string', \Illuminate\Validation\Rule::in([
+            'pending', 'shipment_inbound', 'clearance_in_process', 'delivery_to_airport', 'flight_departed', 'flight_arrived',
+            'customs', 'khi_warehouse', 'payment_received', 'departed_for_tcs', 'delivered', 'cancelled',
+        ])]]);
+
+        $old = $order->status;
+        $new = $request->status;
+        if ($old === $new) {
+            return back()->with('success', 'Status pehle se ' . $order->status_label . ' hi hai.');
+        }
+
+        $data = ['status' => $new];
+        if ($old === 'delivered' && $new !== 'delivered') {
+            $data['delivery_date'] = null;          // it was not delivered after all
+        }
+        if ($new === 'customs' && empty($order->customs_clearance_date)) {
+            $data['customs_clearance_date'] = now()->toDateString();
+        }
+        \DB::table('orders')->where('id', $order->id)->update($data);
+
+        \App\Models\OrderHistory::create([
+            'order_id'        => $order->id,
+            'old_status'      => $old,
+            'new_status'      => $new,
+            'tracking_number' => $order->speedaf_tracking_number,
+            'notes'           => 'Status manually corrected by ' . (auth()->user()->name ?? 'admin'),
+            'changed_by'      => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Status badal kar ' . ucwords(str_replace('_', ' ', $new)) . ' kar diya gaya.');
+    }
+
     public function updateStatus(Request $request, Order $order)
     {
         $this->authorizeRecord($order);

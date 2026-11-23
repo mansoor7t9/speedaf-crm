@@ -41,6 +41,9 @@ class SpeedafStatusUpdater
                     $t->string('speedaf_last_event_at', 40)->nullable();
                 });
             }
+            if (!Schema::hasColumn('orders', 'speedaf_events')) {
+                Schema::table('orders', fn ($t) => $t->longText('speedaf_events')->nullable());
+            }
         } catch (\Throwable $e) {
             Log::warning('SpeedafStatusUpdater ensureColumns failed: ' . $e->getMessage());
         }
@@ -72,6 +75,47 @@ class SpeedafStatusUpdater
     }
 
     /**
+     * Scans oldest → newest with their CRM status. "customs_auto" (Speedaf's own "Customs Clearance
+     * in Progress", used on both sides of the border) becomes China's Clearance or Pakistan's Customs:
+     * first by the place written on the scan, otherwise by whether the flight has already gone.
+     *
+     * @return array<int, array{0:array,1:?string}>
+     */
+    public function resolveEvents(array $events, array $map, bool $isAir): array
+    {
+        $out = [];
+        $seenFlight = false;
+        foreach ($events as $e) {
+            $st = $this->statusForEvent($e, $map, $isAir);
+            if ($st === 'customs_auto') {
+                $side = $this->sideOfScan($e);
+                $st = ($side === 'pk' || ($side === null && $seenFlight)) ? 'customs' : 'clearance_in_process';
+            }
+            if (in_array($st, ['flight_departed', 'flight_arrived', 'customs', 'khi_warehouse'], true)) {
+                $seenFlight = true;
+            }
+            $out[] = [$e, $st];
+        }
+        return $out;
+    }
+
+    /** 'pk' / 'cn' when the scan itself names a place (city, country, org…), otherwise null. */
+    protected function sideOfScan(array $e): ?string
+    {
+        $places = [];
+        foreach ((array) ($e['raw'] ?? []) as $k => $v) {
+            if (!is_scalar($v) || !preg_match('/loc|city|country|org|site|station|area|place|addr|nation/i', (string) $k)) continue;
+            if (preg_match('/dest|receiv|consign|target|^to/i', (string) $k)) continue;   // where it is going, not where it is
+            $places[] = (string) $v;
+        }
+        $text = strtolower(implode(' ', $places));
+        if ($text === '') return null;
+        if (preg_match('/pakistan|karachi|lahore|islamabad|\bpk\b/', $text)) return 'pk';
+        if (preg_match('/china|shenzhen|guangzhou|yiwu|shanghai|beijing|hong kong|\bcn\b/', $text)) return 'cn';
+        return null;
+    }
+
+    /**
      * Furthest status Speedaf's scans have reached (so a late or missing scan can't hold a parcel back),
      * with the time / wording of the first scan that reached it.
      *
@@ -81,8 +125,7 @@ class SpeedafStatusUpdater
     {
         $best = [null, null, null];
         $bestIdx = -1;
-        foreach ($events as $e) {
-            $st = $this->statusForEvent($e, $map, true);
+        foreach ($this->resolveEvents($events, $map, true) as [$e, $st]) {
             if (!$st || in_array($st, self::OWN_DATE_STATUSES, true)) continue;
             $idx = array_search($st, $sequence, true);
             if ($idx === false || $idx <= $bestIdx) continue;
@@ -172,6 +215,9 @@ class SpeedafStatusUpdater
             'speedaf_last_event'    => mb_substr((string) ($latest['message'] ?: ($latest['actionName'] ?? '')), 0, 500),
             'speedaf_last_event_at' => $latest['time'] ?? null,
         ];
+        if (!empty($latest['events']) && Schema::hasColumn('orders', 'speedaf_events')) {
+            $base['speedaf_events'] = json_encode($latest['events'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        }
 
         if (!$mapped || $mapped === $current || !$this->movesForward($sequence, $current, $mapped)) {
             if (!$dryRun) {
@@ -248,8 +294,7 @@ class SpeedafStatusUpdater
         // first time each status was reached, moving forward only
         $firstSeen = [];
         $bestIdx = -1;
-        foreach ($events as $e) {
-            $st = $this->statusForEvent($e, $map, $isAir);
+        foreach ($this->resolveEvents($events, $map, $isAir) as [$e, $st]) {
             $at = self::eventTime($e['time'] ?? null);
             if (!$st || !$at) continue;
             // Inbound is OUR date (when the parcel actually reached the China warehouse, from the

@@ -166,7 +166,8 @@ class AirSheetSyncController extends Controller
         }
         $msg = "Sync done: {$r['created']} new, {$r['updated']} updated, {$r['unchanged']} unchanged"
              . (count($r['errors']) ? ', ' . count($r['errors']) . ' errors (see below)' : '') . '.';
-        return back()->with(count($r['errors']) ? 'error' : 'success', $msg);
+        return back()->with(count($r['errors']) ? 'error' : 'success', $msg)
+            ->with('sync_errors', array_slice($r['errors'], 0, 20));
     }
 
     /** Autosave one edited cell from the Preview table. */

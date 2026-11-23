@@ -630,4 +630,11 @@ CSV;
         $this->assertSame('hello', $z['a/b.txt']);
         $this->assertSame(5000, strlen($z['c.xml']));
     }
+
+    public function test_file_sync_errors_are_shown_on_the_page(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $this->actingAs($admin)->withSession(['error' => 'Sync done: 0 new, 9 errors', 'sync_errors' => ['JOB X1 (line 2): boom reason']])
+            ->get('/sheet-sync')->assertOk()->assertSee('Error ki wajah', false)->assertSee('boom reason', false);
+    }
 }

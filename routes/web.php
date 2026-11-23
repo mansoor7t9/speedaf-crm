@@ -171,6 +171,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     // Admin-only routes
     Route::middleware('admin')->group(function () {
         // Admin: put an order on ANY status (including back) to correct a wrong one
+        Route::post('/orders/bulk-delete', [OrderController::class, 'bulkDestroy'])->name('orders.bulk-delete');
         Route::post('/orders/{order}/force-status', [OrderController::class, 'forceStatus'])->name('orders.force-status');
         // Google Sheet ("Air" tab) → Air orders
         Route::get('/sheet-sync', [\App\Http\Controllers\AirSheetSyncController::class, 'index'])->name('sheet-sync.index');

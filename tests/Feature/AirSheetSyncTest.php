@@ -555,4 +555,17 @@ CSV;
         $this->assertSame('0', \App\Models\Setting::get(AirSheetSyncService::SETTING_ENABLED));
         $this->actingAs($admin)->get('/sheet-sync')->assertOk()->assertSee('Purana Air data saaf karo');
     }
+
+    public function test_bulk_delete_ticked_orders(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        (new AirSheetSyncService)->sync($this->csv);
+        $ids = Order::pluck('id')->all();
+        $this->assertGreaterThan(1, count($ids));
+        $this->actingAs($admin)->post(route('orders.bulk-delete'), ['ids' => [$ids[0], $ids[1]]])->assertSessionHas('success');
+        $this->assertNull(Order::find($ids[0]));
+        $this->assertNull(Order::find($ids[1]));
+        $this->assertSame(count($ids) - 2, Order::count());
+        $this->actingAs($admin)->post(route('orders.bulk-delete'), [])->assertSessionHasErrors('ids');
+    }
 }

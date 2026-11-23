@@ -593,6 +593,13 @@ class AirSheetSyncService
 
 
             if (!$order) {
+                // An order deleted in the CRM is only hidden (soft delete) and still holds its
+                // order number: clear that leftover so the same JOB # can be added again.
+                foreach (Order::onlyTrashed()->where(fn ($q) => $q->where('order_number', $job)->orWhere('sheet_job_no', $job))->get() as $gone) {
+                    OrderItem::where('order_id', $gone->id)->delete();
+                    \App\Models\OrderHistory::where('order_id', $gone->id)->delete();
+                    $gone->forceDelete();
+                }
                 $cple = Order::generateCpleTracking('air');
                 $order = new Order();
                 $order->forceFill($this->onlyColumns('orders', $data + [
@@ -678,6 +685,9 @@ class AirSheetSyncService
     protected function findOrder(string $job, ?string $pk, array $cnList): ?Order
     {
         $o = Order::where('sheet_job_no', $job)->first();
+        if ($o) return $o;
+        // same JOB # already used as the CRM order number (e.g. made earlier without the sync marker)
+        $o = Order::where('order_number', $job)->first();
         if ($o) return $o;
 
         // Order entered by hand in the CRM before the sheet sync existed:

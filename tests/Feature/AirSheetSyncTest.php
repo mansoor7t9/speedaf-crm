@@ -637,4 +637,29 @@ CSV;
         $this->actingAs($admin)->withSession(['error' => 'Sync done: 0 new, 9 errors', 'sync_errors' => ['JOB X1 (line 2): boom reason']])
             ->get('/sheet-sync')->assertOk()->assertSee('Error ki wajah', false)->assertSee('boom reason', false);
     }
+
+    public function test_a_job_deleted_in_the_crm_can_be_synced_again(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        $o->delete();   // the CRM's normal (soft) delete keeps the order number
+        $this->assertNull(Order::where('sheet_job_no', 'LF260003')->first());
+
+        $r = (new AirSheetSyncService)->sync($this->csv);
+        $this->assertSame([], $r['errors']);
+        $again = Order::where('sheet_job_no', 'LF260003')->first();
+        $this->assertNotNull($again);
+        $this->assertSame('shipment_inbound', $again->status);
+        $this->assertSame(1, Order::withTrashed()->where('order_number', 'LF260003')->count());
+    }
+
+    public function test_existing_order_with_same_number_is_updated_not_duplicated(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        Order::where('sheet_job_no', 'LF260003')->update(['sheet_job_no' => null, 'sheet_row_hash' => null]);
+        $r = (new AirSheetSyncService)->sync($this->csv);
+        $this->assertSame([], $r['errors']);
+        $this->assertSame(1, Order::where('order_number', 'LF260003')->count());
+        $this->assertSame('LF260003', Order::where('order_number', 'LF260003')->first()->sheet_job_no);
+    }
 }

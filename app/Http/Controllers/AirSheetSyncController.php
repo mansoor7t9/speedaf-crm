@@ -83,6 +83,14 @@ class AirSheetSyncController extends Controller
 
     public function upload(Request $request, AirSheetSyncService $sync)
     {
+        // Reload / reopened tab on the upload address: show the preview of the file uploaded last
+        if ($request->isMethod('get')) {
+            if (!is_file($this->uploadPath())) {
+                return redirect()->route('sheet-sync.index')->with('error', 'Pehle Excel file upload karein.');
+            }
+            $request->merge(['source' => 'file']);
+            return $this->preview($request, $sync);
+        }
         $request->validate(['file' => 'required|file|max:5120']);
         $f = $request->file('file');
         $ext = strtolower($f->getClientOriginalExtension());

@@ -522,4 +522,21 @@ CSV;
             $this->assertSame('customs', $o->fresh()->status);
         }
     }
+
+    public function test_purge_air_orders_keeps_only_the_named_parcel(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $all = Order::where('shipment_type', 'air')->pluck('id');
+        $this->assertGreaterThan(1, $all->count());
+        $keep = Order::whereKey($all->first())->first();
+        Order::whereKey($keep->id)->update(['speedaf_tracking_number' => 'PK20262591']);
+
+        $this->artisan('orders:purge-air', ['--keep' => ['PK20262591']])->assertSuccessful();   // dry run
+        $this->assertSame($all->count(), Order::where('shipment_type', 'air')->count());
+
+        $this->artisan('orders:purge-air', ['--keep' => ['PK20262591'], '--force' => true, '--with-invoiced' => true])->assertSuccessful();
+        $this->assertSame([$keep->id], Order::where('shipment_type', 'air')->pluck('id')->all());
+        $this->assertSame(1, \App\Models\Invoice::count());   // sync-made invoices went with their orders
+        $this->artisan('orders:purge-air')->assertFailed();   // no --keep → refuses
+    }
 }

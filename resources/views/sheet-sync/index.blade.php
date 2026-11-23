@@ -282,6 +282,18 @@ window.USER_NAMES = @json($users->pluck('name', 'id'));
 .sheet-edit.saved { box-shadow:0 0 0 2px rgba(16,185,129,.35); }
 </style>
 @endif
+
+<div class="card border-danger mt-4"><div class="card-body">
+    <h6 class="text-danger mb-2"><i class="bi bi-trash"></i> Purana Air data saaf karo</h6>
+    <p class="small text-muted mb-2">Neeche likhe parcels ke ilawa saare Air orders (unke items, history aur sheet-sync wali invoices ke saath) delete honge. Pehle sirf ginti dikhegi.</p>
+    <form method="POST" action="{{ route('sheet-sync.purge-air') }}" class="row g-2 align-items-end">@csrf
+        <div class="col-md-5"><label class="form-label small mb-0">Rakhne wale PK number (comma se alag)</label>
+            <input name="keep" class="form-control form-control-sm" value="{{ session('purge_keep', 'PK20262591') }}" required></div>
+        <div class="col-md-3"><label class="form-label small mb-0">Asli delete ke liye <b>DELETE</b> likhein</label>
+            <input name="confirm" class="form-control form-control-sm" autocomplete="off" placeholder="khali = sirf ginti"></div>
+        <div class="col-md-4"><button class="btn btn-sm btn-outline-danger">Ginti dekho / Delete</button></div>
+    </form>
+</div></div>
 @endsection
 
 @push('scripts')

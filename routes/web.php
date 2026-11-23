@@ -178,6 +178,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         // Preview posts to the page's own address so the tab / history entry stays "Air Sheet Sync".
         Route::post('/sheet-sync', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview');
         Route::match(['get', 'post'], '/sheet-sync/preview', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview.page');
+        Route::post('/sheet-sync/purge-air', [\App\Http\Controllers\AirSheetSyncController::class, 'purgeAir'])->name('sheet-sync.purge-air');
         Route::post('/sheet-sync/run', [\App\Http\Controllers\AirSheetSyncController::class, 'run'])->name('sheet-sync.run');
         Route::post('/sheet-sync/override', [\App\Http\Controllers\AirSheetSyncController::class, 'saveOverride'])->name('sheet-sync.override');
 

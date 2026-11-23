@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Setting;
 use App\Services\AirSheetSyncService;
+use App\Services\AirExcelImport;
 use Illuminate\Http\Request;
 
 /** Air Orders → Sheet Sync (admin only). */
@@ -66,10 +67,63 @@ class AirSheetSyncController extends Controller
         return back()->with('success', 'Sheet settings saved. Use "Preview" to check the columns before the first sync.');
     }
 
+    // ── Excel upload ────────────────────────────────────────────────────────
+    protected function uploadPath(): string
+    {
+        return storage_path('app/air_upload/user_' . auth()->id() . '.csv');
+    }
+
+    public function template()
+    {
+        return response(AirExcelImport::templateXlsx(), 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="air-orders-template.xlsx"',
+        ]);
+    }
+
+    public function upload(Request $request, AirSheetSyncService $sync)
+    {
+        $request->validate(['file' => 'required|file|max:5120']);
+        $f = $request->file('file');
+        $ext = strtolower($f->getClientOriginalExtension());
+        if (!in_array($ext, ['xlsx', 'csv', 'txt'], true)) {
+            return back()->with('error', 'Sirf .xlsx ya .csv file upload karein (template download karke).');
+        }
+        try {
+            $conv = AirExcelImport::toSheetCsv(AirExcelImport::readRows($f->getRealPath(), $ext));
+            @mkdir(dirname($this->uploadPath()), 0775, true);
+            file_put_contents($this->uploadPath(), $conv['csv']);
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $request->merge(['source' => 'file']);
+        $request->attributes->set('upload_notes', $conv['notes']);
+        return $this->preview($request, $sync);
+    }
+
+    /** CSV text of the uploaded file when the request says source=file, else null (= Google Sheet). */
+    protected function fileCsv(Request $request): ?string
+    {
+        if ($request->input('source') !== 'file') {
+            return null;
+        }
+        $p = $this->uploadPath();
+        if (!is_file($p)) {
+            throw new \RuntimeException('Upload ki hui file nahi mili — file dobara upload karein.');
+        }
+        return (string) file_get_contents($p);
+    }
+
     public function preview(Request $request, AirSheetSyncService $sync)
     {
         try {
-            $result = $sync->run(true);
+            $csv = $this->fileCsv($request);
+            $result = $csv !== null ? $sync->runCsv($csv, true) : $sync->run(true);
+            $result['source'] = $csv !== null ? 'file' : 'sheet';
+            $result['upload_notes'] = (array) $request->attributes->get('upload_notes', []);
+            if ($csv !== null) {
+                $result['missing'] = array_values(array_diff($result['missing'], ['bill']));   // worked out from the per-KG rates
+            }
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -97,7 +151,8 @@ class AirSheetSyncController extends Controller
             }
         }
         try {
-            $r = $sync->run(false, $only);
+            $csv = $this->fileCsv($request);
+            $r = $csv !== null ? $sync->runCsv($csv, false, $only) : $sync->run(false, $only);
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

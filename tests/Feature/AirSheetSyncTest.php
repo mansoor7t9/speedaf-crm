@@ -568,4 +568,46 @@ CSV;
         $this->assertSame(count($ids) - 2, Order::count());
         $this->actingAs($admin)->post(route('orders.bulk-delete'), [])->assertSessionHasErrors('ids');
     }
+
+    public function test_excel_template_and_upload_flow(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $this->actingAs($admin)->get(route('sheet-sync.template'))->assertOk()->assertHeader('content-disposition', 'attachment; filename="air-orders-template.xlsx"');
+
+        // the template reads back with its own headers
+        $tpl = tempnam(sys_get_temp_dir(), 'tpl') . '.xlsx';
+        file_put_contents($tpl, \App\Services\AirExcelImport::templateXlsx());
+        $rows = \App\Services\AirExcelImport::readRows($tpl, 'xlsx');
+        $this->assertSame(\App\Services\AirExcelImport::TEMPLATE_HEADERS, $rows[0]);
+
+        // a filled file: volume weight beats gross on row 1, gross beats volume on row 2, blank Job Number
+        $h = \App\Services\AirExcelImport::TEMPLATE_HEADERS;
+        $file = tempnam(sys_get_temp_dir(), 'up') . '.xlsx';
+        file_put_contents($file, \App\Services\AirExcelImport::buildXlsx([
+            $h,
+            ['YT111', '', 'Mansoor Ahmed', 'PK900000000001', 'Excel Cust', 4, 20, 60, 50, 40, 5000, 7000, '2026-11-20'],
+            ['YT222', 'LF269999', '', 'PK900000000002', 'Excel Cust 2', 1, 30, 30, 20, 20, 5000, 7000, 46345],
+            ['(example) skip me'],
+            [],
+        ]));
+        $up = new \Illuminate\Http\UploadedFile($file, 'orders.xlsx', null, null, true);
+        $r = $this->actingAs($admin)->post(route('sheet-sync.upload'), ['file' => $up])->assertOk();
+        $r->assertSee('upload ki hui Excel file', false)->assertSee('XL-PK900000000001', false)->assertSee('LF269999', false);
+        $this->assertSame(0, Order::where('sheet_job_no', 'XL-PK900000000001')->count());   // preview saves nothing
+
+        $this->actingAs($admin)->post(route('sheet-sync.run'), ['source' => 'file', 'selected' => 1, 'jobs' => ['XL-PK900000000001', 'LF269999']])->assertSessionHas('success');
+        $a = Order::where('sheet_job_no', 'XL-PK900000000001')->first();
+        $b = Order::where('sheet_job_no', 'LF269999')->first();
+        $this->assertNotNull($a);
+        $this->assertNotNull($b);
+        $this->assertEquals(80.0, (float) $a->total_chargeable_weight);   // 4 ctns × 60×50×40 ÷ 6000 = 80 > 20 gross
+        $this->assertSame('shipment_inbound', $a->status);
+        $this->assertEquals(30.0, (float) $b->total_chargeable_weight);   // 1 ctn 30×20×20/6000 = 2 < 30 gross
+        $this->assertEquals(30 * 7000, (float) $b->total_amount);
+        $this->assertSame('2026-11-20', $a->inbound_date->toDateString());
+
+        // same file again → updates nothing / no duplicates
+        $this->actingAs($admin)->post(route('sheet-sync.upload'), ['file' => new \Illuminate\Http\UploadedFile($file, 'orders.xlsx', null, null, true)])->assertOk();
+        $this->assertSame(1, Order::where('sheet_job_no', 'XL-PK900000000001')->count());
+    }
 }

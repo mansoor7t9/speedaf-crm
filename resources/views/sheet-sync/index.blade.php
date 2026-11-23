@@ -66,6 +66,21 @@
         </div>
     </div>
 
+    <div class="card mb-3" style="border-radius:14px;overflow:hidden;border:2px solid #0ea5e9;">
+        <div class="card-body px-4 py-3">
+            <h6 class="fw-600 mb-1" style="font-size:.88rem;"><i class="bi bi-file-earmark-excel me-1" style="color:#16a34a;"></i>Excel file se orders daalein</h6>
+            <div style="font-size:.76rem;color:#64748b;" class="mb-2">Template download karein → bharein → upload karein. Phir wohi preview aayega: khali ya galat cheez wahin edit karein, tick karein aur sync karein.
+                Volume weight khud banta hai (Cartons × L × W × H ÷ 6000) aur gross se zyada ho to wahi charge hota hai. Status Inbound se shuru hota hai, aage Speedaf se khud.</div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a href="{{ route('sheet-sync.template') }}" class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i>Template download (.xlsx)</a>
+                <form action="{{ route('sheet-sync.upload') }}" method="POST" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">@csrf
+                    <input type="file" name="file" accept=".xlsx,.csv" class="form-control form-control-sm" style="max-width:280px;" required>
+                    <button class="btn btn-crm btn-sm"><i class="bi bi-upload me-1"></i>Upload &amp; Preview</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <div class="card" style="border-radius:14px;overflow:hidden;border:2px solid #ff6a00;">
         <div class="card-body px-4 py-4">
             <div class="d-flex gap-2 flex-wrap">
@@ -114,8 +129,13 @@
         <h6 class="mb-0 fw-600" style="font-size:.85rem;"><i class="bi bi-eye me-2" style="color:#ff6a00;"></i>Preview — {{ $preview['rows'] }} rows (header row {{ $preview['header_row'] }})</h6>
     </div>
     <div class="card-body px-4 py-3" style="font-size:.8rem;">
+        @if(($preview['source'] ?? '') === 'file')
+            <div class="alert alert-info py-2 mb-2" style="font-size:.78rem;"><i class="bi bi-file-earmark-excel me-1"></i>Ye <b>upload ki hui Excel file</b> ka preview hai (Google Sheet ka nahi).
+                @foreach(($preview['upload_notes'] ?? []) as $n)<div>• {{ $n }}</div>@endforeach</div>
+        @endif
         <form id="selForm" action="{{ route('sheet-sync.run') }}" method="POST" onsubmit="return confirmSelected(this);">@csrf
             <input type="hidden" name="selected" value="1">
+            @if(($preview['source'] ?? '') === 'file')<input type="hidden" name="source" value="file">@endif
         </form>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;">
             <button type="submit" form="selForm" class="btn btn-crm btn-sm" id="selBtn"><i class="bi bi-check2-square me-1"></i>Selected rows sync karo (<span id="selCount">0</span>)</button>
@@ -130,6 +150,7 @@
             </span>
         </div>
         <form id="toggleForm" action="{{ route('sheet-sync.preview') }}" method="POST">@csrf
+            @if(($preview['source'] ?? '') === 'file')<input type="hidden" name="source" value="file">@endif
             @if(!($preview['show_all'] ?? false))<input type="hidden" name="show_all" value="1">@endif
         </form>
         <div class="d-flex gap-3 mb-3">

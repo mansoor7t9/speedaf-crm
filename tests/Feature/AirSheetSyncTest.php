@@ -585,8 +585,8 @@ CSV;
         $file = tempnam(sys_get_temp_dir(), 'up') . '.xlsx';
         file_put_contents($file, \App\Services\AirExcelImport::buildXlsx([
             $h,
-            ['YT111', '', 'Mansoor Ahmed', 'PK900000000001', 'Excel Cust', 4, 20, 60, 50, 40, 5000, 7000, '2026-11-20'],
-            ['YT222', 'LF269999', '', 'PK900000000002', 'Excel Cust 2', 1, 30, 30, 20, 20, 5000, 7000, 46345],
+            ['YT111', '', 'Mansoor Ahmed', 'PK900000000001', 'Excel Cust', 'Power supply', 4, 20, '60*50*40', 5000, 7000, '2026-11-20'],
+            ['YT222', 'LF269999', '', 'PK900000000002', 'Excel Cust 2', 'Toys', 1, 30, '30 x 20 × 20', 5000, 7000, 46345],
             ['(example) skip me'],
             [],
         ]));
@@ -602,6 +602,7 @@ CSV;
         $this->assertNotNull($b);
         $this->assertEquals(80.0, (float) $a->total_chargeable_weight);   // 4 ctns × 60×50×40 ÷ 6000 = 80 > 20 gross
         $this->assertSame('shipment_inbound', $a->status);
+        $this->assertSame('Power supply', $a->cargo_description);
         $this->assertEquals(30.0, (float) $b->total_chargeable_weight);   // 1 ctn 30×20×20/6000 = 2 < 30 gross
         $this->assertEquals(30 * 7000, (float) $b->total_amount);
         $this->assertSame('2026-11-20', $a->inbound_date->toDateString());

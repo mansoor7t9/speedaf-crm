@@ -941,8 +941,14 @@ class AirSheetSyncService
         if (!$url) {
             throw new \RuntimeException('No Google Sheet link saved yet (Air Orders → Sheet Sync).');
         }
+        return $this->runCsv(self::fetchCsv($url), $dryRun, $only, true);
+    }
+
+    /** Same as run(), for CSV text that is already in hand (the Excel upload). */
+    public function runCsv(string $csv, bool $dryRun = false, ?array $only = null, bool $recordLast = false): array
+    {
         // Preview shows every row; the stored last-run log keeps only a few.
-        $summary = $this->sync(self::fetchCsv($url), $dryRun, $dryRun ? null : 20, $only);
+        $summary = $this->sync($csv, $dryRun, $dryRun ? null : 20, $only);
         if (!$dryRun) {
             // New/changed orders: read their full Speedaf history now, so every step gets
             // its real date (inbound, departed, customs, KHI, delivered) instead of today's.
@@ -958,10 +964,12 @@ class AirSheetSyncService
             } catch (\Throwable $e) {
                 Log::warning('AirSheetSync: Speedaf history refresh failed: ' . $e->getMessage());
             }
-            $store = $summary;
-            $store['preview'] = array_slice($store['preview'], 0, 20);
-            $store['errors']  = array_slice($store['errors'], 0, 50);
-            Setting::updateOrCreate(['key' => self::SETTING_LAST], ['value' => json_encode($store)]);
+            if ($recordLast) {
+                $store = $summary;
+                $store['preview'] = array_slice($store['preview'], 0, 20);
+                $store['errors']  = array_slice($store['errors'], 0, 50);
+                Setting::updateOrCreate(['key' => self::SETTING_LAST], ['value' => json_encode($store)]);
+            }
         }
         return $summary;
     }

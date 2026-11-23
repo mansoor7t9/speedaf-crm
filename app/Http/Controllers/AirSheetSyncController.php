@@ -26,6 +26,22 @@ class AirSheetSyncController extends Controller
         ]);
     }
 
+    /** Delete every air order except the kept parcels. Count first; real delete only with the typed word DELETE. */
+    public function purgeAir(Request $request)
+    {
+        $request->validate(['keep' => 'required|string|max:500']);
+        $keep = array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', (string) $request->keep))));
+        $force = $request->input('confirm') === 'DELETE';
+        \Illuminate\Support\Facades\Artisan::call('orders:purge-air', ['--keep' => $keep] + ($force ? ['--force' => true] : []));
+        $out = trim(\Illuminate\Support\Facades\Artisan::output());
+        if ($force) {
+            // stop the sheet from bringing the old rows straight back
+            Setting::updateOrCreate(['key' => AirSheetSyncService::SETTING_ENABLED], ['value' => '0']);
+            return back()->with('success', $out . ' — Sheet sync band kar diya gaya hai (purani rows wapas na aayein). Sheet saaf karke dobara chalu karein.');
+        }
+        return back()->with('success', $out)->with('purge_keep', implode(', ', $keep));
+    }
+
     public function saveSettings(Request $request)
     {
         $request->validate([

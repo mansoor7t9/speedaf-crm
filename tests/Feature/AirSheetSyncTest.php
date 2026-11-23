@@ -522,4 +522,37 @@ CSV;
             $this->assertSame('customs', $o->fresh()->status);
         }
     }
+
+    public function test_purge_air_orders_keeps_only_the_named_parcel(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $all = Order::where('shipment_type', 'air')->pluck('id');
+        $this->assertGreaterThan(1, $all->count());
+        $keep = Order::whereKey($all->first())->first();
+        Order::whereKey($keep->id)->update(['speedaf_tracking_number' => 'PK20262591']);
+
+        $this->artisan('orders:purge-air', ['--keep' => ['PK20262591']])->assertSuccessful();   // dry run
+        $this->assertSame($all->count(), Order::where('shipment_type', 'air')->count());
+
+        $this->artisan('orders:purge-air', ['--keep' => ['PK20262591'], '--force' => true, '--with-invoiced' => true])->assertSuccessful();
+        $this->assertSame([$keep->id], Order::where('shipment_type', 'air')->pluck('id')->all());
+        $this->assertSame(1, \App\Models\Invoice::count());   // sync-made invoices went with their orders
+        $this->artisan('orders:purge-air')->assertFailed();   // no --keep → refuses
+    }
+
+    public function test_purge_air_from_the_admin_page(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        (new AirSheetSyncService)->sync($this->csv);
+        $keep = Order::where('shipment_type', 'air')->first();
+        Order::whereKey($keep->id)->update(['speedaf_tracking_number' => 'PK20262591']);
+        $n = Order::where('shipment_type', 'air')->count();
+
+        $this->actingAs($admin)->post(route('sheet-sync.purge-air'), ['keep' => 'PK20262591'])->assertSessionHas('success');
+        $this->assertSame($n, Order::where('shipment_type', 'air')->count());   // count only
+        $this->actingAs($admin)->post(route('sheet-sync.purge-air'), ['keep' => 'PK20262591', 'confirm' => 'DELETE'])->assertSessionHas('success');
+        $this->assertSame([$keep->id], Order::where('shipment_type', 'air')->pluck('id')->all());
+        $this->assertSame('0', \App\Models\Setting::get(AirSheetSyncService::SETTING_ENABLED));
+        $this->actingAs($admin)->get('/sheet-sync')->assertOk()->assertSee('Purana Air data saaf karo');
+    }
 }

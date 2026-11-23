@@ -29,6 +29,7 @@
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+@if(session('sync_errors'))<div class="alert alert-danger" style="font-size:.76rem;"><b>Error ki wajah:</b>@foreach(session('sync_errors') as $se)<div style="word-break:break-word;">• {{ \Illuminate\Support\Str::limit($se, 700) }}</div>@endforeach</div>@endif
 
 <div class="row g-3">
 <div class="col-lg-6">

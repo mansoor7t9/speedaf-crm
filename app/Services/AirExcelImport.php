@@ -15,8 +15,8 @@ use Carbon\Carbon;
 class AirExcelImport
 {
     public const TEMPLATE_HEADERS = [
-        'Chinese Tracking', 'Job Number', 'Sales', 'Speedaf Tracking', 'Customer', 'Cartons',
-        'Weight (KG)', 'Length (cm)', 'Width (cm)', 'Height (cm)', 'Cost per KG', 'Sell per KG', 'Inbound Date',
+        'Chinese Tracking', 'Job Number', 'Sales', 'Speedaf Tracking', 'Customer', 'Goods', 'Cartons',
+        'Weight (KG)', 'Carton Size (cm)', 'Cost per KG', 'Sell per KG', 'Inbound Date',
     ];
 
     /** normalized header → internal key (first match wins) */
@@ -26,6 +26,8 @@ class AirExcelImport
         'sales'  => ['SALES', 'SALESPERSON', 'SALESMAN'],
         'pk'     => ['SPEEDAFTRACKING', 'PKTRACKING', 'PK'],
         'cust'   => ['CUSTOMER', 'CUSTOMERNAME'],
+        'goods'  => ['GOODS', 'GOODSNAME', 'PRODUCT', 'ITEM', 'DESCRIPTION'],
+        'size'   => ['CARTONSIZECM', 'CARTONSIZE', 'CTNSIZECM', 'CTNSIZE', 'SIZE'],
         'ctns'   => ['CARTONS', 'CARTON', 'CTNS', 'CTN'],
         'gw'     => ['WEIGHTKG', 'WEIGHT', 'GWKG', 'GROSSWEIGHT'],
         'l'      => ['LENGTHCM', 'LENGTH', 'L'],
@@ -43,8 +45,8 @@ class AirExcelImport
     {
         $rows = [
             self::TEMPLATE_HEADERS,
-            ['(example) YT7612345678901', '', 'Hammad', 'PK120146590355', 'Ali Raza', 3, 48.6, 58, 23, 46, 5800, 7000, date('d-M-Y')],
-            ['(example) Upar wali example row delete kar dein. Job Number khali chhor sakte hain. Volume weight = Cartons × L × W × H ÷ 6000; gross se zyada ho to wahi charge hota hai.'],
+            ['(example) YT7612345678901', '', 'Hammad', 'PK120146590355', 'Ali Raza', 'Power supply', 3, 48.6, '58*23*46', 5800, 7000, date('d-M-Y')],
+            ['(example) Upar wali example row delete kar dein. Job Number khali chhor sakte hain. Carton Size L*W*H cm mein ek hi column mein likhein (jaise 58*23*46). Volume weight = Cartons × L × W × H ÷ 6000; gross se zyada ho to wahi charge hota hai.'],
         ];
         return self::buildXlsx($rows);
     }
@@ -224,7 +226,7 @@ class AirExcelImport
             throw new \RuntimeException('Header row nahi mili. Template download karke usi ke columns use karein (Speedaf Tracking / Chinese Tracking / Job Number).');
         }
 
-        $out = [['JOB #', 'INBOUND DATE', 'SALES', 'CUSTOMER', 'CN TRACKING', 'PK TRACKING', 'CTNS', 'GW KG', 'CTN SIZE CM', 'VW KG', 'CW KG', 'RATE PER KG', 'COST/KG']];
+        $out = [['JOB #', 'INBOUND DATE', 'SALES', 'CUSTOMER', 'GOODS', 'CN TRACKING', 'PK TRACKING', 'CTNS', 'GW KG', 'CTN SIZE CM', 'VW KG', 'CW KG', 'RATE PER KG', 'COST/KG']];
         $notes = [];
         $seen = [];
         for ($i = $hIdx + 1; $i < count($lines); $i++) {
@@ -249,13 +251,20 @@ class AirExcelImport
 
             $ctns = AirSheetSyncService::num($g('ctns'));
             $gw   = AirSheetSyncService::num($g('gw'));
-            $L = AirSheetSyncService::num($g('l')); $W = AirSheetSyncService::num($g('w')); $H = AirSheetSyncService::num($g('h'));
+            // one column "10*1*13" (L*W*H); the old separate Length / Width / Height columns still work
+            [$L, $W, $H] = array_map(fn ($v) => (float) $v, AirSheetSyncService::dims($g('size')));
+            if (!($L > 0 && $W > 0 && $H > 0)) {
+                $L = AirSheetSyncService::num($g('l')); $W = AirSheetSyncService::num($g('w')); $H = AirSheetSyncService::num($g('h'));
+                if ($g('size') !== '' && !($L > 0)) {
+                    $notes[] = 'Line ' . ($i + 1) . ": Carton Size \"{$g('size')}\" samajh nahi aaya — L*W*H likhein (jaise 58*23*46).";
+                }
+            }
             $vw = ($L > 0 && $W > 0 && $H > 0) ? round(max($ctns, 1) * $L * $W * $H / 6000, 2) : 0.0;
             $cw = max($gw, $vw);
             $size = ($L > 0 && $W > 0 && $H > 0) ? self::fmt($L) . '×' . self::fmt($W) . '×' . self::fmt($H) : '';
 
             $out[] = [
-                $job, self::dateText($g('inb')), $g('sales'), $g('cust'), $cn, $pk,
+                $job, self::dateText($g('inb')), $g('sales'), $g('cust'), $g('goods'), $cn, $pk,
                 $ctns > 0 ? self::fmt($ctns) : '', $gw > 0 ? self::fmt($gw) : '', $size,
                 $vw > 0 ? self::fmt($vw) : '', $cw > 0 ? self::fmt($cw) : '',
                 self::cleanNum($g('sell')), self::cleanNum($g('cost')),

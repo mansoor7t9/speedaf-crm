@@ -219,6 +219,13 @@ $fmt  = fn($v, $d = 0) => ($v === null || (float) $v == 0.0) ? '' : number_forma
 $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'received'=>0,'balance'=>0];
 @endphp
 
+@if(auth()->user()->isAdmin())
+<form id="bulkDelForm" method="POST" action="{{ route('orders.bulk-delete') }}" style="display:none">@csrf</form>
+<div style="margin:0 0 8px;">
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Ticked orders delete karo</button>
+</div>
+@endif
+
 <div class="sheet-wrap">
 <table class="sheet-table">
     <thead>

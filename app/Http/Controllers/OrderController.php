@@ -408,6 +408,38 @@ public function show(Order $order)
         return redirect()->route('orders.index')->with('success', 'Order deleted successfully!');
     }
 
+    /** Admin: delete many ticked orders at once (same rules as a single delete). */
+    public function bulkDestroy(Request $request)
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer']);
+        $done = 0;
+        $skipped = [];
+        foreach (Order::whereIn('id', $data['ids'])->get() as $order) {
+            $this->authorizeRecord($order);
+            $blocked = null;
+            try {
+                \DB::transaction(function () use ($order, &$blocked) {
+                    $blocked = $order->releaseInvoiceForDeletion();
+                    if ($blocked) {
+                        return;
+                    }
+                    $order->items()->delete();
+                    $order->history()->delete();
+                    $order->delete();
+                });
+            } catch (\Exception $e) {
+                report($e);
+                $blocked = 'delete nahi ho saka';
+            }
+            $blocked ? $skipped[] = ($order->sheet_job_no ?: $order->order_number) . ': ' . $blocked : $done++;
+        }
+        $msg = "{$done} orders delete ho gaye.";
+        if ($skipped) {
+            return back()->with('success', $msg)->with('error', count($skipped) . ' skip hue — ' . implode(' | ', array_slice($skipped, 0, 5)));
+        }
+        return back()->with('success', $msg);
+    }
+
     public function undoStatus(Request $request, Order $order)
     {
         $this->authorizeRecord($order);

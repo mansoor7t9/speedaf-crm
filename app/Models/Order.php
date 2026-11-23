@@ -381,7 +381,12 @@ class Order extends Model {
         if ($shared) {
             return "This order is billed on invoice {$invoice->invoice_number} together with other orders. Remove it from that invoice first.";
         }
-        if ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
+        // invoice made by the sheet sync whose only payments are the sheet's own "SHEET-…" rows → goes with the order
+        $sheetOnly = str_contains((string) $invoice->notes, '[sheet-sync]')
+            && !$invoice->payments()->where(fn ($w) => $w->whereNull('reference_number')->orWhere('reference_number', 'not like', 'SHEET-%'))->exists();
+        if ($sheetOnly) {
+            $invoice->payments()->delete();
+        } elseif ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
             return "Invoice {$invoice->invoice_number} already has payments recorded. Void or delete the invoice first.";
         }
         $invoice->items()->delete();

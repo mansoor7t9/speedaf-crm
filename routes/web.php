@@ -181,7 +181,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
         Route::match(['get', 'post'], '/sheet-sync/preview', [\App\Http\Controllers\AirSheetSyncController::class, 'preview'])->name('sheet-sync.preview.page');
         Route::post('/sheet-sync/purge-air', [\App\Http\Controllers\AirSheetSyncController::class, 'purgeAir'])->name('sheet-sync.purge-air');
         Route::get('/sheet-sync/template', [\App\Http\Controllers\AirSheetSyncController::class, 'template'])->name('sheet-sync.template');
-        Route::post('/sheet-sync/upload', [\App\Http\Controllers\AirSheetSyncController::class, 'upload'])->name('sheet-sync.upload');
+        Route::match(['get', 'post'], '/sheet-sync/upload', [\App\Http\Controllers\AirSheetSyncController::class, 'upload'])->name('sheet-sync.upload');
         Route::post('/sheet-sync/run', [\App\Http\Controllers\AirSheetSyncController::class, 'run'])->name('sheet-sync.run');
         Route::post('/sheet-sync/override', [\App\Http\Controllers\AirSheetSyncController::class, 'saveOverride'])->name('sheet-sync.override');
 

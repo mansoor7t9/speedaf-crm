@@ -606,6 +606,9 @@ CSV;
         $this->assertEquals(30 * 7000, (float) $b->total_amount);
         $this->assertSame('2026-11-20', $a->inbound_date->toDateString());
 
+        // reloading the upload address (GET) must not 405 — it shows the uploaded file's preview again
+        $this->actingAs($admin)->get(route('sheet-sync.upload'))->assertOk()->assertSee('upload ki hui Excel file', false);
+
         // same file again → updates nothing / no duplicates
         $this->actingAs($admin)->post(route('sheet-sync.upload'), ['file' => new \Illuminate\Http\UploadedFile($file, 'orders.xlsx', null, null, true)])->assertOk();
         $this->assertSame(1, Order::where('sheet_job_no', 'XL-PK900000000001')->count());

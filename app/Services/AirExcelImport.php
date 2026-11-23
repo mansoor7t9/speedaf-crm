@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Carbon\Carbon;
-use ZipArchive;
 
 /**
  * Excel / CSV upload for Air orders.
@@ -11,7 +10,7 @@ use ZipArchive;
  * The staff fill the template, upload it, and the rows go through the very same
  * preview + sync as the Google Sheet. This class only turns the file into the CSV the
  * sheet sync already understands (JOB #, CN TRACKING, PK TRACKING, CTNS, GW KG, CTN SIZE CM,
- * VW KG, CW KG, RATE PER KG, COST/KG …). No library needed: .xlsx is read/written with ZipArchive.
+ * VW KG, CW KG, RATE PER KG, COST/KG …). No library and no PHP zip extension needed: .xlsx is read/written by a small built-in zip routine.
  */
 class AirExcelImport
 {
@@ -69,18 +68,59 @@ class AirExcelImport
         }
         $xml .= '</sheetData></worksheet>';
 
-        $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
-        $zip = new ZipArchive();
-        $zip->open($tmp, ZipArchive::OVERWRITE);
-        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
-        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Air Orders" sheetId="1" r:id="rId1"/></sheets></workbook>');
-        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
-        $zip->addFromString('xl/worksheets/sheet1.xml', $xml);
-        $zip->close();
-        $bin = file_get_contents($tmp);
-        @unlink($tmp);
-        return $bin;
+        return self::zip([
+            '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+            '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+            'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Air Orders" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+            'xl/worksheets/sheet1.xml' => $xml,
+        ]);
+    }
+
+    // ── zip without the PHP zip extension (the live server does not have it) ──
+
+    /** @param array<string,string> $files name => content; written uncompressed */
+    public static function zip(array $files): string
+    {
+        $out = '';
+        $central = '';
+        $n = 0;
+        foreach ($files as $name => $data) {
+            $crc = crc32($data);
+            $len = strlen($data);
+            $off = strlen($out);
+            $out .= pack('VvvvvvVVVvv', 0x04034b50, 20, 0, 0, 0, 0x21, $crc, $len, $len, strlen($name), 0) . $name . $data;
+            $central .= pack('VvvvvvvVVVvvvvvVV', 0x02014b50, 20, 20, 0, 0, 0, 0x21, $crc, $len, $len, strlen($name), 0, 0, 0, 0, 0, $off) . $name;
+            $n++;
+        }
+        return $out . $central . pack('VvvvvVVv', 0x06054b50, 0, 0, $n, $n, strlen($central), strlen($out), 0);
+    }
+
+    /** @return array<string,string> name => content (stored or deflated entries) */
+    public static function unzip(string $bin): array
+    {
+        $eocd = strrpos($bin, "PK\x05\x06");
+        if ($eocd === false) {
+            throw new \RuntimeException('Ye Excel (.xlsx) file nahi lagti — template mein save karke dobara upload karein.');
+        }
+        $h = unpack('vdisk/vcdisk/vthis/vtotal/Vsize/Voffset', substr($bin, $eocd + 4, 18));
+        $files = [];
+        $p = $h['offset'];
+        for ($i = 0; $i < $h['total']; $i++) {
+            if (substr($bin, $p, 4) !== "PK\x01\x02") break;
+            $c = unpack('vver/vneed/vflag/vmethod/vtime/vdate/Vcrc/Vcsize/Vsize/vnlen/velen/vclen/vdisk/vint/Vext/Vloc', substr($bin, $p + 4, 42));
+            $name = substr($bin, $p + 46, $c['nlen']);
+            $l = unpack('vnlen/velen', substr($bin, $c['loc'] + 26, 4));
+            $raw = substr($bin, $c['loc'] + 30 + $l['nlen'] + $l['elen'], $c['csize']);
+            if ($c['method'] === 0) {
+                $files[$name] = $raw;
+            } elseif ($c['method'] === 8) {
+                $d = @gzinflate($raw);
+                if ($d !== false) $files[$name] = $d;
+            }
+            $p += 46 + $c['nlen'] + $c['elen'] + $c['clen'];
+        }
+        return $files;
     }
 
     // ───────────────────────── reading ─────────────────────────
@@ -106,13 +146,10 @@ class AirExcelImport
 
     protected static function readXlsx(string $path): array
     {
-        $zip = new ZipArchive();
-        if ($zip->open($path) !== true) {
-            throw new \RuntimeException('Ye Excel (.xlsx) file khul nahi saki.');
-        }
+        $files = self::unzip((string) file_get_contents($path));
         $shared = [];
-        if (($ss = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
-            $x = @simplexml_load_string($ss);
+        if (isset($files['xl/sharedStrings.xml'])) {
+            $x = @simplexml_load_string($files['xl/sharedStrings.xml']);
             if ($x) {
                 foreach ($x->si as $si) {
                     $t = '';
@@ -125,15 +162,13 @@ class AirExcelImport
                 }
             }
         }
-        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
-        if ($sheetXml === false) {
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $n = $zip->getNameIndex($i);
-                if (preg_match('#^xl/worksheets/[^/]+\.xml$#', $n)) { $sheetXml = $zip->getFromIndex($i); break; }
+        $sheetXml = $files['xl/worksheets/sheet1.xml'] ?? null;
+        if ($sheetXml === null) {
+            foreach ($files as $n => $data) {
+                if (preg_match('#^xl/worksheets/[^/]+\.xml$#', $n)) { $sheetXml = $data; break; }
             }
         }
-        $zip->close();
-        if ($sheetXml === false || !($x = @simplexml_load_string($sheetXml))) {
+        if ($sheetXml === null || !($x = @simplexml_load_string($sheetXml))) {
             throw new \RuntimeException('Excel file mein sheet nahi mili.');
         }
         $rows = [];

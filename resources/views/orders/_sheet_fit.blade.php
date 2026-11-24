@@ -7,6 +7,9 @@
         var top = el.getBoundingClientRect().top + window.scrollY;
         var h = window.innerHeight - (top - window.scrollY) - 74;   // room for "Showing x of y" + pagination
         el.style.height = Math.max(h, 260) + 'px';
+        // whatever is still below the table (pagination row, page padding) must fit too: no page scroll
+        var extra = document.documentElement.scrollHeight - window.innerHeight;
+        if (extra > 0) el.style.height = Math.max(h - extra, 260) + 'px';
     }
     window.sheetFit = fit;
     window.addEventListener('resize', fit);

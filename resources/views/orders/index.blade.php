@@ -237,34 +237,8 @@ input[type=number] { -moz-appearance:textfield; }
     </div>
 </div>
 
-{{-- TCS Modal --}}
-<div class="modal fade" id="tcsModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
-        <div class="modal-content" style="border-radius:16px;border:none;">
-            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(139,92,246,.05);border-radius:16px 16px 0 0;">
-                <h6 class="modal-title fw-700">Dispatch via Courier</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body px-4 py-3">
-                <div class="p-3 rounded-3 mb-3" style="background:rgba(139,92,246,.06);border:1px solid rgba(139,92,246,.2);" id="tcsOrderInfo"></div>
-                <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.82rem;">Courier</label>
-                    <select id="tcsCourier" class="form-select">
-                        <option>TCS</option><option>Leopards</option><option>Trax</option><option>Rider</option><option>Swyft</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="form-label fw-600" style="font-size:.82rem;">Tracking Number *</label>
-                    <input type="text" id="tcsTracking" class="form-control" placeholder="Courier tracking number">
-                </div>
-            </div>
-            <div class="modal-footer border-0 px-4 pb-4 pt-0">
-                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-sm fw-600" style="background:#8b5cf6;color:#fff;" onclick="confirmTCS()"><i class="bi bi-truck me-1"></i>Dispatch</button>
-            </div>
-        </div>
-    </div>
-</div>
+{{-- Last Mile popup: TCS / Self Pickup --}}
+@include('orders._lastmile_modal')
 
 {{-- Delete Modal --}}
 <div class="modal fade" id="deleteModal" tabindex="-1">
@@ -759,9 +733,9 @@ function triggerNext(orderId, nextStatus) {
         document.getElementById('payNotes').value = '';
         new bootstrap.Modal(document.getElementById('payModal')).show();
     } else if (nextStatus === 'departed_for_tcs') {
-        document.getElementById('tcsOrderInfo').textContent = orderNum;
-        document.getElementById('tcsTracking').value = '';
-        new bootstrap.Modal(document.getElementById('tcsModal')).show();
+        LastMile.open(orderNum, (st, extra) => doStatusUpdate(orderId, st, extra));
+    } else if (nextStatus === 'delivered') {
+        LastMile.openDelivered(orderNum, (st, extra) => doStatusUpdate(orderId, st, extra));
     } else {
         const btn = document.getElementById('nextBtn-' + orderId);
         if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
@@ -916,14 +890,6 @@ function confirmInbound() {
 function confirmPayment() {
     bootstrap.Modal.getInstance(document.getElementById('payModal'))?.hide();
     doStatusUpdate(activeOrderId,'payment_received',{notes:'Payment collected. '+(document.getElementById('payNotes').value||'')});
-}
-
-function confirmTCS() {
-    const t=document.getElementById('tcsTracking').value.trim();
-    const courier=document.getElementById('tcsCourier').value;
-    if(!t){document.getElementById('tcsTracking').style.borderColor='#ef4444';return;}
-    bootstrap.Modal.getInstance(document.getElementById('tcsModal'))?.hide();
-    doStatusUpdate(activeOrderId,'departed_for_tcs',{tcs_tracking_number:t,local_courier:courier,notes:courier+' tracking: '+t});
 }
 
 function doStatusUpdate(orderId,status,extra,btn) {

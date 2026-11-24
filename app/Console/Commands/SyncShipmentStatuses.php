@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\SpeedafStatusUpdater;
+use App\Services\TcsTrackingService;
 use Illuminate\Console\Command;
 
 /**
@@ -38,16 +39,33 @@ class SyncShipmentStatuses extends Command
 
         if ($orders->isEmpty()) {
             $this->info('No active shipments with a Speedaf tracking number to check.');
-            return self::SUCCESS;
+        } else {
+            $this->info("Checking {$orders->count()} active shipment(s) against Speedaf...");
+            $r = $updater->refresh($orders, $dryRun);
+
+            foreach ($r['changes'] as [$num, $trk, $from, $to, $msg]) {
+                $this->line(($dryRun ? '  [dry-run] ' : '  updated ') . "{$num} ({$trk}): {$from} -> {$to}  {$msg}");
+            }
+            $this->info("Done. {$r['checked']} checked, {$r['updated']} " . ($dryRun ? 'would be updated' : 'updated') . ", {$r['skipped']} skipped (out-of-order).");
         }
 
-        $this->info("Checking {$orders->count()} active shipment(s) against Speedaf...");
-        $r = $updater->refresh($orders, $dryRun);
-
-        foreach ($r['changes'] as [$num, $trk, $from, $to, $msg]) {
-            $this->line(($dryRun ? '  [dry-run] ' : '  updated ') . "{$num} ({$trk}): {$from} -> {$to}  {$msg}");
+        // Last mile: Last Mile orders with a TCS consignment number -> Delivered when TCS says so.
+        TcsTrackingService::ensureColumns();
+        $tcs = TcsTrackingService::activeQuery()
+            ->orderByRaw('tcs_checked_at IS NULL DESC')
+            ->orderBy('tcs_checked_at')
+            ->limit((int) $this->option('limit'))
+            ->get();
+        if ($tcs->isEmpty()) {
+            $this->info('No Last Mile shipments with a TCS number to check.');
+        } else {
+            $this->info("Checking {$tcs->count()} Last Mile shipment(s) against TCS...");
+            $t = app(TcsTrackingService::class)->refresh($tcs, $dryRun);
+            foreach ($t['changes'] as [$num, $cn, $from, $to, $who]) {
+                $this->line(($dryRun ? '  [dry-run] ' : '  updated ') . "{$num} (TCS {$cn}): {$from} -> {$to}  {$who}");
+            }
+            $this->info("TCS done. {$t['checked']} checked, {$t['delivered']} delivered, {$t['unreachable']} unreachable.");
         }
-        $this->info("Done. {$r['checked']} checked, {$r['updated']} " . ($dryRun ? 'would be updated' : 'updated') . ", {$r['skipped']} skipped (out-of-order).");
 
         return self::SUCCESS;
     }

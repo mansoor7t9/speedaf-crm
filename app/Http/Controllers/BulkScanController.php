@@ -75,8 +75,7 @@ class BulkScanController extends Controller
             'departed_for_tcs' => [
                 'scope'  => 'per_item',
                 'fields' => [
-                    'local_courier'       => 'Local Courier',
-                    'tcs_tracking_number' => 'TCS / Courier Tracking #',
+                    'tcs_tracking_number' => 'TCS Consignment #',
                 ],
             ],
         ],
@@ -190,6 +189,9 @@ class BulkScanController extends Controller
         if ($status === 'payment_received') {
             $updateData['payment_received']    = true;
             $updateData['payment_received_at'] = now();
+        }
+        if ($type === 'air' && $status === 'departed_for_tcs') {
+            $updateData['local_courier'] = 'TCS';   // Last Mile is TCS only
         }
 
         DB::table('orders')->where('id', $order->id)->update($updateData);

@@ -1,7 +1,6 @@
-<div class="sea-scroll-lock" id="seaResults">
-<div class="sea-fixed-top">
-<div class="card mb-3 p-3">
-    <form method="GET" class="filter-grid">
+<div id="seaResults">
+<div class="card mb-3 p-3 filter-form">
+    <form method="GET" action="{{ route('sea.index') }}" class="filter-grid">
         <div class="filter-field" style="grid-column:span 2;">
             <label>Search</label>
             <div class="input-group">
@@ -17,6 +16,14 @@
                 <option value="{{ $k }}" {{ request('status')===$k?'selected':'' }}>{{ $v['label'] }}</option>
                 @endforeach
             </select>
+        </div>
+        <div class="filter-field">
+            <label>Date From</label>
+            <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+        </div>
+        <div class="filter-field">
+            <label>Date To</label>
+            <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
         </div>
         @if(auth()->user()->canViewAllData())
         <div class="filter-field">
@@ -57,7 +64,7 @@
             <label>&nbsp;</label>
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
-                <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
+                <a href="{{ route('sea.index') }}" class="btn btn-outline-secondary filter-clear-btn" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
             </div>
         </div>
         <div class="filter-field filter-actions">
@@ -72,91 +79,138 @@
             </div>
         </div>
     </form>
-</div>
-
-{{-- Summary strip (matches By Air Orders) --}}
-<div class="oa-summary">
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ $totals['count'] }}</div>
-        <div class="oa-summary-label">Total Waybills</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ number_format($totals['weight'],2) }} <span style="font-size:.9rem;font-weight:700;">kg</span></div>
-        <div class="oa-summary-label">Total Gross Weight</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value">{{ number_format($totals['cbm'],2) }} <span style="font-size:.9rem;font-weight:700;">CBM</span></div>
-        <div class="oa-summary-label">Total CBM</div>
-    </div>
-    <div class="oa-summary-item">
-        <div class="oa-summary-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-        <div class="oa-summary-label">Total Revenue</div>
+    <div class="quick-dates">
+        @foreach([
+            ['Today',now()->format('Y-m-d'),now()->format('Y-m-d')],
+            ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
+            ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
+        ] as [$lbl,$from,$to])
+        <a href="{{ route('sea.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ request('date_from')===$from && request('date_to')===$to ? 'active' : '' }}">{{ $lbl }}</a>
+        @endforeach
     </div>
 </div>
 
-{{-- Orders Table --}}
-</div>
-<div class="crm-table-card sea-table-card">
-    {{-- Status pipeline (matches By Air Orders) --}}
+{{-- Unified pipeline + sheet-style table card (same as By Air Orders) --}}
+<div class="oa-card">
+
     <div class="oa-pipeline">
-        @php
-        // Tabs use the exact same status keys/wording the customer sees on the
-        // public tracking site (TrackingApiController::SEA_FLOW_KEYS), including
-        // the container-driven sub-steps (Goods Dispatched to Port, Vessel
-        // Departed from Port, Goods Arrived at Port) — not just the coarser
-        // internal sea_status list.
-        $chargeUnitLabels = ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'];
-        @endphp
         <a href="{{ route('sea.index') }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All <span class="cnt">{{ $stats['total'] ?? 0 }}</span></a>
         @foreach(\App\Http\Controllers\TrackingApiController::SEA_FLOW_KEYS as $status)
         <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($status) }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
         @endforeach
+
+        <div class="oa-summary-compact">
+            <div>
+                <div class="oa-summary-compact-value">{{ $totals['count'] }}</div>
+                <div class="oa-summary-compact-label">Waybills</div>
+            </div>
+            <span class="oa-summary-compact-divider"></span>
+            <div>
+                <div class="oa-summary-compact-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} kg</div>
+                <div class="oa-summary-compact-label">Gross Weight</div>
+            </div>
+            <span class="oa-summary-compact-divider"></span>
+            <div>
+                <div class="oa-summary-compact-value" style="color:var(--primary-dark);">{{ number_format($totals['cbm'],2) }} CBM</div>
+                <div class="oa-summary-compact-label">Total CBM</div>
+            </div>
+            <span class="oa-summary-compact-divider"></span>
+            <div>
+                <div class="oa-summary-compact-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
+                <div class="oa-summary-compact-label">Revenue</div>
+            </div>
+        </div>
     </div>
-<div class="crm-table-wrap sea-scroll-body">
-<table class="crm-table">
+
+    <div class="oa-toolbar">
+        <div class="oa-perpage">
+            Rows per page
+            <select class="oa-perpage-select">
+                @foreach([10,20,25,50,100] as $pp)
+                <option value="{{ $pp }}" {{ (int)request('per_page',20)===$pp?'selected':'' }}>{{ $pp }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
+@include('orders._sheet_css')
+@php
+$chargeUnitLabels = ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'];
+$salesPalette = [['#ffe4cc','#c2410c'],['#ede9fe','#6d28d9'],['#dbeafe','#1d4ed8'],['#dcfce7','#15803d'],['#fce7f3','#be185d'],['#e0f2fe','#0369a1'],['#fef9c3','#a16207']];
+$salesColor = fn($name) => $salesPalette[crc32(strtolower((string) $name)) % count($salesPalette)];
+$fmt  = fn($v, $d = 0) => ($v === null || (float) $v == 0.0) ? '' : number_format((float) $v, $d);
+$sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
+@endphp
+
+@if(auth()->user()->isAdmin())
+<form id="bulkDelForm" method="POST" action="{{ route('orders.bulk-delete') }}" style="display:none">@csrf</form>
+<div style="margin:0 0 8px;padding:0 12px;">
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Ticked orders delete karo</button>
+</div>
+@endif
+
+<div class="sheet-wrap">
+<table class="sheet-table">
     <thead>
         <tr>
-            <th style="width:28px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
-            <th>Order #</th>
-            <th>Sales</th>
-            <th>Order Date</th>
+            <th class="sticky-l" style="width:34px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
+            <th class="sticky-l2">Sr</th>
+            <th class="sticky-l3">Job #</th>
             <th>Inbound Date</th>
-            <th>CN Tracking</th>
+            <th>Sales</th>
+            <th>Customer</th>
+            <th>Phone</th>
+            <th>Mark</th>
+            <th>Goods</th>
+            <th>CN (China Tracking)</th>
             <th>Warehouse</th>
             <th>Container #</th>
             <th>ETA</th>
-            <th class="text-end">Transit Days</th>
             <th>Status</th>
-            <th>Customer Name</th>
-            <th>Number</th>
-            <th>Goods</th>
-            <th class="text-end">Qty</th>
-            <th class="text-end">CTN</th>
-            <th class="text-end">Gross Weight</th>
-            <th class="text-end">CBM</th>
-            <th>Costing Team</th>
+            <th>CTNS</th>
+            <th>G.W (KG)</th>
+            <th>CBM</th>
             <th>Charge Unit</th>
-            <th class="text-end">Charge</th>
-            <th class="text-end">Total Amount</th>
-            <th style="width:150px;">Actions</th>
+            <th class="hl">Rate</th>
+            <th class="hl">Bill</th>
+            <th class="money">Cost Rate</th>
+            <th class="money">Total Cost</th>
+            <th class="money">Profit</th>
+            <th class="money">Payment</th>
+            <th class="sticky-r" style="padding:9px 6px;"></th>
         </tr>
     </thead>
     <tbody>
 @forelse($orders as $order)
 @php
-$seaStatus = $order->sea_status ?? 'pending';
+$items      = $order->items;
+$seaStatus  = $order->sea_status ?? 'pending';
 $resolvedStatus = \App\Http\Controllers\TrackingApiController::resolveSeaStatusKey($order);
-$sc = \App\Http\Controllers\TrackingApiController::seaStatusColor($resolvedStatus);
-$nextSt = \App\Http\Controllers\SeaOrderController::nextSeaStatus($seaStatus);
-$nextLabel = $nextSt ? \App\Http\Controllers\TrackingApiController::seaStatusLabel($nextSt) : null;
-$firstItem = $order->items->first();
-$totalItems = $order->items->count();
-$inboundDt = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) : null;
-$daysInTransit = $inboundDt ? (int) $inboundDt->diffInDays(now()) : null;
-$loadingStartedAt = $order->history->where('new_status','loading')->sortBy('created_at')->first();
-$daysSinceLoading = $loadingStartedAt ? (int) \Carbon\Carbon::parse($loadingStartedAt->created_at)->diffInDays(now()) : null;
-$totalQty = $order->items->sum('quantity');
-$totalCtn = $order->items->sum('cartons');
+$sc         = \App\Http\Controllers\TrackingApiController::seaStatusColor($resolvedStatus);
+$cnList     = $items->pluck('china_tracking_number')->filter()->flatMap(fn($c) => preg_split('/\s*,\s*/', $c))->filter()->unique()->values();
+$goods      = $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join("\n");
+$ctns       = (int) ($items->sum('cartons') ?: $order->total_pieces ?: $items->sum('quantity'));
+$gw         = (float) $order->total_weight_kg;
+$cbm        = (float) $order->total_cbm;
+$unit       = $order->charge_unit ?? 'kg';
+$pieces     = (float) ($order->total_pieces ?: $items->sum('quantity'));
+$basis      = match($unit) { 'cbm' => $cbm, 'piece' => $pieces, 'all_in' => 1.0, default => $gw };
+$rate       = (float) $order->charge_rate;
+$bill       = (float) $order->total_amount ?: round($basis * $rate, 2);
+$costRate   = (float) $order->cost_rate;
+$totalCost  = $costRate > 0 ? round($basis * $costRate, 2) : null;
+$profit     = ($totalCost !== null && $bill > 0)
+                ? $bill - $totalCost
+                : (((float) $order->profit_amount || (float) $order->loss_amount) ? (float) $order->profit_amount - (float) $order->loss_amount : null);
+$inv        = $order->invoice;
+$received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
+$balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
+$payState   = $bill <= 0 ? null : ($balance <= 0.5 ? 'paid' : ($received > 0 ? 'partial' : 'unpaid'));
+$salesName  = $order->assignedTo?->name;
+[$sBg, $sFg] = $salesColor($salesName);
+$inboundDt  = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) : null;
+$sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['cbm'] += $cbm; $sum['bill'] += $bill;
+$sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit;
 $seaEditMeta = [
     'id' => $order->id,
     'order_number' => $order->order_number,
@@ -177,57 +231,36 @@ $seaEditMeta = [
             data-packing="{{ $order->packing_list_path ? '1' : '' }}"
             data-charge-rate="{{ $order->charge_rate ?? 0 }}"
             data-charge-unit="{{ $order->charge_unit ?? 'kg' }}"
-            data-items='@json($order->items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
-            <td><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
-            <td>
-                <a href="{{ route('sea.show', $order) }}" class="order-num">{{ $order->order_number }}</a>
+            data-items='@json($items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
+            <td class="sticky-l"><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
+            <td class="sticky-l2" style="color:#94a3b8;font-weight:600;">{{ ($orders->firstItem() ?? 1) + $loop->index }}</td>
+            <td class="sticky-l3 l">
+                <span title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:{{ $sc }};margin-right:4px;vertical-align:middle;"></span><a href="{{ route('sea.show', $order) }}" class="job">{{ $order->order_number }}</a>
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
-                @if($order->payment_received)<span class="mini-badge" style="background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-check-circle-fill"></i></span>@endif
-                @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub-code">CPLE: {{ $order->cple_tracking_number }}</div>@endif
+                @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td>{{ $order->assignedTo->name ?? '—' }}</td>
-            <td>{{ $order->created_at->format('d M Y') }}</td>
-            <td>{{ $inboundDt ? $inboundDt->format('d M Y') : '—' }}</td>
-            <td>
-                @if($cnTr = $firstItem->china_tracking_number ?? null)
-                <code class="track-code" style="background:rgba(16,185,129,.08);color:#10b981;">{{ $cnTr }}</code>
-                @else
-                <span class="track-more">—</span>
-                @endif
-                @if($totalItems > 1)<div class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</div>@endif
-            </td>
-            <td>{{ $order->origin_city ?? '—' }}</td>
-            <td>
-                @if($order->container_number)
-                <code class="track-code" style="background:rgba(99,102,241,.1);color:#6366f1;"><i class="bi bi-box2-fill"></i> {{ $order->container_number }}</code>
-                @if($order->vessel_name)<div class="track-more">{{ $order->vessel_name }}</div>@endif
-                @else
-                <span class="track-more">—</span>
-                @endif
-            </td>
-            <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '—' }}</td>
-            <td class="text-end">{{ $daysInTransit !== null ? $daysInTransit.'d' : '—' }}</td>
-            <td>
-                <span class="status-text" style="color:{{ $sc }};"><span class="status-dot" style="background:{{ $sc }};"></span>{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}</span>
-                @if($daysSinceLoading !== null && in_array($seaStatus, ['loading','arrived','customs']))
-                <div class="track-more" style="color:#6366f1;"><i class="bi bi-ship"></i> {{ $daysSinceLoading }}d since loading</div>
-                @endif
-            </td>
-            <td>{{ $order->customer->name ?? 'Deleted Customer' }}</td>
-            <td>{{ $order->customer->mobile ?? '—' }}</td>
-            <td>
-                {{ $firstItem->product_name ?? '—' }}
-                @if($totalItems > 1)<div class="track-more">+{{ $totalItems-1 }} more item{{ $totalItems-1>1?'s':'' }}</div>@endif
-            </td>
-            <td class="text-end">{{ $totalQty > 0 ? $totalQty : '—' }}</td>
-            <td class="text-end">{{ $totalCtn > 0 ? $totalCtn : '—' }}</td>
-            <td class="text-end">{{ $order->total_weight_kg > 0 ? number_format($order->total_weight_kg,2).' kg' : '—' }}</td>
-            <td class="text-end">{{ $order->total_cbm > 0 ? number_format($order->total_cbm,3) : '—' }}</td>
-            <td>{{ $order->costing_team ?? '—' }}</td>
-            <td>{{ $chargeUnitLabels[$order->charge_unit] ?? ($order->charge_unit ?? '—') }}</td>
-            <td class="text-end">{{ $order->charge_rate > 0 ? 'PKR '.number_format($order->charge_rate,2) : '—' }}</td>
-            <td class="text-end" style="font-weight:700;color:{{ $order->total_amount>0?'#ff8300':'#cbd5e1' }};">{{ $order->total_amount > 0 ? 'PKR '.number_format($order->total_amount) : '—' }}</td>
-            <td>
+            <td>{{ ($inboundDt ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
+            <td>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
+            <td class="l">{{ $order->customer->name ?? 'Deleted Customer' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif</td>
+            <td>{{ $order->customer->mobile ?? '' }}</td>
+            <td>{{ $order->customer_reference }}</td>
+            <td class="multi">{!! nl2br(e($goods)) !!}</td>
+            <td class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
+            <td>{{ $order->origin_city }}</td>
+            <td>@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
+            <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d-M-Y') : '' }}</td>
+            <td><span style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}</span></td>
+            <td>{{ $ctns ?: '' }}</td>
+            <td class="r">{{ $fmt($gw, 2) }}</td>
+            <td class="r">{{ $fmt($cbm, 3) }}</td>
+            <td>{{ $chargeUnitLabels[$unit] ?? $unit }}</td>
+            <td class="r">{{ $fmt($rate, 2) }}</td>
+            <td class="r fw-600">{{ $fmt($bill) }}</td>
+            <td class="r">{{ $fmt($costRate, 2) }}</td>
+            <td class="r">{{ $fmt($totalCost) }}</td>
+            <td class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
+            <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
+            <td class="sticky-r">
                 <div class="row-actions">
                     <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
                     <button type="button" class="icon-btn" title="Edit" onclick="openEditSeaModal({!! htmlspecialchars(json_encode($seaEditMeta), ENT_QUOTES) !!})"><i class="bi bi-pencil"></i></button>
@@ -240,7 +273,7 @@ $seaEditMeta = [
         </tr>
 @empty
         <tr>
-            <td colspan="23">
+            <td colspan="25">
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>
@@ -250,16 +283,36 @@ $seaEditMeta = [
         </tr>
 @endforelse
     </tbody>
+    @if($orders->count())
+    <tfoot>
+        <tr>
+            <td class="sticky-l"></td>
+            <td class="sticky-l2"></td>
+            <td class="sticky-l3" style="text-align:left;">Page total</td>
+            <td colspan="11"></td>
+            <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
+            <td>{{ number_format($sum['gw'], 2) }}</td>
+            <td>{{ number_format($sum['cbm'], 3) }}</td>
+            <td></td>
+            <td></td>
+            <td>{{ number_format($sum['bill']) }}</td>
+            <td></td>
+            <td>{{ number_format($sum['cost']) }}</td>
+            <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
+            <td></td>
+            <td class="sticky-r"></td>
+        </tr>
+    </tfoot>
+    @endif
 </table>
 </div>
-</div>
+</div>{{-- /.oa-card --}}
 
-<div class="sea-fixed-bottom">
 <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
-    <div style="font-size:.78rem;color:#94a3b8;">Total {{ $orders->total() }} sea orders</div>
+    <div style="font-size:.78rem;color:#94a3b8;">Showing {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} sea orders</div>
     @if($orders->hasPages())
     {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
     @endif
 </div>
-</div>
-</div>
+
+</div>{{-- /#seaResults --}}

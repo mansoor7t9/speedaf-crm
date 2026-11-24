@@ -123,6 +123,8 @@ class TrackingApiController extends Controller
     {
         Order::ensureCpleColumn();
         Order::ensureContainerDispatchColumns();
+        Order::ensureSelfReceiveColumns();
+        \App\Services\TcsTrackingService::ensureColumns();
 
         $number = strtoupper(trim($number));
 
@@ -158,8 +160,21 @@ class TrackingApiController extends Controller
             \Illuminate\Support\Facades\Log::warning('Live Speedaf refresh failed', ['order' => $order->id, 'error' => $e->getMessage()]);
         }
 
+        // Last mile: TCS says delivered -> the customer sees Delivered straight away.
+        try {
+            app(\App\Services\TcsTrackingService::class)->refreshIfStale($order, 10);
+            $order = $order->fresh(['customer']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Live TCS refresh failed', ['order' => $order->id, 'error' => $e->getMessage()]);
+        }
+
         $isSea = $order->shipment_type === 'sea';
         $steps = $isSea ? self::SEA_STEPS : self::AIR_STEPS;
+        // Self pickup (customer collected it from our warehouse): there is no last-mile courier step.
+        $selfPickup = (bool) ($order->self_received ?? false);
+        if ($selfPickup) {
+            unset($steps[$isSea ? 'last_mile' : 'departed_for_tcs']);
+        }
         $keys  = array_keys($steps);
         $notYetVisible = false;
         $currentIdx = false;
@@ -183,6 +198,10 @@ class TrackingApiController extends Controller
 
         if ($currentIdx === false) {
             $currentIdx = array_search($currentKey, $keys, true);
+            if ($currentIdx === false && $selfPickup) {   // e.g. stale last_mile key: jump to the delivered step
+                $currentKey = 'delivered';
+                $currentIdx = array_search('delivered', $keys, true);
+            }
             if ($currentIdx === false) {
                 $currentIdx = 0;
                 $currentKey = $keys[0];
@@ -241,9 +260,13 @@ class TrackingApiController extends Controller
             'found'                 => true,
             'tracking_number'       => $order->cple_tracking_number,
             // Latest scan text (Speedaf's own wording, never their name or number)
-            'last_update'           => ($order->speedaf_last_event && stripos($order->speedaf_last_event, 'speedaf') === false)
-                                        ? ['message' => $order->speedaf_last_event, 'time' => $order->speedaf_last_event_at]
-                                        : null,
+            'last_update'           => ($currentKey === 'departed_for_tcs' && ($order->tcs_last_event ?? null))
+                                        ? ['message' => $order->tcs_last_event, 'time' => $order->tcs_last_event_at]
+                                        : (($order->speedaf_last_event && stripos($order->speedaf_last_event, 'speedaf') === false)
+                                            ? ['message' => $order->speedaf_last_event, 'time' => $order->speedaf_last_event_at]
+                                            : null),
+            'delivery_method'       => $selfPickup ? 'self_pickup' : ($currentKey === 'delivered' ? 'courier' : null),
+            'received_by'           => ($currentKey === 'delivered' && $order->received_name) ? $order->received_name : null,
             'shipment_type'         => $order->shipment_type,
             'origin'                => $originLabel,
             'destination'           => $destinationLabel,

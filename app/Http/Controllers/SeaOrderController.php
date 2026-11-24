@@ -60,7 +60,7 @@ class SeaOrderController extends Controller
         Order::ensureContainerDispatchColumns();
 
         $user  = auth()->user();
-        $query = Order::with(['customer','items','assignedTo','branch'])
+        $query = Order::with(['customer','items','assignedTo','branch','invoice'])
             ->where('shipment_type','sea')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) =>
@@ -102,13 +102,17 @@ class SeaOrderController extends Controller
                 ->pluck('id');
             $query->whereIn('id', $matchingIds);
         }
+        if ($f = $request->get('date_from')) $query->whereDate('created_at', '>=', $f);
+        if ($f = $request->get('date_to'))   $query->whereDate('created_at', '<=', $f);
         if ($f = $request->get('container_number')) $query->where('container_number', $f);
         if ($f = $request->get('vessel_name'))     $query->where('vessel_name', $f);
         if ($f = $request->get('employee_id')) {
             $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
         }
 
-        $orders = $query->latest()->paginate(20);
+        $perPage = (int) $request->get('per_page', 20);
+        $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
+        $orders = $query->latest()->paginate($perPage)->withQueryString();
 
         // Stats — tab counts keyed by the same customer-facing flow keys used
         // for filtering/display, computed once from a lightweight column set.

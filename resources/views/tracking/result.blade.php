@@ -113,6 +113,10 @@
             ['delivered','Delivered'],
         ];
         $currentStep = $order->status_step;
+        if (!empty($order->self_received)) {   // self pickup: no Last Mile step
+            $steps = array_values(array_filter($steps, fn($x) => $x[0] !== 'departed_for_tcs'));
+            if ($order->status === 'delivered') $currentStep = count($steps);
+        }
         @endphp
         <div class="status-steps">
         @foreach($steps as $i => [$key,$label])
@@ -323,7 +327,8 @@
                 ['Type',      strtoupper($order->shipment_type).' Cargo'],
                 ['Speedaf #', $order->speedaf_tracking_number ?? '—'],
                 ['TCS #',     $order->tcs_tracking_number ?? '—'],
-                ['Courier',   $order->local_courier ?? '—'],
+                ['Courier',   !empty($order->self_received) ? 'Self Pickup' : ($order->local_courier ?? '—')],
+                ['Received by', $order->status === 'delivered' ? (trim(($order->received_name ?? '') . ($order->received_number ? ' · ' . $order->received_number : '')) ?: '—') : '—'],
                 ['Inbound',   $order->inbound_date?->format('d M Y') ?? $order->china_received_date?->format('d M Y') ?? '—'],
                 ['Invoice',   $order->invoice_id ? 'Generated' : 'Pending'],
             ] as [$l,$v])

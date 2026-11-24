@@ -663,4 +663,152 @@ CSV;
         $this->assertSame(1, Order::where('order_number', 'LF260003')->count());
         $this->assertSame('LF260003', Order::where('order_number', 'LF260003')->first()->sheet_job_no);
     }
+
+    // ---- Last mile: TCS only, Self Pickup, TCS auto-tracking ----
+
+    private function tcsJson(string $cn, bool $delivered): array
+    {
+        $checks = [['consignmentno' => $cn, 'datetime' => 'Friday Nov 06, 2026 19:13', 'recievedby' => null, 'status' => 'Out For Delivery']];
+        $deliv = [];
+        if ($delivered) {
+            $checks[] = ['consignmentno' => $cn, 'datetime' => 'Saturday Nov 07, 2026 18:02', 'recievedby' => 'ALI RAZA', 'status' => 'Shipment Delivered'];
+            $deliv[]  = ['consignmentno' => $cn, 'station' => 'LAHORE', 'datetime' => 'Saturday Nov 07, 2026 18:02', 'recievedby' => 'ALI RAZA', 'status' => 'Delivered', 'code' => 'OK'];
+        }
+        return ['isSuccess' => true, 'responseData' => [
+            'shipmentinfo' => [['consignmentno' => $cn, 'referenceno' => 'x'], ['consignmentno' => '999999999', 'referenceno' => $cn]],
+            'checkpoints'  => array_merge($checks, [['consignmentno' => '999999999', 'datetime' => 'Saturday Nov 07, 2026 18:02', 'recievedby' => 'SOMEONE ELSE', 'status' => 'Shipment Delivered']]),
+            'deliveryinfo' => $deliv,
+        ]];
+    }
+
+    private function lastMileOrder(string $status = 'payment_received'): Order
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::where('sheet_job_no', 'LF260003')->first();
+        $o->update(['status' => $status]);
+        return $o->fresh();
+    }
+
+    public function test_last_mile_is_tcs_only_and_needs_a_consignment_number(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = $this->lastMileOrder();
+        $this->actingAs($admin)->patchJson(route('orders.status', $o), ['status' => 'departed_for_tcs', 'tcs_tracking_number' => ' '])->assertStatus(422);
+        $this->actingAs($admin)->patchJson(route('orders.status', $o), ['status' => 'departed_for_tcs', 'tcs_tracking_number' => '173019408352', 'local_courier' => 'Leopards'])->assertOk();
+        $o->refresh();
+        $this->assertSame('departed_for_tcs', $o->status);
+        $this->assertSame('TCS', $o->local_courier);   // whatever was sent, Last Mile is TCS
+        $this->assertSame('173019408352', $o->tcs_tracking_number);
+    }
+
+    public function test_self_pickup_goes_straight_to_delivered_with_receiver_details(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = $this->lastMileOrder();
+        // number is required for a self pickup
+        $this->actingAs($admin)->patchJson(route('orders.status', $o), ['status' => 'delivered', 'self_received' => 1, 'received_name' => 'Ahmed Khan'])->assertStatus(422);
+        $this->actingAs($admin)->patchJson(route('orders.status', $o), ['status' => 'delivered', 'self_received' => 1, 'received_name' => 'Ahmed Khan', 'received_number' => '03001234567', 'delivery_date' => '2026-11-24'])->assertOk();
+        $o->refresh();
+        $this->assertSame('delivered', $o->status);
+        $this->assertTrue((bool) $o->self_received);
+        $this->assertSame('Ahmed Khan', $o->received_name);
+        $this->assertSame('03001234567', $o->received_number);
+        // never passed through Last Mile
+        $this->assertSame(0, \App\Models\OrderHistory::where('order_id', $o->id)->where('new_status', 'departed_for_tcs')->count());
+
+        $page = $this->actingAs($admin)->get(route('orders.show', $o))->assertOk();
+        $page->assertSee('Self Pickup by', false)->assertSee('Ahmed Khan', false)->assertSee('03001234567', false);
+    }
+
+    public function test_public_tracking_hides_last_mile_for_self_pickup_and_shows_receiver(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = $this->lastMileOrder();
+        Order::ensureCpleColumn();
+        $o->update(['cple_tracking_number' => 'PK2026TEST1']);
+        $this->actingAs($admin)->patchJson(route('orders.status', $o), ['status' => 'delivered', 'self_received' => 1, 'received_name' => 'Ahmed Khan', 'received_number' => '0300'])->assertOk();
+
+        $j = $this->getJson('/api/track/PK2026TEST1')->assertOk()->json();
+        $keys = array_column($j['steps'], 'key');
+        $this->assertNotContains('departed_for_tcs', $keys);
+        $this->assertSame('delivered', $j['current_status']);
+        $this->assertSame('Ahmed Khan', $j['received_by']);
+        $this->assertSame('self_pickup', $j['delivery_method']);
+    }
+
+    public function test_tcs_parser_matches_only_the_exact_consignment(): void
+    {
+        $r = \App\Services\TcsTrackingService::parse($this->tcsJson('173019408352', true), '173019408352');
+        $this->assertTrue($r['found']);
+        $this->assertTrue($r['delivered']);
+        $this->assertSame('ALI RAZA', $r['received_by']);
+        $this->assertSame('2026-11-07', $r['delivered_at']->toDateString());
+        $this->assertCount(3, $r['events']);   // the other consignment's row is ignored
+
+        $r = \App\Services\TcsTrackingService::parse($this->tcsJson('173019408352', false), '173019408352');
+        $this->assertTrue($r['found']);
+        $this->assertFalse($r['delivered']);
+        $this->assertSame('Out For Delivery', $r['last_message']);
+
+        $r = \App\Services\TcsTrackingService::parse($this->tcsJson('173019408352', true), '111');
+        $this->assertFalse($r['found']);
+    }
+
+    public function test_tcs_sync_marks_delivered_only_when_tcs_delivers(): void
+    {
+        $o = $this->lastMileOrder('departed_for_tcs');
+        $o->update(['tcs_tracking_number' => '173019408352', 'local_courier' => 'TCS']);
+
+        $delivered = false;
+        \Illuminate\Support\Facades\Http::fake(['www.tcsexpress.com/*' => function () use (&$delivered) {
+            return \Illuminate\Support\Facades\Http::response($this->tcsJson('173019408352', $delivered), 200);
+        }]);
+        $this->artisan('shipments:sync-status')->assertSuccessful();
+        $this->assertSame('departed_for_tcs', $o->fresh()->status);
+        $this->assertSame('Out For Delivery', $o->fresh()->tcs_last_event);
+
+        $delivered = true;
+        $this->artisan('shipments:sync-status')->assertSuccessful();
+        $o->refresh();
+        $this->assertSame('delivered', $o->status);
+        $this->assertSame('ALI RAZA', $o->received_name);
+        $this->assertFalse((bool) $o->self_received);
+        $this->assertSame('2026-11-07', substr((string) $o->getRawOriginal('delivery_date'), 0, 10));
+        $this->assertSame(1, \App\Models\OrderHistory::where('order_id', $o->id)->where('new_status', 'delivered')->count());
+    }
+
+    public function test_tcs_unreachable_leaves_the_order_alone(): void
+    {
+        $o = $this->lastMileOrder('departed_for_tcs');
+        $o->update(['tcs_tracking_number' => '173019408352', 'local_courier' => 'TCS']);
+        \Illuminate\Support\Facades\Http::fake(['www.tcsexpress.com/*' => \Illuminate\Support\Facades\Http::response('boom', 500)]);
+        $this->artisan('shipments:sync-status')->assertSuccessful();
+        $this->assertSame('departed_for_tcs', $o->fresh()->status);
+    }
+
+    // ---- Sea orders page: same sheet-style table as Air ----
+
+    public function test_sea_orders_page_uses_the_sheet_table_with_totals_profit_and_bulk_delete(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        Order::ensureContainerDispatchColumns();
+        Order::ensureChargeUnitColumn();
+        $c = Customer::forceCreate(['name' => 'Sea Client', 'mobile' => '0311111111']);
+        $a = Order::forceCreate(['order_number' => 'PKS2026001', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
+            'branch_id' => 3, 'charge_unit' => 'cbm', 'charge_rate' => 20000, 'cost_rate' => 15000, 'total_cbm' => 2, 'total_weight_kg' => 500, 'total_amount' => 40000, 'assigned_to' => 2]);
+        $b = Order::forceCreate(['order_number' => 'PKS2026002', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
+            'branch_id' => 3, 'charge_unit' => 'kg', 'charge_rate' => 100, 'total_weight_kg' => 100, 'total_amount' => 10000]);
+
+        $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
+        $page->assertSee('sheet-table', false)->assertSee('PKS2026001', false)->assertSee('Page total', false)
+            ->assertSee('Ticked orders delete karo', false)->assertSee('Rows per page', false);
+        // profit = bill 40,000 - (2 cbm x 15,000) = 10,000
+        $page->assertSee('10,000', false);
+
+        $this->actingAs($admin)->get(route('sea.index') . '?per_page=10&date_from=2000-01-01', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('PKS2026002', false);
+        $this->actingAs($admin)->get(route('sea.index') . '?date_from=2999-01-01')->assertOk()->assertDontSee('PKS2026001', false);
+
+        $this->actingAs($admin)->post(route('orders.bulk-delete'), ['ids' => [$a->id, $b->id]])->assertSessionHas('success');
+        $this->assertSame(0, Order::where('shipment_type', 'sea')->count());
+    }
 }

@@ -207,6 +207,29 @@ class TcsTrackingService
         $this->refresh(collect([$order]));
     }
 
+
+    /**
+     * Page-load safety net (no cron needed): check Last Mile orders whose TCS lookup is older than $minutes.
+     * tcs_checked_at is stamped BEFORE asking TCS, so an unreachable TCS only costs one short attempt per window.
+     *
+     * @return int number of orders that became Delivered
+     */
+    public function refreshStale(int $max = 8, int $minutes = 10): int
+    {
+        self::ensureColumns();
+        try {
+            $orders = self::activeQuery()
+                ->where(fn ($q) => $q->whereNull('tcs_checked_at')->orWhere('tcs_checked_at', '<', now()->subMinutes($minutes)))
+                ->orderBy('tcs_checked_at')->limit($max)->get();
+        } catch (\Throwable $e) {
+            return 0;
+        }
+        if ($orders->isEmpty()) return 0;
+        DB::table('orders')->whereIn('id', $orders->pluck('id'))->update(['tcs_checked_at' => now()]);
+        $this->setTimeouts(5, 0);
+        return $this->refresh($orders)['delivered'];
+    }
+
     /** @return 'delivered'|'same'|'unreachable' */
     public function apply(Order $order, ?array $r, bool $dryRun = false): string
     {

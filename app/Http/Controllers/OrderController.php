@@ -18,6 +18,7 @@ class OrderController extends Controller
     {
         Order::ensureCpleColumn();
         Order::ensureNewOrderColumns();
+        try { app(\App\Services\TcsTrackingService::class)->refreshStale(); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('TCS refresh on orders page failed: '.$e->getMessage()); }
         $user  = auth()->user();
         $query = Order::with(['customer', 'items', 'assignedTo', 'branch', 'invoice'])->where('shipment_type','air');
 

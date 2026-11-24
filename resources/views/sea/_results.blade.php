@@ -60,6 +60,18 @@
             </select>
         </div>
         @endif
+        <div class="filter-field">
+            <label>Quick</label>
+            <div class="quick-dates">
+        @foreach([
+            ['Today',now()->format('Y-m-d'),now()->format('Y-m-d')],
+            ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
+            ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
+        ] as [$lbl,$from,$to])
+        <a href="{{ route('sea.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ request('date_from')===$from && request('date_to')===$to ? 'active' : '' }}">{{ $lbl }}</a>
+        @endforeach
+            </div>
+        </div>
         <div class="filter-field filter-actions">
             <label>&nbsp;</label>
             <div class="d-flex gap-2">
@@ -79,15 +91,6 @@
             </div>
         </div>
     </form>
-    <div class="quick-dates">
-        @foreach([
-            ['Today',now()->format('Y-m-d'),now()->format('Y-m-d')],
-            ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
-            ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
-        ] as [$lbl,$from,$to])
-        <a href="{{ route('sea.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ request('date_from')===$from && request('date_to')===$to ? 'active' : '' }}">{{ $lbl }}</a>
-        @endforeach
-    </div>
 </div>
 
 {{-- Unified pipeline + sheet-style table card (same as By Air Orders) --}}
@@ -123,6 +126,9 @@
     </div>
 
     <div class="oa-toolbar">
+        @if(auth()->user()->isAdmin())
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Ticked orders delete karo</button>
+        @else<span></span>@endif
         <div class="oa-perpage">
             Rows per page
             <select class="oa-perpage-select">
@@ -144,9 +150,6 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
 
 @if(auth()->user()->isAdmin())
 <form id="bulkDelForm" method="POST" action="{{ route('orders.bulk-delete') }}" style="display:none">@csrf</form>
-<div style="margin:0 0 8px;padding:0 12px;">
-    <button type="button" class="btn btn-sm btn-outline-danger" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Ticked orders delete karo</button>
-</div>
 @endif
 
 <div class="sheet-wrap">

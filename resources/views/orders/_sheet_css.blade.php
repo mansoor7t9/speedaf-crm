@@ -1,5 +1,9 @@
 @once
 <style>
+.filter-form .quick-dates { margin:0; padding:0; border:0; height:34px; align-items:center; }
+.filter-form { padding:12px 16px !important; }
+.filter-form .quick-date-btn { padding:6px 12px; }
+.oa-toolbar { justify-content:space-between !important; padding:7px 16px !important; }
 /* Sheet-style Air Orders table (same look as the KX Ships "Air" sheet) */
 .sheet-wrap { overflow:auto; height:calc(100vh - 330px); min-height:260px; border-top:1px solid #e2e8f0; }   /* exact height is set by sheetFit() */
 .sheet-table { border-collapse:separate; border-spacing:0; font-size:.76rem; width:max-content; min-width:100%; }

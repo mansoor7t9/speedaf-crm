@@ -186,12 +186,10 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
     <thead>
         <tr>
             <th class="sticky-l" style="width:34px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
-            <th class="sticky-l2">Sr</th>
             <th class="sticky-l3">Job #</th>
             <th>Inbound Date</th>
             <th>Sales</th>
             <th>Customer</th>
-            <th>Phone</th>
             <th>Mark</th>
             <th>Goods</th>
             <th>CN (China Tracking)</th>
@@ -251,7 +249,6 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             data-ship-type="{{ $order->shipment_type }}"
             data-items='@json($items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
             <td class="sticky-l"><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
-            <td class="sticky-l2" style="color:#94a3b8;font-weight:600;">{{ ($orders->firstItem() ?? 1) + $loop->index }}</td>
             <td class="sticky-l3 l">
                 <span title="{{ $statusLabelsShort[$order->status] ?? $order->status_label }}" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:{{ $sColor }};margin-right:4px;vertical-align:middle;"></span><a href="{{ route('orders.show', $order) }}" class="job">{{ $order->sheet_job_no ?: $order->order_number }}</a>
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
@@ -259,8 +256,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             </td>
             <td>{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
             <td>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
-            <td class="l">{{ $order->customer->name ?? '' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif</td>
-            <td>{{ $order->customer->mobile ?? '' }}</td>
+            <td class="l">{{ $order->customer->name ?? '' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif @if(!empty($order->customer->mobile))<div class="sub">{{ $order->customer->mobile }}</div>@endif</td>
             <td>{{ $order->customer_reference }}</td>
             <td class="multi">{!! nl2br(e($goods)) !!}</td>
             <td class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
@@ -300,7 +296,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
         </tr>
 @empty
         <tr>
-            <td colspan="23">
+            <td colspan="21">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
@@ -314,9 +310,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
     <tfoot>
         <tr>
             <td class="sticky-l"></td>
-            <td class="sticky-l2"></td>
             <td class="sticky-l3" style="text-align:left;">Page total</td>
-            <td colspan="8"></td>
+            <td colspan="7"></td>
             <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
             <td>{{ number_format($sum['gw'], 2) }}</td>
             <td></td>

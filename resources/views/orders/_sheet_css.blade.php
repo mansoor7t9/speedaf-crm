@@ -1,7 +1,7 @@
 @once
 <style>
 /* Sheet-style Air Orders table (same look as the KX Ships "Air" sheet) */
-.sheet-wrap { overflow:auto; max-height:72vh; border-top:1px solid #e2e8f0; }
+.sheet-wrap { overflow:auto; height:calc(100vh - 330px); min-height:260px; border-top:1px solid #e2e8f0; }   /* exact height is set by sheetFit() */
 .sheet-table { border-collapse:separate; border-spacing:0; font-size:.76rem; width:max-content; min-width:100%; }
 .sheet-table thead th {
     position:sticky; top:0; z-index:3; background:#0f2a4a; color:#fff; font-weight:600; font-size:.68rem;
@@ -17,11 +17,12 @@
 .sheet-table tbody tr:nth-child(even) td { background:#fafbfc; }
 .sheet-table tbody tr:hover td { background:#fff7ed; }
 .sheet-table td.l { text-align:left; }
+.sheet-table td[colspan] .crm-table-empty { position:sticky; left:0; width:min(100%, 70vw); margin:0 auto; }
 .sheet-table td.r { text-align:right; font-variant-numeric:tabular-nums; }
 .sheet-table td.multi { white-space:normal; min-width:150px; max-width:220px; line-height:1.35; }
 .sheet-table .sticky-l { position:sticky; left:0; z-index:2; width:34px; min-width:34px; max-width:34px; padding-left:0; padding-right:0; }
 .sheet-table .sticky-l2 { position:sticky; left:34px; z-index:2; width:44px; min-width:44px; max-width:44px; padding-left:4px; padding-right:4px; }
-.sheet-table .sticky-l3 { position:sticky; left:78px; z-index:2; box-shadow:2px 0 0 #e2e8f0; }
+.sheet-table .sticky-l3 { position:sticky; left:34px; z-index:2; box-shadow:2px 0 0 #e2e8f0; }
 .sheet-table thead .sticky-l, .sheet-table thead .sticky-l2, .sheet-table thead .sticky-l3 { z-index:4; }
 .sheet-table .sticky-r { position:sticky; right:0; z-index:2; box-shadow:-2px 0 0 #e2e8f0; }
 .sheet-table thead .sticky-r { z-index:4; }

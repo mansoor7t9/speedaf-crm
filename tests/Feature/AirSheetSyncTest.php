@@ -801,7 +801,9 @@ CSV;
 
         $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
         $page->assertSee('sheet-table', false)->assertSee('PKS2026001', false)->assertSee('Page total', false)
-            ->assertSee('Ticked orders delete karo', false)->assertSee('Rows per page', false);
+            ->assertSee('Ticked orders delete karo', false)->assertSee('Rows per page', false)
+            ->assertSee('sheetFit', false)->assertDontSee('<th>Phone</th>', false)->assertDontSee('<th class="sticky-l2">Sr</th>', false)
+            ->assertSee('0311111111', false);   // phone now sits under the customer name
         // profit = bill 40,000 - (2 cbm x 15,000) = 10,000
         $page->assertSee('10,000', false);
 

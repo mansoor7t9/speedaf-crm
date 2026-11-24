@@ -116,6 +116,7 @@
 
 {{-- Filters --}}
 @include('sea._results')
+@include('orders._sheet_fit')
 
 <script>
 // Exposed globally (not wrapped in an IIFE) so seaAjaxNav() can re-run it

@@ -146,6 +146,7 @@ input[type=number] { -moz-appearance:textfield; }
 </style>
 
 @include('orders._results')
+@include('orders._sheet_fit')
 
 {{-- Inbound Modal --}}
 <div class="modal fade" id="inboundModal" tabindex="-1">

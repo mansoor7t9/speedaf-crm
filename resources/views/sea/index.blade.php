@@ -13,6 +13,18 @@
 .filter-field .form-select { height:34px;font-size:.78rem;border-radius:8px;width:100%; }
 .filter-actions { display:flex;gap:8px; }
 
+.quick-dates { display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border); }
+.quick-date-btn { padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:#fff;color:var(--text-muted);font-size:.72rem;font-weight:700;text-decoration:none;white-space:nowrap; }
+.quick-date-btn:hover { background:var(--bg-tint);color:var(--dark); }
+.quick-date-btn.active { background:var(--primary);color:#fff;border-color:var(--primary); }
+.oa-summary-compact { display:flex; align-items:center; gap:16px; flex-shrink:0; margin-left:auto; padding-left:16px; }
+.oa-summary-compact-value { font-size:1rem; font-weight:800; color:var(--dark); line-height:1; white-space:nowrap; }
+.oa-summary-compact-label { font-size:.58rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-top:3px; white-space:nowrap; }
+.oa-summary-compact-divider { width:1px; height:24px; background:var(--border); flex-shrink:0; }
+@media (max-width:1100px){ .oa-summary-compact { display:none; } }
+.oa-toolbar { display:flex; align-items:center; justify-content:flex-end; padding:11px 20px; border-bottom:1px solid var(--border); background:var(--bg-tint); flex-wrap:wrap; gap:10px; }
+.oa-perpage { display:flex; align-items:center; gap:6px; font-size:.76rem; color:var(--text-muted); font-weight:600; }
+.oa-perpage select { height:28px; font-size:.74rem; border-radius:6px; border:1px solid var(--border); padding:0 6px; }
 /* ── Summary strip (matches By Air Orders) ─── */
 .oa-summary {
     display:flex; gap:0; margin-bottom:16px; border-radius:16px; overflow:hidden;
@@ -150,7 +162,7 @@ function seaAjaxNav(url) {
 }
 
 document.addEventListener('click', function (e) {
-    const tab = e.target.closest('#seaResults .oa-tab');
+    const tab = e.target.closest('#seaResults .oa-tab, #seaResults .quick-date-btn, #seaResults .filter-clear-btn');
     if (tab) {
         e.preventDefault();
         seaAjaxNav(tab.getAttribute('href'));
@@ -170,6 +182,15 @@ document.addEventListener('submit', function (e) {
         const params = new URLSearchParams(new FormData(form)).toString();
         const url = form.getAttribute('action') || window.location.pathname;
         seaAjaxNav(url + (params ? '?' + params : ''));
+    }
+});
+
+document.addEventListener('change', function (e) {
+    if (e.target.matches('#seaResults .oa-perpage-select')) {
+        const u = new URL(window.location.href);
+        u.searchParams.set('per_page', e.target.value);
+        u.searchParams.delete('page');
+        seaAjaxNav(u.pathname + u.search);
     }
 });
 

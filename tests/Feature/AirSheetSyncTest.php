@@ -785,4 +785,30 @@ CSV;
         $this->artisan('shipments:sync-status')->assertSuccessful();
         $this->assertSame('departed_for_tcs', $o->fresh()->status);
     }
+
+    // ---- Sea orders page: same sheet-style table as Air ----
+
+    public function test_sea_orders_page_uses_the_sheet_table_with_totals_profit_and_bulk_delete(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        Order::ensureContainerDispatchColumns();
+        Order::ensureChargeUnitColumn();
+        $c = Customer::forceCreate(['name' => 'Sea Client', 'mobile' => '0311111111']);
+        $a = Order::forceCreate(['order_number' => 'PKS2026001', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
+            'branch_id' => 3, 'charge_unit' => 'cbm', 'charge_rate' => 20000, 'cost_rate' => 15000, 'total_cbm' => 2, 'total_weight_kg' => 500, 'total_amount' => 40000, 'assigned_to' => 2]);
+        $b = Order::forceCreate(['order_number' => 'PKS2026002', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
+            'branch_id' => 3, 'charge_unit' => 'kg', 'charge_rate' => 100, 'total_weight_kg' => 100, 'total_amount' => 10000]);
+
+        $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
+        $page->assertSee('sheet-table', false)->assertSee('PKS2026001', false)->assertSee('Page total', false)
+            ->assertSee('Ticked orders delete karo', false)->assertSee('Rows per page', false);
+        // profit = bill 40,000 - (2 cbm x 15,000) = 10,000
+        $page->assertSee('10,000', false);
+
+        $this->actingAs($admin)->get(route('sea.index') . '?per_page=10&date_from=2000-01-01', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertSee('PKS2026002', false);
+        $this->actingAs($admin)->get(route('sea.index') . '?date_from=2999-01-01')->assertOk()->assertDontSee('PKS2026001', false);
+
+        $this->actingAs($admin)->post(route('orders.bulk-delete'), ['ids' => [$a->id, $b->id]])->assertSessionHas('success');
+        $this->assertSame(0, Order::where('shipment_type', 'sea')->count());
+    }
 }

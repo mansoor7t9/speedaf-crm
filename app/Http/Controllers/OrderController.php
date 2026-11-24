@@ -531,12 +531,16 @@ public function show(Order $order)
         $newStatus = $request->status;
         $old       = $order->status;
 
-        // Delivered now always requires who received it + the actual delivery date
+        // Delivered always requires who received it. Self pickup (customer collected it from our
+        // Karachi warehouse, no courier) also needs the receiver's phone number.
+        $selfPickup = $newStatus === 'delivered' && filter_var($request->input('self_received'), FILTER_VALIDATE_BOOLEAN);
         if ($newStatus === 'delivered') {
             $request->validate([
-                'received_name' => 'required|string|max:120',
+                'received_name'   => 'required|string|max:120',
+                'received_number' => ($selfPickup ? 'required' : 'nullable') . '|string|max:40',
             ], [
-                'received_name.required' => 'Jis ne shipment receive ki uska naam likhna zaroori hai.',
+                'received_name.required'   => 'Jis ne shipment receive ki uska naam likhna zaroori hai.',
+                'received_number.required' => 'Self pickup mein receive karne wale ka number likhna zaroori hai.',
             ]);
             \App\Models\Order::ensureSelfReceiveColumns();
         }
@@ -544,7 +548,13 @@ public function show(Order $order)
         $updateData = ['status' => $newStatus];
 
         if ($newStatus === 'delivered') {
-            $updateData['received_name'] = $request->received_name;
+            $updateData['received_name']   = trim($request->received_name);
+            $updateData['received_number'] = $request->filled('received_number') ? trim($request->received_number) : null;
+            $updateData['self_received']   = $selfPickup;
+            if ($selfPickup) {
+                $updateData['local_courier'] = null;
+                $updateData['tcs_tracking_number'] = null;
+            }
         }
 
         // Save inbound_date from request
@@ -599,15 +609,18 @@ public function show(Order $order)
             }
         }
 
-        // TCS tracking for departed_for_tcs
+        // Last Mile is TCS only. The CRM follows the consignment on TCS's site and marks it Delivered.
         if ($newStatus === 'departed_for_tcs') {
-            if (empty($request->tcs_tracking_number)) {
-                return response()->json(['success' => false, 'error' => 'TCS tracking number required!'], 422);
+            $cn = trim((string) $request->tcs_tracking_number);
+            if ($cn === '') {
+                return response()->json(['success' => false, 'error' => 'TCS consignment number required!'], 422);
             }
-            $updateData['tcs_tracking_number'] = $request->tcs_tracking_number;
-            $updateData['local_courier']        = $request->local_courier ?? 'TCS';
+            \App\Services\TcsTrackingService::ensureColumns();
+            $updateData['tcs_tracking_number'] = $cn;
+            $updateData['local_courier']        = 'TCS';
+            $updateData['self_received']        = false;
             $updateData['payment_received']     = true;
-            $updateData['payment_received_at']  = now();
+            $updateData['payment_received_at']  = $order->payment_received_at ?: now();
         }
 
         // Payment received - also mark invoice as paid
@@ -731,7 +744,9 @@ public function show(Order $order)
                 'order_id'        => $order->id,
                 'old_status'      => $old,
                 'new_status'      => $newStatus,
-                'notes'           => $request->notes ?? 'Status updated',
+                'notes'           => $selfPickup
+                    ? 'Self pickup — received by ' . trim($request->received_name) . ' (' . trim((string) $request->received_number) . ')'
+                    : ($request->notes ?? 'Status updated'),
                 'tracking_number' => $request->tcs_tracking_number ?? $request->speedaf_tracking_number ?? null,
                 'changed_by'      => auth()->id(),
             ]);

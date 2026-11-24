@@ -28,6 +28,7 @@
             <span style="background:{{ $order->shipment_type==='air'?'rgba(255,131,0,.1)':'rgba(14,165,233,.1)' }};color:{{ $order->shipment_type==='air'?'#ff8300':'#0ea5e9' }};padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;">
                 <i class="bi bi-{{ $order->shipment_type==='air'?'airplane':'water' }} me-1"></i>{{ strtoupper($order->shipment_type) }}
             </span>
+            @if($order->self_received ?? false)<span style="background:rgba(139,92,246,.1);color:#8b5cf6;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-person-check-fill me-1"></i>Self Pickup</span>@endif
             @if($order->payment_received)
             <span style="background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>
             @endif
@@ -75,13 +76,17 @@
     @php
     $steps=[['pending','Pending'],['shipment_inbound','Inbound'],['clearance_in_process','Clearance'],['delivery_to_airport','Airport'],['flight_departed','Departed'],['flight_arrived','Arrived'],['customs','Customs'],['khi_warehouse','KHI WH'],['payment_received','Payment'],['departed_for_tcs','TCS'],['delivered','Delivered']];
     $cur=$order->status_step;
+    if (!empty($order->self_received)) {   // self pickup: no Last Mile step
+        $steps = array_values(array_filter($steps, fn($x) => $x[0] !== 'departed_for_tcs'));
+        if ($order->status === 'delivered') $cur = count($steps);
+    }
     @endphp
     <div style="display:flex;overflow-x:auto;padding-bottom:8px;">
     @foreach($steps as $i=>[$k,$l])
     @php $done=$i+1<$cur; $active=$i+1===$cur; @endphp
     <div style="flex:1;min-width:72px;text-align:center;position:relative;">
         @if($i>0)<div style="position:absolute;top:14px;left:0;right:50%;height:3px;background:{{ $done?'#ff8300':'#f1f5f9' }};"></div>@endif
-        @if($i<9)<div style="position:absolute;top:14px;left:50%;right:0;height:3px;background:{{ $done?'#ff8300':'#f1f5f9' }};"></div>@endif
+        @if($i<count($steps)-1)<div style="position:absolute;top:14px;left:50%;right:0;height:3px;background:{{ $done?'#ff8300':'#f1f5f9' }};"></div>@endif
         <div style="width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
             border:2.5px solid {{ $done?'#ff8300':($active?'#ff8300':'#e2e8f0') }};
             background:{{ $done?'#ff8300':($active?'#fff7ed':'#fff') }};
@@ -291,6 +296,13 @@
         </div>
         @endif
 
+        @if($order->status === 'delivered' && $order->received_name)
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:.72rem;color:#94a3b8;">{{ $order->self_received ? 'Self Pickup by' : 'Received by' }}</span>
+            <span style="font-weight:700;font-size:.82rem;color:#0f172a;text-align:right;">{{ $order->received_name }}@if($order->received_number)<br><span style="font-weight:500;color:#64748b;font-size:.74rem;">{{ $order->received_number }}</span>@endif</span>
+        </div>
+        @endif
+
         <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
             <span style="font-size:.72rem;color:#94a3b8;">Inbound Date</span>
             <span style="font-weight:600;font-size:.82rem;color:#0f172a;">{{ $order->inbound_date?->format('d M Y') ?? $order->china_received_date?->format('d M Y') ?? '—' }}</span>
@@ -399,33 +411,8 @@
     </div>
 </div>
 
-{{-- TCS Modal --}}
-<div class="modal fade" id="showTcsModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
-        <div class="modal-content" style="border-radius:16px;border:none;">
-            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:rgba(139,92,246,.05);border-radius:16px 16px 0 0;">
-                <h6 class="modal-title fw-700">Dispatch via Courier</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body px-4 py-3">
-                <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.82rem;">Courier</label>
-                    <select id="si_courier" class="form-select">
-                        <option>TCS</option><option>Leopards</option><option>Trax</option><option>Rider</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="form-label fw-600" style="font-size:.82rem;">Tracking Number *</label>
-                    <input type="text" id="si_tcs" class="form-control" placeholder="Courier tracking">
-                </div>
-            </div>
-            <div class="modal-footer border-0 px-4 pb-4 pt-0">
-                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-sm fw-600" style="background:#8b5cf6;color:#fff;" onclick="confirmShowTcs()"><i class="bi bi-truck me-1"></i>Dispatch</button>
-            </div>
-        </div>
-    </div>
-</div>
+{{-- Last Mile popup: TCS / Self Pickup --}}
+@include('orders._lastmile_modal')
 
 <div class="modal fade" id="showDeliveredModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
@@ -458,7 +445,7 @@ function triggerNextFromShow(orderId, nextStatus) {
     } else if (nextStatus === 'payment_received') {
         new bootstrap.Modal(document.getElementById('showPayModal')).show();
     } else if (nextStatus === 'departed_for_tcs') {
-        new bootstrap.Modal(document.getElementById('showTcsModal')).show();
+        LastMile.open(@js($order->order_number), (st, extra) => doShowUpdate(showOrderId, st, extra));
     } else if (nextStatus === 'delivered') {
         new bootstrap.Modal(document.getElementById('showDeliveredModal')).show();
     } else {
@@ -508,13 +495,6 @@ function confirmShowInbound() {
 function confirmShowPayment() {
     bootstrap.Modal.getInstance(document.getElementById('showPayModal'))?.hide();
     doShowUpdate(showOrderId, 'payment_received', { notes: document.getElementById('si_pay_notes').value });
-}
-
-function confirmShowTcs() {
-    const t = document.getElementById('si_tcs').value.trim();
-    if (!t) { alert('Tracking number daalo!'); return; }
-    bootstrap.Modal.getInstance(document.getElementById('showTcsModal'))?.hide();
-    doShowUpdate(showOrderId, 'departed_for_tcs', { tcs_tracking_number: t, local_courier: document.getElementById('si_courier').value });
 }
 
 function undoStatus() {

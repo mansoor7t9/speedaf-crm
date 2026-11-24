@@ -786,6 +786,44 @@ CSV;
         $this->assertSame('departed_for_tcs', $o->fresh()->status);
     }
 
+    public function test_opening_air_orders_checks_tcs_and_shows_the_last_mile_column(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = $this->lastMileOrder('departed_for_tcs');
+        $o->update(['tcs_tracking_number' => '173019408352', 'local_courier' => 'TCS']);
+        $delivered = false;
+        \Illuminate\Support\Facades\Http::fake(['www.tcsexpress.com/*' => function () use (&$delivered) {
+            return \Illuminate\Support\Facades\Http::response($this->tcsJson('173019408352', $delivered), 200);
+        }]);
+
+        $this->actingAs($admin)->get(route('orders.index'))->assertOk()
+            ->assertSee('Last Mile', false)->assertSee('173019408352')->assertSee('Out For Delivery');
+        $this->assertSame('departed_for_tcs', $o->fresh()->status);
+
+        // within the 10 minute window TCS is not asked again
+        $delivered = true;
+        $this->actingAs($admin)->get(route('orders.index'))->assertOk();
+        $this->assertSame('departed_for_tcs', $o->fresh()->status);
+
+        // after the window, opening the page is enough to flip it to Delivered
+        \Illuminate\Support\Facades\DB::table('orders')->where('id', $o->id)->update(['tcs_checked_at' => now()->subMinutes(20)]);
+        $this->actingAs($admin)->get(route('orders.index'))->assertOk();
+        $o->refresh();
+        $this->assertSame('delivered', $o->status);
+        $this->assertSame('ALI RAZA', $o->received_name);
+    }
+
+    public function test_tcs_down_does_not_break_or_hammer_the_orders_page(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = $this->lastMileOrder('departed_for_tcs');
+        $o->update(['tcs_tracking_number' => '173019408352', 'local_courier' => 'TCS']);
+        \Illuminate\Support\Facades\Http::fake(['www.tcsexpress.com/*' => \Illuminate\Support\Facades\Http::response('boom', 500)]);
+        $this->actingAs($admin)->get(route('orders.index'))->assertOk()->assertSee('TCS check pending');
+        $this->assertNotNull($o->fresh()->tcs_checked_at);   // stamped, so the next page load is not delayed again
+        $this->assertSame('departed_for_tcs', $o->fresh()->status);
+    }
+
     // ---- Sea orders page: same sheet-style table as Air ----
 
     public function test_sea_orders_page_uses_the_sheet_table_with_totals_profit_and_bulk_delete(): void

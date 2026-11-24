@@ -207,6 +207,7 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
             <th class="money">Total Cost</th>
             <th class="money">Profit</th>
             <th class="money">Payment</th>
+            <th>Last Mile</th>
             <th class="sticky-r" style="padding:9px 6px;"></th>
         </tr>
     </thead>
@@ -274,6 +275,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="r">{{ $fmt($totalCost) }}</td>
             <td class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
             <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
+            <td class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td class="sticky-r">
                 <div class="row-actions">
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
@@ -298,7 +300,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
         </tr>
 @empty
         <tr>
-            <td colspan="21">
+            <td colspan="22">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
@@ -324,6 +326,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td></td>
             <td>{{ number_format($sum['cost']) }}</td>
             <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
+            <td></td>
             <td></td>
             <td class="sticky-r"></td>
         </tr>

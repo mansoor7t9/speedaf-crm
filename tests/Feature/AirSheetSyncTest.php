@@ -909,6 +909,23 @@ CSV;
         $this->assertEquals(2000.0, (float) $o2->total_amount);   // 10000 x 0.2
     }
 
+    public function test_sea_popup_keeps_a_mark_per_tracking_row_and_lists_them_on_the_order(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Sea Mark', 'mobile' => '0366666666']);
+        $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertSee('sm-mark', false);
+        $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id,
+            'items' => [
+                ['product_name' => 'A', 'china_tracking_number' => 'T1', 'mark' => 'ABC'],
+                ['product_name' => 'B', 'china_tracking_number' => 'T2', 'mark' => 'XYZ'],
+                ['product_name' => 'C', 'china_tracking_number' => 'T3', 'mark' => 'ABC'],
+            ]])->assertRedirect();
+        $o = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->first();
+        $this->assertSame(['ABC', 'XYZ', 'ABC'], $o->items()->orderBy('id')->pluck('mark')->all());
+        $this->assertSame('ABC, XYZ', $o->customer_reference);
+        $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertSee('ABC, XYZ');
+    }
+
     public function test_air_popup_has_a_single_carton_size_box(): void
     {
         $admin = User::where('name', 'Mansoor Ahmed')->first();

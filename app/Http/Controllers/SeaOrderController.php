@@ -187,6 +187,8 @@ class SeaOrderController extends Controller
         Order::ensureCpleColumn();
         Order::ensureChargeUnitColumn();
         Order::ensureCostingTeamColumn();
+        \App\Models\OrderItem::ensureMarkColumn();
+        Order::ensureNewOrderColumns();   // customer_reference ("Mark") may not exist yet on an older database
         $request->validate([
             'customer_id'  => 'required_without:new_customer|nullable',
             'assigned_to'  => 'required',
@@ -282,6 +284,7 @@ class SeaOrderController extends Controller
                 if ($name !== '') {
                     $order->items()->create([
                         'product_name'         => $name,
+                        'mark'                 => trim((string) ($item['mark'] ?? '')) ?: null,
                         'china_tracking_number'=> $item['china_tracking_number'] ?? null,
                         'quantity'             => $item['quantity'] ?? 1,
                         'weight_kg'            => isset($item['weight_each']) ? round((float) $item['weight_each'], 3) : ($item['weight_kg'] ?? 0),
@@ -289,6 +292,12 @@ class SeaOrderController extends Controller
                     ]);
                 }
             }
+        }
+
+        // The order's Mark column lists every distinct mark typed on the rows (e.g. "ABC, XYZ").
+        $marks = $order->items()->pluck('mark')->map(fn ($m) => trim((string) $m))->filter()->unique()->values();
+        if ($marks->isNotEmpty() && !$order->customer_reference) {
+            $order->forceFill(['customer_reference' => $marks->join(', ')])->save();
         }
 
         // "Mark as Inbound Now": same status update the Inbound button does, with the chosen date.

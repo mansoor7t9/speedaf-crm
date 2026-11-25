@@ -200,75 +200,72 @@ window.addEventListener('popstate', function () {
 });
 </script>
 
-{{-- New Sea Order Modal --}}
+{{-- New Sea Order Modal (same compact layout as the Air "New Order" popup) --}}
+<style>
+#newSeaOrderModal .form-control,#newSeaOrderModal .form-select{padding:.28rem .55rem;font-size:.8rem;min-height:30px;height:auto;border-radius:6px;}
+#newSeaOrderModal .input-group-text{padding:.28rem .5rem;}
+#newSeaOrderModal .field-label{font-size:.68rem;margin-bottom:2px;}
+#newSeaOrderModal .sm-title{font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.6px;margin:10px 0 6px;}
+#newSeaOrderModal .sm-title:first-child{margin-top:0;}
+#newSeaOrderModal .mode-btn{padding:6px 10px;font-size:.78rem;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;}
+#newSeaOrderModal .mode-btn i{display:inline !important;margin:0 !important;font-size:.95rem !important;}
+#newSeaOrderModal .sm-row{display:flex;gap:6px;align-items:center;margin-bottom:5px;}
+#newSeaOrderModal .sm-head{font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;}
+#newSeaOrderModal .sm-x{width:26px;height:26px;flex:0 0 26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;line-height:1;}
+#newSeaOrderModal .btn-crm,#newSeaOrderModal .btn-sm{padding:.3rem .9rem;font-size:.8rem;}
+</style>
 <div class="modal fade" id="newSeaOrderModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered" style="max-width:640px;">
-    <form action="{{ route('sea.store') }}" method="POST" class="modal-content" style="border-radius:18px;border:none;overflow:hidden;">
+  <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:820px;">
+    <form action="{{ route('sea.store') }}" method="POST" class="modal-content" style="border-radius:8px;border:none;overflow:hidden;" id="smForm">
       @csrf
       <input type="hidden" name="customer_id" id="sm_selectedCustomerId">
       <input type="hidden" name="is_new_customer" id="sm_isNewCustomer" value="1">
       <input type="hidden" name="destination_city" value="Pakistan">
-      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
+      <div class="modal-header border-0 px-3 pt-3 pb-1">
         <div>
-          <h6 class="modal-title fw-800" style="font-size:1.05rem;">New Sea Order</h6>
-          <div style="font-size:.78rem;color:#94a3b8;">Create a China &rarr; Pakistan sea shipment</div>
+          <h6 class="modal-title fw-700 mb-0" style="font-size:.95rem;">New Sea Order</h6>
+          <div style="font-size:.75rem;color:#64748b;">Add client, shipment and billing details to create a sea waybill.</div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body px-4 py-3" style="max-height:70vh;overflow-y:auto;">
+      <div class="modal-body px-3 py-2" style="max-height:76vh;overflow-y:auto;">
 
-        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Client</div>
-        <div class="d-flex gap-2 mb-3">
-          <button type="button" id="sm_btn_existing" onclick="smSetMode('existing')" class="mode-btn" style="padding:10px 12px;">
-            <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#ff8300;"></i>Existing Client
+        <div class="sm-title">Client</div>
+        <div class="d-flex gap-2 mb-2">
+          <button type="button" id="sm_btn_existing" onclick="smSetMode('existing')" class="mode-btn">
+            <i class="bi bi-person-check-fill" style="color:#ff8300;"></i>Existing Client
           </button>
-          <button type="button" id="sm_btn_new" onclick="smSetMode('new')" class="mode-btn active-new" style="padding:10px 12px;">
-            <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1.1rem;color:#10b981;"></i>New Client
+          <button type="button" id="sm_btn_new" onclick="smSetMode('new')" class="mode-btn active-new">
+            <i class="bi bi-person-plus-fill" style="color:#10b981;"></i>New Client
           </button>
         </div>
 
         <div id="sm_existingSection" style="display:none;">
-          <div class="input-group mb-2">
+          <div class="input-group mb-1">
             <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
             <input type="text" id="sm_customerSearch" class="form-control border-start-0" placeholder="Search by name, mobile, or company..." autocomplete="off" oninput="smSearchCustomers(this.value)">
           </div>
-          <div id="sm_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
-          <div id="sm_selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:10px;padding:12px 16px;margin-top:8px;align-items:center;gap:12px;">
-            <div id="sm_selAvatar" style="width:38px;height:38px;border-radius:10px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
-            <div style="flex:1;"><div id="sm_selName" class="fw-700" style="font-size:.85rem;"></div><div id="sm_selInfo" style="font-size:.74rem;color:#94a3b8;"></div></div>
-            <button type="button" onclick="smClearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;">&times;</button>
+          <div id="sm_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
+          <div id="sm_selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:8px;padding:8px 12px;margin-top:6px;align-items:center;gap:10px;">
+            <div id="sm_selAvatar" style="width:30px;height:30px;border-radius:8px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.72rem;flex-shrink:0;">?</div>
+            <div style="flex:1;"><div id="sm_selName" class="fw-700" style="font-size:.82rem;"></div><div id="sm_selInfo" style="font-size:.72rem;color:#94a3b8;"></div></div>
+            <button type="button" onclick="smClearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.1rem;">&times;</button>
           </div>
         </div>
 
         <div id="sm_newSection">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="field-label">Full Name *</label>
-              <input type="text" name="new_customer[name]" class="form-control" placeholder="Customer full name">
-            </div>
-            <div class="col-md-6">
-              <label class="field-label">Mobile Number *</label>
-              <input type="text" name="new_customer[mobile]" class="form-control" placeholder="03XX-XXXXXXX">
-            </div>
-            <div class="col-md-6">
-              <label class="field-label">Company Name</label>
-              <input type="text" name="new_customer[company_name]" class="form-control" placeholder="Optional">
-            </div>
-            <div class="col-md-6">
-              <label class="field-label">Email</label>
-              <input type="email" name="new_customer[email]" class="form-control" placeholder="Optional">
-            </div>
-            <div class="col-12">
-              <label class="field-label">Address</label>
-              <input type="text" name="new_customer[address]" class="form-control" placeholder="Street address, area...">
-            </div>
+          <div class="row g-2">
+            <div class="col-md-6"><label class="field-label">Full Name *</label><input type="text" name="new_customer[name]" class="form-control" placeholder="Customer full name"></div>
+            <div class="col-md-6"><label class="field-label">Mobile Number *</label><input type="text" name="new_customer[mobile]" class="form-control" placeholder="03XX-XXXXXXX"></div>
+            <div class="col-md-4"><label class="field-label">Company Name</label><input type="text" name="new_customer[company_name]" class="form-control" placeholder="Optional"></div>
+            <div class="col-md-4"><label class="field-label">Email</label><input type="email" name="new_customer[email]" class="form-control" placeholder="Optional"></div>
+            <div class="col-md-4"><label class="field-label">Address</label><input type="text" name="new_customer[address]" class="form-control" placeholder="Street address, area..."></div>
           </div>
         </div>
 
-        <hr class="my-3">
-        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Assignment</div>
-        <div class="row g-3">
-          <div class="col-md-4">
+        <div class="sm-title">Assignment</div>
+        <div class="row g-2">
+          <div class="col-md-3">
             <label class="field-label">Sales Person *</label>
             <select name="assigned_to" class="form-select" required>
               <option value="">Select sales person</option>
@@ -277,7 +274,7 @@ window.addEventListener('popstate', function () {
               @endforeach
             </select>
           </div>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label class="field-label">Costing Team</label>
             <select name="costing_team" class="form-select">
               <option value="">Select costing team</option>
@@ -286,32 +283,26 @@ window.addEventListener('popstate', function () {
               @endforeach
             </select>
           </div>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label class="field-label">China Warehouse *</label>
             <input type="text" name="origin_city" class="form-control" value="Yiwu" required>
           </div>
-        </div>
-
-        <hr class="my-3">
-        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Shipment Details</div>
-        <div class="row g-3">
-          <div class="col-md-8">
-            <label class="field-label">Goods Name</label>
-            <input type="text" name="items[0][product_name]" class="form-control" placeholder="e.g. Garments, Electronics">
-          </div>
-          <div class="col-md-4">
-            <label class="field-label">Qty</label>
-            <input type="number" name="items[0][quantity]" class="form-control" value="1" min="1">
-          </div>
-          <div class="col-md-12">
-            <label class="field-label">Chinese Tracking Number</label>
-            <input type="text" name="items[0][china_tracking_number]" class="form-control" placeholder="e.g. SF1234567890CN">
+          <div class="col-md-3">
+            <label class="field-label">Inbound date *</label>
+            <input type="date" name="inbound_date" id="sm_inboundDate" class="form-control" value="{{ now()->format('Y-m-d') }}" required>
           </div>
         </div>
 
-        <hr class="my-3">
-        <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Charges</div>
-        <div class="row g-3">
+        <div class="sm-title">Goods &amp; China Tracking</div>
+        <div class="sm-row sm-head"><div style="flex:3;">Goods name</div><div style="flex:3;">Chinese tracking number</div><div style="width:70px;">Qty</div><div style="width:70px;">Cartons</div><div style="width:26px;"></div></div>
+        <div id="sm_items"></div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="smAddRow(true)"><i class="bi bi-plus-lg me-1"></i>Add tracking</button>
+          <span style="font-size:.7rem;color:#94a3b8;">Tracking likh kar Enter dabayein &mdash; agli line neeche khud aa jayegi. <b id="sm_count" style="color:#475569;"></b></span>
+        </div>
+
+        <div class="sm-title">Charges</div>
+        <div class="row g-2">
           <div class="col-md-3">
             <label class="field-label">Charge Unit *</label>
             <select name="charge_unit" id="sm_chargeUnit" class="form-select" required onchange="smCalcTotal()">
@@ -321,31 +312,27 @@ window.addEventListener('popstate', function () {
               <option value="all_in">All In (flat rate)</option>
             </select>
           </div>
-          <div class="col-md-3">
-            <label class="field-label" style="color:#ef4444;">Cost Rate (PKR)</label>
-            <input type="number" step="0.01" name="cost_rate" id="sm_costRate" class="form-control" placeholder="0.00" oninput="smCalcTotal()">
-          </div>
-          <div class="col-md-3">
-            <label class="field-label" style="color:#10b981;">Sell Rate (PKR) *</label>
-            <input type="number" step="0.01" name="charge_rate" id="sm_sellRate" class="form-control" placeholder="0.00" required oninput="smCalcTotal()">
-          </div>
-          <div class="col-md-3">
-            <label class="field-label">Est. Profit (PKR)</label>
-            <input type="text" id="sm_profitPreview" class="form-control" placeholder="—" disabled>
-          </div>
-          <div class="col-12" id="sm_totalHint" style="font-size:.7rem;color:#94a3b8;"></div>
-          <div class="col-12">
-            <label class="field-label">Cargo Description</label>
-            <textarea name="cargo_description" class="form-control" rows="2" placeholder="e.g. Garments, Machinery parts..."></textarea>
-          </div>
+          <div class="col-md-3"><label class="field-label" style="color:#ef4444;">Cost Rate (PKR)</label><input type="number" step="0.01" name="cost_rate" id="sm_costRate" class="form-control" placeholder="0.00" oninput="smCalcTotal()"></div>
+          <div class="col-md-3"><label class="field-label" style="color:#10b981;">Sell Rate (PKR) *</label><input type="number" step="0.01" name="charge_rate" id="sm_sellRate" class="form-control" placeholder="0.00" required oninput="smCalcTotal()"></div>
+          <div class="col-md-3"><label class="field-label">Est. Profit (PKR)</label><input type="text" id="sm_profitPreview" class="form-control" placeholder="—" disabled></div>
+          <div class="col-12" id="sm_totalHint" style="font-size:.68rem;color:#94a3b8;"></div>
+          <div class="col-12"><label class="field-label">Cargo Description</label><textarea name="cargo_description" class="form-control" rows="1" placeholder="e.g. Garments, Machinery parts..."></textarea></div>
         </div>
-        <div class="mt-3" style="font-size:.72rem;color:#94a3b8;">
-          Need shipper details or multiple items? <a href="{{ route('sea.create') }}">Use the full form</a> instead.
+
+        <div class="form-check mt-2 mb-1">
+          <input class="form-check-input" type="checkbox" name="mark_inbound" value="1" id="sm_markInbound" checked>
+          <label class="form-check-label fw-700" for="sm_markInbound" style="font-size:.82rem;">
+            Mark as Inbound Now <span style="font-weight:500;color:#64748b;">&mdash; create directly in Inbound. Leave unchecked to save as Pickup.</span>
+          </label>
         </div>
+        <div style="font-size:.7rem;color:#94a3b8;">Shipper details chahiye? <a href="{{ route('sea.create') }}">Full form</a> use karein.</div>
       </div>
-      <div class="modal-footer border-0 px-4 pb-4 pt-0">
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-crm btn-sm fw-700"><i class="bi bi-plus-circle me-1"></i>Create Sea Order</button>
+      <div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex justify-content-between align-items-center">
+        <div style="font-size:.72rem;color:#94a3b8;">* Required fields</div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-crm btn-sm fw-700" id="sm_submit"><i class="bi bi-check-circle-fill me-1"></i>Create Sea Order</button>
+        </div>
       </div>
     </form>
   </div>
@@ -406,8 +393,9 @@ function smCalcTotal() {
     const unit = document.getElementById('sm_chargeUnit').value;
     const cost = parseFloat(document.getElementById('sm_costRate').value) || 0;
     const sell = parseFloat(document.getElementById('sm_sellRate').value) || 0;
-    const qtyEl = document.querySelector('[name="items[0][quantity]"]');
-    const qty = parseFloat(qtyEl && qtyEl.value) || 1;
+    let qty = 0;
+    document.querySelectorAll('#sm_items .sm-qty').forEach(i => { qty += parseFloat(i.value) || 0; });
+    qty = qty || 1;
     const profitEl = document.getElementById('sm_profitPreview');
     const hint = document.getElementById('sm_totalHint');
 
@@ -422,6 +410,47 @@ function smCalcTotal() {
         hint.textContent = 'Enter weight/CBM on the full order form to auto-calculate total & profit for ' + (unit === 'kg' ? 'per-KG' : 'per-CBM') + ' charges.';
     }
 }
+
+
+let smIdx = 0;
+function smAddRow(focus) {
+    const i = smIdx++;
+    const row = document.createElement('div');
+    row.className = 'sm-row';
+    row.innerHTML =
+        '<div style="flex:3;"><input type="text" name="items[' + i + '][product_name]" class="form-control sm-goods" placeholder="Goods name"></div>' +
+        '<div style="flex:3;"><input type="text" name="items[' + i + '][china_tracking_number]" class="form-control sm-trk" placeholder="e.g. SF1234567890CN" autocomplete="off"></div>' +
+        '<div style="width:70px;"><input type="number" name="items[' + i + '][quantity]" class="form-control sm-qty" value="1" min="1" oninput="smCalcTotal()"></div>' +
+        '<div style="width:70px;"><input type="number" name="items[' + i + '][cartons]" class="form-control sm-ctn" value="1" min="0"></div>' +
+        '<button type="button" class="sm-x" title="Remove" onclick="smRemoveRow(this)">&times;</button>';
+    document.getElementById('sm_items').appendChild(row);
+    row.querySelector('.sm-trk').addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (this.value.trim()) smAddRow(true);
+    });
+    smRefreshCount();
+    if (focus) row.querySelector('.sm-trk').focus();
+    smCalcTotal();
+}
+function smRemoveRow(btn) {
+    const rows = document.querySelectorAll('#sm_items .sm-row');
+    if (rows.length <= 1) { rows[0].querySelectorAll('input').forEach(i => { if (i.classList.contains('sm-qty') || i.classList.contains('sm-ctn')) i.value = 1; else i.value = ''; }); return; }
+    btn.closest('.sm-row').remove();
+    smRefreshCount(); smCalcTotal();
+}
+function smRefreshCount() {
+    const n = [...document.querySelectorAll('#sm_items .sm-trk')].filter(i => i.value.trim()).length;
+    document.getElementById('sm_count').textContent = n ? n + ' tracking' : '';
+}
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('sm-trk')) smRefreshCount(); });
+smAddRow(false);
+document.getElementById('smForm').addEventListener('submit', function (e) {
+    // a trailing empty row (left after pressing Enter) is dropped so it does not become a blank item
+    const rows = [...document.querySelectorAll('#sm_items .sm-row')];
+    if (rows.length > 1) rows.forEach(r => { if (!r.querySelector('.sm-goods').value.trim() && !r.querySelector('.sm-trk').value.trim()) r.remove(); });
+    document.getElementById('sm_submit').disabled = true;
+});
 
 document.addEventListener('click', e => {
     if (!e.target.closest('#sm_customerSearch') && !e.target.closest('#sm_customerDropdown'))

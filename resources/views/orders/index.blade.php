@@ -375,17 +375,9 @@ input[type=number] { -moz-appearance:textfield; }
                         <label class="field-label">Number of cartons *</label>
                         <input type="number" step="1" id="no_numCartons" class="form-control" placeholder="1">
                     </div>
-                    <div class="col-md-4">
-                        <label class="field-label">Carton length (cm)</label>
-                        <input type="number" step="0.01" id="no_cartonLength" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="field-label">Carton width (cm)</label>
-                        <input type="number" step="0.01" id="no_cartonWidth" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="field-label">Carton height (cm)</label>
-                        <input type="number" step="0.01" id="no_cartonHeight" class="form-control" placeholder="0.00">
+                    <div class="col-md-8">
+                        <label class="field-label">Carton size (cm) <span style="font-weight:500;color:#94a3b8;">&mdash; L*W*H, e.g. 10*1*13 (paste kar dein)</span></label>
+                        <input type="text" id="no_cartonSize" class="form-control" placeholder="10*1*13" autocomplete="off" inputmode="decimal">
                     </div>
                 </div>
 
@@ -482,9 +474,7 @@ function resetNewOrderForm() {
     document.getElementById('no_grossWeight').value = '';
     document.getElementById('no_chargeableWeight').value = '';
     document.getElementById('no_numCartons').value = '';
-    document.getElementById('no_cartonLength').value = '';
-    document.getElementById('no_cartonWidth').value = '';
-    document.getElementById('no_cartonHeight').value = '';
+    document.getElementById('no_cartonSize').value = '';
     document.getElementById('no_sellRate').value = '';
     document.getElementById('no_costRate').value = '';
     document.getElementById('no_additionalCharges').value = '';
@@ -570,6 +560,11 @@ function autoNewOrderSpd() {
     document.getElementById('no_inb_speedaf').value = 'SPD-AIR-' + new Date().getFullYear() + '-' + num;
 }
 
+// "10*1*13", "10x1x13", "10×1×13", "10 1 13" or "10,1,13" -> ['10','1','13'] (blank when not three numbers)
+function parseCartonSize(v) {
+    const n = String(v || '').replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || [];
+    return n.length === 3 ? n : ['', '', ''];
+}
 function submitNewOrder() {
     const errBox = document.getElementById('newOrderModalErrors');
     errBox.classList.add('d-none'); errBox.innerHTML = '';
@@ -592,6 +587,10 @@ function submitNewOrder() {
     if (!document.getElementById('no_sellRate').value) {
         errBox.textContent = 'Please enter sell rate!'; errBox.classList.remove('d-none'); return;
     }
+    const sizeTxt = document.getElementById('no_cartonSize').value.trim();
+    if (sizeTxt && !parseCartonSize(sizeTxt)[0]) {
+        errBox.textContent = 'Carton size 3 numbers mein likhein, jaise 10*1*13'; errBox.classList.remove('d-none'); return;
+    }
     const markInbound = document.getElementById('no_markInbound').checked;
     if (markInbound && !document.getElementById('no_inb_speedaf').value.trim()) {
         errBox.textContent = 'Speedaf tracking number is required to mark inbound!'; errBox.classList.remove('d-none'); return;
@@ -613,9 +612,9 @@ function submitNewOrder() {
         gross_weight_kg: grossWeight,
         chargeable_weight_kg: chargeableWeight,
         num_cartons: document.getElementById('no_numCartons').value || 0,
-        carton_length_cm: document.getElementById('no_cartonLength').value || '',
-        carton_width_cm: document.getElementById('no_cartonWidth').value || '',
-        carton_height_cm: document.getElementById('no_cartonHeight').value || '',
+        carton_length_cm: parseCartonSize(document.getElementById('no_cartonSize').value)[0],
+        carton_width_cm: parseCartonSize(document.getElementById('no_cartonSize').value)[1],
+        carton_height_cm: parseCartonSize(document.getElementById('no_cartonSize').value)[2],
         sell_rate: sellRate,
         cost_rate: document.getElementById('no_costRate').value || 0,
         additional_charges: document.getElementById('no_additionalCharges').value || 0,

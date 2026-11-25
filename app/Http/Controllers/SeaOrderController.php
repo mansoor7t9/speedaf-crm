@@ -17,14 +17,13 @@ class SeaOrderController extends Controller
     // customer sees on the public tracking website (avoids confusion between
     // internal vs customer status names).
     public static $seaStatuses = [
-        'pending'          => ['label'=>'Pickup',                            'color'=>'secondary', 'step'=>1],
-        'inbound'          => ['label'=>'Inbound at China Warehouse',        'color'=>'warning',   'step'=>2],
-        'loading'          => ['label'=>'Loading Completed',                 'color'=>'info',      'step'=>3],
-        'customs'          => ['label'=>'Customs Clearance Started',         'color'=>'warning',   'step'=>4],
-        'khi_warehouse'    => ['label'=>'Arrived at Karachi Warehouse',      'color'=>'success',   'step'=>5],
-        'payment_received' => ['label'=>'Payment Received',                  'color'=>'success',   'step'=>6],
-        'last_mile'        => ['label'=>'Dispatched for Last-Mile Delivery', 'color'=>'purple',    'step'=>7],
-        'delivered'        => ['label'=>'Delivered',                        'color'=>'success',   'step'=>8],
+        'inbound'          => ['label'=>'Inbound at China Warehouse',        'color'=>'warning',   'step'=>1],
+        'loading'          => ['label'=>'Loading Completed',                 'color'=>'info',      'step'=>2],
+        'customs'          => ['label'=>'Customs Clearance Started',         'color'=>'warning',   'step'=>3],
+        'khi_warehouse'    => ['label'=>'Arrived at Karachi Warehouse',      'color'=>'success',   'step'=>4],
+        'payment_received' => ['label'=>'Payment Received',                  'color'=>'success',   'step'=>5],
+        'last_mile'        => ['label'=>'Dispatched for Last-Mile Delivery', 'color'=>'purple',    'step'=>6],
+        'delivered'        => ['label'=>'Delivered',                        'color'=>'success',   'step'=>7],
     ];
 
     // sea_status → unified orders.status (used by invoicing, dashboards, bulk scan)
@@ -245,8 +244,8 @@ class SeaOrderController extends Controller
             'cple_tracking_number' => $cpleTracking,
             'customer_id'    => $customerId,
             'shipment_type'  => 'sea',
-            'sea_status'     => 'pending',
-            'status'         => 'pending',
+            'sea_status'     => 'inbound',
+            'status'         => 'shipment_inbound',
             'origin_city'    => $request->origin_city ?? 'China',
             'destination_city'=> $request->destination_city ?? 'Karachi',
             'shipper_name'    => $request->shipper_name,
@@ -301,7 +300,7 @@ class SeaOrderController extends Controller
         }
 
         // "Mark as Inbound Now": same status update the Inbound button does, with the chosen date.
-        if ($request->boolean('mark_inbound')) {
+        if (true) {   // Pickup stage retired: every new Sea order is inbound on its inbound date
             $this->updateStatus(new Request([
                 'status'       => 'inbound',
                 'inbound_date' => $order->order_date ? \Carbon\Carbon::parse($order->order_date)->toDateString() : now()->toDateString(),

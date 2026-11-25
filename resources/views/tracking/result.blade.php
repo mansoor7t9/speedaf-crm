@@ -231,7 +231,11 @@
                     <code style="font-size:.75rem;background:#eff6ff;color:#2563eb;padding:1px 6px;border-radius:4px;">{{ $h->tracking_number }}</code>
                     @endif
                     <div style="font-size:.7rem;color:#94a3b8;margin-top:3px;">
-                        {{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}
+                        @if(in_array($h->new_status, ['shipment_inbound','inbound'], true) && $order->inbound_date)
+                            {{ \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') }}
+                        @else
+                            {{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}
+                        @endif
                         @if($h->changedBy) &nbsp;·&nbsp; {{ $h->changedBy->name }} @endif
                     </div>
                 </div>

@@ -938,6 +938,9 @@ CSV;
         $steps = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
         $this->assertStringStartsWith('2026-11-22', $steps['shipment_inbound']['date']);   // not today
         $this->assertStringStartsWith('2026-11-22', $steps['pending']['date']);
+        $this->assertDoesNotMatchRegularExpression('/T00:00:00/', $steps['shipment_inbound']['date']);   // natural time of day, not midnight
+        $again = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->json('steps'))->keyBy('key');
+        $this->assertSame($steps['shipment_inbound']['date'], $again['shipment_inbound']['date']);   // stable between visits
 
         // Sea: same
         $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-21', 'mark_inbound' => 1,

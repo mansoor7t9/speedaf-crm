@@ -225,8 +225,8 @@ class SeaOrderController extends Controller
         $realRows   = collect($request->input('items', []))->filter(fn ($i) => trim((string) ($i['product_name'] ?? '')) !== '' || trim((string) ($i['china_tracking_number'] ?? '')) !== '');
         $qty        = $realRows->sum(fn ($i) => (float) ($i['quantity'] ?? 0)) ?: 1;
         $cartons    = (int) $realRows->sum(fn ($i) => (int) ($i['cartons'] ?? 0));
-        // Gross weight and CBM are typed PER CARTON on each row; a row's total is that x its cartons (at least 1).
-        $rowTotals = fn (string $k) => round($realRows->sum(fn ($i) => (float) ($i[$k] ?? 0) * max((int) ($i['cartons'] ?? 0), 1)), 3);
+        // Gross weight and CBM are typed as the TOTAL for that tracking row (not per carton); the order total is the sum of the rows.
+        $rowTotals = fn (string $k) => round($realRows->sum(fn ($i) => (float) ($i[$k] ?? 0)), 3);
         $totalWeight = $rowTotals('weight_each');
         $totalCbm    = $rowTotals('cbm_each');
         $basis      = match ($chargeUnit) { 'all_in' => 1, 'kg' => $totalWeight, 'cbm' => $totalCbm, default => $qty };
@@ -284,8 +284,8 @@ class SeaOrderController extends Controller
                         'product_name'         => $name,
                         'china_tracking_number'=> $item['china_tracking_number'] ?? null,
                         'quantity'             => $item['quantity'] ?? 1,
-                        'weight_kg'            => isset($item['weight_each']) ? round((float) $item['weight_each'] * max((int) ($item['cartons'] ?? 0), 1), 3) : ($item['weight_kg'] ?? 0),
-                        'cbm'                  => isset($item['cbm_each']) ? round((float) $item['cbm_each'] * max((int) ($item['cartons'] ?? 0), 1), 3) : ($item['cbm'] ?? 0),
+                        'weight_kg'            => isset($item['weight_each']) ? round((float) $item['weight_each'], 3) : ($item['weight_kg'] ?? 0),
+                        'cbm'                  => isset($item['cbm_each']) ? round((float) $item['cbm_each'], 3) : ($item['cbm'] ?? 0),
                     ]);
                 }
             }

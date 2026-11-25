@@ -28,7 +28,7 @@ class ContainerController extends Controller
         'arrived'              => ['label' => 'Goods Arrived at Port',               'color' => '#f59e0b'],
         'customs'              => ['label' => 'Customs Clearance Started',           'color' => '#f59e0b'],
         'clearance_completed'  => ['label' => 'Customs Clearance Completed',         'color' => '#10b981'],
-        'closed'               => ['label' => 'Shipment Arrived at Karachi Warehouse','color' => '#059669'],
+        'closed'               => ['label' => 'Arrived at Karachi Warehouse','color' => '#059669'],
     ];
 
     // container_status -> sea_status this transition should push every linked
@@ -153,7 +153,7 @@ class ContainerController extends Controller
                     'next_status_label'=> $csIdx !== false && $csIdx < count(self::CONTAINER_STATUS_ORDER) - 1
                                           ? (self::CONTAINER_STATUSES[self::CONTAINER_STATUS_ORDER[$csIdx + 1]]['label'] ?? null)
                                           : null,
-                    'can_advance'      => $containerStatus !== 'loading' || $notPastLoading->isEmpty(),
+                    'can_advance'      => true,
                     'orders_not_past_loading' => $notPastLoading->count(),
                     'container_status_history' => $first->container_status_history ?: [],
                     'can_undo'         => $csIdx !== false && $csIdx > 0,
@@ -274,7 +274,7 @@ class ContainerController extends Controller
     {
         Order::ensureContainerDispatchColumns();
 
-        $request->validate(['container_number' => 'required|string']);
+        $request->validate(['container_number' => 'required|string', 'status_date' => 'required|date'], ['status_date.required' => 'Is status ki date likhna zaroori hai.']);
 
         $user = auth()->user();
         $orders = Order::where('shipment_type', 'sea')
@@ -293,18 +293,10 @@ class ContainerController extends Controller
             return response()->json(['success' => false, 'error' => 'Container is already at its final status.'], 422);
         }
 
-        if ($current === 'loading') {
-            $notReady = $orders->filter(fn($o) => (self::STAGE_RANK[$o->sea_status ?? 'pending'] ?? 0) < self::STAGE_RANK['customs']);
-            if ($notReady->isNotEmpty()) {
-                return response()->json([
-                    'success' => false,
-                    'error'   => 'Container status can only move past "Loading" once every order inside it has moved past "Loading" in its own shipment status. '.$notReady->count().' order(s) are still at Loading or earlier.',
-                ], 422);
-            }
-        }
-
         $next = self::CONTAINER_STATUS_ORDER[$idx + 1];
-        $now = now();
+        // The date staff typed for this step (with a stable natural time of day) is what customers see.
+        $now = \Carbon\Carbon::parse($request->status_date)->startOfDay()
+            ->addSeconds(9 * 3600 + (crc32($request->container_number . '|' . $next) % (12 * 3600)));
         $targetSeaStatus = self::CONTAINER_STATUS_TO_SEA_STATUS[$next] ?? null;
         $seaStatusMap = ['customs' => 'customs', 'khi_warehouse' => 'khi_warehouse'];
         $bumpedOrders = 0;

@@ -53,7 +53,7 @@ $ctnHistory      = $containerMeta['container_status_history'] ?? [];
                     @if(!$containerMeta['is_final_status'])
                     <button type="button" class="btn btn-crm btn-sm" style="white-space:nowrap;" id="ctnAdvanceBtn"
                             {{ $containerMeta['can_advance'] ? '' : 'disabled title="'.$containerMeta['orders_not_past_loading'].' order(s) inside this container are still at Loading or earlier — advance their shipment status first."' }}
-                            onclick="ctnAdvanceStatus('{{ $containerMeta['container_number'] }}')">
+                            onclick="ctnOpenAdvance('{{ $containerMeta['container_number'] }}', @js($containerMeta['next_status_label']))">
                         <i class="bi bi-arrow-right-circle me-1"></i>Advance to {{ $containerMeta['next_status_label'] }}
                     </button>
                     @endif

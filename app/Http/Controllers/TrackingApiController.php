@@ -224,19 +224,30 @@ class TrackingApiController extends Controller
         $firstDate = $order->order_date ? \Carbon\Carbon::parse($order->order_date)->startOfDay() : $order->created_at;
         if ($inboundDate && $firstDate && $firstDate->gt($inboundDate)) $firstDate = $inboundDate;
 
+        // Dates staff type in carry no time of day; give each a stable, natural-looking time
+        // (09:00-20:59 with seconds, derived from order + step so it never changes between visits).
+        $withTime = function ($day, string $key) use ($order) {
+            $day  = \Carbon\Carbon::parse($day)->startOfDay();
+            $seed = crc32($order->id . '|' . $key);
+            return $day->addSeconds(9 * 3600 + ($seed % (12 * 3600)))->toIso8601String();
+        };
+
         $stepsOut = [];
         foreach ($keys as $i => $key) {
             $reached = $i <= $currentIdx;
             $date = null;
             if ($reached) {
                 if ($key === $keys[0]) {
-                    $date = optional($firstDate)->toIso8601String();
+                    $date = $firstDate ? $withTime($firstDate, 'first') : null;
                 }
                 if ($key === $inboundKey && $inboundDate) {
-                    $date = $inboundDate->toIso8601String();
+                    $date = $withTime($inboundDate, $key);
                 } elseif ($isSea && $key === 'loading' && $order->load_date) {
                     // "Loading Completed" shows the load date entered on the container, not the click time
-                    $date = \Carbon\Carbon::parse($order->load_date)->startOfDay()->toIso8601String();
+                    $date = $withTime($order->load_date, $key);
+                } elseif ($isSea && isset($containerHistory[$key === 'khi_warehouse' ? 'closed' : $key])) {
+                    // dates typed on the Containers page win over the moment the button was pressed
+                    $date = $containerHistory[$key === 'khi_warehouse' ? 'closed' : $key];
                 } elseif (isset($history[$key])) {
                     $date = optional($history[$key]->created_at)->toIso8601String();
                 } elseif (isset($containerHistory[$key])) {

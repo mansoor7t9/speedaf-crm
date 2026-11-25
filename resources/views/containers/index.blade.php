@@ -369,6 +369,25 @@
   </div>
 </div>
 
+<div class="modal fade" id="ctnAdvanceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px;">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 px-4 pt-4 pb-2"><h6 class="modal-title fw-700">Update container status</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body px-4 py-2">
+                <input type="hidden" id="ctnAdvCn">
+                <div class="p-2 px-3 rounded-3 mb-3" style="background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.2);font-size:.85rem;font-weight:700;" id="ctnAdvLabel"></div>
+                <label class="form-label fw-600" style="font-size:.82rem;">Is status ki date *</label>
+                <input type="date" id="ctnAdvDate" class="form-control">
+                <div style="font-size:.72rem;color:#64748b;margin-top:6px;">Container ke sab shipments ka status badlega, aur ye date cple.pk par customer ko dikhegi.</div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-crm btn-sm fw-600" onclick="ctnConfirmAdvance()">Update Status</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function openEditContainerModal(meta) {
     document.getElementById('ec_current_number').value = meta.container_number || '';
@@ -424,13 +443,26 @@ function saveContainerDetails() {
     });
 }
 
-function ctnAdvanceStatus(containerNumber) {
+function ctnOpenAdvance(containerNumber, label) {
+    document.getElementById('ctnAdvCn').value = containerNumber;
+    document.getElementById('ctnAdvLabel').textContent = label || '';
+    document.getElementById('ctnAdvDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('ctnAdvDate').style.borderColor = '';
+    new bootstrap.Modal(document.getElementById('ctnAdvanceModal')).show();
+}
+function ctnConfirmAdvance() {
+    const d = document.getElementById('ctnAdvDate');
+    if (!d.value) { d.style.borderColor = '#ef4444'; d.focus(); return; }
+    bootstrap.Modal.getInstance(document.getElementById('ctnAdvanceModal'))?.hide();
+    ctnAdvanceStatus(document.getElementById('ctnAdvCn').value, d.value);
+}
+function ctnAdvanceStatus(containerNumber, statusDate) {
     const btn = document.getElementById('ctnAdvanceBtn');
     if (btn) { btn.disabled = true; }
     $.ajax({
         url: '{{ route('containers.advance-status') }}',
         method: 'POST',
-        data: { _token: '{{ csrf_token() }}', container_number: containerNumber },
+        data: { _token: '{{ csrf_token() }}', container_number: containerNumber, status_date: statusDate },
         success: function(res) {
             if (!res.success) { alert(res.error || 'Could not advance status.'); if (btn) btn.disabled = false; return; }
             ctnAjaxNav('{{ route('containers.index') }}?container_number=' + encodeURIComponent(containerNumber));

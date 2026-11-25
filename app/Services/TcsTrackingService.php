@@ -257,7 +257,7 @@ class TcsTrackingService
             'delivery_date' => $at->toDateString(),
             'received_name' => mb_substr($name, 0, 120),
             'self_received' => false,
-        ]);
+        ] + ($order->shipment_type === 'sea' ? ['sea_status' => 'delivered'] : []));
         OrderHistory::insert([
             'order_id'        => $order->id,
             'old_status'      => $order->status,

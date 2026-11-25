@@ -982,6 +982,8 @@ function submitEditSeaOrder(e) {
 
 @endsection
 
+@include('orders._lastmile_modal')
+
 @push('scripts')
 <script>
 let seaActiveId = null;
@@ -1185,6 +1187,23 @@ function seaConfirmLoading() {
         eta_date:         document.getElementById('sea_eta').value,
         notes: 'Loading. Container: '+container+' | Line: '+document.getElementById('sea_vendor').value+' | ETA: '+document.getElementById('sea_eta').value,
     });
+}
+
+function seaPayReceived(id, label) {
+    if (!confirm('Payment received mark karein?\n' + label)) return;
+    seaDoUpdate(id, 'payment_received', {});
+}
+// Last Mile = TCS/cargo number (tracked automatically) or Self Pickup (straight to Delivered) — same popup as Air orders
+function seaLastMile(id, label) { LastMile.open(label, (st, x) => seaLmSubmit(id, st, x, false)); }
+function seaDelivered(id, label) { LastMile.openDelivered(label, (st, x) => seaLmSubmit(id, st, x, true)); }
+function seaLmSubmit(id, st, x, only) {
+    if (st === 'departed_for_tcs') {
+        seaDoUpdate(id, 'last_mile', { tcs_tracking_number: x.tcs_tracking_number, local_courier: 'TCS', notes: x.notes || '' });
+    } else if (only) {
+        seaDoUpdate(id, 'delivered', { received_name: x.received_name, received_number: x.received_number || '', delivery_date: x.delivery_date });
+    } else {
+        seaDoUpdate(id, 'last_mile', { delivery_method: 'self', received_name: x.received_name, received_number: x.received_number, delivery_date: x.delivery_date });
+    }
 }
 
 function seaConfirmLastMile() {

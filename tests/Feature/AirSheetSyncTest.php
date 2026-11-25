@@ -858,7 +858,7 @@ CSV;
         $admin = User::where('name', 'Mansoor Ahmed')->first();
         $c = Customer::forceCreate(['name' => 'Sea Popup', 'mobile' => '0344444444']);
         $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
-        $page->assertDontSee('Mark as Inbound Now', false)->assertDontSee('Pickup', false)->assertSee('Cartons', false)->assertSee('smAddRow', false);
+        $page->assertDontSee('Mark as Inbound Now', false)->assertDontSee('save as Pickup', false)->assertDontSee('>Pickup<', false)->assertSee('Cartons', false)->assertSee('smAddRow', false);
 
         $this->actingAs($admin)->post(route('sea.store'), [
             'customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-22', 'mark_inbound' => 1,
@@ -881,7 +881,7 @@ CSV;
         // there is no Pickup stage any more: even without the flag a new Sea order starts at Inbound
         $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'items' => [['product_name' => 'X', 'quantity' => 1]]])->assertRedirect();
         $this->assertSame('inbound', Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first()->sea_status);
-        $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertDontSee('Pickup', false);
+        $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertDontSee('save as Pickup', false)->assertDontSee('>Pickup<', false);
     }
 
     public function test_sea_popup_weight_and_cbm_are_the_row_total_and_summed(): void
@@ -938,6 +938,9 @@ CSV;
         $steps = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
         $this->assertStringStartsWith('2026-11-22', $steps['shipment_inbound']['date']);   // not today
         $this->assertStringStartsWith('2026-11-22', $steps['pending']['date']);
+        $this->assertDoesNotMatchRegularExpression('/T00:00:00/', $steps['shipment_inbound']['date']);   // natural time of day, not midnight
+        $again = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->json('steps'))->keyBy('key');
+        $this->assertSame($steps['shipment_inbound']['date'], $again['shipment_inbound']['date']);   // stable between visits
 
         // Sea: same
         $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-21', 'mark_inbound' => 1,
@@ -951,6 +954,45 @@ CSV;
         $this->actingAs($admin)->patchJson(route('sea.status', $sea), ['status' => 'loading'])->assertOk();
         $ls = collect($this->getJson('/api/track/' . $sea->fresh()->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
         $this->assertStringStartsWith('2026-11-24', $ls['loading']['date']);
+    }
+
+    public function test_container_status_asks_a_date_and_sea_row_payment_and_last_mile_flow(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Ctn Flow', 'mobile' => '0388888888']);
+        $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-10',
+            'items' => [['product_name' => 'Goods', 'china_tracking_number' => 'CT1']]])->assertRedirect();
+        $o = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->first();
+        $o->update(['container_number' => 'CONT-9', 'sea_status' => 'loading', 'load_date' => '2026-11-12']);
+
+        // date is required, and nothing blocks the move off Loading any more
+        $this->actingAs($admin)->postJson(route('containers.advance-status'), ['container_number' => 'CONT-9'])->assertStatus(422);
+        $dates = ['dispatched' => '2026-11-14', 'at_sea' => '2026-11-15', 'arrived' => '2026-11-18', 'customs' => '2026-11-19', 'clearance_completed' => '2026-11-20', 'closed' => '2026-11-21'];
+        foreach ($dates as $st => $d) {
+            $this->actingAs($admin)->postJson(route('containers.advance-status'), ['container_number' => 'CONT-9', 'status_date' => $d])->assertOk()->assertJsonPath('status', $st);
+        }
+        $this->assertSame('khi_warehouse', $o->fresh()->sea_status);
+        $steps = collect($this->getJson('/api/track/' . $o->fresh()->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
+        $this->assertStringStartsWith('2026-11-12', $steps['loading']['date']);
+        $this->assertStringStartsWith('2026-11-14', $steps['dispatched']['date']);
+        $this->assertStringStartsWith('2026-11-19', $steps['customs']['date']);
+        $this->assertStringStartsWith('2026-11-21', $steps['khi_warehouse']['date']);
+
+        // per shipment from here: Payment, then Last Mile
+        $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
+        $page->assertSee('Payment Received', false)->assertSee('seaLastMile', false);
+        $this->actingAs($admin)->patchJson(route('sea.status', $o), ['status' => 'payment_received'])->assertOk();
+        $this->actingAs($admin)->patchJson(route('sea.status', $o), ['status' => 'last_mile', 'tcs_tracking_number' => '779900', 'local_courier' => 'TCS'])->assertOk();
+        $f = $o->fresh();
+        $this->assertSame('last_mile', $f->sea_status);
+        $this->assertSame('departed_for_tcs', $f->status);
+        $this->assertSame('779900', $f->tcs_tracking_number);
+
+        // self pickup goes straight to Delivered
+        $o2 = Order::forceCreate(['order_number' => 'SEA-SELF', 'customer_id' => $c->id, 'shipment_type' => 'sea', 'sea_status' => 'payment_received', 'status' => 'payment_received', 'origin_city' => 'China', 'destination_city' => 'Karachi']);
+        $this->actingAs($admin)->patchJson(route('sea.status', $o2), ['status' => 'last_mile', 'delivery_method' => 'self', 'received_name' => 'Ali', 'received_number' => '0300', 'delivery_date' => '2026-11-25'])->assertOk();
+        $this->assertSame('delivered', $o2->fresh()->sea_status);
+        $this->assertSame('Ali', $o2->fresh()->received_name);
     }
 
     public function test_air_popup_has_a_single_carton_size_box(): void

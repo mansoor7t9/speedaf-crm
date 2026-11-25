@@ -259,7 +259,7 @@ class SeaOrderController extends Controller
             'costing_team'   => $request->costing_team ?: null,
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),
-            'order_date'     => now()->toDateString(),
+            'order_date'     => $request->filled('inbound_date') ? \Carbon\Carbon::parse($request->input('inbound_date'))->toDateString() : now()->toDateString(),
             'branch_id'      => auth()->user()->branch_id,
         ]);
 

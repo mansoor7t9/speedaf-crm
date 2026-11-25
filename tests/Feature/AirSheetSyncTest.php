@@ -824,6 +824,35 @@ CSV;
         $this->assertSame('departed_for_tcs', $o->fresh()->status);
     }
 
+    public function test_new_air_order_date_is_the_inbound_date_shown_in_the_table(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Date Client', 'mobile' => '0322222222']);
+        $base = ['shipment_type' => 'air', 'origin_city' => 'China', 'customer_id' => $c->id, 'is_new_customer' => '0',
+            'gross_weight_kg' => 10, 'chargeable_weight_kg' => 10, 'num_cartons' => 1, 'sell_rate' => 1000, 'order_date' => '2026-11-22'];
+        $this->actingAs($admin)->postJson(route('orders.store'), $base)->assertOk();
+        $o = Order::where('customer_id', $c->id)->latest('id')->first();
+        $this->assertSame('2026-11-22', substr((string) $o->getRawOriginal('order_date'), 0, 10));
+        $this->actingAs($admin)->get(route('orders.index'))->assertOk()->assertSee('22-Nov-2026');
+
+        // "Mark as inbound now" takes the same chosen date, not today
+        $this->actingAs($admin)->postJson(route('orders.store'), $base + ['mark_inbound' => 1, 'inbound_speedaf_tracking' => 'PK120999000111', 'inbound_total_weight_kg' => 10])->assertOk();
+        $o2 = Order::where('customer_id', $c->id)->latest('id')->first();
+        $this->assertSame('shipment_inbound', $o2->status);
+        $this->assertSame('2026-11-22', substr((string) $o2->getRawOriginal('inbound_date'), 0, 10));
+    }
+
+    public function test_new_sea_order_takes_the_chosen_inbound_date(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Sea Date', 'mobile' => '0333333333']);
+        $this->actingAs($admin)->get(route('sea.create'))->assertOk()->assertSee('name="inbound_date"', false);
+        $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-22'])->assertRedirect();
+        $o = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->first();
+        $this->assertSame('2026-11-22', substr((string) $o->getRawOriginal('order_date'), 0, 10));
+        $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertSee('22-Nov-2026');
+    }
+
     // ---- Sea orders page: same sheet-style table as Air ----
 
     public function test_sea_orders_page_uses_the_sheet_table_with_totals_profit_and_bulk_delete(): void

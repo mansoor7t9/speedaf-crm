@@ -132,6 +132,18 @@ input[type=number] { -moz-appearance:textfield; }
 @keyframes oa-pulse { 0%,100% { transform:scale(.65); opacity:.55; } 50% { transform:scale(1); opacity:1; } }
 @keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
 
+/* New Order modal: compact boxes */
+#newOrderModal .form-control,#newOrderModal .form-select{padding:.28rem .55rem;font-size:.8rem;min-height:30px;height:auto;border-radius:6px;}
+#newOrderModal .input-group-text{padding:.28rem .5rem;}
+#newOrderModal .field-label{font-size:.68rem;margin-bottom:2px;}
+#newOrderModal .no-section-title{margin:10px 0 6px;font-size:.68rem;}
+#newOrderModal .mode-btn{padding:6px 10px;font-size:.78rem;display:flex;align-items:center;justify-content:center;gap:6px;}
+#newOrderModal .mode-btn i{display:inline !important;margin:0 !important;font-size:.95rem !important;}
+#newOrderModal .no-total-box{padding:8px 14px;margin-top:8px;}
+#newOrderModal .no-total-box .val{font-size:1.05rem;}
+#newOrderModal .no-total-box .sub{display:none;}
+#newOrderModal .modal-title{font-size:.95rem;}
+#newOrderModal .btn-crm,#newOrderModal .btn-sm{padding:.3rem .9rem;font-size:.8rem;}
 /* ── New Order modal (matches Figma "New Order — Modal") ── */
 .mode-btn { flex:1; padding:12px 10px; border-radius:6px; border:2px solid #e2e8f0; background:#fff; cursor:pointer; font-weight:700; font-size:.8rem; transition:all .15s; text-align:center; }
 .mode-btn.active-existing { border-color:#ff8300; background:#fff7ed; box-shadow:0 3px 10px rgba(255,131,0,.15); }
@@ -262,20 +274,20 @@ input[type=number] { -moz-appearance:textfield; }
 
 {{-- New Order Modal (same-page popup — matches Figma "New Order — Modal") --}}
 <div class="modal fade" id="newOrderModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:980px;">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:820px;">
         <div class="modal-content" style="border-radius:8px;border:none;">
-            <div class="modal-header border-0 px-4 pt-4 pb-2">
+            <div class="modal-header border-0 px-3 pt-3 pb-1">
                 <div>
                     <h6 class="modal-title fw-700 mb-0">New Air Order</h6>
                     <div style="font-size:.75rem;color:#64748b;">Add customer, shipment and billing details to create a waybill.</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body px-4 py-3" id="newOrderModalErrorsWrap" style="max-height:70vh;overflow-y:auto;">
+            <div class="modal-body px-3 py-2" id="newOrderModalErrorsWrap" style="max-height:76vh;overflow-y:auto;">
                 <div class="alert alert-danger d-none" id="newOrderModalErrors"></div>
 
                 <div class="no-section-title">Customer & Assignment</div>
-                <div class="d-flex gap-3 mb-3">
+                <div class="d-flex gap-2 mb-2">
                     <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" class="mode-btn active-existing">
                         <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#ff8300;"></i>Existing Customer
                     </button>
@@ -285,7 +297,7 @@ input[type=number] { -moz-appearance:textfield; }
                 </div>
 
                 <div id="no_existingSection">
-                    <div class="row g-3">
+                    <div class="row g-2">
                         <div class="col-md-6">
                             <label class="field-label">Customer name *</label>
                             <div class="input-group">
@@ -321,7 +333,7 @@ input[type=number] { -moz-appearance:textfield; }
                 </div>
 
                 <div id="no_newSection" style="display:none;">
-                    <div class="row g-3">
+                    <div class="row g-2">
                         <div class="col-md-6">
                             <label class="field-label">Full Name *</label>
                             <input type="text" id="no_nc_name" class="form-control" placeholder="Customer full name">
@@ -342,13 +354,13 @@ input[type=number] { -moz-appearance:textfield; }
                 </div>
 
                 <div class="no-section-title">Shipment Details</div>
-                <div class="row g-3">
+                <div class="row g-2">
                     <div class="col-md-6">
                         <label class="field-label">Waybill number</label>
                         <input type="text" class="form-control" placeholder="Auto-generated" disabled style="background:#f8fafc;">
                     </div>
                     <div class="col-md-6">
-                        <label class="field-label">Order date *</label>
+                        <label class="field-label">Inbound date *</label>
                         <input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}">
                     </div>
                     <div class="col-md-4">
@@ -378,7 +390,7 @@ input[type=number] { -moz-appearance:textfield; }
                 </div>
 
                 <div class="no-section-title">Charges</div>
-                <div class="row g-3">
+                <div class="row g-2">
                     <div class="col-md-4">
                         <label class="field-label">Sell rate / per kg charge (PKR) *</label>
                         <input type="number" step="1" id="no_sellRate" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
@@ -401,14 +413,14 @@ input[type=number] { -moz-appearance:textfield; }
                     <div class="val" id="no_totalAmount">PKR 0.00</div>
                 </div>
 
-                <div class="form-check mt-4 mb-2">
+                <div class="form-check mt-2 mb-1">
                     <input class="form-check-input" type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked>
                     <label class="form-check-label fw-700" for="no_markInbound" style="font-size:.85rem;">
                         Mark as Inbound Now <span style="font-weight:500;color:#64748b;">— create directly in Inbound. Leave unchecked to save as Book Parcel.</span>
                     </label>
                 </div>
                 <div id="no_inboundFields" style="background:#fff7ed;border:1px solid #ffd8ad;border-radius:8px;padding:14px 16px;">
-                    <div class="row g-3">
+                    <div class="row g-2">
                         <div class="col-md-6">
                             <label class="field-label">Total received weight (kg)</label>
                             <input type="number" step="0.01" id="no_inb_weight" class="form-control" placeholder="0.00">
@@ -423,7 +435,7 @@ input[type=number] { -moz-appearance:textfield; }
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 px-4 pb-4 pt-2 d-flex justify-content-between align-items-center">
+            <div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex justify-content-between align-items-center">
                 <div style="font-size:.72rem;color:#94a3b8;">* Required fields</div>
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>

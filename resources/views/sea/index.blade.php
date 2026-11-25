@@ -294,7 +294,7 @@ window.addEventListener('popstate', function () {
         </div>
 
         <div class="sm-title">Goods &amp; China Tracking</div>
-        <div class="sm-row sm-head"><div style="flex:3;">Goods name</div><div style="flex:3;">Chinese tracking number</div><div style="width:58px;">Qty</div><div style="width:62px;">Cartons</div><div style="width:84px;">G.W (kg)</div><div style="width:84px;">CBM</div><div style="width:26px;"></div></div>
+        <div class="sm-row sm-head"><div style="flex:2;">Goods name</div><div style="width:86px;">Mark</div><div style="flex:3;">Chinese tracking number</div><div style="width:58px;">Qty</div><div style="width:62px;">Cartons</div><div style="width:84px;">G.W (kg)</div><div style="width:84px;">CBM</div><div style="width:26px;"></div></div>
         <div id="sm_items"></div>
         <div class="d-flex align-items-center gap-2 mt-1">
           <button type="button" class="btn btn-sm btn-outline-secondary" onclick="smAddRow(true)"><i class="bi bi-plus-lg me-1"></i>Add tracking</button>
@@ -431,6 +431,7 @@ function smAddRow(focus) {
     row.className = 'sm-row';
     row.innerHTML =
         '<div style="flex:2;"><input type="text" name="items[' + i + '][product_name]" class="form-control sm-goods" placeholder="Goods name"></div>' +
+        '<div style="width:86px;"><input type="text" name="items[' + i + '][mark]" class="form-control sm-mark" placeholder="Mark"></div>' +
         '<div style="flex:3;"><input type="text" name="items[' + i + '][china_tracking_number]" class="form-control sm-trk" placeholder="e.g. SF1234567890CN" autocomplete="off"></div>' +
         '<div style="width:58px;"><input type="number" name="items[' + i + '][quantity]" class="form-control sm-qty" value="1" min="1" oninput="smCalcTotal()"></div>' +
         '<div style="width:62px;"><input type="number" name="items[' + i + '][cartons]" class="form-control sm-ctn" value="1" min="0" oninput="smCalcTotal()"></div>' +
@@ -462,7 +463,7 @@ smAddRow(false);
 document.getElementById('smForm').addEventListener('submit', function (e) {
     // a trailing empty row (left after pressing Enter) is dropped so it does not become a blank item
     const rows = [...document.querySelectorAll('#sm_items .sm-row')];
-    if (rows.length > 1) rows.forEach(r => { if (!r.querySelector('.sm-goods').value.trim() && !r.querySelector('.sm-trk').value.trim()) r.remove(); });
+    if (rows.length > 1) rows.forEach(r => { if (!r.querySelector('.sm-goods').value.trim() && !r.querySelector('.sm-trk').value.trim() && !r.querySelector('.sm-mark').value.trim()) r.remove(); });
     document.getElementById('sm_submit').disabled = true;
 });
 

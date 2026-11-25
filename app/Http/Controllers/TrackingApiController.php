@@ -245,6 +245,9 @@ class TrackingApiController extends Controller
                 } elseif ($isSea && $key === 'loading' && $order->load_date) {
                     // "Loading Completed" shows the load date entered on the container, not the click time
                     $date = $withTime($order->load_date, $key);
+                } elseif ($isSea && isset($containerHistory[$key === 'khi_warehouse' ? 'closed' : $key])) {
+                    // dates typed on the Containers page win over the moment the button was pressed
+                    $date = $containerHistory[$key === 'khi_warehouse' ? 'closed' : $key];
                 } elseif (isset($history[$key])) {
                     $date = optional($history[$key]->created_at)->toIso8601String();
                 } elseif (isset($containerHistory[$key])) {

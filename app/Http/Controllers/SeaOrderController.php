@@ -542,6 +542,13 @@ class SeaOrderController extends Controller
         // Also update main status for compatibility
         $updateData['status'] = self::$statusMap[$newStatus] ?? 'pending';
 
+        // Last mile via cargo: keep the TCS consignment so the CRM can track it and auto-deliver
+        if ($newStatus === 'last_mile' && trim((string) $request->tcs_tracking_number) !== '') {
+            \App\Services\TcsTrackingService::ensureColumns();
+            $updateData['tcs_tracking_number'] = trim((string) $request->tcs_tracking_number);
+            $updateData['local_courier']       = $request->local_courier ?: 'TCS';
+        }
+
         // Payment
         if ($newStatus === 'payment_received') {
             $updateData['payment_received']    = true;

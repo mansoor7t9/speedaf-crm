@@ -248,7 +248,16 @@ $seaEditMeta = [
             <td>{{ $order->origin_city }}</td>
             <td>@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
             <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d-M-Y') : '' }}</td>
-            <td><span style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}</span></td>
+            <td><span style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}</span>
+                @php $seaLbl = $order->order_number . ' · ' . ($order->customer->name ?? ''); @endphp
+                @if($seaStatus === 'khi_warehouse')
+                    <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(16,185,129,.14);color:#059669;" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))">Payment Received</button></div>
+                @elseif($seaStatus === 'payment_received')
+                    <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(139,92,246,.14);color:#7c3aed;" onclick="seaLastMile({{ $order->id }}, @js($seaLbl))">Last Mile</button></div>
+                @elseif($seaStatus === 'last_mile')
+                    <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(16,185,129,.14);color:#059669;" onclick="seaDelivered({{ $order->id }}, @js($seaLbl))">Mark Delivered</button></div>
+                @endif
+            </td>
             <td>{{ $ctns ?: '' }}</td>
             <td class="r">{{ $fmt($gw, 2) }}</td>
             <td class="r">{{ $fmt($cbm, 3) }}</td>

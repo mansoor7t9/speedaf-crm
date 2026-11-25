@@ -221,7 +221,10 @@ class SeaOrderController extends Controller
         $chargeUnit = $request->charge_unit ?? 'kg';
         $sellRate   = floatval($request->charge_rate ?? 0);
         $costRate   = floatval($request->cost_rate ?? 0);
-        $qty        = floatval($request->input('items.0.quantity', 1)) ?: 1;
+        // blank rows (no goods name and no tracking number) are ignored everywhere
+        $realRows   = collect($request->input('items', []))->filter(fn ($i) => trim((string) ($i['product_name'] ?? '')) !== '' || trim((string) ($i['china_tracking_number'] ?? '')) !== '');
+        $qty        = $realRows->sum(fn ($i) => (float) ($i['quantity'] ?? 0)) ?: 1;
+        $cartons    = (int) $realRows->sum(fn ($i) => (int) ($i['cartons'] ?? 0));
         $basis      = $chargeUnit === 'all_in' ? 1 : $qty;
         $quickTotalAmt  = in_array($chargeUnit, ['piece','all_in']) ? $sellRate * $basis : 0;
         $quickTotalCost = in_array($chargeUnit, ['piece','all_in']) ? $costRate * $basis : 0;
@@ -259,16 +262,21 @@ class SeaOrderController extends Controller
             'costing_team'   => $request->costing_team ?: null,
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),
+            'total_pieces'   => $cartons ?: null,
             'order_date'     => $request->filled('inbound_date') ? \Carbon\Carbon::parse($request->input('inbound_date'))->toDateString() : now()->toDateString(),
             'branch_id'      => auth()->user()->branch_id,
         ]);
 
-        // Add items
+        // Add items. A row with only a tracking number takes the goods name of the first named row
+        // (or the cargo description), so every tracking number typed in the popup is kept.
         if ($request->items) {
+            $fallbackName = collect($request->items)->pluck('product_name')->filter()->first()
+                ?: ($request->cargo_description ?: 'Shipment');
             foreach ($request->items as $item) {
-                if (!empty($item['product_name'])) {
+                $name = trim((string) ($item['product_name'] ?? '')) ?: (!empty($item['china_tracking_number']) ? $fallbackName : '');
+                if ($name !== '') {
                     $order->items()->create([
-                        'product_name'         => $item['product_name'],
+                        'product_name'         => $name,
                         'china_tracking_number'=> $item['china_tracking_number'] ?? null,
                         'quantity'             => $item['quantity'] ?? 1,
                         'weight_kg'            => $item['weight_kg'] ?? 0,
@@ -276,6 +284,14 @@ class SeaOrderController extends Controller
                     ]);
                 }
             }
+        }
+
+        // "Mark as Inbound Now": same status update the Inbound button does, with the chosen date.
+        if ($request->boolean('mark_inbound')) {
+            $this->updateStatus(new Request([
+                'status'       => 'inbound',
+                'inbound_date' => $order->order_date ? \Carbon\Carbon::parse($order->order_date)->toDateString() : now()->toDateString(),
+            ]), $order);
         }
 
         return redirect()->route('sea.index')->with('success','Sea order '.$order->order_number.' created!');

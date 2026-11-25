@@ -853,6 +853,44 @@ CSV;
         $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertSee('22-Nov-2026');
     }
 
+    public function test_sea_popup_adds_every_tracking_marks_inbound_and_keeps_cartons(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Sea Popup', 'mobile' => '0344444444']);
+        $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
+        $page->assertSee('Mark as Inbound Now', false)->assertSee('Cartons', false)->assertSee('smAddRow', false);
+
+        $this->actingAs($admin)->post(route('sea.store'), [
+            'customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-22', 'mark_inbound' => 1,
+            'charge_unit' => 'piece', 'charge_rate' => 100, 'cost_rate' => 60,
+            'items' => [
+                ['product_name' => 'Garments', 'china_tracking_number' => 'SF111', 'quantity' => 2, 'cartons' => 2],
+                ['product_name' => '', 'china_tracking_number' => 'SF222', 'quantity' => 3, 'cartons' => 1],
+                ['product_name' => '', 'china_tracking_number' => '', 'quantity' => 1, 'cartons' => 1],
+            ],
+        ])->assertRedirect();
+        $o = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->first();
+        $this->assertSame('inbound', $o->sea_status);
+        $this->assertSame('shipment_inbound', $o->status);
+        $this->assertSame('2026-11-22', substr((string) $o->getRawOriginal('inbound_date'), 0, 10));
+        $this->assertSame(['SF111', 'SF222'], $o->items()->orderBy('id')->pluck('china_tracking_number')->all());
+        $this->assertSame('Garments', $o->items()->orderBy('id')->skip(1)->first()->product_name);   // tracking-only row inherits the goods name
+        $this->assertSame(3, (int) $o->total_pieces);   // cartons 2 + 1 (the blank row is ignored)
+        $this->assertEquals(500.0, (float) $o->total_amount);   // per piece: 100 x (2+3)
+
+        // without the tick it stays at Pickup
+        $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'items' => [['product_name' => 'X', 'quantity' => 1]]])->assertRedirect();
+        $this->assertSame('pending', Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first()->sea_status);
+    }
+
+    public function test_air_popup_has_a_single_carton_size_box(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $this->actingAs($admin)->get(route('orders.index'))->assertOk()
+            ->assertSee('id="no_cartonSize"', false)->assertSee('parseCartonSize', false)
+            ->assertDontSee('no_cartonLength', false);
+    }
+
     // ---- Sea orders page: same sheet-style table as Air ----
 
     public function test_sea_orders_page_uses_the_sheet_table_with_totals_profit_and_bulk_delete(): void

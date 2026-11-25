@@ -945,6 +945,12 @@ CSV;
         $sea = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first();
         $ss = collect($this->getJson('/api/track/' . $sea->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
         $this->assertStringStartsWith('2026-11-21', $ss['inbound']['date']);
+
+        // container load date -> "Loading Completed" step
+        $sea->update(['load_date' => '2026-11-24', 'container_number' => 'CONT1']);
+        $this->actingAs($admin)->patchJson(route('sea.status', $sea), ['status' => 'loading'])->assertOk();
+        $ls = collect($this->getJson('/api/track/' . $sea->fresh()->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
+        $this->assertStringStartsWith('2026-11-24', $ls['loading']['date']);
     }
 
     public function test_air_popup_has_a_single_carton_size_box(): void

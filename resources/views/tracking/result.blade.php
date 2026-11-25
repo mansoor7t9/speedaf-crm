@@ -233,6 +233,8 @@
                     <div style="font-size:.7rem;color:#94a3b8;margin-top:3px;">
                         @if(in_array($h->new_status, ['shipment_inbound','inbound'], true) && $order->inbound_date)
                             {{ \Carbon\Carbon::parse($order->inbound_date)->format('d M Y') }}
+                        @elseif($h->new_status === 'loading' && $order->load_date)
+                            {{ \Carbon\Carbon::parse($order->load_date)->format('d M Y') }}
                         @else
                             {{ \Carbon\Carbon::parse($h->created_at)->format('d M Y, H:i') }}
                         @endif

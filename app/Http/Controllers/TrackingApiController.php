@@ -234,6 +234,9 @@ class TrackingApiController extends Controller
                 }
                 if ($key === $inboundKey && $inboundDate) {
                     $date = $inboundDate->toIso8601String();
+                } elseif ($isSea && $key === 'loading' && $order->load_date) {
+                    // "Loading Completed" shows the load date entered on the container, not the click time
+                    $date = \Carbon\Carbon::parse($order->load_date)->startOfDay()->toIso8601String();
                 } elseif (isset($history[$key])) {
                     $date = optional($history[$key]->created_at)->toIso8601String();
                 } elseif (isset($containerHistory[$key])) {

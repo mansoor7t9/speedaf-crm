@@ -52,7 +52,7 @@ class TrackingApiController extends Controller
     // tracking page and the staff-facing Sea Orders CRM table/tabs/filters, so
     // the two never show different wording for the same order again.
     public const SEA_FLOW_KEYS = [
-        'pending','inbound','loading','dispatched','at_sea','arrived',
+        'inbound','loading','dispatched','at_sea','arrived',
         'customs','clearance_completed','khi_warehouse','last_mile','delivered',
     ];
     private const SEA_FLOW_LABELS = [
@@ -102,6 +102,7 @@ class TrackingApiController extends Controller
     public static function resolveSeaStatusKey(Order $order): string
     {
         $seaStatus = $order->sea_status ?? 'pending';
+        if ($seaStatus === 'pending') $seaStatus = 'inbound';   // "Pickup" stage retired: flow starts at Inbound at China Warehouse
         $rawContainerStatus = $order->container_status;
         $containerStatus = $rawContainerStatus
             ? (ContainerController::LEGACY_STATUS_REMAP[$rawContainerStatus] ?? $rawContainerStatus)
@@ -182,11 +183,7 @@ class TrackingApiController extends Controller
         if ($isSea) {
             $seaStatus = $order->sea_status ?? 'pending';
 
-            if ($seaStatus === 'pending') {
-                // Order hasn't reached the China warehouse yet — no step is public yet.
-                $notYetVisible = true;
-                $currentKey = $keys[0];
-                $currentIdx = -1;
+            if (false) {
             } else {
                 // Same resolution used by the staff-facing Sea Orders CRM table,
                 // so customer + staff always see the same status wording.

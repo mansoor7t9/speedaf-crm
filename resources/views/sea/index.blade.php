@@ -322,12 +322,7 @@ window.addEventListener('popstate', function () {
           <div class="col-12"><label class="field-label">Cargo Description</label><textarea name="cargo_description" class="form-control" rows="1" placeholder="e.g. Garments, Machinery parts..."></textarea></div>
         </div>
 
-        <div class="form-check mt-2 mb-1">
-          <input class="form-check-input" type="checkbox" name="mark_inbound" value="1" id="sm_markInbound" checked>
-          <label class="form-check-label fw-700" for="sm_markInbound" style="font-size:.82rem;">
-            Mark as Inbound Now <span style="font-weight:500;color:#64748b;">&mdash; create directly in Inbound. Leave unchecked to save as Pickup.</span>
-          </label>
-        </div>
+        <input type="hidden" name="mark_inbound" value="1">
         <div style="font-size:.7rem;color:#94a3b8;">Shipper details chahiye? <a href="{{ route('sea.create') }}">Full form</a> use karein.</div>
       </div>
       <div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex justify-content-between align-items-center">

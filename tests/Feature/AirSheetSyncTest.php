@@ -858,7 +858,7 @@ CSV;
         $admin = User::where('name', 'Mansoor Ahmed')->first();
         $c = Customer::forceCreate(['name' => 'Sea Popup', 'mobile' => '0344444444']);
         $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
-        $page->assertSee('Mark as Inbound Now', false)->assertSee('Cartons', false)->assertSee('smAddRow', false);
+        $page->assertDontSee('Mark as Inbound Now', false)->assertDontSee('Pickup', false)->assertSee('Cartons', false)->assertSee('smAddRow', false);
 
         $this->actingAs($admin)->post(route('sea.store'), [
             'customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-22', 'mark_inbound' => 1,
@@ -878,9 +878,10 @@ CSV;
         $this->assertSame(3, (int) $o->total_pieces);   // cartons 2 + 1 (the blank row is ignored)
         $this->assertEquals(500.0, (float) $o->total_amount);   // per piece: 100 x (2+3)
 
-        // without the tick it stays at Pickup
+        // there is no Pickup stage any more: even without the flag a new Sea order starts at Inbound
         $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'items' => [['product_name' => 'X', 'quantity' => 1]]])->assertRedirect();
-        $this->assertSame('pending', Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first()->sea_status);
+        $this->assertSame('inbound', Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first()->sea_status);
+        $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertDontSee('Pickup', false);
     }
 
     public function test_sea_popup_weight_and_cbm_are_the_row_total_and_summed(): void

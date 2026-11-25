@@ -256,7 +256,7 @@ class OrderController extends Controller
                 'cost_price_per_kg'       => $request->input('inbound_cost_rate', 0),
                 'additional_charges'      => $request->input('inbound_additional_charges', 0),
                 'speedaf_tracking_number' => $request->input('inbound_speedaf_tracking'),
-                'inbound_date'            => now()->toDateString(),
+                'inbound_date'            => $order->order_date ? \Carbon\Carbon::parse($order->order_date)->toDateString() : now()->toDateString(),
                 'notes'                   => 'Marked inbound at creation (New Order popup)',
             ]);
             $this->updateStatus($inboundRequest, $order);

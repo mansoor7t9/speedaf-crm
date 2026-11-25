@@ -149,6 +149,8 @@
                 <i class="bi bi-building d-block mb-1" style="font-size:1.2rem;color:#0ea5e9;"></i>Foshan
             </button>
         </div>
+        <label class="field-label">Inbound date *</label>
+        <input type="date" name="inbound_date" class="form-control mb-3" value="{{ now()->format('Y-m-d') }}" required style="max-width:220px;">
         <label class="field-label">Cargo Description</label>
         <textarea name="cargo_description" class="form-control" rows="2" placeholder="e.g. Garments, Machinery parts..."></textarea>
     </div>

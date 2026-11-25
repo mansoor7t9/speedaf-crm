@@ -926,6 +926,26 @@ CSV;
         $this->actingAs($admin)->get(route('sea.index'))->assertOk()->assertSee('ABC, XYZ');
     }
 
+    public function test_public_tracking_shows_the_entered_inbound_date_not_the_click_time(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Track Date', 'mobile' => '0377777777']);
+        $this->actingAs($admin)->postJson(route('orders.store'), ['shipment_type' => 'air', 'origin_city' => 'China', 'customer_id' => $c->id, 'is_new_customer' => '0',
+            'gross_weight_kg' => 10, 'chargeable_weight_kg' => 10, 'num_cartons' => 1, 'sell_rate' => 1000, 'order_date' => '2026-11-22',
+            'mark_inbound' => 1, 'inbound_speedaf_tracking' => 'PK120999000222', 'inbound_total_weight_kg' => 10])->assertOk();
+        $o = Order::where('customer_id', $c->id)->latest('id')->first();
+        $steps = collect($this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
+        $this->assertStringStartsWith('2026-11-22', $steps['shipment_inbound']['date']);   // not today
+        $this->assertStringStartsWith('2026-11-22', $steps['pending']['date']);
+
+        // Sea: same
+        $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => '2026-11-21', 'mark_inbound' => 1,
+            'items' => [['product_name' => 'X', 'china_tracking_number' => 'S1']]])->assertRedirect();
+        $sea = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first();
+        $ss = collect($this->getJson('/api/track/' . $sea->cple_tracking_number)->assertOk()->json('steps'))->keyBy('key');
+        $this->assertStringStartsWith('2026-11-21', $ss['inbound']['date']);
+    }
+
     public function test_air_popup_has_a_single_carton_size_box(): void
     {
         $admin = User::where('name', 'Mansoor Ahmed')->first();

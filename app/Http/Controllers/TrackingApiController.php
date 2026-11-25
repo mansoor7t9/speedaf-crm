@@ -219,15 +219,25 @@ class TrackingApiController extends Controller
         // container_status_history instead (set by ContainerController::advanceStatus()).
         $containerHistory = $order->container_status_history ?: [];
 
+        // The Inbound step shows the inbound date staff entered on the order (not the moment the status
+        // button was pressed), and the first step never shows a date later than that.
+        $inboundKey  = $isSea ? 'inbound' : 'shipment_inbound';
+        $inboundDate = null;
+        try { $inboundDate = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)->startOfDay() : null; } catch (\Throwable $e) {}
+        $firstDate = $order->order_date ? \Carbon\Carbon::parse($order->order_date)->startOfDay() : $order->created_at;
+        if ($inboundDate && $firstDate && $firstDate->gt($inboundDate)) $firstDate = $inboundDate;
+
         $stepsOut = [];
         foreach ($keys as $i => $key) {
             $reached = $i <= $currentIdx;
             $date = null;
             if ($reached) {
                 if ($key === $keys[0]) {
-                    $date = optional($order->created_at)->toIso8601String();
+                    $date = optional($firstDate)->toIso8601String();
                 }
-                if (isset($history[$key])) {
+                if ($key === $inboundKey && $inboundDate) {
+                    $date = $inboundDate->toIso8601String();
+                } elseif (isset($history[$key])) {
                     $date = optional($history[$key]->created_at)->toIso8601String();
                 } elseif (isset($containerHistory[$key])) {
                     $date = $containerHistory[$key];

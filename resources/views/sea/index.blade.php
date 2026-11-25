@@ -294,7 +294,7 @@ window.addEventListener('popstate', function () {
         </div>
 
         <div class="sm-title">Goods &amp; China Tracking</div>
-        <div class="sm-row sm-head"><div style="flex:3;">Goods name</div><div style="flex:3;">Chinese tracking number</div><div style="width:58px;">Qty</div><div style="width:62px;">Cartons</div><div style="width:84px;">G.W / ctn (kg)</div><div style="width:84px;">CBM / ctn</div><div style="width:26px;"></div></div>
+        <div class="sm-row sm-head"><div style="flex:3;">Goods name</div><div style="flex:3;">Chinese tracking number</div><div style="width:58px;">Qty</div><div style="width:62px;">Cartons</div><div style="width:84px;">G.W (kg)</div><div style="width:84px;">CBM</div><div style="width:26px;"></div></div>
         <div id="sm_items"></div>
         <div class="d-flex align-items-center gap-2 mt-1">
           <button type="button" class="btn btn-sm btn-outline-secondary" onclick="smAddRow(true)"><i class="bi bi-plus-lg me-1"></i>Add tracking</button>
@@ -400,10 +400,9 @@ function smCalcTotal() {
     document.querySelectorAll('#sm_items .sm-row').forEach(r => {
         const q = parseFloat(r.querySelector('.sm-qty').value) || 0;
         const c = parseInt(r.querySelector('.sm-ctn').value) || 0;
-        const n = Math.max(c, 1);   // weight / CBM are per carton, so a row counts at least one carton
         qty += q; ctn += c;
-        gw  += (parseFloat(r.querySelector('.sm-gw').value)  || 0) * n;
-        cbm += (parseFloat(r.querySelector('.sm-cbm').value) || 0) * n;
+        gw  += parseFloat(r.querySelector('.sm-gw').value)  || 0;   // typed as the row's total, not per carton
+        cbm += parseFloat(r.querySelector('.sm-cbm').value) || 0;
     });
     qty = qty || 1;
     document.getElementById('sm_t_ctn').textContent = ctn;
@@ -420,7 +419,7 @@ function smCalcTotal() {
         hint.textContent = 'Bill = ' + (sell * basis).toLocaleString(undefined, {maximumFractionDigits: 2}) + ' on ' + label + '. Total & profit are saved automatically.';
     } else {
         profitEl.value = '—';
-        hint.textContent = (unit === 'kg' || unit === 'cbm') ? 'Rows mein G.W / CBM (per carton) bharein to total aur profit khud nikal aayega.' : '';
+        hint.textContent = (unit === 'kg' || unit === 'cbm') ? 'Rows mein G.W / CBM (us tracking ka total) bharein to total aur profit khud nikal aayega.' : '';
     }
 }
 

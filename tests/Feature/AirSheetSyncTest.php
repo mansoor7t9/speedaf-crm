@@ -883,7 +883,7 @@ CSV;
         $this->assertSame('pending', Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first()->sea_status);
     }
 
-    public function test_sea_popup_weight_and_cbm_are_per_carton_and_totalled(): void
+    public function test_sea_popup_weight_and_cbm_are_the_row_total_and_summed(): void
     {
         $admin = User::where('name', 'Mansoor Ahmed')->first();
         $c = Customer::forceCreate(['name' => 'Sea Weight', 'mobile' => '0355555555']);
@@ -891,21 +891,20 @@ CSV;
         $this->actingAs($admin)->post(route('sea.store'), [
             'customer_id' => $c->id, 'assigned_to' => $admin->id, 'charge_unit' => 'kg', 'charge_rate' => 100, 'cost_rate' => 70,
             'items' => [
-                ['product_name' => 'A', 'china_tracking_number' => 'T1', 'quantity' => 1, 'cartons' => 3, 'weight_each' => 20, 'cbm_each' => 0.1],
-                ['product_name' => 'B', 'china_tracking_number' => 'T2', 'quantity' => 1, 'cartons' => 2, 'weight_each' => 15.5, 'cbm_each' => 0.25],
+                ['product_name' => 'A', 'china_tracking_number' => 'T1', 'quantity' => 1, 'cartons' => 20, 'weight_each' => 400, 'cbm_each' => 1.2],
+                ['product_name' => 'B', 'china_tracking_number' => 'T2', 'quantity' => 1, 'cartons' => 2, 'weight_each' => 31, 'cbm_each' => 0.5],
             ],
         ])->assertRedirect();
         $o = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->first();
-        $this->assertEquals(91.0, (float) $o->total_weight_kg);   // 20x3 + 15.5x2
-        $this->assertEquals(0.8, (float) $o->total_cbm);          // 0.1x3 + 0.25x2
-        $this->assertSame(5, (int) $o->total_pieces);
-        $this->assertEquals([60.0, 31.0], $o->items()->orderBy('id')->pluck('weight_kg')->map(fn ($v) => (float) $v)->all());
-        $this->assertEquals(9100.0, (float) $o->total_amount);    // per kg: 100 x 91
-        $this->assertEquals(2730.0, (float) $o->profit_amount);   // (100-70) x 91
+        $this->assertEquals(431.0, (float) $o->total_weight_kg);   // 400 + 31, NOT multiplied by cartons
+        $this->assertEquals(1.7, (float) $o->total_cbm);           // 1.2 + 0.5
+        $this->assertSame(22, (int) $o->total_pieces);
+        $this->assertEquals([400.0, 31.0], $o->items()->orderBy('id')->pluck('weight_kg')->map(fn ($v) => (float) $v)->all());
+        $this->assertEquals(43100.0, (float) $o->total_amount);    // per kg: 100 x 431
+        $this->assertEquals(12930.0, (float) $o->profit_amount);   // (100-70) x 431
 
-        // per CBM prices on the CBM total
         $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'charge_unit' => 'cbm', 'charge_rate' => 10000, 'cost_rate' => 8000,
-            'items' => [['product_name' => 'C', 'cartons' => 4, 'weight_each' => 10, 'cbm_each' => 0.05]]])->assertRedirect();
+            'items' => [['product_name' => 'C', 'cartons' => 4, 'weight_each' => 10, 'cbm_each' => 0.2]]])->assertRedirect();
         $o2 = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->latest('id')->first();
         $this->assertEquals(2000.0, (float) $o2->total_amount);   // 10000 x 0.2
     }

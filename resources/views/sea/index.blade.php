@@ -294,11 +294,14 @@ window.addEventListener('popstate', function () {
         </div>
 
         <div class="sm-title">Goods &amp; China Tracking</div>
-        <div class="sm-row sm-head"><div style="flex:3;">Goods name</div><div style="flex:3;">Chinese tracking number</div><div style="width:70px;">Qty</div><div style="width:70px;">Cartons</div><div style="width:26px;"></div></div>
+        <div class="sm-row sm-head"><div style="flex:3;">Goods name</div><div style="flex:3;">Chinese tracking number</div><div style="width:58px;">Qty</div><div style="width:62px;">Cartons</div><div style="width:84px;">G.W / ctn (kg)</div><div style="width:84px;">CBM / ctn</div><div style="width:26px;"></div></div>
         <div id="sm_items"></div>
         <div class="d-flex align-items-center gap-2 mt-1">
           <button type="button" class="btn btn-sm btn-outline-secondary" onclick="smAddRow(true)"><i class="bi bi-plus-lg me-1"></i>Add tracking</button>
           <span style="font-size:.7rem;color:#94a3b8;">Tracking likh kar Enter dabayein &mdash; agli line neeche khud aa jayegi. <b id="sm_count" style="color:#475569;"></b></span>
+        </div>
+        <div id="sm_totals" style="margin-top:6px;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:.78rem;color:#475569;display:flex;gap:18px;flex-wrap:wrap;">
+          <span>Total cartons: <b id="sm_t_ctn">0</b></span><span>Total G.W: <b id="sm_t_gw">0</b> kg</span><span>Total CBM: <b id="sm_t_cbm">0</b></span>
         </div>
 
         <div class="sm-title">Charges</div>
@@ -393,21 +396,31 @@ function smCalcTotal() {
     const unit = document.getElementById('sm_chargeUnit').value;
     const cost = parseFloat(document.getElementById('sm_costRate').value) || 0;
     const sell = parseFloat(document.getElementById('sm_sellRate').value) || 0;
-    let qty = 0;
-    document.querySelectorAll('#sm_items .sm-qty').forEach(i => { qty += parseFloat(i.value) || 0; });
+    let qty = 0, ctn = 0, gw = 0, cbm = 0;
+    document.querySelectorAll('#sm_items .sm-row').forEach(r => {
+        const q = parseFloat(r.querySelector('.sm-qty').value) || 0;
+        const c = parseInt(r.querySelector('.sm-ctn').value) || 0;
+        const n = Math.max(c, 1);   // weight / CBM are per carton, so a row counts at least one carton
+        qty += q; ctn += c;
+        gw  += (parseFloat(r.querySelector('.sm-gw').value)  || 0) * n;
+        cbm += (parseFloat(r.querySelector('.sm-cbm').value) || 0) * n;
+    });
     qty = qty || 1;
+    document.getElementById('sm_t_ctn').textContent = ctn;
+    document.getElementById('sm_t_gw').textContent  = gw.toLocaleString(undefined, {maximumFractionDigits: 2});
+    document.getElementById('sm_t_cbm').textContent = cbm.toLocaleString(undefined, {maximumFractionDigits: 3});
     const profitEl = document.getElementById('sm_profitPreview');
     const hint = document.getElementById('sm_totalHint');
-
-    if (unit === 'piece' || unit === 'all_in') {
-        const basis = unit === 'all_in' ? 1 : qty;
+    const basis = unit === 'all_in' ? 1 : unit === 'kg' ? gw : unit === 'cbm' ? cbm : qty;
+    const label = unit === 'all_in' ? 'flat rate' : unit === 'kg' ? gw + ' kg' : unit === 'cbm' ? cbm + ' CBM' : qty + ' pcs';
+    if (basis > 0 && (sell || cost)) {
         const profit = (sell - cost) * basis;
-        profitEl.value = 'PKR ' + profit.toLocaleString(undefined,{maximumFractionDigits:2});
+        profitEl.value = 'PKR ' + profit.toLocaleString(undefined, {maximumFractionDigits: 2});
         profitEl.style.color = profit >= 0 ? '#10b981' : '#ef4444';
-        hint.textContent = 'Estimated on ' + (unit === 'all_in' ? 'flat rate' : (qty + ' pcs')) + '. Total & profit are saved automatically.';
+        hint.textContent = 'Bill = ' + (sell * basis).toLocaleString(undefined, {maximumFractionDigits: 2}) + ' on ' + label + '. Total & profit are saved automatically.';
     } else {
         profitEl.value = '—';
-        hint.textContent = 'Enter weight/CBM on the full order form to auto-calculate total & profit for ' + (unit === 'kg' ? 'per-KG' : 'per-CBM') + ' charges.';
+        hint.textContent = (unit === 'kg' || unit === 'cbm') ? 'Rows mein G.W / CBM (per carton) bharein to total aur profit khud nikal aayega.' : '';
     }
 }
 
@@ -418,10 +431,12 @@ function smAddRow(focus) {
     const row = document.createElement('div');
     row.className = 'sm-row';
     row.innerHTML =
-        '<div style="flex:3;"><input type="text" name="items[' + i + '][product_name]" class="form-control sm-goods" placeholder="Goods name"></div>' +
+        '<div style="flex:2;"><input type="text" name="items[' + i + '][product_name]" class="form-control sm-goods" placeholder="Goods name"></div>' +
         '<div style="flex:3;"><input type="text" name="items[' + i + '][china_tracking_number]" class="form-control sm-trk" placeholder="e.g. SF1234567890CN" autocomplete="off"></div>' +
-        '<div style="width:70px;"><input type="number" name="items[' + i + '][quantity]" class="form-control sm-qty" value="1" min="1" oninput="smCalcTotal()"></div>' +
-        '<div style="width:70px;"><input type="number" name="items[' + i + '][cartons]" class="form-control sm-ctn" value="1" min="0"></div>' +
+        '<div style="width:58px;"><input type="number" name="items[' + i + '][quantity]" class="form-control sm-qty" value="1" min="1" oninput="smCalcTotal()"></div>' +
+        '<div style="width:62px;"><input type="number" name="items[' + i + '][cartons]" class="form-control sm-ctn" value="1" min="0" oninput="smCalcTotal()"></div>' +
+        '<div style="width:84px;"><input type="number" step="0.01" min="0" name="items[' + i + '][weight_each]" class="form-control sm-gw" placeholder="0.00" oninput="smCalcTotal()"></div>' +
+        '<div style="width:84px;"><input type="number" step="0.0001" min="0" name="items[' + i + '][cbm_each]" class="form-control sm-cbm" placeholder="0.000" oninput="smCalcTotal()"></div>' +
         '<button type="button" class="sm-x" title="Remove" onclick="smRemoveRow(this)">&times;</button>';
     document.getElementById('sm_items').appendChild(row);
     row.querySelector('.sm-trk').addEventListener('keydown', function (e) {

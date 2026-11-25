@@ -225,9 +225,13 @@ class SeaOrderController extends Controller
         $realRows   = collect($request->input('items', []))->filter(fn ($i) => trim((string) ($i['product_name'] ?? '')) !== '' || trim((string) ($i['china_tracking_number'] ?? '')) !== '');
         $qty        = $realRows->sum(fn ($i) => (float) ($i['quantity'] ?? 0)) ?: 1;
         $cartons    = (int) $realRows->sum(fn ($i) => (int) ($i['cartons'] ?? 0));
-        $basis      = $chargeUnit === 'all_in' ? 1 : $qty;
-        $quickTotalAmt  = in_array($chargeUnit, ['piece','all_in']) ? $sellRate * $basis : 0;
-        $quickTotalCost = in_array($chargeUnit, ['piece','all_in']) ? $costRate * $basis : 0;
+        // Gross weight and CBM are typed PER CARTON on each row; a row's total is that x its cartons (at least 1).
+        $rowTotals = fn (string $k) => round($realRows->sum(fn ($i) => (float) ($i[$k] ?? 0) * max((int) ($i['cartons'] ?? 0), 1)), 3);
+        $totalWeight = $rowTotals('weight_each');
+        $totalCbm    = $rowTotals('cbm_each');
+        $basis      = match ($chargeUnit) { 'all_in' => 1, 'kg' => $totalWeight, 'cbm' => $totalCbm, default => $qty };
+        $quickTotalAmt  = $sellRate * $basis;
+        $quickTotalCost = $costRate * $basis;
         $quickProfit    = $quickTotalAmt - $quickTotalCost;
 
         // Sea orders are identified by the CPLE tracking number (the same number
@@ -251,7 +255,8 @@ class SeaOrderController extends Controller
             'vessel_name'    => $request->vessel_name,
             'etd_date'       => $request->etd_date,
             'eta_date'       => $request->eta_date,
-            'total_cbm'      => $request->total_cbm ?? 0,
+            'total_cbm'      => $totalCbm ?: ($request->total_cbm ?? 0),
+            'total_weight_kg'=> $totalWeight ?: ($request->total_weight_kg ?? 0),
             'rate_per_cbm'   => $request->rate_per_cbm ?? 0,
             'charge_unit'    => $chargeUnit,
             'charge_rate'    => $sellRate,
@@ -279,8 +284,8 @@ class SeaOrderController extends Controller
                         'product_name'         => $name,
                         'china_tracking_number'=> $item['china_tracking_number'] ?? null,
                         'quantity'             => $item['quantity'] ?? 1,
-                        'weight_kg'            => $item['weight_kg'] ?? 0,
-                        'cbm'                  => $item['cbm'] ?? 0,
+                        'weight_kg'            => isset($item['weight_each']) ? round((float) $item['weight_each'] * max((int) ($item['cartons'] ?? 0), 1), 3) : ($item['weight_kg'] ?? 0),
+                        'cbm'                  => isset($item['cbm_each']) ? round((float) $item['cbm_each'] * max((int) ($item['cartons'] ?? 0), 1), 3) : ($item['cbm'] ?? 0),
                     ]);
                 }
             }

@@ -18,14 +18,14 @@ class CrmTicket extends Model {
 
     public static function ensureColumns(): void {
         try {
-            if (!Schema::hasColumn('crm_tickets', 'channel')) {
+            if (!\App\Support\SchemaGuard::hasColumn('crm_tickets', 'channel')) {
                 Schema::table('crm_tickets', function ($t) {
                     $t->string('channel', 30)->default('whatsapp')->after('category');
                     $t->unsignedTinyInteger('satisfaction_rating')->nullable()->after('closed_at');
                     $t->dateTime('due_date')->nullable()->after('satisfaction_rating');
                 });
             }
-            if (!Schema::hasTable('crm_ticket_tasks')) {
+            if (!\App\Support\SchemaGuard::hasTable('crm_ticket_tasks')) {
                 Schema::create('crm_ticket_tasks', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('ticket_id');
@@ -38,7 +38,7 @@ class CrmTicket extends Model {
                     $t->index('ticket_id');
                 });
             }
-            if (!Schema::hasTable('crm_ticket_attachments')) {
+            if (!\App\Support\SchemaGuard::hasTable('crm_ticket_attachments')) {
                 Schema::create('crm_ticket_attachments', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('ticket_id');

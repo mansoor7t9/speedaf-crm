@@ -20,7 +20,7 @@ class SeaCostingItem extends Model
     public static function ensureTable(): void
     {
         try {
-            if (!Schema::hasTable('sea_costing_items')) {
+            if (!\App\Support\SchemaGuard::hasTable('sea_costing_items')) {
                 Schema::create('sea_costing_items', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('query_id');
@@ -41,7 +41,7 @@ class SeaCostingItem extends Model
                 });
             }
             // Migrate tables created before this change
-            if (!Schema::hasColumn('sea_costing_items', 'quantity')) {
+            if (!\App\Support\SchemaGuard::hasColumn('sea_costing_items', 'quantity')) {
                 Schema::table('sea_costing_items', function ($t) {
                     $t->integer('quantity')->default(0)->after('goods_name');
                     $t->string('purpose_of_use')->nullable();

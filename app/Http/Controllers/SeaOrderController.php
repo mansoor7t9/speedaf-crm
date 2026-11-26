@@ -57,6 +57,7 @@ class SeaOrderController extends Controller
     public function index(Request $request)
     {
         Order::ensureContainerDispatchColumns();
+        Order::ensureIndexes();
 
         $user  = auth()->user();
         $query = Order::with(['customer','items','assignedTo','branch','invoice'])
@@ -483,7 +484,11 @@ class SeaOrderController extends Controller
     public function updateStatus(Request $request, Order $sea)
     {
         $this->authorizeRecord($sea);
-        $request->validate(['status' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(self::$seaStatuses))]]);
+        $request->validate([
+            'status'              => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(self::$seaStatuses))],
+            'tcs_tracking_number' => 'nullable|string|max:60',
+            'local_courier'       => 'nullable|string|max:40',
+        ]);
         $newStatus = $request->status;
         $old       = \DB::table('orders')->where('id', $sea->id)->value('sea_status') ?? 'pending';
 

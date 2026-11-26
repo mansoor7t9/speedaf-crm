@@ -21,7 +21,7 @@ class SeaCostingActivity extends Model
     public static function ensureTable(): void
     {
         try {
-            if (!Schema::hasTable('sea_costing_activities')) {
+            if (!\App\Support\SchemaGuard::hasTable('sea_costing_activities')) {
                 Schema::create('sea_costing_activities', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('query_id');

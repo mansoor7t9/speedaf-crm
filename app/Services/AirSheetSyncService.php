@@ -86,7 +86,7 @@ class AirSheetSyncService
             Order::ensureShipperColumns();
             Order::ensureCpleColumn();
             Order::ensureNewOrderColumns();
-            if (!Schema::hasColumn('orders', 'sheet_job_no')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'sheet_job_no')) {
                 Schema::table('orders', function ($t) {
                     $t->string('sheet_job_no', 50)->nullable()->index();
                     $t->string('sheet_row_hash', 40)->nullable();
@@ -895,7 +895,7 @@ class AirSheetSyncService
     public static function ensureOverridesTable(): void
     {
         try {
-            if (!Schema::hasTable('sheet_overrides')) {
+            if (!\App\Support\SchemaGuard::hasTable('sheet_overrides')) {
                 Schema::create('sheet_overrides', function ($t) {
                     $t->id();
                     $t->string('job_no', 50);

@@ -18,7 +18,7 @@ class CacheTables
                 return;
             }
             $table = config('cache.stores.database.table', 'cache');
-            if (!Schema::hasTable($table)) {
+            if (!\App\Support\SchemaGuard::hasTable($table)) {
                 Schema::create($table, function ($t) {
                     $t->string('key')->primary();
                     $t->mediumText('value');
@@ -26,7 +26,7 @@ class CacheTables
                 });
             }
             $locks = config('cache.stores.database.lock_table', 'cache_locks');
-            if (!Schema::hasTable($locks)) {
+            if (!\App\Support\SchemaGuard::hasTable($locks)) {
                 Schema::create($locks, function ($t) {
                     $t->string('key')->primary();
                     $t->string('owner');

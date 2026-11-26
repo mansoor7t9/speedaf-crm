@@ -36,14 +36,14 @@ class TcsTrackingService
         Order::ensureStatusColumn();
         Order::ensureSelfReceiveColumns();
         try {
-            if (!Schema::hasColumn('orders', 'tcs_checked_at')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'tcs_checked_at')) {
                 Schema::table('orders', function ($t) {
                     $t->timestamp('tcs_checked_at')->nullable();
                     $t->string('tcs_last_event', 500)->nullable();
                     $t->string('tcs_last_event_at', 40)->nullable();
                 });
             }
-            if (!Schema::hasColumn('orders', 'tcs_events')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'tcs_events')) {
                 Schema::table('orders', fn ($t) => $t->longText('tcs_events')->nullable());
             }
         } catch (\Throwable $e) {

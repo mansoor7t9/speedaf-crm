@@ -59,7 +59,7 @@ class EmailNotificationSetting extends Model
     public static function ensureTable(): void
     {
         try {
-            if (!Schema::hasTable('email_notification_settings')) {
+            if (!\App\Support\SchemaGuard::hasTable('email_notification_settings')) {
                 Schema::create('email_notification_settings', function ($t) {
                     $t->id();
                     $t->enum('shipment_type', ['air', 'sea']);

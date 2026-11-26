@@ -34,14 +34,14 @@ class SpeedafStatusUpdater
     {
         Order::ensureStatusColumn();
         try {
-            if (!Schema::hasColumn('orders', 'speedaf_checked_at')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'speedaf_checked_at')) {
                 Schema::table('orders', function ($t) {
                     $t->timestamp('speedaf_checked_at')->nullable();
                     $t->string('speedaf_last_event', 500)->nullable();
                     $t->string('speedaf_last_event_at', 40)->nullable();
                 });
             }
-            if (!Schema::hasColumn('orders', 'speedaf_events')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'speedaf_events')) {
                 Schema::table('orders', fn ($t) => $t->longText('speedaf_events')->nullable());
             }
         } catch (\Throwable $e) {
@@ -198,7 +198,7 @@ class SpeedafStatusUpdater
             'speedaf_last_event'    => mb_substr((string) ($latest['message'] ?: ($latest['actionName'] ?? '')), 0, 500),
             'speedaf_last_event_at' => $latest['time'] ?? null,
         ];
-        if (!empty($latest['events']) && Schema::hasColumn('orders', 'speedaf_events')) {
+        if (!empty($latest['events']) && \App\Support\SchemaGuard::hasColumn('orders', 'speedaf_events')) {
             $base['speedaf_events'] = json_encode($latest['events'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         }
 

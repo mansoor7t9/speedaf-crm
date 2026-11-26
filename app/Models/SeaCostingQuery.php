@@ -108,7 +108,7 @@ class SeaCostingQuery extends Model
     public static function ensureTables(): void
     {
         try {
-            if (!Schema::hasTable('sea_costing_queries')) {
+            if (!\App\Support\SchemaGuard::hasTable('sea_costing_queries')) {
                 Schema::create('sea_costing_queries', function ($t) {
                     $t->id();
                     $t->string('query_id')->unique();
@@ -161,7 +161,7 @@ class SeaCostingQuery extends Model
                 });
             }
             // Migrate tables created before branch_id / costing attribution existed
-            if (!Schema::hasColumn('sea_costing_queries', 'branch_id')) {
+            if (!\App\Support\SchemaGuard::hasColumn('sea_costing_queries', 'branch_id')) {
                 Schema::table('sea_costing_queries', function ($t) {
                     $t->unsignedBigInteger('branch_id')->nullable()->after('status');
                     $t->unsignedBigInteger('costing_completed_by')->nullable()->after('approved_at');

@@ -11,22 +11,22 @@ class User extends Authenticatable
 {
     public static function ensureColumns(): void {
         try {
-            if (!Schema::hasColumn('users', 'can_manage_crm_tickets')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'can_manage_crm_tickets')) {
                 Schema::table('users', fn($t) => $t->boolean('can_manage_crm_tickets')->default(false));
             }
-            if (!Schema::hasColumn('users', 'can_manage_operations')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'can_manage_operations')) {
                 Schema::table('users', fn($t) => $t->boolean('can_manage_operations')->default(false));
             }
-            if (!Schema::hasColumn('users', 'can_edit_orders')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'can_edit_orders')) {
                 Schema::table('users', fn($t) => $t->boolean('can_edit_orders')->default(false));
             }
-            if (!Schema::hasColumn('users', 'last_login_at')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'last_login_at')) {
                 Schema::table('users', fn($t) => $t->timestamp('last_login_at')->nullable());
             }
-            if (!Schema::hasColumn('users', 'last_login_ip')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'last_login_ip')) {
                 Schema::table('users', fn($t) => $t->string('last_login_ip')->nullable());
             }
-            if (!Schema::hasColumn('users', 'mobile')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'mobile')) {
                 Schema::table('users', function ($t) {
                     $t->string('mobile')->nullable();
                     $t->string('profile_photo')->nullable();
@@ -58,16 +58,16 @@ class User extends Authenticatable
                     $t->string('sales_visibility')->nullable()->default('own');
                 });
             }
-            if (!Schema::hasColumn('users', 'country_id')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'country_id')) {
                 Schema::table('users', fn($t) => $t->unsignedBigInteger('country_id')->nullable());
             }
-            if (!Schema::hasColumn('users', 'employee_code')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'employee_code')) {
                 Schema::table('users', fn($t) => $t->string('employee_code')->nullable()->unique());
             }
-            if (!Schema::hasColumn('users', 'account_locked')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'account_locked')) {
                 Schema::table('users', fn($t) => $t->boolean('account_locked')->default(false));
             }
-            if (!Schema::hasColumn('users', 'password_expires_at')) {
+            if (!\App\Support\SchemaGuard::hasColumn('users', 'password_expires_at')) {
                 Schema::table('users', fn($t) => $t->date('password_expires_at')->nullable());
             }
         } catch (\Throwable $e) {}

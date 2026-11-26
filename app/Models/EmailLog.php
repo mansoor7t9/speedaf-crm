@@ -39,11 +39,11 @@ class EmailLog extends Model
             // If a previous broken deploy already created this table with an
             // incompatible schema (missing sent_status), drop and recreate it —
             // it's just a log table, safe to lose a handful of test rows.
-            if (Schema::hasTable('email_logs') && !Schema::hasColumn('email_logs', 'sent_status')) {
+            if (\App\Support\SchemaGuard::hasTable('email_logs') && !\App\Support\SchemaGuard::hasColumn('email_logs', 'sent_status')) {
                 Schema::drop('email_logs');
             }
 
-            if (!Schema::hasTable('email_logs')) {
+            if (!\App\Support\SchemaGuard::hasTable('email_logs')) {
                 Schema::create('email_logs', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('order_id')->nullable();

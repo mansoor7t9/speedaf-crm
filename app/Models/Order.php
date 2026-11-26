@@ -9,7 +9,7 @@ class Order extends Model {
 
     public static function ensureSelfReceiveColumns(): void {
         try {
-            if (!Schema::hasColumn('orders', 'self_received')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'self_received')) {
                 Schema::table('orders', function ($t) {
                     $t->boolean('self_received')->default(false);
                     $t->string('received_name')->nullable();
@@ -21,7 +21,7 @@ class Order extends Model {
 
     public static function ensureShipperColumns(): void {
         try {
-            if (!Schema::hasColumn('orders', 'shipper_name')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'shipper_name')) {
                 Schema::table('orders', function ($t) {
                     $t->string('shipper_name')->nullable();
                     $t->string('shipper_phone')->nullable();
@@ -55,7 +55,7 @@ class Order extends Model {
     public static function ensureCpleColumn(): void {
         self::ensureStatusColumn();
         try {
-            if (!Schema::hasColumn('orders', 'cple_tracking_number')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'cple_tracking_number')) {
                 Schema::table('orders', function ($t) {
                     $t->string('cple_tracking_number')->nullable()->unique();
                 });
@@ -65,13 +65,13 @@ class Order extends Model {
 
     public static function ensureChargeUnitColumn(): void {
         try {
-            if (!Schema::hasColumn('orders', 'charge_unit')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'charge_unit')) {
                 Schema::table('orders', function ($t) {
                     $t->string('charge_unit')->nullable()->default('kg'); // kg | piece | cbm | all_in
                     $t->decimal('charge_rate', 12, 2)->nullable()->default(0);
                 });
             }
-            if (!Schema::hasColumn('orders', 'cost_rate')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'cost_rate')) {
                 Schema::table('orders', function ($t) {
                     $t->decimal('cost_rate', 12, 2)->nullable()->default(0); // cost per charge_unit, for profit/loss
                 });
@@ -81,7 +81,7 @@ class Order extends Model {
 
     public static function ensureNewOrderColumns(): void {
         try {
-            if (!Schema::hasColumn('orders', 'customer_reference')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'customer_reference')) {
                 Schema::table('orders', function ($t) {
                     $t->string('customer_reference')->nullable();
                     $t->decimal('carton_length_cm', 8, 2)->nullable();
@@ -94,7 +94,7 @@ class Order extends Model {
 
     public static function ensureContainerDispatchColumns(): void {
         try {
-            if (!Schema::hasColumn('orders', 'carrier_name')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'carrier_name')) {
                 Schema::table('orders', function ($t) {
                     $t->string('carrier_name')->nullable();
                     $t->string('container_code')->nullable();
@@ -102,17 +102,17 @@ class Order extends Model {
                     $t->string('so_number')->nullable();
                 });
             }
-            if (!Schema::hasColumn('orders', 'packing_list_path')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'packing_list_path')) {
                 Schema::table('orders', function ($t) {
                     $t->string('packing_list_path')->nullable();
                 });
             }
-            if (!Schema::hasColumn('orders', 'container_status')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'container_status')) {
                 Schema::table('orders', function ($t) {
                     $t->string('container_status')->nullable(); // loading|dispatched|at_sea|arrived|customs|clearance_completed|closed
                 });
             }
-            if (!Schema::hasColumn('orders', 'container_status_history')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'container_status_history')) {
                 Schema::table('orders', function ($t) {
                     $t->text('container_status_history')->nullable(); // JSON: {status_key: iso8601_datetime}
                 });
@@ -122,7 +122,7 @@ class Order extends Model {
 
     public static function ensureCostingTeamColumn(): void {
         try {
-            if (!Schema::hasColumn('orders', 'costing_team')) {
+            if (!\App\Support\SchemaGuard::hasColumn('orders', 'costing_team')) {
                 Schema::table('orders', function ($t) {
                     $t->string('costing_team')->nullable(); // MIT | LHE | KHI
                 });
@@ -188,11 +188,28 @@ class Order extends Model {
         return 'SPD-ORD-'.$year.'-'.str_pad($count,3,'0',STR_PAD_LEFT);
     }
 
+    /**
+     * The orders list pages filter on these columns; with no indexes every page scans the whole
+     * table, which gets slower with each shipment. Created once (MySQL only), then remembered.
+     */
+    public static function ensureIndexes(): void {
+        try {
+            if (\DB::getDriverName() !== 'mysql' || \Illuminate\Support\Facades\Cache::get('orders_indexes_v1')) return;
+            $have = collect(\DB::select('SHOW INDEX FROM orders'))->pluck('Column_name')->all();
+            $want = ['shipment_type', 'status', 'sea_status', 'branch_id', 'container_number', 'created_at'];
+            foreach ($want as $col) {
+                if (in_array($col, $have, true) || !\App\Support\SchemaGuard::hasColumn('orders', $col)) continue;
+                try { \DB::statement("CREATE INDEX orders_{$col}_idx ON orders ({$col})"); } catch (\Throwable $e) {}
+            }
+            \Illuminate\Support\Facades\Cache::forever('orders_indexes_v1', true);
+        } catch (\Throwable $e) {}
+    }
+
     // Lazily creates the tracking_sequences table if it doesn't exist yet
     // (this table was never in a migration, so on any fresh/older DB it's missing).
     public static function ensureTrackingSequencesTable(): void {
         try {
-            if (!Schema::hasTable('tracking_sequences')) {
+            if (!\App\Support\SchemaGuard::hasTable('tracking_sequences')) {
                 Schema::create('tracking_sequences', function ($t) {
                     $t->id();
                     $t->string('type');

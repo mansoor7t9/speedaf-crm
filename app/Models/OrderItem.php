@@ -5,7 +5,7 @@ class OrderItem extends Model {
     /** Per-tracking "Mark" (the customer's carton mark) — added lazily, like the other optional columns. */
     public static function ensureMarkColumn(): void {
         try {
-            if (!\Illuminate\Support\Facades\Schema::hasColumn('order_items', 'mark')) {
+            if (!\App\Support\SchemaGuard::hasColumn('order_items', 'mark')) {
                 \Illuminate\Support\Facades\Schema::table('order_items', fn ($t) => $t->string('mark', 120)->nullable());
             }
         } catch (\Throwable $e) {}

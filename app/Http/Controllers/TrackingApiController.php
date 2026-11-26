@@ -55,6 +55,17 @@ class TrackingApiController extends Controller
         'inbound','loading','dispatched','at_sea','arrived',
         'customs','clearance_completed','khi_warehouse','last_mile','delivered',
     ];
+    // Staff-only view of the same flow: Payment is an internal step (set per shipment by hand,
+    // like on Air orders) and is never shown on the public tracking page.
+    public const SEA_STAFF_KEYS = [
+        'inbound','loading','dispatched','at_sea','arrived',
+        'customs','clearance_completed','khi_warehouse','payment_received','last_mile','delivered',
+    ];
+    private const SEA_SHORT_LABELS = [
+        'inbound' => 'Inbound', 'loading' => 'Loading', 'dispatched' => 'To Port', 'at_sea' => 'Departed',
+        'arrived' => 'At Port', 'customs' => 'Customs', 'clearance_completed' => 'Cleared', 'khi_warehouse' => 'KHI WH',
+        'payment_received' => 'Payment', 'last_mile' => 'Last Mile', 'delivered' => 'Delivered', 'pending' => 'Inbound',
+    ];
     private const SEA_FLOW_LABELS = [
         'pending'              => 'Pickup',
         'inbound'              => 'Inbound at China Warehouse',
@@ -79,6 +90,7 @@ class TrackingApiController extends Controller
         'customs'              => '#f59e0b',
         'clearance_completed'  => '#10b981',
         'khi_warehouse'        => '#10b981',
+        'payment_received'     => '#f59e0b',
         'last_mile'            => '#8b5cf6',
         'delivered'            => '#059669',
     ];
@@ -86,6 +98,17 @@ class TrackingApiController extends Controller
     public static function seaStatusLabel(string $key): string
     {
         return self::SEA_FLOW_LABELS[$key] ?? $key;
+    }
+
+    public static function seaShortLabel(string $key): string
+    {
+        return self::SEA_SHORT_LABELS[$key] ?? self::seaStatusLabel($key);
+    }
+
+    /** What staff see in the Sea table: the public step, except that Payment shows as its own status. */
+    public static function resolveSeaStaffKey(Order $order): string
+    {
+        return ($order->sea_status ?? '') === 'payment_received' ? 'payment_received' : self::resolveSeaStatusKey($order);
     }
 
     public static function seaStatusColor(string $key): string

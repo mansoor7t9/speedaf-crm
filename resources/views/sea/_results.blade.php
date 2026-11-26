@@ -98,8 +98,8 @@
 
     <div class="oa-pipeline">
         <a href="{{ route('sea.index') }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All <span class="cnt">{{ $stats['total'] ?? 0 }}</span></a>
-        @foreach(\App\Http\Controllers\TrackingApiController::SEA_FLOW_KEYS as $status)
-        <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($status) }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
+        @foreach(\App\Http\Controllers\TrackingApiController::SEA_STAFF_KEYS as $status)
+        <a href="{{ route('sea.index') }}?status={{ $status }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($status) }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
         @endforeach
 
         <div class="oa-summary-compact">
@@ -186,7 +186,7 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
 @php
 $items      = $order->items;
 $seaStatus  = $order->sea_status ?? 'pending';
-$resolvedStatus = \App\Http\Controllers\TrackingApiController::resolveSeaStatusKey($order);
+$resolvedStatus = \App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order);
 $sc         = \App\Http\Controllers\TrackingApiController::seaStatusColor($resolvedStatus);
 $cnList     = $items->pluck('china_tracking_number')->filter()->flatMap(fn($c) => preg_split('/\s*,\s*/', $c))->filter()->unique()->values();
 $goods      = $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join("\n");
@@ -248,7 +248,7 @@ $seaEditMeta = [
             <td>{{ $order->origin_city }}</td>
             <td>@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
             <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d-M-Y') : '' }}</td>
-            <td><span style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}</span>
+            <td><span title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}" style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}</span>
                 @php $seaLbl = $order->order_number . ' · ' . ($order->customer->name ?? ''); @endphp
                 @if($seaStatus === 'khi_warehouse')
                     <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(16,185,129,.14);color:#059669;" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))">Payment Received</button></div>

@@ -982,6 +982,12 @@ CSV;
         $page = $this->actingAs($admin)->get(route('sea.index'))->assertOk();
         $page->assertSee('Payment Received', false)->assertSee('seaLastMile', false);
         $this->actingAs($admin)->patchJson(route('sea.status', $o), ['status' => 'payment_received'])->assertOk();
+        // staff see Payment as its own short status (tab + filter); the public page never does
+        $this->actingAs($admin)->get(route('sea.index', ['status' => 'payment_received']))->assertOk()->assertSee($o->order_number, false)->assertSee('>Payment', false);
+        $this->actingAs($admin)->get(route('sea.index', ['status' => 'khi_warehouse']))->assertOk()->assertDontSee($o->order_number, false);
+        $pub = $this->getJson('/api/track/' . $o->fresh()->cple_tracking_number)->assertOk();
+        $this->assertSame('khi_warehouse', $pub->json('current_status'));
+        $this->assertNotContains('payment_received', collect($pub->json('steps'))->pluck('key')->all());
         $this->actingAs($admin)->patchJson(route('sea.status', $o), ['status' => 'last_mile', 'tcs_tracking_number' => '779900', 'local_courier' => 'TCS'])->assertOk();
         $f = $o->fresh();
         $this->assertSame('last_mile', $f->sea_status);

@@ -58,6 +58,8 @@ class SeaOrderController extends Controller
     {
         Order::ensureContainerDispatchColumns();
         Order::ensureIndexes();
+        // same safety net as the Air page: Last Mile parcels with a TCS number turn Delivered when TCS says so
+        try { app(\App\Services\TcsTrackingService::class)->refreshStale(12); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('TCS refresh on sea page failed: '.$e->getMessage()); }
 
         $user  = auth()->user();
         $query = Order::with(['customer','items','assignedTo','branch','invoice'])

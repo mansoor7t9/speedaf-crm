@@ -47,13 +47,13 @@ class Expense extends Model
 
     public static function ensureColumns(): void {
         try {
-            if (!Schema::hasColumn('expenses', 'is_recurring')) {
+            if (!\App\Support\SchemaGuard::hasColumn('expenses', 'is_recurring')) {
                 Schema::table('expenses', function ($t) {
                     $t->boolean('is_recurring')->default(false);
                     $t->string('recurrence_interval', 20)->nullable();
                 });
             }
-            if (!Schema::hasTable('expense_budgets')) {
+            if (!\App\Support\SchemaGuard::hasTable('expense_budgets')) {
                 Schema::create('expense_budgets', function ($t) {
                     $t->id();
                     $t->string('category', 50);

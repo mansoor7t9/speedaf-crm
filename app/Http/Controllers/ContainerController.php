@@ -296,7 +296,7 @@ class ContainerController extends Controller
         $next = self::CONTAINER_STATUS_ORDER[$idx + 1];
         // The date staff typed for this step (with a stable natural time of day) is what customers see.
         $now = \Carbon\Carbon::parse($request->status_date)->startOfDay()
-            ->addSeconds(9 * 3600 + (crc32($request->container_number . '|' . $next) % (12 * 3600)));
+            ->addSeconds(4 * 3600 + (crc32($request->container_number . '|' . $next) % (12 * 3600)));
         $targetSeaStatus = self::CONTAINER_STATUS_TO_SEA_STATUS[$next] ?? null;
         $seaStatusMap = ['customs' => 'customs', 'khi_warehouse' => 'khi_warehouse'];
         $bumpedOrders = 0;

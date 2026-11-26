@@ -36,7 +36,7 @@ class WhatsappConversation extends Model
     public static function ensureTables(): void
     {
         try {
-            if (!Schema::hasTable('whatsapp_conversations')) {
+            if (!\App\Support\SchemaGuard::hasTable('whatsapp_conversations')) {
                 Schema::create('whatsapp_conversations', function ($t) {
                     $t->id();
                     $t->string('wa_id')->unique();
@@ -51,7 +51,7 @@ class WhatsappConversation extends Model
                     $t->index(['status', 'assigned_to']);
                 });
             }
-            if (!Schema::hasTable('whatsapp_messages')) {
+            if (!\App\Support\SchemaGuard::hasTable('whatsapp_messages')) {
                 Schema::create('whatsapp_messages', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('conversation_id');
@@ -67,7 +67,7 @@ class WhatsappConversation extends Model
                     $t->index('conversation_id');
                 });
             }
-            if (!Schema::hasTable('whatsapp_tags')) {
+            if (!\App\Support\SchemaGuard::hasTable('whatsapp_tags')) {
                 Schema::create('whatsapp_tags', function ($t) {
                     $t->id();
                     $t->string('name');
@@ -75,7 +75,7 @@ class WhatsappConversation extends Model
                     $t->timestamps();
                 });
             }
-            if (!Schema::hasTable('whatsapp_conversation_tag')) {
+            if (!\App\Support\SchemaGuard::hasTable('whatsapp_conversation_tag')) {
                 Schema::create('whatsapp_conversation_tag', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('conversation_id');
@@ -84,7 +84,7 @@ class WhatsappConversation extends Model
                     $t->unique(['conversation_id', 'tag_id']);
                 });
             }
-            if (!Schema::hasTable('whatsapp_canned_replies')) {
+            if (!\App\Support\SchemaGuard::hasTable('whatsapp_canned_replies')) {
                 Schema::create('whatsapp_canned_replies', function ($t) {
                     $t->id();
                     $t->string('title');
@@ -93,7 +93,7 @@ class WhatsappConversation extends Model
                     $t->timestamps();
                 });
             }
-            if (!Schema::hasTable('whatsapp_notes')) {
+            if (!\App\Support\SchemaGuard::hasTable('whatsapp_notes')) {
                 Schema::create('whatsapp_notes', function ($t) {
                     $t->id();
                     $t->unsignedBigInteger('conversation_id');

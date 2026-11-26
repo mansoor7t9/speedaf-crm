@@ -41,7 +41,7 @@ class InvoiceSetting extends Model {
 
     public static function ensureColumns(): void {
         try {
-            if (!Schema::hasColumn('invoice_settings', 'letterhead_path')) {
+            if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'letterhead_path')) {
                 Schema::table('invoice_settings', function ($table) {
                     $table->boolean('letterhead_enabled')->default(false);
                     $table->string('letterhead_path')->nullable();
@@ -55,19 +55,19 @@ class InvoiceSetting extends Model {
             // silently losing anything the user uploaded. Storing the image as base64 directly in
             // the database instead means it survives exactly as reliably as the rest of the data.
             // The disk path columns are kept for backward compatibility / as a first try only.
-            if (!Schema::hasColumn('invoice_settings', 'letterhead_data')) {
+            if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'letterhead_data')) {
                 Schema::table('invoice_settings', function ($table) {
                     $table->longText('letterhead_data')->nullable();
                     $table->string('letterhead_data_mime', 30)->nullable();
                 });
             }
-            if (!Schema::hasColumn('invoice_settings', 'logo_data')) {
+            if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'logo_data')) {
                 Schema::table('invoice_settings', function ($table) {
                     $table->longText('logo_data')->nullable();
                     $table->string('logo_data_mime', 30)->nullable();
                 });
             }
-            if (!Schema::hasColumn('invoice_settings', 'state_province')) {
+            if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'state_province')) {
                 Schema::table('invoice_settings', function ($table) {
                     $table->string('state_province')->nullable();
                     $table->string('postal_code', 20)->nullable();

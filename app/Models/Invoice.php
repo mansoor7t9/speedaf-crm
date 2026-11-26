@@ -18,13 +18,13 @@ class Invoice extends Model {
 
     public static function ensureColumns(): void {
         try {
-            if (!Schema::hasColumn('invoices', 'is_recurring')) {
+            if (!\App\Support\SchemaGuard::hasColumn('invoices', 'is_recurring')) {
                 Schema::table('invoices', function ($t) {
                     $t->boolean('is_recurring')->default(false);
                     $t->string('recurrence_interval', 20)->nullable();
                 });
             }
-            if (!Schema::hasColumn('invoices', 'archived')) {
+            if (!\App\Support\SchemaGuard::hasColumn('invoices', 'archived')) {
                 Schema::table('invoices', function ($t) {
                     $t->boolean('archived')->default(false);
                 });
@@ -40,7 +40,7 @@ class Invoice extends Model {
                 }
             } catch (\Throwable $e) {}
 
-            if (!Schema::hasTable('credit_notes')) {
+            if (!\App\Support\SchemaGuard::hasTable('credit_notes')) {
                 Schema::create('credit_notes', function ($t) {
                     $t->id();
                     $t->string('credit_note_number');

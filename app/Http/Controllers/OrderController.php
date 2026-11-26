@@ -18,6 +18,7 @@ class OrderController extends Controller
     {
         Order::ensureCpleColumn();
         Order::ensureNewOrderColumns();
+        \App\Models\Order::ensureIndexes();
         try { app(\App\Services\TcsTrackingService::class)->refreshStale(); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('TCS refresh on orders page failed: '.$e->getMessage()); }
         $user  = auth()->user();
         $query = Order::with(['customer', 'items', 'assignedTo', 'branch', 'invoice'])->where('shipment_type','air');
@@ -36,7 +37,7 @@ class OrderController extends Controller
         }
 
         if ($s = trim((string) $request->get('search'))) {
-            $hasJobCol = \Illuminate\Support\Facades\Schema::hasColumn('orders', 'sheet_job_no');
+            $hasJobCol = \App\Support\SchemaGuard::hasColumn('orders', 'sheet_job_no');
             // Search everything the sheet-style table shows: job #, tracking numbers, mark,
             // customer name / phone and China tracking on the items.
             $query->where(function($q) use ($s, $hasJobCol) {

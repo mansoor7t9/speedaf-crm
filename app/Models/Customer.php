@@ -9,7 +9,7 @@ class Customer extends Model {
 
     public static function ensureExtraColumns(): void {
         try {
-            if (!\Illuminate\Support\Facades\Schema::hasColumn('customers', 'name_chinese')) {
+            if (!\App\Support\SchemaGuard::hasColumn('customers', 'name_chinese')) {
                 \Illuminate\Support\Facades\Schema::table('customers', function ($t) {
                     $t->string('name_chinese')->nullable();
                     $t->date('contract_start_date')->nullable();

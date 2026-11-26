@@ -248,11 +248,11 @@ class TrackingApiController extends Controller
         if ($inboundDate && $firstDate && $firstDate->gt($inboundDate)) $firstDate = $inboundDate;
 
         // Dates staff type in carry no time of day; give each a stable, natural-looking time
-        // (09:00-20:59 with seconds, derived from order + step so it never changes between visits).
+        // (09:00-20:59 Pakistan time = 04:00-15:59 UTC, with seconds, derived from order + step so it never changes between visits).
         $withTime = function ($day, string $key) use ($order) {
             $day  = \Carbon\Carbon::parse($day)->startOfDay();
             $seed = crc32($order->id . '|' . $key);
-            return $day->addSeconds(9 * 3600 + ($seed % (12 * 3600)))->toIso8601String();
+            return $day->addSeconds(4 * 3600 + ($seed % (12 * 3600)))->toIso8601String();
         };
 
         $stepsOut = [];

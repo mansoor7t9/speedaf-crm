@@ -133,7 +133,9 @@ input[type=number] { -moz-appearance:textfield; }
 @keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
 
 /* New Order modal: compact boxes */
-#newOrderModal .form-control,#newOrderModal .form-select{padding:.28rem .55rem;font-size:.8rem;min-height:30px;height:auto;border-radius:6px;}
+#newOrderModal .form-control,#newOrderModal .form-select{padding:.15rem .45rem;font-size:.74rem;min-height:26px;height:auto;border-radius:5px;}
+#newOrderModal .row.g-2{--bs-gutter-x:.45rem;--bs-gutter-y:.3rem;}
+#newOrderModal .btn-sm{padding:.15rem .5rem;font-size:.72rem;}
 #newOrderModal .input-group-text{padding:.28rem .5rem;}
 #newOrderModal .field-label{font-size:.68rem;margin-bottom:2px;}
 #newOrderModal .no-section-title{margin:10px 0 6px;font-size:.68rem;}
@@ -274,7 +276,7 @@ input[type=number] { -moz-appearance:textfield; }
 
 {{-- New Order Modal (same-page popup — matches Figma "New Order — Modal") --}}
 <div class="modal fade" id="newOrderModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:820px;">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:680px;">
         <div class="modal-content" style="border-radius:8px;border:none;">
             <div class="modal-header border-0 px-3 pt-3 pb-1">
                 <div>
@@ -359,6 +361,10 @@ input[type=number] { -moz-appearance:textfield; }
                         <label class="field-label">Waybill number</label>
                         <input type="text" class="form-control" placeholder="Auto-generated" disabled style="background:#f8fafc;">
                     </div>
+                    <div class="col-12">
+                        <label class="field-label">Goods name</label>
+                        <input type="text" id="no_goods" class="form-control" placeholder="e.g. Mobile covers, LED lights" autocomplete="off">
+                    </div>
                     <div class="col-md-6">
                         <label class="field-label">Inbound date *</label>
                         <input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}">
@@ -420,7 +426,7 @@ input[type=number] { -moz-appearance:textfield; }
                         <div class="col-md-6">
                             <label class="field-label">Speedaf tracking number(s) * <span style="font-weight:400;color:#94a3b8;">cartons alag hon to har number nayi line mein</span></label>
                             <div class="d-flex gap-1">
-                                <textarea id="no_inb_speedaf" rows="2" class="form-control" style="resize:vertical;min-height:34px;" placeholder="Enter channel tracking number&#10;(10 ya 200 cartons ho to sab paste karein)"></textarea>
+                                <textarea id="no_inb_speedaf" rows="1" class="form-control" style="resize:vertical;min-height:26px;" placeholder="Enter channel tracking number&#10;(10 ya 200 cartons ho to sab paste karein)"></textarea>
                                 <button type="button" onclick="autoNewOrderSpd()" class="btn btn-sm btn-primary" style="white-space:nowrap;align-self:flex-start;">Auto</button>
                             </div>
                         </div>
@@ -471,6 +477,7 @@ function resetNewOrderForm() {
     document.getElementById('no_nc_company').value = '';
     document.getElementById('no_customerReference').value = '';
     document.getElementById('no_orderDate').value = '{{ now()->format("Y-m-d") }}';
+    document.getElementById('no_goods').value = '';
     document.getElementById('no_grossWeight').value = '';
     document.getElementById('no_chargeableWeight').value = '';
     document.getElementById('no_numCartons').value = '';
@@ -609,6 +616,7 @@ function submitNewOrder() {
         customer_id: customerId,
         customer_reference: document.getElementById('no_customerReference').value || '',
         order_date: document.getElementById('no_orderDate').value || '',
+        cargo_description: document.getElementById('no_goods').value.trim(),
         gross_weight_kg: grossWeight,
         chargeable_weight_kg: chargeableWeight,
         num_cartons: document.getElementById('no_numCartons').value || 0,

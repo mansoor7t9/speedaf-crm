@@ -346,21 +346,25 @@ class TrackingApiController extends Controller
             return $steps[$k] ?? (self::AIR_STEPS[$k] ?? ucfirst(str_replace('_', ' ', $k)));
         };
 
-        $lead = $rows->map(fn ($c) => $idxOf($c->status))->max();
+        // The order moves only as far as its slowest carton, so no carton is behind the order's own step
+        // (e.g. staff marked it Inbound before any Speedaf scan exists).
+        $floor = $idxOf($order->status);
+        $eff = fn ($c) => max($idxOf($c->status), $floor);
+        $lead = $rows->map($eff)->max();
         $leadKey = $lead >= 0 ? $flow[$lead] : null;
-        $groups = $rows->groupBy(fn ($c) => $c->status ?: '_none')
+        $groups = $rows->groupBy(fn ($c) => ($e = $eff($c)) >= 0 ? $flow[$e] : '_none')
             ->map(fn ($g, $k) => ['key' => $k === '_none' ? null : $k, 'label' => $label($k === '_none' ? null : $k), 'count' => $g->count()])
             ->sortByDesc(fn ($g) => $idxOf($g['key']))->values()->all();
 
         return [
             'total'             => $rows->count(),
-            'reached'           => $lead < 0 ? 0 : $rows->filter(fn ($c) => $idxOf($c->status) >= $lead)->count(),
+            'reached'           => $lead < 0 ? 0 : $rows->filter(fn ($c) => $eff($c) >= $lead)->count(),
             'reached_label'     => $label($leadKey),
             'summary'           => $groups,
             'items'             => $rows->values()->map(fn ($c, $i) => [
                 'name'         => 'Carton ' . ($i + 1),
-                'status'       => $c->status,
-                'status_label' => $label($c->status),
+                'status'       => ($e = $eff($c)) >= 0 ? $flow[$e] : null,
+                'status_label' => $label(($e = $eff($c)) >= 0 ? $flow[$e] : null),
                 'time'         => $c->last_event_at,
             ])->all(),
         ];

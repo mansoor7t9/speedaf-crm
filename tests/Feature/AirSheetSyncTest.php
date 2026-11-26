@@ -235,6 +235,52 @@ CSV;
         $this->actingAs($admin)->get('/orders?search=773443461200389')->assertOk()->assertSee('LF260099')->assertDontSee('LF260003');
     }
 
+    public function test_one_order_with_many_speedaf_cartons_follows_the_slowest_carton(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = Order::where('sheet_job_no', 'LF260099')->first();
+        Order::whereKey($o->id)->update(['status' => 'shipment_inbound']);
+
+        $this->actingAs($admin)->post(route('orders.cartons.save', $o), ['numbers' => "pk1\npk2, pk3\nPK1"])
+            ->assertSessionHas('success');
+        $this->assertSame(3, \App\Models\OrderCarton::where('order_id', $o->id)->count());
+        $this->assertSame('PK1', $o->fresh()->speedaf_tracking_number);
+
+        $track = fn ($no, $act, $msg) => ['mailNo' => $no, 'tracks' => [['action' => $act, 'time' => '2026-11-19 10:00:00', 'msgEng' => $msg]]];
+        $pk3 = ['220', 'Flight Departed'];
+        \Illuminate\Support\Facades\Http::fake(['speedaf.com/*' => function () use ($track, &$pk3) { return \Illuminate\Support\Facades\Http::response(['success' => true, 'data' => [
+            $track('PK1', '230', 'Cargo Flight Arrived'),
+            $track('PK2', '230', 'Cargo Flight Arrived'),
+            $track('PK3', $pk3[0], $pk3[1]),
+        ]]); }]);
+
+        $this->artisan('shipments:sync-status')->assertExitCode(0);
+        // two cartons arrived, one only departed -> the order is "Flight Departed"
+        $this->assertSame('flight_departed', $o->fresh()->status);
+
+        $api = $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk();
+        $this->assertSame(3, $api->json('cartons.total'));
+        $this->assertSame(['Carton 1', 'Carton 2', 'Carton 3'], array_column($api->json('cartons.items'), 'name'));
+        $this->assertStringNotContainsString('PK3', json_encode($api->json()));
+        $this->assertSame(2, $api->json('cartons.reached'));
+        $this->assertSame(2, $api->json('cartons.summary.0.count'));
+
+        // Air page shows the breakdown and the order page lists each carton
+        $this->actingAs($admin)->get('/orders')->assertOk()->assertSee('+2 cartons');
+        $this->actingAs($admin)->get(route('orders.show', $o))->assertOk()->assertSee('PK3');
+
+        // once the last carton catches up the order moves on
+        $pk3 = ['230', 'Cargo Flight Arrived'];
+        Order::whereKey($o->id)->update(['speedaf_checked_at' => null]);
+        $this->artisan('shipments:sync-status')->assertExitCode(0);
+        $this->assertSame('flight_arrived', $o->fresh()->status);
+
+        // a normal single-number order has no carton block
+        $o2 = Order::where('sheet_job_no', 'LF260003')->first();
+        $this->assertNull($this->getJson('/api/track/' . $o2->cple_tracking_number)->json('cartons'));
+    }
+
     public function test_public_tracking_only_accepts_cple_number(): void
     {
         (new AirSheetSyncService)->sync($this->csv);

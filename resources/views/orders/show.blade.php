@@ -21,6 +21,7 @@
         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
             <h1 class="page-title mb-0">{{ $order->order_number }}</h1>
             @php
+$statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','clearance_in_process'=>'CN Customs','delivery_to_airport'=>'Awaiting Flight','flight_departed'=>'Departed','flight_arrived'=>'Arrived','customs'=>'PK Customs','khi_warehouse'=>'KHI WH'];
             $sColors=['pending'=>'#94a3b8','shipment_inbound'=>'#ff8300','clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6','flight_departed'=>'#6366f1','flight_arrived'=>'#0891b2','customs'=>'#f59e0b','khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b','departed_for_tcs'=>'#8b5cf6','delivered'=>'#10b981','cancelled'=>'#ef4444'];
             $sc = $sColors[$order->status] ?? '#94a3b8';
             @endphp
@@ -286,6 +287,27 @@
         <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:.72rem;color:#94a3b8;">Speedaf #</span>
             <code style="font-size:.78rem;background:#fff7ed;color:#ff8300;padding:2px 8px;border-radius:4px;font-weight:700;">{{ $order->speedaf_tracking_number }}</code>
+        </div>
+        @endif
+
+        @if($order->shipment_type === 'air')
+        <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;">
+            <div style="font-size:.72rem;color:#94a3b8;margin-bottom:4px;">Speedaf cartons @if($cartons->count() > 1)<b style="color:#0f172a;">({{ $cartons->count() }})</b>@endif</div>
+            @if($cartons->count() > 1)
+            <div style="max-height:170px;overflow:auto;border:1px solid #f1f5f9;border-radius:8px;margin-bottom:6px;">
+                @foreach($cartons as $i => $c)
+                <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:.72rem;border-bottom:1px solid #f8fafc;">
+                    <span><b>{{ $i + 1 }}.</b> <code>{{ $c->speedaf_tracking_number }}</code></span>
+                    <span style="color:#64748b;text-align:right;">{{ $c->status ? ($statusLabelShort[$c->status] ?? str_replace('_',' ', $c->status)) : '—' }}@if($c->last_event) <span title="{{ $c->last_event }}" style="color:#94a3b8;">· {{ \Illuminate\Support\Str::limit($c->last_event, 28) }}</span>@endif</span>
+                </div>
+                @endforeach
+            </div>
+            @endif
+            <form method="POST" action="{{ route('orders.cartons.save', $order) }}">
+                @csrf
+                <textarea name="numbers" rows="2" class="form-control" style="font-size:.74rem;" placeholder="Har carton ka Speedaf number alag line mein (10 ya 200 bhi chalte hain)">{{ $cartons->count() > 1 ? $cartons->pluck('speedaf_tracking_number')->implode("\n") : '' }}</textarea>
+                <button class="btn btn-sm btn-outline-secondary mt-1" style="font-size:.72rem;">Cartons save karein</button>
+            </form>
         </div>
         @endif
 

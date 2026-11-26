@@ -418,10 +418,10 @@ input[type=number] { -moz-appearance:textfield; }
                             <input type="number" step="0.01" id="no_inb_weight" class="form-control" placeholder="0.00">
                         </div>
                         <div class="col-md-6">
-                            <label class="field-label">Speedaf tracking number *</label>
+                            <label class="field-label">Speedaf tracking number(s) * <span style="font-weight:400;color:#94a3b8;">cartons alag hon to har number nayi line mein</span></label>
                             <div class="d-flex gap-1">
-                                <input type="text" id="no_inb_speedaf" class="form-control" placeholder="Enter channel tracking number">
-                                <button type="button" onclick="autoNewOrderSpd()" class="btn btn-sm btn-primary" style="white-space:nowrap;">Auto</button>
+                                <textarea id="no_inb_speedaf" rows="2" class="form-control" style="resize:vertical;min-height:34px;" placeholder="Enter channel tracking number&#10;(10 ya 200 cartons ho to sab paste karein)"></textarea>
+                                <button type="button" onclick="autoNewOrderSpd()" class="btn btn-sm btn-primary" style="white-space:nowrap;align-self:flex-start;">Auto</button>
                             </div>
                         </div>
                     </div>

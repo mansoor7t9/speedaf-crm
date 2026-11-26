@@ -97,7 +97,7 @@ class SeaOrderController extends Controller
             // of them (dispatched/at_sea/arrived/clearance_completed) only exist
             // via the order's container_status, so resolve per-order in PHP.
             $matchingIds = (clone $base)->select('id','sea_status','container_status')->get()
-                ->filter(fn($o) => TrackingApiController::resolveSeaStatusKey($o) === $f)
+                ->filter(fn($o) => TrackingApiController::resolveSeaStaffKey($o) === $f)
                 ->pluck('id');
             $query->whereIn('id', $matchingIds);
         }
@@ -118,7 +118,7 @@ class SeaOrderController extends Controller
         $statusRows = (clone $base)->select('id','sea_status','container_status')->get();
         $stats = [];
         foreach ($statusRows as $row) {
-            $k = TrackingApiController::resolveSeaStatusKey($row);
+            $k = TrackingApiController::resolveSeaStaffKey($row);
             $stats[$k] = ($stats[$k] ?? 0) + 1;
         }
         $stats['total'] = $statusRows->count();

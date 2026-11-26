@@ -109,8 +109,16 @@ class OrderController extends Controller
         foreach ($orders as $o) {
             if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
         }
+        // Orders shipped as several cartons: how many cartons sit at each step (for the PK Tracking cell)
+        $cartonMix = [];
+        $multiCartons = \App\Models\OrderCarton::countsFor($orders->pluck('id'));
+        if ($multiCartons) {
+            foreach (\App\Models\OrderCarton::whereIn('order_id', array_keys($multiCartons))->get()->groupBy('order_id') as $oid => $rows) {
+                $cartonMix[$oid] = ['total' => $rows->count(), 'mix' => $rows->groupBy(fn ($c) => $c->status ?: 'none')->map->count()->all()];
+            }
+        }
         if ($request->ajax()) {
-            return view('orders._results', compact('orders', 'stats', 'totals'));
+            return view('orders._results', compact('orders', 'stats', 'totals', 'cartonMix'));
         }
 
         // Data for the "New Order" popup (kept lightweight — no items/relations loaded)
@@ -122,7 +130,7 @@ class OrderController extends Controller
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->get();
 
-        return view('orders.index', compact('orders', 'stats', 'totals', 'customers', 'employees'));
+        return view('orders.index', compact('orders', 'stats', 'totals', 'customers', 'employees', 'cartonMix'));
     }
 
     public function create()
@@ -284,7 +292,28 @@ public function show(Order $order)
         $this->authorizeRecord($order);
         $order->load(['customer', 'items', 'history.changedBy', 'assignedTo', 'createdBy', 'invoice']);
         if ($order->total_amount == 0 && $order->items->count() > 0) $order->recalculateTotals();
-        return view('orders.show', compact('order'));
+        \App\Models\OrderCarton::ensureTable();
+        $cartons = $order->shipment_type === 'air' ? \App\Models\OrderCarton::where('order_id', $order->id)->orderBy('id')->get() : collect();
+        return view('orders.show', compact('order', 'cartons'));
+    }
+
+    /** Set the full list of Speedaf numbers (one per carton) of an Air order. */
+    public function saveCartons(Request $request, Order $order)
+    {
+        $this->authorizeRecord($order);
+        if ($order->shipment_type !== 'air') {
+            return back()->with('error', 'Cartons sirf Air orders ke liye hain.');
+        }
+        $request->validate(['numbers' => 'required|string|max:20000']);
+        $list = \App\Models\OrderCarton::parseList($request->numbers);
+        if (!$list) {
+            return back()->with('error', 'Koi Speedaf number nahi mila.');
+        }
+        \DB::table('orders')->where('id', $order->id)->update(['speedaf_tracking_number' => $list[0]]);
+        \App\Models\OrderCarton::syncFor($order, $list);
+        return back()->with('success', count($list) > 1
+            ? count($list) . ' cartons save ho gaye. Status sab se peeche wale carton ke hisaab se chalega.'
+            : 'Speedaf number save ho gaya (ek hi carton).');
     }
 
     public function edit(Order $order)
@@ -598,7 +627,13 @@ public function show(Order $order)
             $updateData['china_received_date']  = now()->toDateString();
 
             if ($request->speedaf_tracking_number) {
-                $updateData['speedaf_tracking_number'] = $request->speedaf_tracking_number;
+                // one Chinese tracking can ship as 10-200 cartons, each with its own Speedaf number:
+                // the first goes on the order, the whole list is kept as cartons (air only)
+                $spdList = \App\Models\OrderCarton::parseList($request->speedaf_tracking_number);
+                $updateData['speedaf_tracking_number'] = $spdList[0] ?? $request->speedaf_tracking_number;
+                if ($order->shipment_type === 'air' && count($spdList) > 1) {
+                    \App\Models\OrderCarton::syncFor($order, $spdList);
+                }
             }
 
             // Update items weight equally (fallback if no per-item data sent)

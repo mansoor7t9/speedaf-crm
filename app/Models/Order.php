@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Schema;
 class Order extends Model {
     use SoftDeletes;
 
+    public function cartons() {
+        return $this->hasMany(OrderCarton::class, 'order_id');
+    }
+
     public static function ensureSelfReceiveColumns(): void {
         try {
             if (!\App\Support\SchemaGuard::hasColumn('orders', 'self_received')) {

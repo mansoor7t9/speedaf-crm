@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\BulkScanController;
 use App\Models\Order;
+use App\Models\OrderCarton;
 use App\Models\OrderHistory;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,23 @@ class SpeedafStatusUpdater
             return $stats;
         }
 
+        // Air orders shipped as several cartons (2+ Speedaf numbers) follow their slowest carton.
+        $multiCounts = OrderCarton::countsFor($orders->pluck('id'));
+        if ($multiCounts) {
+            [$multi, $orders] = $orders->partition(fn ($o) => $o->shipment_type === 'air' && isset($multiCounts[$o->id]));
+            foreach ($multi as $order) {
+                $stats['checked']++;
+                $r = $this->refreshMulti($order, $dryRun);
+                if ($r === 'updated') {
+                    $stats['updated']++;
+                    $stats['changes'][] = [$order->order_number, 'x' . $multiCounts[$order->id] . ' cartons', $order->getOriginal('status'), $order->status, ''];
+                } elseif ($r === 'skipped') {
+                    $stats['skipped']++;
+                }
+            }
+            if ($orders->isEmpty()) return $stats;
+        }
+
         $byTracking = $orders->groupBy(fn ($o) => strtoupper(trim((string) $o->speedaf_tracking_number)));
         $results = $this->speedaf->track($byTracking->keys()->all());
 
@@ -147,6 +165,59 @@ class SpeedafStatusUpdater
             }
         }
         return $stats;
+    }
+
+    /**
+     * Several Speedaf numbers on one order: every carton is read from Speedaf, its own furthest step is
+     * stored, and the ORDER moves only as far as its slowest carton (forward only, so a manual move
+     * ahead is never pulled back). Cartons already at the stop status are not asked again.
+     *
+     * @return 'updated'|'skipped'|'same'|'none'
+     */
+    protected function refreshMulti(Order $order, bool $dryRun = false): string
+    {
+        $cartons  = OrderCarton::where('order_id', $order->id)->get();
+        $stop     = config('speedaf.air_stop_statuses', []);
+        $sequence = config('speedaf.air_status_order', []);
+        $map      = config('speedaf.air_action_map', []);
+
+        $todo = $cartons->filter(fn ($c) => !in_array($c->status, $stop, true));
+        $found = [];
+        if ($todo->isNotEmpty()) {
+            foreach ($this->speedaf->track($todo->pluck('speedaf_tracking_number')->all()) as $k => $v) {
+                $found[strtoupper(trim((string) $k))] = $v;
+            }
+        }
+
+        $slowIdx = PHP_INT_MAX; $slowLatest = null; $slowKnown = false;
+        foreach ($cartons as $c) {
+            $latest = $found[strtoupper(trim($c->speedaf_tracking_number))] ?? null;
+            $status = $c->status;
+            if ($latest !== null) {
+                if (!empty($latest['events'])) {
+                    [$st] = $this->furthestStatus($latest['events'], $map, $sequence);
+                    if ($st) $status = $st;
+                }
+                if (!$dryRun) {
+                    $c->update([
+                        'status'        => $status,
+                        'last_event'    => mb_substr((string) ($latest['message'] ?: ($latest['actionName'] ?? '')), 0, 500),
+                        'last_event_at' => $latest['time'] ?? null,
+                        'checked_at'    => now(),
+                    ]);
+                }
+            }
+            $idx = $status === null ? -1 : (array_search($status, $sequence, true) === false ? -1 : array_search($status, $sequence, true));
+            if ($idx < $slowIdx || ($idx === $slowIdx && !$slowKnown && $latest !== null)) {
+                $slowIdx = $idx; $slowLatest = $latest; $slowKnown = $latest !== null;
+            }
+        }
+
+        if (!$slowKnown || $slowLatest === null) {
+            if (!$dryRun) DB::table('orders')->where('id', $order->id)->update(['speedaf_checked_at' => now()]);
+            return 'none';
+        }
+        return $this->apply($order, $slowLatest, $dryRun);
     }
 
     /** Refresh one order live if it hasn't been checked in the last $minutes. */

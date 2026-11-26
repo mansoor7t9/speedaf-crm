@@ -263,7 +263,15 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td>{{ $order->customer_reference }}</td>
             <td class="multi">{!! nl2br(e($goods)) !!}</td>
             <td class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
-            <td style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $spdTracking }}</td>
+            <td style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $spdTracking }}
+                @if(!empty($cartonMix[$order->id]))
+                    @php $cm = $cartonMix[$order->id]; @endphp
+                    <div style="font-family:inherit;font-size:.66rem;font-weight:700;color:#6366f1;">+{{ $cm['total'] - 1 }} cartons ({{ $cm['total'] }} total)</div>
+                    <div style="font-family:system-ui,sans-serif;font-size:.64rem;color:#64748b;line-height:1.35;">
+                        @foreach($cm['mix'] as $k => $n){{ $statusLabelsShort[$k] ?? 'Awaiting scan' }} {{ $n }}@if(!$loop->last) · @endif @endforeach
+                    </div>
+                @endif
+            </td>
             <td>{{ $ctns ?: '' }}</td>
             <td class="r">{{ $fmt($gw, 2) }}</td>
             <td>{{ $sizeTxt }}</td>

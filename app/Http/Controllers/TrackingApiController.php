@@ -300,8 +300,11 @@ class TrackingApiController extends Controller
             $destinationLabel = $destinationCity !== '' ? ($destinationCity . ', Pakistan') : 'Pakistan';
         }
 
+        $cartonsOut = $this->cartonsPayload($order, $steps);
+
         return $this->withCors(response()->json([
             'found'                 => true,
+            'cartons'               => $cartonsOut,
             'tracking_number'       => $order->cple_tracking_number,
             // Latest scan text (Speedaf's own wording, never their name or number)
             'last_update'           => ($currentKey === 'departed_for_tcs' && ($order->tcs_last_event ?? null))
@@ -318,6 +321,49 @@ class TrackingApiController extends Controller
             'current_status_label'  => $notYetVisible ? 'Order Received' : ($steps[$currentKey] ?? ucfirst(str_replace('_', ' ', $currentKey))),
             'steps'                 => $stepsOut,
         ]));
+    }
+
+    /**
+     * Air order shipped as several cartons: a summary the website can draw (counts per step, a progress
+     * bar and a "View all cartons" list). Customers see "Carton 1..N" - never the real Speedaf numbers.
+     */
+    private function cartonsPayload(Order $order, array $steps): ?array
+    {
+        if ($order->shipment_type !== 'air') return null;
+        try {
+            if (!\App\Support\SchemaGuard::hasTable('order_cartons')) return null;
+            $rows = \App\Models\OrderCarton::where('order_id', $order->id)->orderBy('id')->get();
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if ($rows->count() < 2) return null;
+
+        $flow = array_keys(self::AIR_STEPS);
+        $idxOf = fn (?string $k) => $k === null ? -1 : (($i = array_search($k, $flow, true)) === false ? -1 : $i);
+        // never show a carton behind the order's own (possibly manually advanced) step floor of "Order Received"
+        $label = function (?string $k) use ($steps) {
+            if ($k === null) return 'Order Received';
+            return $steps[$k] ?? (self::AIR_STEPS[$k] ?? ucfirst(str_replace('_', ' ', $k)));
+        };
+
+        $lead = $rows->map(fn ($c) => $idxOf($c->status))->max();
+        $leadKey = $lead >= 0 ? $flow[$lead] : null;
+        $groups = $rows->groupBy(fn ($c) => $c->status ?: '_none')
+            ->map(fn ($g, $k) => ['key' => $k === '_none' ? null : $k, 'label' => $label($k === '_none' ? null : $k), 'count' => $g->count()])
+            ->sortByDesc(fn ($g) => $idxOf($g['key']))->values()->all();
+
+        return [
+            'total'             => $rows->count(),
+            'reached'           => $rows->filter(fn ($c) => $idxOf($c->status) >= $lead)->count(),
+            'reached_label'     => $label($leadKey),
+            'summary'           => $groups,
+            'items'             => $rows->values()->map(fn ($c, $i) => [
+                'name'         => 'Carton ' . ($i + 1),
+                'status'       => $c->status,
+                'status_label' => $label($c->status),
+                'time'         => $c->last_event_at,
+            ])->all(),
+        ];
     }
 
     private function withCors(JsonResponse $response): JsonResponse

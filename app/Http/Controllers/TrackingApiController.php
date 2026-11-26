@@ -11,7 +11,7 @@ class TrackingApiController extends Controller
 {
     // Mirrors Order::getStatusLabelAttribute() — Air freight status flow
     private const AIR_STEPS = [
-        'pending'               => 'Pending',
+        'pending'               => 'Order Received',
         'shipment_inbound'      => 'Shipment Inbound',
         'clearance_in_process'  => 'Clearance in Process',
         'delivery_to_airport'   => 'Delivery to Airport',
@@ -354,7 +354,7 @@ class TrackingApiController extends Controller
 
         return [
             'total'             => $rows->count(),
-            'reached'           => $rows->filter(fn ($c) => $idxOf($c->status) >= $lead)->count(),
+            'reached'           => $lead < 0 ? 0 : $rows->filter(fn ($c) => $idxOf($c->status) >= $lead)->count(),
             'reached_label'     => $label($leadKey),
             'summary'           => $groups,
             'items'             => $rows->values()->map(fn ($c, $i) => [

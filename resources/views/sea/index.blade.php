@@ -78,6 +78,8 @@
     cursor:pointer;transition:all .15s;flex-shrink:0;
 }
 .icon-btn:hover { background:#f8fafc;color:#0f172a;border-color:#cbd5e1; }
+.next-btn { display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border:1px solid;border-radius:7px;background:#fff;font-size:.7rem;font-weight:700;white-space:nowrap;cursor:pointer; }
+.next-btn:hover { background:#f8fafc; }
 .icon-btn.next-icon { color:#fff;border:none;box-shadow:0 2px 6px rgba(0,0,0,.15); }
 .icon-btn.del-icon { border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#ef4444; }
 .icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }

@@ -250,13 +250,6 @@ $seaEditMeta = [
             <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d-M-Y') : '' }}</td>
             <td><span title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}" style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}</span>
                 @php $seaLbl = $order->order_number . ' · ' . ($order->customer->name ?? ''); @endphp
-                @if($seaStatus === 'khi_warehouse')
-                    <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(16,185,129,.14);color:#059669;" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))">Payment Received</button></div>
-                @elseif($seaStatus === 'payment_received')
-                    <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(139,92,246,.14);color:#7c3aed;" onclick="seaLastMile({{ $order->id }}, @js($seaLbl))">Last Mile</button></div>
-                @elseif($seaStatus === 'last_mile')
-                    <div><button type="button" class="mini-badge" style="border:0;cursor:pointer;background:rgba(16,185,129,.14);color:#059669;" onclick="seaDelivered({{ $order->id }}, @js($seaLbl))">Mark Delivered</button></div>
-                @endif
             </td>
             <td>{{ $ctns ?: '' }}</td>
             <td class="r">{{ $fmt($gw, 2) }}</td>
@@ -270,6 +263,13 @@ $seaEditMeta = [
             <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
             <td class="sticky-r">
                 <div class="row-actions">
+                    @if($seaStatus === 'khi_warehouse')
+                    <button type="button" class="next-btn" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))" title="Next step: Payment received"><i class="bi bi-arrow-right-circle"></i> Payment</button>
+                    @elseif($seaStatus === 'payment_received')
+                    <button type="button" class="next-btn" style="color:#7c3aed;border-color:rgba(139,92,246,.45);" onclick="seaLastMile({{ $order->id }}, @js($seaLbl))" title="Next step: Last Mile"><i class="bi bi-arrow-right-circle"></i> Last Mile</button>
+                    @elseif($seaStatus === 'last_mile')
+                    <button type="button" class="next-btn" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaDelivered({{ $order->id }}, @js($seaLbl))" title="Next step: Delivered"><i class="bi bi-arrow-right-circle"></i> Delivered</button>
+                    @endif
                     <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
                     <button type="button" class="icon-btn" title="Edit" onclick="openEditSeaModal({!! htmlspecialchars(json_encode($seaEditMeta), ENT_QUOTES) !!})"><i class="bi bi-pencil"></i></button>
                     @if($order->invoice_id)

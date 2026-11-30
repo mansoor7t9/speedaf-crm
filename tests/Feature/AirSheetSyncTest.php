@@ -316,12 +316,12 @@ CSV;
 
         // sales A: just their own shipment, nobody else's numbers, no team table
         $r = $this->actingAs($a)->get(route('mobile.volume', ['p' => 'month']))->assertOk();
-        $r->assertSee('My volume')->assertSee('5,000')->assertDontSee('90,000')->assertDontSee('Sales team');
+        $r->assertSee('My Volume')->assertSee('5,000')->assertDontSee('90,000')->assertDontSee('Sales Team');
         $this->assertSame(1, (int) $r->viewData('sum')->c);
 
         // admin: both, plus the per-person table, and can drill into one person
         $r = $this->actingAs($admin)->get(route('mobile.volume', ['p' => 'month']))->assertOk();
-        $r->assertSee('Team volume')->assertSee('Sales team')->assertSee('Sales A')->assertSee('Sales B');
+        $r->assertSee('Team Volume')->assertSee('Sales Team')->assertSee('Sales A')->assertSee('Sales B');
         $this->assertSame(2, (int) $r->viewData('sum')->c);
         $r = $this->actingAs($admin)->get(route('mobile.volume', ['p' => 'month', 'staff' => $a->id]))->assertOk();
         $this->assertSame(1, (int) $r->viewData('sum')->c);

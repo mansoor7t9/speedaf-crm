@@ -102,7 +102,7 @@ class MobileController extends Controller
         $user = auth()->user();
         $seeAll = $user->canSeeAllSales();
 
-        $periods = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'last_month' => 'Last month', 'all' => 'All time'];
+        $periods = ['today' => 'Today', 'week' => 'This Week', 'month' => 'This Month', 'all' => 'All Time'];
         $p = array_key_exists($request->get('p'), $periods) ? $request->get('p') : 'month';
         [$from, $to] = match ($p) {
             'today'      => [now()->startOfDay(), now()->endOfDay()],
@@ -124,29 +124,13 @@ class MobileController extends Controller
                                        ->whereRaw('COALESCE(orders.order_date, orders.created_at) <= ?', [$to->toDateTimeString()]));
 
         $sum = $base()->selectRaw('COUNT(*) c, COALESCE(SUM(total_weight_kg),0) kg, COALESCE(SUM(total_cbm),0) cbm, COALESCE(SUM(total_amount),0) rev, COALESCE(SUM(profit_amount),0) profit')->first();
-        $byType = $base()->selectRaw('orders.shipment_type t, COUNT(*) c, COALESCE(SUM(orders.total_weight_kg),0) kg, COALESCE(SUM(orders.total_cbm),0) cbm, COALESCE(SUM(orders.total_amount),0) rev')
-            ->groupBy('orders.shipment_type')->get()->keyBy('t');
-
-        // status-wise buckets (air uses status, sea uses sea_status)
-        $bucketOf = function (string $type, ?string $st): string {
-            $st = $st ?: 'pending';
-            return match (true) {
-                $st === 'delivered' => 'Delivered',
-                in_array($st, ['departed_for_tcs', 'last_mile'], true) => 'Last mile',
-                in_array($st, ['khi_warehouse', 'payment_received'], true) => 'At Karachi WH',
-                in_array($st, ['pending', 'shipment_inbound', 'inbound'], true) => 'Booked / China WH',
-                default => 'In transit',
-            };
-        };
-        $statusRows = [];
+        // Air / Sea cards, same four numbers as the desktop dashboard (+ profit, kg, CBM)
+        $modes = [];
         foreach (['air' => 'status', 'sea' => 'sea_status'] as $type => $col) {
-            foreach ($base()->where('orders.shipment_type', $type)->selectRaw("orders.$col s, COUNT(*) c")->groupBy("orders.$col")->get() as $r) {
-                $b = $bucketOf($type, $r->s);
-                $statusRows[$b] = ($statusRows[$b] ?? 0) + (int) $r->c;
-            }
+            $r = $base()->where('orders.shipment_type', $type)->selectRaw("COUNT(*) c, COALESCE(SUM(orders.total_weight_kg),0) kg, COALESCE(SUM(orders.total_cbm),0) cbm, COALESCE(SUM(orders.total_amount),0) rev, COALESCE(SUM(orders.profit_amount),0) profit, SUM(CASE WHEN orders.$col = 'delivered' THEN 1 ELSE 0 END) delivered")->first();
+            $modes[$type] = ['total' => (int) $r->c, 'delivered' => (int) $r->delivered, 'in_transit' => (int) $r->c - (int) $r->delivered,
+                'revenue' => (float) $r->rev, 'profit' => (float) $r->profit, 'kg' => (float) $r->kg, 'cbm' => (float) $r->cbm];
         }
-        $order = ['Booked / China WH', 'In transit', 'At Karachi WH', 'Last mile', 'Delivered'];
-        $byStatus = collect($order)->mapWithKeys(fn ($k) => [$k => $statusRows[$k] ?? 0])->all();
 
         $byCustomer = $base()->leftJoin('customers', 'customers.id', '=', 'orders.customer_id')
             ->selectRaw('customers.name cname, COUNT(*) c, COALESCE(SUM(orders.total_weight_kg),0) kg, COALESCE(SUM(orders.total_cbm),0) cbm, COALESCE(SUM(orders.total_amount),0) rev')
@@ -162,7 +146,7 @@ class MobileController extends Controller
             $staffList = User::where('status', 'active')->orderBy('name')->get(['id', 'name']);
         }
 
-        return view('mobile.volume', compact('user', 'seeAll', 'periods', 'p', 'sum', 'byType', 'byStatus', 'byCustomer', 'byStaff', 'staffList', 'staffId'));
+        return view('mobile.volume', compact('user', 'seeAll', 'periods', 'p', 'sum', 'modes', 'byCustomer', 'byStaff', 'staffList', 'staffId'));
     }
 
     public function newOrder()

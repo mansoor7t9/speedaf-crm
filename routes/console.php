@@ -16,8 +16,8 @@ Artisan::command('inspire', function () {
 // project with Start Command `php artisan shipments:sync-status` and a
 // Cron Schedule of `*/30 * * * *` set directly on that service — in that
 // case this scheduler entry is redundant but harmless to leave in place.
-Schedule::command('shipments:sync-status')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('shipments:sync-status')->everyFifteenMinutes()->withoutOverlapping(30);
 
 // Google Sheet → Air orders, then Speedaf status for everything with a PK number.
 // (On Railway use a cron service: php artisan sheets:sync-air && php artisan shipments:sync-status)
-Schedule::command('sheets:sync-air')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('sheets:sync-air')->everyFifteenMinutes()->withoutOverlapping(30);

@@ -297,6 +297,22 @@ public function show(Order $order)
         return view('orders.show', compact('order', 'cartons'));
     }
 
+    /** Background refresh used by the Air Orders page: pulls fresh Speedaf statuses, then the page reloads its rows. */
+    public function refreshLive()
+    {
+        // one refresh at a time (several staff may have the page open)
+        if (!\Illuminate\Support\Facades\Cache::add('air-live-refresh', 1, 45)) {
+            return response()->json(['busy' => true, 'updated' => 0]);
+        }
+        try {
+            $r = app(\App\Services\SpeedafStatusUpdater::class)->refreshStaleBatch(40, 10);
+            return response()->json(['checked' => $r['checked'], 'updated' => $r['updated']]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Air live refresh failed: ' . $e->getMessage());
+            return response()->json(['error' => true, 'updated' => 0]);
+        }
+    }
+
     /** Set the full list of Speedaf numbers (one per carton) of an Air order. */
     public function saveCartons(Request $request, Order $order)
     {

@@ -377,6 +377,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::post('/bulk-scan/scan-batch', [\App\Http\Controllers\BulkScanController::class, 'scanBatch'])->name('bulk-scan.scan-batch');
     Route::patch('/orders/{order}/undo-status', [\App\Http\Controllers\OrderController::class, 'undoStatus'])->name('orders.undo-status');
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('/orders/refresh-live', [OrderController::class, 'refreshLive'])->name('orders.refresh-live');
     Route::post('/orders/{order}/cartons', [OrderController::class, 'saveCartons'])->name('orders.cartons.save');
     Route::post('/orders/{order}/items', [OrderController::class, 'addItem'])->name('orders.items.add');
     Route::patch('/orders/{order}/items/{item}/tracking', [OrderController::class, 'assignTracking'])->name('orders.items.tracking');

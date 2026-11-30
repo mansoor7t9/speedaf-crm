@@ -668,6 +668,16 @@ function submitNewOrder() {
     });
 }
 
+// ── keep the Air page in step with Speedaf (and with what customers see on the website) ──
+function airLiveRefresh() {
+    if (document.hidden) return;
+    $.post(@json(route('orders.refresh-live')), function (r) {
+        if (r && r.updated > 0) ordersAjaxNav(window.location.href);
+    });
+}
+setTimeout(airLiveRefresh, 1200);
+setInterval(airLiveRefresh, 5 * 60 * 1000);
+
 // ── AJAX partial reload for filters / pipeline tabs / per-page / pagination ──
 function ordersAjaxNav(url) {
     const results = document.getElementById('ordersResults');

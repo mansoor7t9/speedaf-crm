@@ -8,4 +8,4 @@ cmds = ["composer install --no-dev --no-scripts --no-interaction"]
 cmds = ["php artisan config:cache || true", "php artisan route:cache || true", "php artisan view:cache || true"]
 
 [start]
-cmd = "rm -f public/storage; php artisan serve --host=0.0.0.0 --port=$PORT"
+cmd = "rm -f public/storage; (php artisan schedule:work > /dev/null 2>&1 &); php artisan serve --host=0.0.0.0 --port=$PORT"

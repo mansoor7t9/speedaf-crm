@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Schema;
 class OrderCarton extends Model
 {
     protected $table = 'order_cartons';
-    protected $fillable = ['order_id', 'speedaf_tracking_number', 'status', 'last_event', 'last_event_at', 'checked_at'];
-    protected $casts = ['checked_at' => 'datetime'];
+    protected $fillable = ['order_id', 'speedaf_tracking_number', 'status', 'last_event', 'last_event_at', 'checked_at', 'history'];
+    protected $casts = ['checked_at' => 'datetime', 'history' => 'array'];
 
     public static function ensureTable(): void
     {
@@ -31,6 +31,9 @@ class OrderCarton extends Model
                     $t->timestamps();
                     $t->unique(['order_id', 'speedaf_tracking_number']);
                 });
+            }
+            if (!\App\Support\SchemaGuard::hasColumn('order_cartons', 'history')) {
+                Schema::table('order_cartons', fn ($t) => $t->longText('history')->nullable());
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('OrderCarton::ensureTable failed: ' . $e->getMessage());

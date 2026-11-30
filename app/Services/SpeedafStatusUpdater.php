@@ -198,8 +198,20 @@ class SpeedafStatusUpdater
                     [$st] = $this->furthestStatus($latest['events'], $map, $sequence);
                     if ($st) $status = $st;
                 }
+                // first time this carton reached each step (forward only) - the website draws its own timeline from it
+                $hist = [];
+                $best = -1;
+                foreach ($this->resolveEvents($latest['events'] ?? [], $map, true) as [$e, $st]) {
+                    $at = self::eventTime($e['time'] ?? null);
+                    if (!$st || !$at || in_array($st, self::OWN_DATE_STATUSES, true)) continue;
+                    $ix = array_search($st, $sequence, true);
+                    if ($ix === false || $ix <= $best) continue;
+                    $best = $ix;
+                    $hist[$st] = $at->toDateTimeString();
+                }
                 if (!$dryRun) {
                     $c->update([
+                        'history'       => $hist ?: $c->history,
                         'status'        => $status,
                         'last_event'    => mb_substr((string) ($latest['message'] ?: ($latest['actionName'] ?? '')), 0, 500),
                         'last_event_at' => $latest['time'] ?? null,

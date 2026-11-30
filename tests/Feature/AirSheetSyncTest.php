@@ -265,6 +265,11 @@ CSV;
         $this->assertStringNotContainsString('PK3', json_encode($api->json()));
         $this->assertSame(2, $api->json('cartons.reached'));
         $this->assertSame(2, $api->json('cartons.summary.0.count'));
+        // Carton 1 is ahead of the order (arrived vs departed): it carries its own date for the arrived step
+        $this->assertSame('flight_arrived', $api->json('cartons.items.0.status'));
+        $this->assertNotNull($api->json('cartons.items.0.dates.flight_arrived'));
+        $this->assertSame('flight_departed', $api->json('cartons.items.2.status'));
+        $this->assertSame([], $api->json('cartons.items.2.dates'));
 
         // Air page shows the breakdown and the order page lists each carton
         $this->actingAs($admin)->get('/orders')->assertOk()->assertSee('+2 cartons');

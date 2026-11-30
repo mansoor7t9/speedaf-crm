@@ -300,7 +300,7 @@ class TrackingApiController extends Controller
             $destinationLabel = $destinationCity !== '' ? ($destinationCity . ', Pakistan') : 'Pakistan';
         }
 
-        $cartonsOut = $this->cartonsPayload($order, $steps);
+        $cartonsOut = $this->cartonsPayload($order, $steps, $currentKey);
 
         return $this->withCors(response()->json([
             'found'                 => true,
@@ -327,7 +327,7 @@ class TrackingApiController extends Controller
      * Air order shipped as several cartons: a summary the website can draw (counts per step, a progress
      * bar and a "View all cartons" list). Customers see "Carton 1..N" - never the real Speedaf numbers.
      */
-    private function cartonsPayload(Order $order, array $steps): ?array
+    private function cartonsPayload(Order $order, array $steps, ?string $orderKey = null): ?array
     {
         if ($order->shipment_type !== 'air') return null;
         try {
@@ -361,12 +361,22 @@ class TrackingApiController extends Controller
             'reached'           => $lead < 0 ? 0 : $rows->filter(fn ($c) => $eff($c) >= $lead)->count(),
             'reached_label'     => $label($leadKey),
             'summary'           => $groups,
-            'items'             => $rows->values()->map(fn ($c, $i) => [
+            'items'             => $rows->values()->map(function ($c, $i) use ($eff, $flow, $idxOf, $orderKey, $label) {
+                $e = $eff($c);
+                $from = $idxOf($orderKey) + 1;
+                $dates = [];
+                // steps this carton has passed that the order as a whole has not (its own scan dates)
+                for ($k = $from; $k <= $e; $k++) {
+                    $d = ($c->history ?? [])[$flow[$k]] ?? null;
+                    $dates[$flow[$k]] = $d ? \Carbon\Carbon::parse($d)->toIso8601String() : null;
+                }
+                return [
                 'name'         => 'Carton ' . ($i + 1),
+                'dates'        => (object) $dates,
                 'status'       => ($e = $eff($c)) >= 0 ? $flow[$e] : null,
                 'status_label' => $label(($e = $eff($c)) >= 0 ? $flow[$e] : null),
-                'time'         => $c->last_event_at,
-            ])->all(),
+                ];
+            })->all(),
         ];
     }
 

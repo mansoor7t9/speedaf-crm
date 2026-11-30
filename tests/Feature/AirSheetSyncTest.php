@@ -286,6 +286,22 @@ CSV;
         $this->assertNull($this->getJson('/api/track/' . $o2->cple_tracking_number)->json('cartons'));
     }
 
+    public function test_air_page_background_refresh_pulls_the_same_status_customers_see(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $o = Order::where('sheet_job_no', 'LF260099')->first();
+        \App\Services\SpeedafStatusUpdater::ensureColumns();
+        Order::whereKey($o->id)->update(['status' => 'shipment_inbound', 'speedaf_tracking_number' => 'PKLIVE1', 'speedaf_checked_at' => null]);
+
+        \Illuminate\Support\Facades\Http::fake(['speedaf.com/*' => \Illuminate\Support\Facades\Http::response(['success' => true, 'data' => [
+            ['mailNo' => 'PKLIVE1', 'tracks' => [['action' => '220', 'time' => '2026-11-19 10:00:00', 'msgEng' => 'Flight Departed']]],
+        ]])]);
+
+        $this->actingAs($admin)->postJson(route('orders.refresh-live'))->assertOk()->assertJson(['updated' => 1]);
+        $this->assertSame('flight_departed', $o->fresh()->status);
+    }
+
     public function test_public_tracking_only_accepts_cple_number(): void
     {
         (new AirSheetSyncService)->sync($this->csv);

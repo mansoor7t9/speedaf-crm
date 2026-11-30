@@ -232,6 +232,27 @@ class SpeedafStatusUpdater
         return $this->apply($order, $slowLatest, $dryRun);
     }
 
+    /**
+     * Air orders that have not been checked for $minutes (oldest first), refreshed in one Speedaf call.
+     * Used by the Air Orders page so it never lags behind what a customer sees on the website.
+     *
+     * @return array{checked:int, updated:int, skipped:int, changes:array}
+     */
+    public function refreshStaleBatch(int $limit = 40, int $minutes = 10): array
+    {
+        self::ensureColumns();
+        $orders = self::activeQuery()
+            ->where('shipment_type', 'air')
+            ->where(fn ($q) => $q->whereNull('speedaf_checked_at')->orWhere('speedaf_checked_at', '<', now()->subMinutes($minutes)))
+            ->orderByRaw('speedaf_checked_at IS NOT NULL')->orderBy('speedaf_checked_at')
+            ->limit($limit)->get();
+        if ($orders->isEmpty()) {
+            return ['checked' => 0, 'updated' => 0, 'skipped' => 0, 'changes' => []];
+        }
+        $this->speedaf->setTimeouts(8, 0);
+        return $this->refresh($orders);
+    }
+
     /** Refresh one order live if it hasn't been checked in the last $minutes. */
     public function refreshIfStale(Order $order, int $minutes = 10): void
     {

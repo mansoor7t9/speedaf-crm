@@ -302,6 +302,35 @@ CSV;
         $this->assertSame('flight_departed', $o->fresh()->status);
     }
 
+    public function test_mobile_volume_shows_sales_only_their_own_and_admin_everyone(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $a = User::forceCreate(['name' => 'Sales A', 'email' => 'a@x.com', 'password' => Hash::make('x'), 'role' => 'sales', 'branch_id' => 3, 'status' => 'active']);
+        $b = User::forceCreate(['name' => 'Sales B', 'email' => 'b@x.com', 'password' => Hash::make('x'), 'role' => 'sales', 'branch_id' => 3, 'status' => 'active']);
+        $ids = Order::pluck('id')->all();
+        $this->assertGreaterThanOrEqual(2, count($ids));
+        Order::whereKey($ids[0])->update(['assigned_to' => $a->id, 'created_by' => $a->id, 'total_weight_kg' => 10, 'total_amount' => 5000, 'profit_amount' => 700, 'order_date' => now()->toDateString()]);
+        Order::whereKey($ids[1])->update(['assigned_to' => $b->id, 'created_by' => $b->id, 'total_weight_kg' => 99, 'total_amount' => 90000, 'profit_amount' => 9000, 'order_date' => now()->toDateString()]);
+        Order::whereNotIn('id', [$ids[0], $ids[1]])->update(['assigned_to' => $b->id, 'created_by' => $b->id, 'order_date' => now()->subYears(2)->toDateString()]);
+
+        // sales A: just their own shipment, nobody else's numbers, no team table
+        $r = $this->actingAs($a)->get(route('mobile.volume', ['p' => 'month']))->assertOk();
+        $r->assertSee('My volume')->assertSee('5,000')->assertDontSee('90,000')->assertDontSee('Sales team');
+        $this->assertSame(1, (int) $r->viewData('sum')->c);
+
+        // admin: both, plus the per-person table, and can drill into one person
+        $r = $this->actingAs($admin)->get(route('mobile.volume', ['p' => 'month']))->assertOk();
+        $r->assertSee('Team volume')->assertSee('Sales team')->assertSee('Sales A')->assertSee('Sales B');
+        $this->assertSame(2, (int) $r->viewData('sum')->c);
+        $r = $this->actingAs($admin)->get(route('mobile.volume', ['p' => 'month', 'staff' => $a->id]))->assertOk();
+        $this->assertSame(1, (int) $r->viewData('sum')->c);
+
+        // sales cannot widen their view by passing someone else's id
+        $r = $this->actingAs($a)->get(route('mobile.volume', ['p' => 'all', 'staff' => $b->id]))->assertOk();
+        $this->assertSame(1, (int) $r->viewData('sum')->c);
+    }
+
     public function test_public_tracking_only_accepts_cple_number(): void
     {
         (new AirSheetSyncService)->sync($this->csv);

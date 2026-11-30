@@ -107,7 +107,7 @@
     <div style="font-size:.65rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">
         <i class="bi bi-3-circle-fill me-1" style="color:#ff8300;"></i> Shipment Type
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div style="display:grid;grid-template-columns:1fr;gap:10px;">
         <label id="lbl-air" onclick="setShipType('air')"
             style="padding:16px;border-radius:12px;border:2px solid #ff8300;background:#fff7ed;cursor:pointer;text-align:center;font-weight:700;font-size:.88rem;">
             <input type="radio" name="shipment_type" value="air" checked style="display:none;">
@@ -115,7 +115,7 @@
             Air Cargo
         </label>
         <label id="lbl-sea" onclick="setShipType('sea')"
-            style="padding:16px;border-radius:12px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;text-align:center;font-weight:700;font-size:.88rem;">
+            style="display:none;padding:16px;border-radius:12px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;text-align:center;font-weight:700;font-size:.88rem;">
             <input type="radio" name="shipment_type" value="sea" style="display:none;">
             <i class="bi bi-water" style="font-size:1.5rem;color:#0ea5e9;display:block;margin-bottom:6px;"></i>
             Sea Cargo

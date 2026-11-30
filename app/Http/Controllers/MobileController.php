@@ -5,6 +5,7 @@ use App\Models\Order;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MobileController extends Controller
 {
@@ -90,6 +91,78 @@ class MobileController extends Controller
         $recentOrders = (clone $base)->with('customer')->latest()->limit(5)->get();
 
         return view('mobile.dashboard', compact('airStats','seaStats','kpi','recentOrders','user'));
+    }
+
+    /**
+     * "My volume": orders / kg / CBM / revenue / profit for a period, status-wise and customer-wise.
+     * Sales see only their own shipments; admins and sales managers see everyone and can drill into one person.
+     */
+    public function volume(Request $request)
+    {
+        $user = auth()->user();
+        $seeAll = $user->canSeeAllSales();
+
+        $periods = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 'last_month' => 'Last month', 'all' => 'All time'];
+        $p = array_key_exists($request->get('p'), $periods) ? $request->get('p') : 'month';
+        [$from, $to] = match ($p) {
+            'today'      => [now()->startOfDay(), now()->endOfDay()],
+            'week'       => [now()->startOfWeek(), now()->endOfWeek()],
+            'month'      => [now()->startOfMonth(), now()->endOfMonth()],
+            'last_month' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
+            default      => [null, null],
+        };
+
+        $staffId = $seeAll ? (int) $request->get('staff') : 0;
+
+        $base = fn () => Order::query()
+            ->whereIn('orders.shipment_type', ['air', 'sea'])
+            ->where(fn ($q) => $q->whereNull('orders.status')->orWhere('orders.status', '!=', 'cancelled'))
+            ->when(!$user->seesAllBranches(), fn ($q) => $q->where('orders.branch_id', $user->branch_id))
+            ->when(!$seeAll, fn ($q) => $q->where(fn ($q2) => $q2->where('orders.created_by', $user->id)->orWhere('orders.assigned_to', $user->id)))
+            ->when($staffId, fn ($q) => $q->where(fn ($q2) => $q2->where('orders.assigned_to', $staffId)->orWhere(fn ($q3) => $q3->whereNull('orders.assigned_to')->where('orders.created_by', $staffId))))
+            ->when($from, fn ($q) => $q->whereRaw('COALESCE(orders.order_date, orders.created_at) >= ?', [$from->toDateTimeString()])
+                                       ->whereRaw('COALESCE(orders.order_date, orders.created_at) <= ?', [$to->toDateTimeString()]));
+
+        $sum = $base()->selectRaw('COUNT(*) c, COALESCE(SUM(total_weight_kg),0) kg, COALESCE(SUM(total_cbm),0) cbm, COALESCE(SUM(total_amount),0) rev, COALESCE(SUM(profit_amount),0) profit')->first();
+        $byType = $base()->selectRaw('orders.shipment_type t, COUNT(*) c, COALESCE(SUM(orders.total_weight_kg),0) kg, COALESCE(SUM(orders.total_cbm),0) cbm, COALESCE(SUM(orders.total_amount),0) rev')
+            ->groupBy('orders.shipment_type')->get()->keyBy('t');
+
+        // status-wise buckets (air uses status, sea uses sea_status)
+        $bucketOf = function (string $type, ?string $st): string {
+            $st = $st ?: 'pending';
+            return match (true) {
+                $st === 'delivered' => 'Delivered',
+                in_array($st, ['departed_for_tcs', 'last_mile'], true) => 'Last mile',
+                in_array($st, ['khi_warehouse', 'payment_received'], true) => 'At Karachi WH',
+                in_array($st, ['pending', 'shipment_inbound', 'inbound'], true) => 'Booked / China WH',
+                default => 'In transit',
+            };
+        };
+        $statusRows = [];
+        foreach (['air' => 'status', 'sea' => 'sea_status'] as $type => $col) {
+            foreach ($base()->where('orders.shipment_type', $type)->selectRaw("orders.$col s, COUNT(*) c")->groupBy("orders.$col")->get() as $r) {
+                $b = $bucketOf($type, $r->s);
+                $statusRows[$b] = ($statusRows[$b] ?? 0) + (int) $r->c;
+            }
+        }
+        $order = ['Booked / China WH', 'In transit', 'At Karachi WH', 'Last mile', 'Delivered'];
+        $byStatus = collect($order)->mapWithKeys(fn ($k) => [$k => $statusRows[$k] ?? 0])->all();
+
+        $byCustomer = $base()->leftJoin('customers', 'customers.id', '=', 'orders.customer_id')
+            ->selectRaw('customers.name cname, COUNT(*) c, COALESCE(SUM(orders.total_weight_kg),0) kg, COALESCE(SUM(orders.total_cbm),0) cbm, COALESCE(SUM(orders.total_amount),0) rev')
+            ->groupBy('orders.customer_id', 'customers.name')->orderByDesc('rev')->limit(10)->get();
+
+        // admins: one line per sales person
+        $byStaff = collect();
+        $staffList = collect();
+        if ($seeAll) {
+            $byStaff = $base()->leftJoin('users', 'users.id', '=', DB::raw('COALESCE(orders.assigned_to, orders.created_by)'))
+                ->selectRaw('users.id uid, users.name uname, COUNT(*) c, COALESCE(SUM(orders.total_weight_kg),0) kg, COALESCE(SUM(orders.total_cbm),0) cbm, COALESCE(SUM(orders.total_amount),0) rev, COALESCE(SUM(orders.profit_amount),0) profit')
+                ->groupBy('users.id', 'users.name')->orderByDesc('rev')->get();
+            $staffList = User::where('status', 'active')->orderBy('name')->get(['id', 'name']);
+        }
+
+        return view('mobile.volume', compact('user', 'seeAll', 'periods', 'p', 'sum', 'byType', 'byStatus', 'byCustomer', 'byStaff', 'staffList', 'staffId'));
     }
 
     public function newOrder()

@@ -331,6 +331,17 @@ CSV;
         $this->assertSame(1, (int) $r->viewData('sum')->c);
     }
 
+    public function test_public_air_tracking_never_shows_the_internal_payment_step(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::whereNotNull('cple_tracking_number')->where('shipment_type', 'air')->first();
+        $o->forceFill(['status' => 'payment_received'])->save();
+        $r = $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk();
+        $this->assertNotContains('payment_received', collect($r->json('steps'))->pluck('key')->all());
+        $this->assertSame('khi_warehouse', $r->json('current_status'));
+        $this->assertStringNotContainsString('Payment', json_encode($r->json()));
+    }
+
     public function test_public_tracking_only_accepts_cple_number(): void
     {
         (new AirSheetSyncService)->sync($this->csv);

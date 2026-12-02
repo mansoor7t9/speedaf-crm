@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#ff8300">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -166,6 +166,14 @@ html, body { height:100%; font-family:'Comfortaa',sans-serif; background:var(--b
 .search-wrap { position:relative; }
 .search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:1rem; }
 .search-input { padding-left:40px !important; }
+
+/* Desktop look: white, orange #ff6a00, dark text, thin warm borders */
+:root { --primary:#ff6a00; --primary-light:#ff6a00; --bg:#fff; --text:#16150f; --muted:#6b6a60; }
+.topbar { background:#fff !important; color:#16150f !important; border-bottom:1px solid #e2ddd0; padding:44px 18px 14px !important; }
+.topbar-sub { opacity:1 !important; color:#6b6a60; }
+.topbar-avatar { background:#ff6a00 !important; color:#fff; }
+.card { box-shadow:none !important; border:1px solid #e2ddd0; border-radius:16px; }
+.btn-primary, .btn.btn-primary { background:#ff6a00 !important; }
 </style>
 <script>
 // Register service worker

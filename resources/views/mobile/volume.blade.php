@@ -1,114 +1,82 @@
 @extends('mobile.layout')
 @section('title','Volume')
-@section('topbar-title', $seeAll ? 'Team volume' : 'My volume')
+@section('topbar-title', $seeAll ? 'Team Volume' : 'My Volume')
 @section('topbar-sub', $periods[$p])
 @section('content')
 @php
-    $fmt  = fn ($n) => number_format((float) $n, 0);
-    $fmt1 = fn ($n) => number_format((float) $n, 1);
-    $k    = fn ($n) => abs($n) >= 100000 ? number_format($n / 100000, 2) . ' L' : number_format($n);
-    $qs   = fn (array $over = []) => http_build_query(array_filter(array_merge(['p' => $p, 'staff' => $staffId ?: null], $over), fn ($v) => $v !== null && $v !== ''));
+    $m   = fn ($n) => $n >= 1000000 ? number_format($n / 1000000, 1) . 'M' : number_format($n);
+    $qs  = fn (array $o = []) => http_build_query(array_filter(array_merge(['p' => $p, 'staff' => $staffId ?: null], $o), fn ($v) => $v !== null && $v !== ''));
 @endphp
+<style>
+.vp { display:flex; gap:8px; overflow-x:auto; margin-bottom:14px; }
+.vp a { white-space:nowrap; padding:9px 14px; border-radius:4px; border:1px solid var(--border,#e2ddd0); background:#fff; color:#6b6a60; font-size:.76rem; font-weight:700; text-decoration:none; }
+.vp a.on { background:#ff6a00; border-color:#ff6a00; color:#fff; }
+.mc { background:#fff; border:1px solid #e2ddd0; border-radius:16px; padding:20px; margin-bottom:14px; }
+.mc-h { font-size:1.05rem; font-weight:800; color:#16150f; margin-bottom:16px; }
+.mc-g { display:flex; flex-wrap:wrap; gap:16px 0; }
+.mc-s { flex:1 1 50%; }
+.mc-s:nth-child(odd) { padding-right:14px; }
+.mc-s:nth-child(even) { padding-left:14px; border-left:1px solid #e2ddd0; }
+.mc-v { font-size:1.3rem; font-weight:800; color:#16150f; line-height:1; }
+.mc-l { font-size:.72rem; color:#6b6a60; margin-top:7px; }
+.vr { display:flex; justify-content:space-between; align-items:baseline; padding:10px 0; border-bottom:1px solid #e2ddd0; text-decoration:none; color:#16150f; }
+.vr:last-child { border-bottom:none; }
+.vr b { font-size:.84rem; } .vr small { display:block; font-size:.7rem; color:#6b6a60; margin-top:3px; font-weight:400; }
+.vsel { width:100%; padding:10px; border:1px solid #e2ddd0; border-radius:4px; background:#fff; font-size:.8rem; margin-bottom:14px; }
+</style>
 
-{{-- period chips --}}
-<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;">
+<div class="vp">
     @foreach($periods as $key => $label)
-        <a href="{{ route('mobile.volume') }}?{{ $qs(['p' => $key]) }}"
-           style="white-space:nowrap;padding:7px 13px;border-radius:20px;font-size:.74rem;font-weight:700;text-decoration:none;{{ $p === $key ? 'background:#ff8300;color:#fff;' : 'background:#fff;color:#64748b;border:1px solid #e2e8f0;' }}">{{ $label }}</a>
+        <a href="{{ route('mobile.volume') }}?{{ $qs(['p' => $key]) }}" class="{{ $p === $key ? 'on' : '' }}">{{ $label }}</a>
     @endforeach
 </div>
 
 @if($seeAll)
-<form method="GET" action="{{ route('mobile.volume') }}" style="margin-bottom:12px;">
+<form method="GET" action="{{ route('mobile.volume') }}">
     <input type="hidden" name="p" value="{{ $p }}">
-    <select name="staff" onchange="this.form.submit()" class="form-select" style="width:100%;padding:10px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;font-size:.82rem;">
+    <select name="staff" class="vsel" onchange="this.form.submit()">
         <option value="">Everyone</option>
-        @foreach($staffList as $s)
-            <option value="{{ $s->id }}" @selected($staffId === $s->id)>{{ $s->name }}</option>
-        @endforeach
+        @foreach($staffList as $s)<option value="{{ $s->id }}" @selected($staffId === $s->id)>{{ $s->name }}</option>@endforeach
     </select>
 </form>
 @endif
 
-{{-- headline --}}
-<div style="background:linear-gradient(135deg,#ff8300,#ffb347);border-radius:16px;padding:16px;color:#fff;margin-bottom:10px;">
-    <div style="font-size:.62rem;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.8px;">Shipments</div>
-    <div style="font-size:2.6rem;font-weight:800;line-height:1;">{{ $fmt($sum->c) }}</div>
-    <div style="display:flex;gap:18px;margin-top:10px;">
-        <div><div style="font-size:1.1rem;font-weight:800;">{{ $fmt1($sum->kg) }}</div><div style="font-size:.6rem;opacity:.8;text-transform:uppercase;">kg</div></div>
-        <div><div style="font-size:1.1rem;font-weight:800;">{{ number_format((float) $sum->cbm, 2) }}</div><div style="font-size:.6rem;opacity:.8;text-transform:uppercase;">CBM</div></div>
-    </div>
-</div>
-
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-    <div class="card" style="margin:0;">
-        <div style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Revenue</div>
-        <div style="font-size:1.25rem;font-weight:800;color:#0f172a;margin-top:3px;">PKR {{ $k($sum->rev) }}</div>
-    </div>
-    <div class="card" style="margin:0;">
-        <div style="font-size:.6rem;font-weight:700;color:#94a3b8;text-transform:uppercase;">Profit</div>
-        <div style="font-size:1.25rem;font-weight:800;color:{{ $sum->profit >= 0 ? '#10b981' : '#ef4444' }};margin-top:3px;">PKR {{ $k($sum->profit) }}</div>
-    </div>
-</div>
-
-{{-- air / sea --}}
-<div class="card">
-    <div class="card-title">By mode</div>
-    @foreach(['air' => ['By Air', 'bi-airplane-fill', '#ff8300'], 'sea' => ['By Sea', 'bi-water', '#0ea5e9']] as $t => [$lbl, $ic, $col])
-        @php $r = $byType[$t] ?? null; @endphp
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;{{ $t === 'air' ? 'border-bottom:1px solid #f1f5f9;' : '' }}">
-            <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:.82rem;"><i class="bi {{ $ic }}" style="color:{{ $col }};"></i>{{ $lbl }}</div>
-            <div style="text-align:right;font-size:.72rem;color:#64748b;">
-                <b style="color:#0f172a;">{{ $r ? $fmt($r->c) : 0 }}</b> orders · {{ $r ? $fmt1($r->kg) : '0.0' }} kg · {{ $r ? number_format((float) $r->cbm, 2) : '0.00' }} CBM
-            </div>
+@foreach(['air' => 'Air', 'sea' => 'Sea'] as $t => $label)
+    @php $x = $modes[$t]; @endphp
+    <div class="mc">
+        <div class="mc-h">{{ $label }}</div>
+        <div class="mc-g">
+            <div class="mc-s"><div class="mc-v">{{ number_format($x['total']) }}</div><div class="mc-l">Total Orders</div></div>
+            <div class="mc-s"><div class="mc-v">{{ number_format($x['in_transit']) }}</div><div class="mc-l">In Transit</div></div>
+            <div class="mc-s"><div class="mc-v">{{ number_format($x['delivered']) }}</div><div class="mc-l">Delivered</div></div>
+            <div class="mc-s"><div class="mc-v">PKR {{ $m($x['revenue']) }}</div><div class="mc-l">Revenue</div></div>
+            <div class="mc-s"><div class="mc-v">PKR {{ $m($x['profit']) }}</div><div class="mc-l">Profit</div></div>
+            <div class="mc-s"><div class="mc-v">{{ number_format($x['kg'], 1) }} kg</div><div class="mc-l">{{ number_format($x['cbm'], 2) }} CBM</div></div>
         </div>
-    @endforeach
-</div>
+    </div>
+@endforeach
 
-{{-- status-wise --}}
-<div class="card">
-    <div class="card-title">Status</div>
-    @php $maxS = max(1, max($byStatus)); @endphp
-    @foreach($byStatus as $lbl => $n)
-        <div style="display:flex;align-items:center;gap:10px;margin:7px 0;">
-            <div style="width:112px;font-size:.72rem;font-weight:600;color:#475569;">{{ $lbl }}</div>
-            <div style="flex:1;height:8px;background:#f1f5f9;border-radius:6px;overflow:hidden;"><div style="width:{{ round($n / $maxS * 100) }}%;height:100%;background:{{ $lbl === 'Delivered' ? '#10b981' : '#ff8300' }};border-radius:6px;"></div></div>
-            <div style="width:30px;text-align:right;font-size:.78rem;font-weight:800;">{{ $n }}</div>
-        </div>
-    @endforeach
-</div>
-
-{{-- per sales person (admin) --}}
 @if($seeAll && !$staffId && $byStaff->count())
-<div class="card">
-    <div class="card-title">Sales team</div>
-    @foreach($byStaff as $i => $s)
-        <a href="{{ route('mobile.volume') }}?{{ $qs(['staff' => $s->uid]) }}" style="display:block;text-decoration:none;color:inherit;padding:9px 0;{{ !$loop->last ? 'border-bottom:1px solid #f1f5f9;' : '' }}">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                <div style="font-weight:700;font-size:.84rem;"><span style="color:#94a3b8;font-size:.7rem;">#{{ $i + 1 }}</span> {{ $s->uname ?: 'Unassigned' }}</div>
-                <div style="font-weight:800;font-size:.84rem;">PKR {{ $k($s->rev) }}</div>
-            </div>
-            <div style="font-size:.68rem;color:#64748b;margin-top:2px;">{{ $fmt($s->c) }} orders · {{ $fmt1($s->kg) }} kg · {{ number_format((float) $s->cbm, 2) }} CBM · profit {{ $k($s->profit) }}</div>
+<div class="mc">
+    <div class="mc-h">Sales Team</div>
+    @foreach($byStaff as $s)
+        <a class="vr" href="{{ route('mobile.volume') }}?{{ $qs(['staff' => $s->uid]) }}">
+            <div><b>{{ $s->uname ?: 'Unassigned' }}</b><small>{{ number_format($s->c) }} orders · {{ number_format($s->kg, 1) }} kg · {{ number_format($s->cbm, 2) }} CBM</small></div>
+            <b>PKR {{ $m($s->rev) }}</b>
         </a>
     @endforeach
 </div>
 @endif
 
-{{-- customer-wise --}}
-<div class="card">
-    <div class="card-title">Top customers</div>
+<div class="mc">
+    <div class="mc-h">Customers</div>
     @forelse($byCustomer as $c)
-        <div style="padding:8px 0;{{ !$loop->last ? 'border-bottom:1px solid #f1f5f9;' : '' }}">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                <div style="font-weight:700;font-size:.82rem;">{{ $c->cname ?: 'Unknown' }}</div>
-                <div style="font-weight:800;font-size:.8rem;">PKR {{ $k($c->rev) }}</div>
-            </div>
-            <div style="font-size:.68rem;color:#64748b;margin-top:1px;">{{ $fmt($c->c) }} orders · {{ $fmt1($c->kg) }} kg · {{ number_format((float) $c->cbm, 2) }} CBM</div>
+        <div class="vr">
+            <div><b>{{ $c->cname ?: 'Unknown' }}</b><small>{{ number_format($c->c) }} orders · {{ number_format($c->kg, 1) }} kg · {{ number_format($c->cbm, 2) }} CBM</small></div>
+            <b>PKR {{ $m($c->rev) }}</b>
         </div>
     @empty
-        <div style="color:#94a3b8;font-size:.8rem;text-align:center;padding:14px 0;">No shipments in this period.</div>
+        <div style="color:#6b6a60;font-size:.8rem;">No shipments in this period.</div>
     @endforelse
 </div>
-
-<a href="{{ route('mobile.new-order') }}" class="btn btn-primary" style="width:100%;margin-bottom:12px;"><i class="bi bi-plus-circle-fill"></i> Book new shipment</a>
 @endsection

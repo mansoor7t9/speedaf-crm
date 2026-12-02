@@ -19,7 +19,7 @@ class TrackingApiController extends Controller
         'flight_arrived'        => 'Flight Arrived',
         'customs'               => 'Customs',
         'khi_warehouse'         => 'Arrived KHI Warehouse',
-        'payment_received'      => 'Payment Received',
+        // Payment is an internal step - customers never see it (it counts as 'Arrived KHI Warehouse').
         'departed_for_tcs'      => 'Departed for TCS',
         'delivered'             => 'Delivered',
     ];
@@ -214,6 +214,7 @@ class TrackingApiController extends Controller
             }
         } else {
             $currentKey = $order->status ?? 'pending';
+            if ($currentKey === 'payment_received') $currentKey = 'khi_warehouse';
         }
 
         if ($currentIdx === false) {
@@ -348,7 +349,7 @@ class TrackingApiController extends Controller
 
         // The order moves only as far as its slowest carton, so no carton is behind the order's own step
         // (e.g. staff marked it Inbound before any Speedaf scan exists).
-        $floor = $idxOf($order->status);
+        $floor = $idxOf($order->status === 'payment_received' ? 'khi_warehouse' : $order->status);
         $eff = fn ($c) => max($idxOf($c->status), $floor);
         $lead = $rows->map($eff)->max();
         $leadKey = $lead >= 0 ? $flow[$lead] : null;

@@ -316,12 +316,12 @@ CSV;
 
         // sales A: just their own shipment, nobody else's numbers, no team table
         $r = $this->actingAs($a)->get(route('mobile.volume', ['p' => 'month']))->assertOk();
-        $r->assertSee('My volume')->assertSee('5,000')->assertDontSee('90,000')->assertDontSee('Sales team');
+        $r->assertSee('My Volume')->assertSee('5,000')->assertDontSee('90,000')->assertDontSee('Sales Team');
         $this->assertSame(1, (int) $r->viewData('sum')->c);
 
         // admin: both, plus the per-person table, and can drill into one person
         $r = $this->actingAs($admin)->get(route('mobile.volume', ['p' => 'month']))->assertOk();
-        $r->assertSee('Team volume')->assertSee('Sales team')->assertSee('Sales A')->assertSee('Sales B');
+        $r->assertSee('Team Volume')->assertSee('Sales Team')->assertSee('Sales A')->assertSee('Sales B');
         $this->assertSame(2, (int) $r->viewData('sum')->c);
         $r = $this->actingAs($admin)->get(route('mobile.volume', ['p' => 'month', 'staff' => $a->id]))->assertOk();
         $this->assertSame(1, (int) $r->viewData('sum')->c);
@@ -329,6 +329,17 @@ CSV;
         // sales cannot widen their view by passing someone else's id
         $r = $this->actingAs($a)->get(route('mobile.volume', ['p' => 'all', 'staff' => $b->id]))->assertOk();
         $this->assertSame(1, (int) $r->viewData('sum')->c);
+    }
+
+    public function test_public_air_tracking_never_shows_the_internal_payment_step(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $o = Order::whereNotNull('cple_tracking_number')->where('shipment_type', 'air')->first();
+        $o->forceFill(['status' => 'payment_received'])->save();
+        $r = $this->getJson('/api/track/' . $o->cple_tracking_number)->assertOk();
+        $this->assertNotContains('payment_received', collect($r->json('steps'))->pluck('key')->all());
+        $this->assertSame('khi_warehouse', $r->json('current_status'));
+        $this->assertStringNotContainsString('Payment', json_encode($r->json()));
     }
 
     public function test_public_tracking_only_accepts_cple_number(): void

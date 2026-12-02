@@ -128,8 +128,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Dashboard
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::get('/', [DashboardController::class, 'index'])->middleware(\App\Http\Middleware\MobileRedirect::class)->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(\App\Http\Middleware\MobileRedirect::class)->name('dashboard.index');
 
     // Customers
     Route::resource('customers', CustomerController::class);

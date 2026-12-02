@@ -34,12 +34,18 @@ class MobileController extends Controller
         return view('mobile.officeboy', compact('stats', 'recentExpenses', 'user'));
     }
 
-    public function dashboard()
+    /** The Dashboard tab is the same desktop-style Air / Sea cards as the Volume page. */
+    public function dashboard(Request $request)
     {
         if (auth()->user()->isOfficeBoy()) {
             return redirect()->route('mobile.officeboy');
         }
+        return $this->volume($request);
+    }
 
+    /** Previous colourful dashboard, no longer routed. */
+    public function legacyDashboard()
+    {
         $user = auth()->user();
 
         $base = Order::when($user->isSales(), fn($q) =>

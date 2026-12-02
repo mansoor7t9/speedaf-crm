@@ -340,9 +340,6 @@ document.addEventListener('click', function(e) {
     <a href="{{ route('mobile.orders') }}" class="nav-item {{ request()->routeIs('mobile.orders') ? 'active' : '' }}">
         <i class="bi bi-box-seam"></i>Orders
     </a>
-    <a href="{{ route('mobile.volume') }}" class="nav-item {{ request()->routeIs('mobile.volume') ? 'active' : '' }}">
-        <i class="bi bi-bar-chart-fill"></i>Volume
-    </a>
 </nav>
 @endif
 

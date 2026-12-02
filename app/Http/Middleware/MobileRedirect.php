@@ -15,7 +15,9 @@ class MobileRedirect
 
         // Detect mobile browser
         $userAgent = strtolower($request->header('User-Agent', ''));
-        $isMobile  = preg_match('/(android|iphone|ipad|ipod|mobile|blackberry|windows phone)/i', $userAgent);
+        // Only the native CPLE app (its user agent carries 'CPLEApp') lands on the mobile screens;
+        // phone browsers keep the normal site.
+        $isMobile  = str_contains($userAgent, 'cpleapp');
 
         // Check if PWA (standalone mode)
         $isPWA = $request->header('X-Requested-With') === 'com.speedaf.app'

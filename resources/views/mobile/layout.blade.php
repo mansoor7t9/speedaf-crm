@@ -227,6 +227,23 @@ window.addEventListener('appinstalled', () => {
 /* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
 body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+
+/* ── App feel ───────────────────────────────────────── */
+html { -webkit-text-size-adjust:100%; }
+body { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+input, textarea, select { -webkit-user-select:text; user-select:text; }
+.content { animation:pageIn .22s ease-out both; }
+@keyframes pageIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.nav-item, .btn, .card, a { transition:transform .12s ease, opacity .12s ease; }
+.nav-item:active, .btn:active, .mc:active, .vr:active { transform:scale(.96); opacity:.8; }
+body.leaving .content { opacity:.35; transition:opacity .15s; }
+#navBar { position:fixed; top:0; left:0; height:3px; width:0; background:#ff6a00; z-index:9999; transition:width .35s ease, opacity .3s; opacity:0; }
+#ptr { position:fixed; top:-46px; left:50%; width:36px; height:36px; margin-left:-18px; border-radius:50%; background:#fff; border:1px solid #e2ddd0; box-shadow:0 4px 14px rgba(0,0,0,.12); display:flex; align-items:center; justify-content:center; z-index:9998; color:#ff6a00; transition:top .2s; }
+#ptr.spin i { animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+#offlineBar { position:fixed; left:12px; right:12px; bottom:84px; background:#16150f; color:#fff; border-radius:12px; padding:11px 14px; font-size:.78rem; font-weight:600; display:none; z-index:9997; align-items:center; gap:10px; }
+.app .topbar { padding-top:14px !important; }
+.app #installBanner { display:none !important; }
 </style>
 </head>
 <body>
@@ -344,5 +361,49 @@ document.addEventListener('click', function(e) {
 @endif
 
 @stack('scripts')
+
+<div id="navBar"></div>
+<div id="ptr"><i class="bi bi-arrow-clockwise"></i></div>
+<div id="offlineBar"><i class="bi bi-wifi-off"></i><span>Internet nahi hai. Wapas aane par khud chal jayega.</span></div>
+<script>
+(function () {
+    if (/CPLEApp/i.test(navigator.userAgent)) document.documentElement.classList.add('app');
+
+    // thin progress bar + soft fade when moving between screens
+    var bar = document.getElementById('navBar');
+    function startNav() { document.body.classList.add('leaving'); bar.style.opacity = 1; bar.style.width = '70%'; }
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href]');
+        if (!a || a.target === '_blank' || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+        var h = a.getAttribute('href');
+        if (!h || h.charAt(0) === '#' || h.indexOf('javascript:') === 0) return;
+        startNav();
+    });
+    window.addEventListener('pageshow', function () { document.body.classList.remove('leaving'); bar.style.width = 0; bar.style.opacity = 0; });
+
+    // pull down from the top to refresh
+    var ptr = document.getElementById('ptr'), y0 = null, pull = 0;
+    document.addEventListener('touchstart', function (e) {
+        y0 = (window.scrollY <= 0 && e.touches.length === 1) ? e.touches[0].clientY : null; pull = 0;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+        if (y0 === null) return;
+        pull = e.touches[0].clientY - y0;
+        if (pull > 0) { ptr.style.transition = 'none'; ptr.style.top = Math.min(pull * 0.5, 70) - 46 + 'px'; ptr.firstChild.style.transform = 'rotate(' + pull * 3 + 'deg)'; }
+    }, { passive: true });
+    document.addEventListener('touchend', function () {
+        if (y0 === null) return;
+        ptr.style.transition = '';
+        if (pull > 110) { ptr.style.top = '16px'; ptr.classList.add('spin'); startNav(); location.reload(); }
+        else { ptr.style.top = '-46px'; }
+        y0 = null; pull = 0;
+    });
+
+    // offline notice instead of a dead screen
+    var off = document.getElementById('offlineBar');
+    function net() { off.style.display = navigator.onLine ? 'none' : 'flex'; }
+    window.addEventListener('online', net); window.addEventListener('offline', net); net();
+})();
+</script>
 </body>
 </html>

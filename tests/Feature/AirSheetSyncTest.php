@@ -351,6 +351,13 @@ CSV;
         $this->actingAs($admin)->withHeader('User-Agent', $iphone)->get('/')->assertOk();
     }
 
+    public function test_mobile_dashboard_tab_is_the_desktop_style_volume_page(): void
+    {
+        (new AirSheetSyncService)->sync($this->csv);
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $this->actingAs($admin)->get(route('mobile.dashboard'))->assertOk()->assertSee('Total Orders')->assertSee('In Transit')->assertSee('Revenue');
+    }
+
     public function test_public_tracking_only_accepts_cple_number(): void
     {
         (new AirSheetSyncService)->sync($this->csv);

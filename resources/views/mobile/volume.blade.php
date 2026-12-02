@@ -1,6 +1,6 @@
 @extends('mobile.layout')
 @section('title','Volume')
-@section('topbar-title', $seeAll ? 'Team Volume' : 'My Volume')
+@section('topbar-title', request()->routeIs('mobile.dashboard') ? 'Dashboard' : ($seeAll ? 'Team Volume' : 'My Volume'))
 @section('topbar-sub', $periods[$p])
 @section('content')
 @php

@@ -1125,12 +1125,21 @@ CSV;
         $this->assertSame('Ali', $o2->fresh()->received_name);
     }
 
-    public function test_air_popup_has_a_single_carton_size_box(): void
+    public function test_air_popup_has_only_gross_and_chargeable_weight_and_always_shows_customer_waybill(): void
     {
         $admin = User::where('name', 'Mansoor Ahmed')->first();
-        $this->actingAs($admin)->get(route('orders.index'))->assertOk()
-            ->assertSee('id="no_cartonSize"', false)->assertSee('parseCartonSize', false)
-            ->assertDontSee('no_cartonLength', false);
+        $html = $this->actingAs($admin)->get(route('orders.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="no_grossWeight"', $html);
+        $this->assertStringContainsString('id="no_chargeableWeight"', $html);
+        foreach (['no_cartonSize', 'no_numCartons', 'no_inb_weight'] as $gone) {
+            $this->assertStringNotContainsString('id="' . $gone . '"', $html);
+        }
+        // the customer waybill box is outside the "existing customer" block, so New Customer mode shows it too
+        $existing = strpos($html, 'id="no_existingSection"');
+        $newSec   = strpos($html, 'id="no_newSection"');
+        $box      = strpos($html, 'id="no_customerReference"');
+        $this->assertTrue($box > $newSec, 'customer waybill box must not live inside the existing-customer section');
+        $this->assertTrue($existing < $newSec);
     }
 
     // ---- Sea orders page: same sheet-style table as Air ----

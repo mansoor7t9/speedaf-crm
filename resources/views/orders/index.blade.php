@@ -313,10 +313,6 @@ input[type=number] { -moz-appearance:textfield; }
                             <input type="text" id="no_customerAccount" class="form-control" placeholder="Auto-filled from customer" readonly style="background:#f8fafc;">
                         </div>
                         <div class="col-md-6">
-                            <label class="field-label">Customer waybill number</label>
-                            <input type="text" id="no_customerReference" class="form-control" placeholder="Enter customer reference">
-                        </div>
-                        <div class="col-md-6">
                             <label class="field-label">Sales / assigned staff *</label>
                             <select id="no_assignedTo" class="form-select">
                                 @foreach($employees ?? [] as $emp)
@@ -361,6 +357,10 @@ input[type=number] { -moz-appearance:textfield; }
                         <label class="field-label">Waybill number</label>
                         <input type="text" class="form-control" placeholder="Auto-generated" disabled style="background:#f8fafc;">
                     </div>
+                    <div class="col-md-6">
+                        <label class="field-label">Customer waybill number</label>
+                        <input type="text" id="no_customerReference" class="form-control" placeholder="Enter customer reference">
+                    </div>
                     <div class="col-12">
                         <label class="field-label">Goods name</label>
                         <input type="text" id="no_goods" class="form-control" placeholder="e.g. Mobile covers, LED lights" autocomplete="off">
@@ -369,21 +369,13 @@ input[type=number] { -moz-appearance:textfield; }
                         <label class="field-label">Inbound date *</label>
                         <input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="field-label">Gross weight (kg) *</label>
                         <input type="number" step="0.01" id="no_grossWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="field-label">Chargeable weight (kg) *</label>
                         <input type="number" step="0.01" id="no_chargeableWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="field-label">Number of cartons *</label>
-                        <input type="number" step="1" id="no_numCartons" class="form-control" placeholder="1">
-                    </div>
-                    <div class="col-md-8">
-                        <label class="field-label">Carton size (cm) <span style="font-weight:500;color:#94a3b8;">&mdash; L*W*H, e.g. 10*1*13 (paste kar dein)</span></label>
-                        <input type="text" id="no_cartonSize" class="form-control" placeholder="10*1*13" autocomplete="off" inputmode="decimal">
                     </div>
                 </div>
 
@@ -419,11 +411,7 @@ input[type=number] { -moz-appearance:textfield; }
                 </div>
                 <div id="no_inboundFields" style="background:#fff7ed;border:1px solid #ffd8ad;border-radius:8px;padding:14px 16px;">
                     <div class="row g-2">
-                        <div class="col-md-6">
-                            <label class="field-label">Total received weight (kg)</label>
-                            <input type="number" step="0.01" id="no_inb_weight" class="form-control" placeholder="0.00">
-                        </div>
-                        <div class="col-md-6">
+                        <div class="col-12">
                             <label class="field-label">Speedaf tracking number(s) * <span style="font-weight:400;color:#94a3b8;">cartons alag hon to har number nayi line mein</span></label>
                             <div class="d-flex gap-1">
                                 <textarea id="no_inb_speedaf" rows="1" class="form-control" style="resize:vertical;min-height:26px;" placeholder="Enter channel tracking number&#10;(10 ya 200 cartons ho to sab paste karein)"></textarea>
@@ -480,14 +468,11 @@ function resetNewOrderForm() {
     document.getElementById('no_goods').value = '';
     document.getElementById('no_grossWeight').value = '';
     document.getElementById('no_chargeableWeight').value = '';
-    document.getElementById('no_numCartons').value = '';
-    document.getElementById('no_cartonSize').value = '';
     document.getElementById('no_sellRate').value = '';
     document.getElementById('no_costRate').value = '';
     document.getElementById('no_additionalCharges').value = '';
     recalcNewOrderTotal();
     document.getElementById('no_markInbound').checked = true;
-    document.getElementById('no_inb_weight').value = '';
     document.getElementById('no_inb_speedaf').value = '';
     toggleNewOrderInbound();
     const btn = document.getElementById('no_submitBtn');
@@ -588,15 +573,8 @@ function submitNewOrder() {
     if (!document.getElementById('no_grossWeight').value || !document.getElementById('no_chargeableWeight').value) {
         errBox.textContent = 'Please enter gross and chargeable weight!'; errBox.classList.remove('d-none'); return;
     }
-    if (!document.getElementById('no_numCartons').value) {
-        errBox.textContent = 'Please enter number of cartons!'; errBox.classList.remove('d-none'); return;
-    }
     if (!document.getElementById('no_sellRate').value) {
         errBox.textContent = 'Please enter sell rate!'; errBox.classList.remove('d-none'); return;
-    }
-    const sizeTxt = document.getElementById('no_cartonSize').value.trim();
-    if (sizeTxt && !parseCartonSize(sizeTxt)[0]) {
-        errBox.textContent = 'Carton size 3 numbers mein likhein, jaise 10*1*13'; errBox.classList.remove('d-none'); return;
     }
     const markInbound = document.getElementById('no_markInbound').checked;
     if (markInbound && !document.getElementById('no_inb_speedaf').value.trim()) {
@@ -619,15 +597,13 @@ function submitNewOrder() {
         cargo_description: document.getElementById('no_goods').value.trim(),
         gross_weight_kg: grossWeight,
         chargeable_weight_kg: chargeableWeight,
-        num_cartons: document.getElementById('no_numCartons').value || 0,
-        carton_length_cm: parseCartonSize(document.getElementById('no_cartonSize').value)[0],
-        carton_width_cm: parseCartonSize(document.getElementById('no_cartonSize').value)[1],
-        carton_height_cm: parseCartonSize(document.getElementById('no_cartonSize').value)[2],
+        // carton count follows the Speedaf numbers pasted (one per line); at least 1
+        num_cartons: Math.max(1, (document.getElementById('no_inb_speedaf').value || '').split(/[\s,;|]+/).filter(Boolean).length),
         sell_rate: sellRate,
         cost_rate: document.getElementById('no_costRate').value || 0,
         additional_charges: document.getElementById('no_additionalCharges').value || 0,
         mark_inbound: markInbound ? '1' : '0',
-        inbound_total_weight_kg: document.getElementById('no_inb_weight').value || chargeableWeight,
+        inbound_total_weight_kg: chargeableWeight,
         inbound_sell_rate: sellRate,
         inbound_cost_rate: document.getElementById('no_costRate').value || 0,
         inbound_additional_charges: document.getElementById('no_additionalCharges').value || 0,

@@ -5,106 +5,118 @@
 <title>{{ $invNo }}</title>
 @php
     $mTop = (int) ($s->margin_top ?: 42); $mBot = (int) ($s->margin_bottom ?: 22); $mX = 14;
-    $cur = 'Rs.';
-    $fmt = fn($n, $d = 0) => number_format((float) $n, $d);
+    $fmt  = fn($n, $d = 0) => number_format((float) $n, $d);
     $trim = fn($n, $d = 2) => rtrim(rtrim(number_format((float) $n, $d), '0'), '.');
+    $hasBank = trim($s->bank_name . $s->account_title . $s->account_number . $s->iban) !== '';
+    $rateTxt = $unit === 'all_in' ? 'All In' : 'Rs ' . $trim($rate) . ($unit === 'cbm' ? ' / CBM' : ($unit === 'piece' ? ' / Pc' : ' / KG'));
+    $cnTrk   = $trackings->where('type', 'China')->pluck('no');
+    $cpTrk   = $trackings->where('type', 'CPLE')->pluck('no');
+    $rows    = max($cnTrk->count(), $cpTrk->count(), 1);
 @endphp
 <style>
 @page { size: A4 portrait; margin: {{ $mTop }}mm {{ $mX }}mm {{ $mBot }}mm {{ $mX }}mm; }
-body, h1, div, table, td, th, img { margin:0; padding:0; }
-body { font-family: DejaVu Sans, sans-serif; font-size:10px; color:#1e293b; }
+body, div, table, td, th, img, p { margin:0; padding:0; }
+body { font-family: DejaVu Sans, sans-serif; font-size:9px; color:#431407; }
 .bg { position: fixed; top: -{{ $mTop }}mm; left: -{{ $mX }}mm; width: 210mm; height: 297mm; z-index: -2; }
-h1 { font-size:20px; letter-spacing:2px; color:#FF6A00; }
-.row { display:table; width:100%; margin-top:10px; }
-.col { display:table-cell; vertical-align:top; width:50%; }
-.box { border:1px solid #fed7aa; background:#fff7ed; border-radius:4px; padding:7px 9px; }
-.lbl { font-size:8px; color:#9a3412; text-transform:uppercase; letter-spacing:.6px; font-weight:bold; margin-bottom:3px; }
-.big { font-size:12px; font-weight:bold; }
-.muted { color:#64748b; }
-table.t { width:100%; border-collapse:collapse; margin-top:12px; }
-table.t th { background:#FF6A00; color:#fff; font-size:9px; text-align:left; padding:6px 7px; }
-table.t td { border-bottom:1px solid #e2e8f0; padding:6px 7px; font-size:9.5px; }
-.r { text-align:right; } .c { text-align:center; }
-.tot td { font-weight:bold; background:#fff7ed; border-top:2px solid #FF6A00; font-size:11px; }
-.mono { font-family: DejaVu Sans Mono, monospace; font-size:8.8px; }
-.pill { font-size:7.5px; font-weight:bold; padding:1px 5px; border-radius:8px; }
-.pc { background:#ffedd5; color:#c2410c; } .pk { background:#e0e7ff; color:#3730a3; }
-.bank { margin-top:14px; page-break-inside:avoid; }
-.foot { margin-top:14px; font-size:8.5px; text-align:center; color:#64748b; }
+table.g { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; }
+table.g td, table.g th { border:1px solid #f8d0ad; padding:6px 7px; vertical-align:middle; }
+table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:center; font-size:9.5px; border-color:#F26B21; }
+.title { background:#F26B21; color:#fff; text-align:center; font-size:13px; letter-spacing:.5px; padding:7px; }
+.lab { background:#fff3e8; color:#c2410c; font-weight:bold; font-size:8.6px; }
+.val { background:#fffaf5; }
+.ctr { text-align:center; } .r { text-align:right; } .l { text-align:left; }
+.ok { background:#dcfce7; color:#166534; text-align:center; }
+.due { background:#fee2e2; color:#991b1b; text-align:center; font-weight:bold; }
+.grand { background:#F26B21; color:#fff; font-weight:bold; font-size:11px; text-align:center; }
+.note { background:#fff3e8; color:#9a3412; font-style:italic; text-align:center; font-size:8.4px; }
+.mono { font-family: DejaVu Sans Mono, monospace; font-size:8.4px; }
+.empty td { height:17px; background:#fffaf5; }
+.thanks { margin-top:16px; text-align:center; font-style:italic; color:#fb923c; font-size:9px; border-bottom:1px solid #F26B21; padding-bottom:10px; }
 </style>
 </head>
 <body>
 @if($lh)<img class="bg" src="{{ $lh }}">@endif
 
-<div class="row" style="margin-top:0;">
-  <div class="col"><h1>INVOICE</h1></div>
-  <div class="col r" style="font-size:9.5px;">
-    <div><b>Invoice #:</b> {{ $invNo }}</div>
-    <div><b>Date:</b> {{ now()->format('d-M-Y') }}</div>
-    <div><b>Shipment:</b> {{ $isSea ? 'Sea Cargo' : 'Air Cargo' }}</div>
-  </div>
-</div>
-
-<div class="row">
-  <div class="col" style="padding-right:6px;">
-    <div class="box">
-      <div class="lbl">Bill To</div>
-      <div class="big">{{ $customer->name ?? '—' }}</div>
-      @if(!empty($customer->company_name))<div>{{ $customer->company_name }}</div>@endif
-      @if(!empty($customer->mobile))<div class="muted">{{ $customer->mobile }}</div>@endif
-    </div>
-  </div>
-  <div class="col" style="padding-left:6px;">
-    <div class="box">
-      <div class="lbl">Shipment Details</div>
-      <div><b>Inbound Date:</b> {{ $inbound?->format('d-M-Y') }}</div>
-      <div><b>Job #:</b> {{ $o->sheet_job_no ?: $o->order_number }}</div>
-      <div><b>Rate Type:</b> {{ $unitLabel }}</div>
-    </div>
-  </div>
-</div>
-
-<table class="t">
-  <thead><tr><th style="width:30px;">#</th><th>Tracking Number</th><th style="width:70px;">Type</th></tr></thead>
-  <tbody>
-  @forelse($trackings as $i => $t)
-    <tr><td>{{ $i + 1 }}</td><td class="mono">{{ $t['no'] }}</td><td><span class="pill {{ $t['type'] === 'CPLE' ? 'pc' : 'pk' }}">{{ $t['type'] }}</span></td></tr>
-  @empty
-    <tr><td colspan="3" class="muted">No tracking numbers</td></tr>
-  @endforelse
-    <tr><td colspan="3" class="r"><b>Total Trackings: {{ $trackings->count() }}</b></td></tr>
-  </tbody>
+<table class="g" style="margin-top:0;">
+  <tr><td class="title" colspan="5" style="border-color:#F26B21;">{{ $isSea ? 'SEA' : 'AIR' }} FREIGHT INVOICE</td></tr>
+  <tr>
+    <td class="lab ctr" style="width:20%;">INVOICE DATE:</td><td class="val ctr" style="width:20%;">{{ now()->format('Y-m-d') }}</td>
+    <td class="val" style="width:20%;"></td>
+    <td class="lab ctr" style="width:18%;">INVOICE REF:</td><td class="val ctr" style="width:22%;">{{ $invNo }}</td>
+  </tr>
+  <tr>
+    <td class="lab ctr" style="font-size:10px;">Order #</td><td class="val ctr" colspan="2">{{ $o->sheet_job_no ?: $o->order_number }}</td>
+    <td class="ok" colspan="2">{{ $statusLabel }}</td>
+  </tr>
 </table>
 
-<table class="t">
-  <thead>
-  @if($isSea)
-    <tr><th>Total Cartons</th><th>Total CBM</th><th>Total Gross Weight</th><th>Rate ({{ $unitLabel }})</th><th class="r">Amount</th></tr>
-  @else
-    <tr><th>CTN</th><th>Charge Weight</th><th>Rate ({{ $unitLabel }})</th><th class="r">Amount</th></tr>
-  @endif
-  </thead>
-  <tbody>
-  @if($isSea)
-    <tr><td>{{ $ctns }}</td><td>{{ $trim($cbm, 3) }} CBM</td><td>{{ $trim($gw, 2) }} KG</td>
-        <td>{{ $unit === 'all_in' ? 'All In' : $cur . ' ' . $trim($rate) }}</td><td class="r">{{ $cur }} {{ $fmt($amount) }}</td></tr>
-  @else
-    <tr><td>{{ $ctns }}</td><td>{{ $trim($cw, 2) }} KG</td>
-        <td>{{ $cur }} {{ $trim($rate) }} / {{ $unit === 'piece' ? 'piece' : 'kg' }}</td><td class="r">{{ $cur }} {{ $fmt($amount) }}</td></tr>
-  @endif
-    <tr class="tot"><td colspan="{{ $isSea ? 4 : 3 }}" class="r">TOTAL PAYABLE</td><td class="r">{{ $cur }} {{ $fmt($amount) }}</td></tr>
-  </tbody>
+<table class="g">
+  <tr><th colspan="2">BILLED TO / RECIPIENT</th><th colspan="2">SHIPMENT &amp; LOGISTICS INFO</th></tr>
+  <tr>
+    <td class="lab" style="width:17%;">Customer Name:</td><td class="val" style="width:33%;">{{ $customer->name ?? '-' }}</td>
+    <td class="lab" style="width:20%;">Inbound Date (CN):</td><td class="val" style="width:30%;">{{ $inbound?->format('d M Y') }}</td>
+  </tr>
+  <tr>
+    <td class="lab">Company:</td><td class="val">{{ $customer->company_name ?: '-' }}</td>
+    <td class="lab">Rate Type:</td><td class="val">{{ $unitLabel }}</td>
+  </tr>
+  <tr>
+    <td class="lab">Contact Number:</td><td class="val">{{ $customer->mobile ?: '-' }}</td>
+    <td class="lab">Shipping Mark:</td><td class="val">{{ $mark ?: '-' }}</td>
+  </tr>
 </table>
 
-@if(trim((string) $s->bank_details) !== '')
-<div class="bank box">
-  <div class="lbl">Bank Account Details</div>
-  <div style="line-height:1.5;">{!! nl2br(e($s->bank_details)) !!}</div>
-</div>
-@endif
+<table class="g">
+  <tr><th style="width:8%;">#</th><th>CHINA TRACKING</th><th>CPLE TRACKING</th></tr>
+  @for($i = 0; $i < $rows; $i++)
+  <tr>
+    <td class="val ctr">{{ $i + 1 }}</td>
+    <td class="val ctr mono">{{ $cnTrk[$i] ?? '' }}</td>
+    <td class="val ctr mono">{{ $cpTrk[$i] ?? '' }}</td>
+  </tr>
+  @endfor
+  <tr><td class="lab r" colspan="3">Total Trackings: {{ $trackings->count() }}</td></tr>
+</table>
+
+<table class="g">
+  @if($isSea)
+  <tr><th class="l" style="width:30%;">PRODUCT / ITEM</th><th>TOTAL CARTONS</th><th>TOTAL CBM</th><th>TOTAL GROSS WT (KG)</th><th>RATE</th><th>TOTAL AMOUNT</th></tr>
+  <tr>
+    <td class="val">{{ $goods ?: 'Sea Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($cbm, 3) }}</td>
+    <td class="val ctr">{{ $trim($gw, 2) }}</td><td class="val ctr">{{ $rateTxt }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
+  </tr>
+  @else
+  <tr><th class="l" style="width:36%;">PRODUCT / ITEM</th><th>CTN</th><th>CHARGE WT (KG)</th><th>RATE</th><th>TOTAL AMOUNT</th></tr>
+  <tr>
+    <td class="val">{{ $goods ?: 'Air Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($cw, 2) }}</td>
+    <td class="val ctr">{{ $rateTxt }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
+  </tr>
+  @endif
+  @for($k = 0; $k < 2; $k++)<tr class="empty">@for($c = 0; $c < ($isSea ? 6 : 5); $c++)<td></td>@endfor</tr>@endfor
+</table>
+
+<table class="g" style="margin-top:0;">
+  <tr>
+    <th colspan="2" style="width:50%;">Payment Details</th>
+    <td class="lab r" style="width:30%;background:#ffe9d2;">TOTAL AMOUNT DUE:</td>
+    <td class="grand" style="width:20%;">Rs {{ $fmt($amount) }}</td>
+  </tr>
+  <tr>
+    <td class="lab" style="width:17%;">Bank Name:</td><td class="val">{{ $s->bank_name }}</td>
+    <td class="lab r">Billing Status:</td><td class="{{ $paid ? 'ok' : 'due' }}">{{ $paid ? 'PAID' : 'PAYMENT DUE' }}</td>
+  </tr>
+  <tr>
+    <td class="lab">Account Title</td><td class="val">{{ $s->account_title }}</td>
+    <td class="note" colspan="2" rowspan="3">
+      @if(trim((string) $s->payment_notice) !== '')Payment Notice:<br>{{ $s->payment_notice }}@endif
+    </td>
+  </tr>
+  <tr><td class="lab">Account Number</td><td class="val">{{ $s->account_number }}</td></tr>
+  <tr><td class="lab">IBAN Number</td><td class="val">{{ $s->iban }}</td></tr>
+</table>
 
 @if(trim((string) $s->footer_note) !== '')
-<div class="foot">{{ $s->footer_note }}</div>
+<div class="thanks">{{ $s->footer_note }}</div>
 @endif
 </body>
 </html>

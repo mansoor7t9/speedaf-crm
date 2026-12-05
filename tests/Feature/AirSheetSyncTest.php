@@ -1201,9 +1201,9 @@ CSV;
         $sea = Order::forceCreate(['order_number' => 'PKS2026901', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
             'branch_id' => 3, 'charge_unit' => 'cbm', 'charge_rate' => 20000, 'total_cbm' => 2, 'total_weight_kg' => 500, 'total_pieces' => 8]);
 
-        $this->actingAs($admin)->post(route('order-invoice.settings.save'), ['bank_details' => "HBL\nTitle: CPLE\nIBAN PK00TEST", 'footer_note' => 'Thanks'])->assertRedirect();
-        $this->assertSame("HBL\nTitle: CPLE\nIBAN PK00TEST", \App\Models\OrderInvoiceSetting::current()->bank_details);
-        $this->actingAs($admin)->get(route('order-invoice.settings'))->assertOk()->assertSee('IBAN PK00TEST', false);
+        $this->actingAs($admin)->post(route('order-invoice.settings.save'), ['bank_name' => 'HBL', 'account_title' => 'CPLE', 'iban' => 'PK00TEST', 'footer_note' => 'Thanks'])->assertRedirect();
+        $this->assertSame('PK00TEST', \App\Models\OrderInvoiceSetting::current()->iban);
+        $this->actingAs($admin)->get(route('order-invoice.settings'))->assertOk()->assertSee('PK00TEST', false);
 
         foreach ([$air, $sea] as $o) {
             $r = $this->actingAs($admin)->get(route('orders.invoice-pdf', $o))->assertOk();

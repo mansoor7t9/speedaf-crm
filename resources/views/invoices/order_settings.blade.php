@@ -8,8 +8,15 @@
   @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
   <form method="POST" action="{{ route('order-invoice.settings.save') }}" enctype="multipart/form-data" class="card p-3">
     @csrf
-    <label class="form-label fw-semibold">Bank Account Details</label>
-    <textarea name="bank_details" rows="6" class="form-control" placeholder="Bank Name&#10;Account Title&#10;Account No&#10;IBAN">{{ old('bank_details', $s->bank_details) }}</textarea>
+    <div class="fw-semibold mb-1">Bank Account Details</div>
+    <div class="row g-2">
+      <div class="col-md-6"><label class="form-label">Bank Name</label><input name="bank_name" class="form-control" value="{{ old('bank_name', $s->bank_name) }}"></div>
+      <div class="col-md-6"><label class="form-label">Account Title</label><input name="account_title" class="form-control" value="{{ old('account_title', $s->account_title) }}"></div>
+      <div class="col-md-6"><label class="form-label">Account Number</label><input name="account_number" class="form-control" value="{{ old('account_number', $s->account_number) }}"></div>
+      <div class="col-md-6"><label class="form-label">IBAN Number</label><input name="iban" class="form-control" value="{{ old('iban', $s->iban) }}"></div>
+    </div>
+    <label class="form-label fw-semibold mt-3">Payment Notice</label>
+    <textarea name="payment_notice" rows="3" class="form-control">{{ old('payment_notice', $s->payment_notice) }}</textarea>
     <label class="form-label fw-semibold mt-3">Footer Note</label>
     <input type="text" name="footer_note" class="form-control" value="{{ old('footer_note', $s->footer_note) }}">
     <label class="form-label fw-semibold mt-3">Letter Pad (JPG / PNG, A4)</label>

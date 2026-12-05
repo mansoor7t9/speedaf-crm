@@ -1190,4 +1190,29 @@ CSV;
         $this->actingAs($admin)->post(route('orders.bulk-delete'), ['ids' => [$a->id, $b->id]])->assertSessionHas('success');
         $this->assertSame(0, Order::where('shipment_type', 'sea')->count());
     }
+
+    public function test_order_invoice_pdf_downloads_for_air_and_sea_and_settings_save(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        Order::ensureChargeUnitColumn();
+        $c = Customer::forceCreate(['name' => 'Invoice Client', 'company_name' => 'Inv Co', 'mobile' => '0322222222']);
+        $air = Order::forceCreate(['order_number' => 'PKA2026901', 'shipment_type' => 'air', 'status' => 'pending', 'customer_id' => $c->id,
+            'branch_id' => 3, 'total_weight_kg' => 40, 'total_chargeable_weight' => 55, 'total_pieces' => 4, 'rate_per_kg' => 10, 'total_amount' => 550]);
+        $sea = Order::forceCreate(['order_number' => 'PKS2026901', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
+            'branch_id' => 3, 'charge_unit' => 'cbm', 'charge_rate' => 20000, 'total_cbm' => 2, 'total_weight_kg' => 500, 'total_pieces' => 8]);
+
+        $this->actingAs($admin)->post(route('order-invoice.settings.save'), ['bank_details' => "HBL\nTitle: CPLE\nIBAN PK00TEST", 'footer_note' => 'Thanks'])->assertRedirect();
+        $this->assertSame("HBL\nTitle: CPLE\nIBAN PK00TEST", \App\Models\OrderInvoiceSetting::current()->bank_details);
+        $this->actingAs($admin)->get(route('order-invoice.settings'))->assertOk()->assertSee('IBAN PK00TEST', false);
+
+        foreach ([$air, $sea] as $o) {
+            $r = $this->actingAs($admin)->get(route('orders.invoice-pdf', $o))->assertOk();
+            $this->assertStringContainsString('application/pdf', $r->headers->get('content-type'));
+            $this->assertStringContainsString('attachment', $r->headers->get('content-disposition'));
+            $this->assertStringStartsWith('%PDF', $r->getContent());
+        }
+        // the Invoice button sits in both order tables
+        $this->actingAs($admin)->get(route('orders.index'))->assertSee('invoice-pdf', false);
+        $this->actingAs($admin)->get(route('sea.index'))->assertSee('invoice-pdf', false);
+    }
 }

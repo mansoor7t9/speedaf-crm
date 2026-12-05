@@ -283,6 +283,7 @@ $seaEditMeta = [
             <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
             <td class="sticky-r">
                 <div class="row-actions">
+                    <a href="{{ route('orders.invoice-pdf', $order) }}" class="icon-btn" style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i></a>
                     @if($seaStatus === 'khi_warehouse')
                     <button type="button" class="next-btn" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))" title="Next step: Payment received"><i class="bi bi-arrow-right-circle"></i> Payment</button>
                     @elseif($seaStatus === 'payment_received')

@@ -67,32 +67,21 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 </table>
 
 <table class="g">
-  <tr><th style="width:8%;">#</th><th>CHINA TRACKING</th><th>CPLE TRACKING</th></tr>
-  @for($i = 0; $i < $rows; $i++)
-  <tr>
-    <td class="val ctr">{{ $i + 1 }}</td>
-    <td class="val ctr mono">{{ $cnTrk[$i] ?? '' }}</td>
-    <td class="val ctr mono">{{ $cpTrk[$i] ?? '' }}</td>
-  </tr>
-  @endfor
-  <tr><td class="lab r" colspan="3">Total Trackings: {{ $trackings->count() }}</td></tr>
-</table>
-
-<table class="g">
   @if($isSea)
-  <tr><th class="l" style="width:30%;">PRODUCT / ITEM</th><th>TOTAL CARTONS</th><th>TOTAL CBM</th><th>TOTAL GROSS WT (KG)</th><th>RATE</th><th>TOTAL AMOUNT</th></tr>
+  <tr><th class="l" style="width:17%;">PRODUCT / NAME</th><th style="width:9%;">PACKAGES / CTN</th><th style="width:10%;">GROSS WT (KG)</th><th style="width:8%;">CBM</th><th style="width:10%;">RATE TERM</th><th style="width:10%;">RATE</th><th style="width:13%;">TOTAL AMOUNT</th><th style="width:23%;">CHINA CN (CUSTOMER TRACKING)</th></tr>
   <tr>
-    <td class="val">{{ $goods ?: 'Sea Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($cbm, 3) }}</td>
-    <td class="val ctr">{{ $trim($gw, 2) }}</td><td class="val ctr">{{ $rateTxt }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
+    <td class="val">{{ $goods ?: 'Sea Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($gw, 2) }}</td><td class="val ctr">{{ $trim($cbm, 3) }}</td>
+    <td class="val ctr">{{ $unitLabel }}</td><td class="val ctr">{{ $unit === 'all_in' ? '-' : 'Rs ' . $trim($rate) }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
+    <td class="val ctr mono">{!! $cnTrk->map(fn($t) => e($t))->join('<br>') ?: '-' !!}</td>
   </tr>
   @else
-  <tr><th class="l" style="width:36%;">PRODUCT / ITEM</th><th>CTN</th><th>CHARGE WT (KG)</th><th>RATE</th><th>TOTAL AMOUNT</th></tr>
+  <tr><th class="l" style="width:19%;">PRODUCT / NAME</th><th style="width:10%;">PACKAGES / CTN</th><th style="width:12%;">CHARGE WT (KG)</th><th style="width:11%;">RATE TERM</th><th style="width:10%;">RATE</th><th style="width:14%;">TOTAL AMOUNT</th><th style="width:24%;">CHINA CN (CUSTOMER TRACKING)</th></tr>
   <tr>
     <td class="val">{{ $goods ?: 'Air Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($cw, 2) }}</td>
-    <td class="val ctr">{{ $rateTxt }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
+    <td class="val ctr">{{ $unitLabel }}</td><td class="val ctr">{{ $unit === 'all_in' ? '-' : 'Rs ' . $trim($rate) }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
+    <td class="val ctr mono">{!! $cnTrk->map(fn($t) => e($t))->join('<br>') ?: '-' !!}</td>
   </tr>
   @endif
-  @for($k = 0; $k < 2; $k++)<tr class="empty">@for($c = 0; $c < ($isSea ? 6 : 5); $c++)<td></td>@endfor</tr>@endfor
 </table>
 
 <table class="g" style="margin-top:0;">

@@ -67,6 +67,7 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
     <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customers</a>
     <a href="{{ route('reports.index') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
     <a href="{{ route('invoices.settings') }}" class="active"><i class="bi bi-gear-fill"></i> Invoice Settings</a>
+    <a href="{{ route('order-invoice.settings') }}"><i class="bi bi-bank"></i> Order Invoice (Bank &amp; Letter Pad)</a>
 </div>
 
 <form method="POST" action="{{ route('invoices.settings.update') }}" enctype="multipart/form-data" id="settingsForm">

@@ -286,6 +286,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td class="sticky-r">
                 <div class="row-actions">
+                    <a href="{{ route('orders.invoice-pdf', $order) }}" class="icon-btn" style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i></a>
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
                     @php $canChange = auth()->user()->isOperationsRole() || auth()->user()->isSuperAdmin() || ($nextStatus === 'shipment_inbound' && auth()->user()->isSales()); @endphp
                     @if($canChange)

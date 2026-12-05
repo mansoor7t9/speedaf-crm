@@ -158,7 +158,6 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
         <tr>
             <th class="sticky-l" style="width:34px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
             <th class="sticky-l3">Job #</th>
-            <th>Inbound Date</th>
             <th>Sales</th>
             <th>Customer</th>
             <th>Mark</th>
@@ -166,7 +165,8 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
             <th>CN (China Tracking)</th>
             <th>Warehouse</th>
             <th>Container #</th>
-            <th>ETA</th>
+            <th title="Consol / container code">Consol #</th>
+            <th>Inbound Date</th>
             <th title="Days since inbound. Stops when the shipment reaches the Karachi warehouse.">Transit Days</th>
             <th>Status</th>
             <th>CTNS</th>
@@ -240,7 +240,6 @@ $seaEditMeta = [
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td>{{ ($inboundDt ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
             <td>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
             <td class="l">{{ $order->customer->name ?? 'Deleted Customer' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif @if(!empty($order->customer->mobile))<div class="sub">{{ $order->customer->mobile }}</div>@endif</td>
             <td>{{ $order->customer_reference }}</td>
@@ -248,7 +247,8 @@ $seaEditMeta = [
             <td class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
             <td>{{ $order->origin_city }}</td>
             <td>@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
-            <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d-M-Y') : '' }}</td>
+            <td>{{ $order->container_code }}</td>
+            <td>{{ ($inboundDt ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
             @php
                 $tStart   = ($inboundDt ?? ($order->order_date ? \Carbon\Carbon::parse($order->order_date) : $order->created_at))?->copy()->startOfDay();
                 $arrivedK = in_array($resolvedStatus, ['khi_warehouse','payment_received','last_mile','delivered'], true);

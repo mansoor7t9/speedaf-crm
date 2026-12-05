@@ -63,7 +63,14 @@ class OrderInvoiceController extends Controller
             'lh' => $s->letterheadUri(),
         ];
 
-        $pdf = Pdf::loadView('invoices.order_pdf', $data);
+        // dompdf needs a writable folder to register the bundled Comfortaa font.
+        $fontDir = storage_path('fonts');
+        if (!is_dir($fontDir)) { @mkdir($fontDir, 0775, true); }
+        if (!is_dir($fontDir) || !is_writable($fontDir)) {
+            $fontDir = sys_get_temp_dir() . '/dompdf-fonts';
+            if (!is_dir($fontDir)) { @mkdir($fontDir, 0775, true); }
+        }
+        $pdf = Pdf::loadView('invoices.order_pdf', $data)->setOption(['font_dir' => $fontDir, 'font_cache' => $fontDir]);
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $data['invNo']);
         return $pdf->download($name . '.pdf');
     }

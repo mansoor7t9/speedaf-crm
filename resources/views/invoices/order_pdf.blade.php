@@ -14,9 +14,11 @@
     $rows    = max($cnTrk->count(), $cpTrk->count(), 1);
 @endphp
 <style>
+@font-face { font-family:'Comfortaa'; font-weight:normal; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Regular.ttf') }}') format('truetype'); }
+@font-face { font-family:'Comfortaa'; font-weight:bold; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Bold.ttf') }}') format('truetype'); }
 @page { size: A4 portrait; margin: {{ $mTop }}mm {{ $mX }}mm {{ $mBot }}mm {{ $mX }}mm; }
 body, div, table, td, th, img, p { margin:0; padding:0; }
-body { font-family: DejaVu Sans, sans-serif; font-size:9px; color:#431407; }
+body { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:9px; color:#431407; }
 .bg { position: fixed; top: -{{ $mTop }}mm; left: -{{ $mX }}mm; width: 210mm; height: 297mm; z-index: -2; }
 table.g { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; }
 table.g td, table.g th { border:1px solid #f8d0ad; padding:6px 7px; vertical-align:middle; }
@@ -28,10 +30,10 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 .ok { background:#dcfce7; color:#166534; text-align:center; }
 .due { background:#fee2e2; color:#991b1b; text-align:center; font-weight:bold; }
 .grand { background:#F26B21; color:#fff; font-weight:bold; font-size:11px; text-align:center; }
-.note { background:#fff3e8; color:#9a3412; font-style:italic; text-align:center; font-size:8.4px; }
-.mono { font-family: DejaVu Sans Mono, monospace; font-size:8.4px; }
+.note { background:#fff3e8; color:#9a3412; font-style:normal; text-align:center; font-size:8.4px; }
+.mono { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:8.4px; }
 .empty td { height:17px; background:#fffaf5; }
-.thanks { margin-top:16px; text-align:center; font-style:italic; color:#fb923c; font-size:9px; border-bottom:1px solid #F26B21; padding-bottom:10px; }
+.thanks { margin-top:16px; text-align:center; font-style:normal; color:#fb923c; font-size:9px; border-bottom:1px solid #F26B21; padding-bottom:10px; }
 </style>
 </head>
 <body>

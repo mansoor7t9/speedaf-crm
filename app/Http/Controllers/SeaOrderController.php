@@ -116,6 +116,20 @@ class SeaOrderController extends Controller
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
         $orders = $query->latest()->paginate($perPage)->withQueryString();
 
+        // When each shipment reached Karachi (or anything after it): the "Transit days" counter stops there.
+        $arrivedStatuses = ['khi_warehouse', 'payment_received', 'last_mile', 'delivered'];
+        $khiDates = [];
+        try {
+            $rows = \App\Models\OrderHistory::whereIn('order_id', $orders->pluck('id'))
+                ->whereIn('new_status', $arrivedStatuses)->orderBy('created_at')->get(['order_id', 'new_status', 'created_at']);
+            foreach ($rows as $r) {
+                $isKhi = $r->new_status === 'khi_warehouse';
+                if (!isset($khiDates[$r->order_id]) || ($isKhi && empty($khiDates[$r->order_id]['khi']))) {
+                    $khiDates[$r->order_id] = ['at' => $r->created_at, 'khi' => $isKhi];
+                }
+            }
+        } catch (\Throwable $e) {}
+
         // Stats — tab counts keyed by the same customer-facing flow keys used
         // for filtering/display, computed once from a lightweight column set.
         $statusRows = (clone $base)->select('id','sea_status','container_status')->get();
@@ -164,10 +178,10 @@ class SeaOrderController extends Controller
             // Partial reload — used by the sea orders page's tabs/pagination/filters
             // and after status updates, so only the results table refreshes instead
             // of the whole page (matches the By Air / general Orders page behaviour).
-            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
+            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames','khiDates'));
         }
 
-        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
+        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames','khiDates'));
     }
 
     public function create()

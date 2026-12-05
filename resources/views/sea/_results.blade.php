@@ -167,6 +167,7 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
             <th>Warehouse</th>
             <th>Container #</th>
             <th>ETA</th>
+            <th title="Days since inbound. Stops when the shipment reaches the Karachi warehouse.">Transit Days</th>
             <th>Status</th>
             <th>CTNS</th>
             <th>G.W (KG)</th>
@@ -248,6 +249,25 @@ $seaEditMeta = [
             <td>{{ $order->origin_city }}</td>
             <td>@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
             <td>{{ $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d-M-Y') : '' }}</td>
+            @php
+                $tStart   = ($inboundDt ?? ($order->order_date ? \Carbon\Carbon::parse($order->order_date) : $order->created_at))?->copy()->startOfDay();
+                $arrivedK = in_array($resolvedStatus, ['khi_warehouse','payment_received','last_mile','delivered'], true);
+                $cHist    = (array) ($order->container_status_history ?? []);
+                $arrAt    = null;
+                if ($arrivedK) {
+                    $raw   = $cHist['closed'] ?? ($khiDates[$order->id]['at'] ?? null);
+                    $arrAt = $raw ? \Carbon\Carbon::parse($raw)->startOfDay() : null;
+                }
+                $tEnd  = $arrivedK ? $arrAt : now()->startOfDay();
+                $tDays = ($tStart && $tEnd) ? max(0, (int) $tStart->diffInDays($tEnd)) : null;
+            @endphp
+            <td style="text-align:center;white-space:nowrap;" title="{{ $arrivedK ? 'Reached Karachi WH' . ($arrAt ? ' on ' . $arrAt->format('d-M-Y') : '') : 'Still in transit' }}">
+                @if($tDays !== null)
+                    <span style="font-weight:800;color:{{ $arrivedK ? '#10b981' : '#ff6a00' }};">{{ $tDays }}</span><span style="font-size:.68rem;color:#94a3b8;"> d</span>
+                @else
+                    <span style="color:#cbd5e1;">&mdash;</span>
+                @endif
+            </td>
             <td><span title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}" style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}</span>
                 @php $seaLbl = $order->order_number . ' · ' . ($order->customer->name ?? ''); @endphp
             </td>
@@ -281,7 +301,7 @@ $seaEditMeta = [
         </tr>
 @empty
         <tr>
-            <td colspan="23">
+            <td colspan="24">
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>
@@ -296,7 +316,7 @@ $seaEditMeta = [
         <tr>
             <td class="sticky-l"></td>
             <td class="sticky-l3" style="text-align:left;">Page total</td>
-            <td colspan="10"></td>
+            <td colspan="11"></td>
             <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
             <td>{{ number_format($sum['gw'], 2) }}</td>
             <td>{{ number_format($sum['cbm'], 3) }}</td>

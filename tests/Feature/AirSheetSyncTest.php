@@ -1142,6 +1142,27 @@ CSV;
         $this->assertTrue($existing < $newSec);
     }
 
+    public function test_sea_transit_days_count_up_and_stop_when_the_shipment_reaches_karachi(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $c = Customer::forceCreate(['name' => 'Transit Days Co', 'mobile' => '0377777777']);
+        $start = now()->subDays(10)->toDateString();
+        $this->actingAs($admin)->post(route('sea.store'), ['customer_id' => $c->id, 'assigned_to' => $admin->id, 'inbound_date' => $start,
+            'items' => [['product_name' => 'Goods', 'china_tracking_number' => 'TD1']]])->assertRedirect();
+        $o = Order::where('customer_id', $c->id)->where('shipment_type', 'sea')->first();
+        $o->update(['sea_status' => 'at_sea']);
+
+        $html = $this->actingAs($admin)->get(route('sea.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('Transit Days', $html);
+        $this->assertMatchesRegularExpression('/Still in transit"[^>]*>\s*<span[^>]*>10<\/span>/', $html);
+
+        // arrives in Karachi 4 days after inbound: counter freezes at 4 even though today is day 10
+        $o->update(['sea_status' => 'khi_warehouse', 'container_status_history' => ['closed' => now()->subDays(6)->toIso8601String()]]);
+        $html = $this->actingAs($admin)->get(route('sea.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/Reached Karachi WH on [^"]*"[^>]*>\s*<span[^>]*>4<\/span>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/Still in transit"[^>]*>\s*<span[^>]*>10<\/span>/', $html);
+    }
+
     // ---- Sea orders page: same sheet-style table as Air ----
 
     public function test_sea_orders_page_uses_the_sheet_table_with_totals_profit_and_bulk_delete(): void

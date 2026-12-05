@@ -55,6 +55,10 @@ class OrderInvoiceController extends Controller
             'ctns' => $ctns, 'gw' => $gw, 'cbm' => $cbm, 'cw' => $cw,
             'unit' => $unit, 'unitLabel' => $unitLabel, 'basis' => $basis, 'basisLabel' => $basisLabel,
             'rate' => $rate, 'amount' => $amount,
+            'goods' => $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join(', '),
+            'mark' => $order->customer_reference,
+            'statusLabel' => $isSea ? \App\Http\Controllers\TrackingApiController::seaStatusLabel(\App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order)) : ($order->status_label ?? ucfirst((string) $order->status)),
+            'paid' => (bool) $order->payment_received,
             'invNo' => 'INV-' . ($order->sheet_job_no ?: $order->order_number),
             'lh' => $s->letterheadUri(),
         ];
@@ -72,7 +76,9 @@ class OrderInvoiceController extends Controller
     public function saveSettings(Request $request)
     {
         $request->validate([
-            'bank_details' => 'nullable|string|max:3000',
+            'bank_name' => 'nullable|string|max:120', 'account_title' => 'nullable|string|max:160',
+            'account_number' => 'nullable|string|max:60', 'iban' => 'nullable|string|max:60',
+            'payment_notice' => 'nullable|string|max:600',
             'footer_note'  => 'nullable|string|max:500',
             'letterhead'   => 'nullable|image|mimes:jpg,jpeg,png|max:6144',
             'margin_top'   => 'nullable|integer|min:10|max:90',
@@ -80,7 +86,9 @@ class OrderInvoiceController extends Controller
         ]);
         $s = OrderInvoiceSetting::current();
         $d = [
-            'bank_details' => $request->input('bank_details'),
+            'bank_name' => $request->input('bank_name'), 'account_title' => $request->input('account_title'),
+            'account_number' => $request->input('account_number'), 'iban' => $request->input('iban'),
+            'payment_notice' => $request->input('payment_notice'),
             'footer_note'  => $request->input('footer_note'),
             'margin_top'   => $request->input('margin_top', 42),
             'margin_bottom'=> $request->input('margin_bottom', 22),

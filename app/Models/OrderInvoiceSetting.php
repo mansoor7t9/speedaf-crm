@@ -14,16 +14,30 @@ use Illuminate\Support\Facades\Schema;
 class OrderInvoiceSetting extends Model
 {
     protected $table = 'order_invoice_settings';
-    protected $fillable = ['bank_details', 'footer_note', 'letterhead_data', 'letterhead_mime', 'margin_top', 'margin_bottom'];
+    protected $fillable = ['bank_name', 'account_title', 'account_number', 'iban', 'payment_notice', 'bank_details', 'footer_note', 'letterhead_data', 'letterhead_mime', 'margin_top', 'margin_bottom'];
 
     public static function ensureTable(): void
     {
         if (SchemaGuard::hasTable('order_invoice_settings')) {
+            if (!SchemaGuard::hasColumn('order_invoice_settings', 'iban')) {
+                Schema::table('order_invoice_settings', function ($t) {
+                    $t->string('bank_name')->nullable();
+                    $t->string('account_title')->nullable();
+                    $t->string('account_number')->nullable();
+                    $t->string('iban')->nullable();
+                    $t->text('payment_notice')->nullable();
+                });
+            }
             return;
         }
         Schema::create('order_invoice_settings', function ($t) {
             $t->id();
             $t->text('bank_details')->nullable();
+            $t->string('bank_name')->nullable();
+            $t->string('account_title')->nullable();
+            $t->string('account_number')->nullable();
+            $t->string('iban')->nullable();
+            $t->text('payment_notice')->nullable();
             $t->text('footer_note')->nullable();
             $t->longText('letterhead_data')->nullable();   // base64 — disk is not persistent on this host
             $t->string('letterhead_mime')->nullable();
@@ -37,7 +51,12 @@ class OrderInvoiceSetting extends Model
     {
         self::ensureTable();
         return self::first() ?? self::create([
-            'footer_note' => 'Thank you for choosing CPLE. This is a computer generated invoice.',
+            'bank_name' => 'Faysal Bank',
+            'account_title' => 'Hafiz Mansoor Ahmed',
+            'account_number' => '3592301000003047',
+            'iban' => 'PK45FAYS3592301000003047',
+            'payment_notice' => "Please share transaction proof / screenshot and address details on WhatsApp for immediate parcel dispatch from Karachi Warehouse.",
+            'footer_note' => 'Thank you for your Business!',
         ]);
     }
 

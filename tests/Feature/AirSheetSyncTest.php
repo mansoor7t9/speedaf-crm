@@ -1201,9 +1201,10 @@ CSV;
         $sea = Order::forceCreate(['order_number' => 'PKS2026901', 'shipment_type' => 'sea', 'sea_status' => 'pending', 'status' => 'pending', 'customer_id' => $c->id,
             'branch_id' => 3, 'charge_unit' => 'cbm', 'charge_rate' => 20000, 'total_cbm' => 2, 'total_weight_kg' => 500, 'total_pieces' => 8]);
 
-        $this->actingAs($admin)->post(route('order-invoice.settings.save'), ['bank_name' => 'HBL', 'account_title' => 'CPLE', 'iban' => 'PK00TEST', 'footer_note' => 'Thanks'])->assertRedirect();
-        $this->assertSame('PK00TEST', \App\Models\OrderInvoiceSetting::current()->iban);
-        $this->actingAs($admin)->get(route('order-invoice.settings'))->assertOk()->assertSee('PK00TEST', false);
+        \App\Models\InvoiceSetting::getSettings()->update(['bank_name' => 'HBL', 'account_title' => 'CPLE', 'iban' => 'PK00TEST', 'payment_notice' => 'Send proof', 'invoice_footer' => 'Thanks']);
+        $this->assertSame('PK00TEST', \App\Models\InvoiceSetting::getSettings()->iban);
+        $this->assertSame('Send proof', \App\Models\InvoiceSetting::getSettings()->payment_notice);
+        $this->actingAs($admin)->get(route('invoices.settings'))->assertOk()->assertSee('PK00TEST', false)->assertSee('Payment Notice', false);
 
         foreach ([$air, $sea] as $o) {
             $r = $this->actingAs($admin)->get(route('orders.invoice-pdf', $o))->assertOk();
@@ -1222,7 +1223,7 @@ CSV;
         $st = \App\Models\InvoiceSetting::first() ?? \App\Models\InvoiceSetting::create([]);
         $st->update(['company_ntn' => '1234567-8', 'show_company_logo' => 1, 'show_ntn_strn' => 0]);
         $r = $this->actingAs($admin)->get(route('invoices.settings'))->assertOk();
-        $r->assertDontSee('Template Settings', false)->assertDontSee('Invoice Preview', false)->assertDontSee('Company Logo', false)->assertDontSee('Tax &amp; Registration Details', false)
+        $r->assertDontSee('Template Settings', false)->assertDontSee('Invoice Preview', false)->assertDontSee('Company Logo', false)->assertSee('Bank Account', false)->assertSee('Letter Pad', false)->assertDontSee('Tax &amp; Registration Details', false)
           ->assertDontSee('Contact Information (Will appear', false)->assertDontSee('Incorporation Date', false);
         $r->assertSee('name="company_ntn" value="1234567-8"', false)->assertSee('name="show_company_logo" value="1"', false);
         $r->assertDontSee('name="show_ntn_strn"', false)->assertSee('Save Changes', false);

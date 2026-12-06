@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>{{ $invNo }}</title>
 @php
-    $mTop = (int) ($s->margin_top ?: 42); $mBot = (int) ($s->margin_bottom ?: 22); $mX = 14;
+    
     $fmt  = fn($n, $d = 0) => number_format((float) $n, $d);
     $trim = fn($n, $d = 2) => rtrim(rtrim(number_format((float) $n, $d), '0'), '.');
     $hasBank = trim($s->bank_name . $s->account_title . $s->account_number . $s->iban) !== '';
@@ -106,8 +106,8 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
   <tr><td class="lab">IBAN Number</td><td class="val">{{ $s->iban }}</td></tr>
 </table>
 
-@if(trim((string) $s->footer_note) !== '')
-<div class="thanks">{{ $s->footer_note }}</div>
+@if(trim((string) $s->invoice_footer) !== '')
+<div class="thanks">{{ $s->invoice_footer }}</div>
 @endif
 </body>
 </html>

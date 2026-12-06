@@ -384,10 +384,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::delete('/orders/{order}/items/{item}', [OrderController::class, 'removeItem'])->name('orders.items.remove');
     Route::post('/orders/{order}/payment', [OrderController::class, 'recordPayment'])->name('orders.payment');
     Route::get('/orders/{order}/invoice-pdf', [\App\Http\Controllers\OrderInvoiceController::class, 'download'])->name('orders.invoice-pdf');
-    Route::middleware('can.role:admin,finance')->group(function () {
-        Route::get('/order-invoice-settings', [\App\Http\Controllers\OrderInvoiceController::class, 'settings'])->name('order-invoice.settings');
-        Route::post('/order-invoice-settings', [\App\Http\Controllers\OrderInvoiceController::class, 'saveSettings'])->name('order-invoice.settings.save');
-    });
+    Route::get('/order-invoice-settings', fn () => redirect()->route('invoices.settings'))->name('order-invoice.settings');
     Route::get('/orders/{order}/generate-invoice', [OrderController::class, 'generateInvoice'])->name('orders.invoice');
     Route::get('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveForm'])->name('orders.china.form');
     Route::post('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveConfirm'])->name('orders.china.confirm');

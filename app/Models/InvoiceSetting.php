@@ -13,7 +13,7 @@ class InvoiceSetting extends Model {
         'default_terms','default_notes','default_due_days','primary_color','secondary_color','accent_color',
         'tax_enabled','tax_label','tax_percentage','currency','currency_symbol','invoice_footer',
         'letterhead_enabled','letterhead_path','letterhead_data','letterhead_data_mime','letterhead_margin_top','letterhead_margin_bottom','letterhead_margin_x',
-        'logo_data','logo_data_mime',
+        'logo_data','logo_data_mime','payment_notice',
         // Business details (new)
         'state_province','postal_code','business_type','incorporation_number','incorporation_date','fbr_registered',
         'contact_person','contact_phone','contact_email',
@@ -25,6 +25,27 @@ class InvoiceSetting extends Model {
     protected $casts = ['fbr_registered'=>'boolean','incorporation_date'=>'date',
         'show_company_logo'=>'boolean','show_company_address'=>'boolean','show_contact_information'=>'boolean',
         'show_terms_conditions'=>'boolean','show_payment_qr_code'=>'boolean','show_authorized_signature'=>'boolean','show_ntn_strn'=>'boolean'];
+
+    /** One-time fill of bank details + payment notice used by the Air / Sea order invoice. */
+    public function seedOrderInvoiceDefaults(): void {
+        if (trim($this->bank_name . $this->account_title . $this->account_number . $this->iban) === '') {
+            $this->bank_name = 'Faysal Bank';
+            $this->account_title = 'Hafiz Mansoor Ahmed';
+            $this->account_number = '3592301000003047';
+            $this->iban = 'PK45FAYS3592301000003047';
+            $this->payment_notice = $this->payment_notice ?: 'Please share transaction proof / screenshot and address details on WhatsApp for immediate parcel dispatch from Karachi Warehouse.';
+            $this->save();
+        }
+    }
+
+    /** data: URI of the letter pad — the uploaded one, else the bundled CPLE pad. */
+    public function letterheadUri(): ?string {
+        if ($this->letterhead_data) {
+            return 'data:' . ($this->letterhead_data_mime ?: 'image/jpeg') . ';base64,' . $this->letterhead_data;
+        }
+        $f = public_path('letterheads/cple-letterhead.jpg');
+        return is_file($f) ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($f)) : null;
+    }
 
     public static function getSettings(): self {
         self::ensureColumns();
@@ -41,6 +62,11 @@ class InvoiceSetting extends Model {
 
     public static function ensureColumns(): void {
         try {
+            if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'payment_notice')) {
+                Schema::table('invoice_settings', function ($table) {
+                    $table->text('payment_notice')->nullable();
+                });
+            }
             if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'letterhead_path')) {
                 Schema::table('invoice_settings', function ($table) {
                     $table->boolean('letterhead_enabled')->default(false);

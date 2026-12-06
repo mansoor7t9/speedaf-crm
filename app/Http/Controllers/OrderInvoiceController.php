@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\OrderInvoiceSetting;
+use App\Models\InvoiceSetting;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 
 class OrderInvoiceController extends Controller
 {
@@ -14,7 +13,9 @@ class OrderInvoiceController extends Controller
     {
         $this->authorizeRecord($order);
         $order->load(['customer', 'items', 'assignedTo']);
-        $s = OrderInvoiceSetting::current();
+        InvoiceSetting::ensureColumns();
+        $s = InvoiceSetting::getSettings();
+        $s->seedOrderInvoiceDefaults();
 
         $isSea = $order->shipment_type === 'sea';
         $items = $order->items;
@@ -61,6 +62,7 @@ class OrderInvoiceController extends Controller
             'paid' => (bool) $order->payment_received,
             'invNo' => 'INV-' . ($order->sheet_job_no ?: $order->order_number),
             'lh' => $s->letterheadUri(),
+            'mTop' => (int) ($s->letterhead_margin_top ?: 42), 'mBot' => (int) ($s->letterhead_margin_bottom ?: 22), 'mX' => (int) ($s->letterhead_margin_x ?: 14),
         ];
 
         // dompdf needs a writable folder to register the bundled Comfortaa font.
@@ -77,38 +79,6 @@ class OrderInvoiceController extends Controller
 
     public function settings()
     {
-        return view('invoices.order_settings', ['s' => OrderInvoiceSetting::current()]);
-    }
-
-    public function saveSettings(Request $request)
-    {
-        $request->validate([
-            'bank_name' => 'nullable|string|max:120', 'account_title' => 'nullable|string|max:160',
-            'account_number' => 'nullable|string|max:60', 'iban' => 'nullable|string|max:60',
-            'payment_notice' => 'nullable|string|max:600',
-            'footer_note'  => 'nullable|string|max:500',
-            'letterhead'   => 'nullable|image|mimes:jpg,jpeg,png|max:6144',
-            'margin_top'   => 'nullable|integer|min:10|max:90',
-            'margin_bottom'=> 'nullable|integer|min:5|max:60',
-        ]);
-        $s = OrderInvoiceSetting::current();
-        $d = [
-            'bank_name' => $request->input('bank_name'), 'account_title' => $request->input('account_title'),
-            'account_number' => $request->input('account_number'), 'iban' => $request->input('iban'),
-            'payment_notice' => $request->input('payment_notice'),
-            'footer_note'  => $request->input('footer_note'),
-            'margin_top'   => $request->input('margin_top', 42),
-            'margin_bottom'=> $request->input('margin_bottom', 22),
-        ];
-        if ($request->hasFile('letterhead')) {
-            $f = $request->file('letterhead');
-            $d['letterhead_data'] = base64_encode(file_get_contents($f->getRealPath()));
-            $d['letterhead_mime'] = $f->getMimeType();
-        }
-        if ($request->has('reset_letterhead')) {
-            $d['letterhead_data'] = null; $d['letterhead_mime'] = null;
-        }
-        $s->update($d);
-        return back()->with('success', 'Invoice settings saved.');
+        return redirect()->route('invoices.settings');
     }
 }

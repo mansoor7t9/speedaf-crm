@@ -488,6 +488,12 @@ document.addEventListener('click', e => {
 
         <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Assignment</div>
         <div class="row g-3">
+          <div class="col-12">
+            <label class="field-label">Client Name</label>
+            <select name="customer_id" id="es_customer" class="form-select">
+              @foreach($customers ?? [] as $cu)<option value="{{ $cu->id }}">{{ $cu->name }}@if($cu->company_name) — {{ $cu->company_name }}@endif @if($cu->mobile) ({{ $cu->mobile }})@endif</option>@endforeach
+            </select>
+          </div>
           <div class="col-md-4">
             <label class="field-label">Sales Person</label>
             <select name="assigned_to" id="es_assignedTo" class="form-select">
@@ -583,10 +589,16 @@ document.addEventListener('click', e => {
 </div>
 
 <script>
+function ensureCustomerOption(sel, id, name) {
+    if (!id) return;
+    if (![...sel.options].some(o => o.value == id)) { sel.add(new Option(name || ('Customer #' + id), id), 0); }
+    sel.value = id;
+}
 function openEditSeaModal(order) {
     document.getElementById('es_orderId').value = order.id;
     document.getElementById('es_orderNum').textContent = '— ' + order.order_number;
     document.getElementById('es_assignedTo').value = order.assigned_to || '';
+    ensureCustomerOption(document.getElementById('es_customer'), order.customer_id, order.customer_name);
     document.getElementById('es_originCity').value = order.origin_city || '';
     document.getElementById('es_destinationCity').value = order.destination_city || 'Karachi';
     document.getElementById('es_etaDate').value = order.eta_date || '';

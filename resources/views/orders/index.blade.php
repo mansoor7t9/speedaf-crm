@@ -291,6 +291,12 @@ input[type=number] { -moz-appearance:textfield; }
       </div>
       <div class="modal-body px-4 py-3" style="max-height:70vh;overflow-y:auto;">
         <div class="row g-3">
+          <div class="col-12">
+            <label class="field-label">Client Name</label>
+            <select name="customer_id" id="ea_customer" class="form-select">
+              @foreach($customers ?? [] as $cu)<option value="{{ $cu->id }}">{{ $cu->name }}@if($cu->company_name) — {{ $cu->company_name }}@endif @if($cu->mobile) ({{ $cu->mobile }})@endif</option>@endforeach
+            </select>
+          </div>
           <div class="col-md-6">
             <label class="field-label">Sales Person</label>
             <select name="assigned_to" id="ea_assignedTo" class="form-select">
@@ -709,10 +715,16 @@ setTimeout(airLiveRefresh, 1200);
 setInterval(airLiveRefresh, 5 * 60 * 1000);
 
 // ── AJAX partial reload for filters / pipeline tabs / per-page / pagination ──
+function ensureCustomerOption(sel, id, name) {
+    if (!id) return;
+    if (![...sel.options].some(o => o.value == id)) { sel.add(new Option(name || ('Customer #' + id), id), 0); }
+    sel.value = id;
+}
 function openEditAirModal(o) {
     document.getElementById('ea_orderId').value = o.id;
     document.getElementById('ea_orderNum').textContent = '— ' + o.order_number;
     document.getElementById('ea_assignedTo').value = o.assigned_to || '';
+    ensureCustomerOption(document.getElementById('ea_customer'), o.customer_id, o.customer_name);
     document.getElementById('ea_mark').value = o.customer_reference || '';
     document.getElementById('ea_goods').value = o.cargo_description || '';
     document.getElementById('ea_speedaf').value = o.speedaf || '';

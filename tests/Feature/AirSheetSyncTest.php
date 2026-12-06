@@ -1239,11 +1239,13 @@ CSV;
         $page = $this->actingAs($admin)->get(route('orders.index'))->assertOk();
         $page->assertSee('editAirOrderModal', false)->assertSee('Mark', false);
 
+        $c2 = Customer::forceCreate(['name' => 'Other Client', 'mobile' => '0444']);
         $this->actingAs($admin)->putJson(route('orders.update', $o), [
-            'customer_reference' => 'MK-9', 'cargo_description' => 'LED lights', 'assigned_to' => $admin->id,
+            'customer_id' => $c2->id, 'customer_reference' => 'MK-9', 'cargo_description' => 'LED lights', 'assigned_to' => $admin->id,
             'speedaf_numbers' => "SP111\nSP222", 'total_weight_kg' => 42, 'total_pieces' => 5, 'pricing' => ['cw' => 50, 'sell' => 10, 'cost' => 8],
         ])->assertOk()->assertJson(['success' => true]);
         $o->refresh();
+        $this->assertSame($c2->id, (int) $o->customer_id);
         $this->assertSame('MK-9', $o->customer_reference);
         $this->assertSame('LED lights', $o->cargo_description);
         $this->assertEquals(42, $o->total_weight_kg);

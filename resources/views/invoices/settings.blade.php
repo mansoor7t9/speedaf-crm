@@ -75,14 +75,14 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
 @method('PUT')
 <div class="row g-3">
     {{-- LEFT: form tabs --}}
-    <div class="col-12 col-xl-7">
+    <div class="col-12">
         <div class="mb-3">
             <h1 class="page-title mb-0">Invoice Settings</h1>
-            <p class="page-subtitle mb-0">Manage your business information and invoice template</p>
+            <p class="page-subtitle mb-0">Invoice numbering, letter pad, bank accounts and notes</p>
         </div>
 
         <div class="stg-tabs">
-            <span class="stg-tab active" data-t="business" onclick="switchST(this)">Business Information</span>
+            <span class="stg-tab active" data-t="business" onclick="switchST(this)">General</span>
             <span class="stg-tab" data-t="customization" onclick="switchST(this)">Invoice Customization</span>
             <span class="stg-tab" data-t="terms" onclick="switchST(this)">Terms &amp; Conditions</span>
             <span class="stg-tab" data-t="bank" onclick="switchST(this)">Bank Accounts</span>
@@ -91,46 +91,11 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
 
         {{-- Business Information --}}
         <div class="stg-panel active" data-stp="business">
-            <div class="stg-section-title">Business Information</div>
-            <div class="stg-section-sub">Update your company details which will appear on invoices</div>
+            <div class="stg-section-title">General</div>
+            <div class="stg-section-sub">Invoice numbering and payment terms (company details come from your letter pad)</div>
 
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="stg-label">Company Logo</label>
-                    <div style="font-size:.68rem;color:#94a3b8;margin-bottom:6px;">This logo will appear on invoices</div>
-                    <div style="border:1px dashed #e2e8f0;border-radius:10px;padding:16px;text-align:center;background:#fafbfc;">
-                        @if($s->logo_data)
-                        <img src="data:{{ $s->logo_data_mime ?: 'image/png' }};base64,{{ $s->logo_data }}" style="max-height:60px;margin-bottom:10px;">
-                        @elseif($s->logo_path)
-                        <img src="{{ asset('storage/'.$s->logo_path) }}" style="max-height:60px;margin-bottom:10px;">
-                        @else
-                        <div style="height:60px;display:flex;align-items:center;justify-content:center;color:#cbd5e1;"><i class="bi bi-image" style="font-size:1.8rem;"></i></div>
-                        @endif
-                        <div class="d-flex gap-2 justify-content-center">
-                            <label class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:8px;font-size:.72rem;cursor:pointer;">Change Logo<input type="file" name="logo" accept="image/*" hidden></label>
-                            @if($s->logo_path || $s->logo_data)<button type="submit" formaction="{{ route('invoices.settings.update') }}" name="remove_logo" value="1" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border-radius:8px;font-size:.72rem;">Remove</button>@endif
-                        </div>
-                        <div style="font-size:.62rem;color:#94a3b8;margin-top:6px;">Recommended size: 300 x 80px, PNG/JPG</div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="mb-3"><label class="stg-label">Company Name</label><input type="text" name="company_name" class="stg-input" value="{{ $s->company_name }}"></div>
-                    <div><label class="stg-label">Tagline / Slogan (Optional)</label><input type="text" name="company_tagline" class="stg-input" value="{{ $s->company_tagline }}"></div>
-                </div>
-            </div>
-
-            <div class="row g-3 mb-3">
-                <div class="col-md-6"><label class="stg-label">Business Address</label><textarea name="company_address" class="stg-input" rows="2">{{ $s->company_address }}</textarea></div>
-                <div class="col-md-2"><label class="stg-label">City</label><input type="text" name="company_city" class="stg-input" value="{{ $s->company_city }}"></div>
-                <div class="col-md-2"><label class="stg-label">State / Province</label><input type="text" name="state_province" class="stg-input" value="{{ $s->state_province }}"></div>
-                <div class="col-md-2"><label class="stg-label">Postal Code</label><input type="text" name="postal_code" class="stg-input" value="{{ $s->postal_code }}"></div>
-            </div>
-
-            <div class="row g-3 mb-3">
-                <div class="col-md-4"><label class="stg-label">Phone Number</label><input type="text" name="company_phone" class="stg-input" value="{{ $s->company_phone }}"></div>
-                <div class="col-md-4"><label class="stg-label">Email Address</label><input type="email" name="company_email" class="stg-input" value="{{ $s->company_email }}"></div>
-                <div class="col-md-4"><label class="stg-label">Website</label><input type="text" name="company_website" class="stg-input" value="{{ $s->company_website }}"></div>
-            </div>
+            {{-- Company details live on the letter pad; stored values are kept. --}}
+            <input type="hidden" name="company_name" value="{{ $s->company_name }}"><input type="hidden" name="company_tagline" value="{{ $s->company_tagline }}"><input type="hidden" name="company_address" value="{{ $s->company_address }}"><input type="hidden" name="company_city" value="{{ $s->company_city }}"><input type="hidden" name="state_province" value="{{ $s->state_province }}"><input type="hidden" name="postal_code" value="{{ $s->postal_code }}"><input type="hidden" name="company_phone" value="{{ $s->company_phone }}"><input type="hidden" name="company_email" value="{{ $s->company_email }}"><input type="hidden" name="company_website" value="{{ $s->company_website }}">
 
             <div class="row g-3 mb-3">
                 <div class="col-md-3">
@@ -281,76 +246,8 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
         </div>
     </div>
 
-    {{-- RIGHT: Live preview --}}
-    <div class="col-12 col-xl-5">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <div>
-                <div style="font-size:.95rem;font-weight:800;color:#0f172a;">Invoice Preview</div>
-                <div style="font-size:.72rem;color:#94a3b8;">This is how your invoice will look to your customers</div>
-            </div>
-            <a href="{{ route('invoices.settings.sample') }}" class="btn btn-sm" style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-size:.72rem;font-weight:700;"><i class="bi bi-download me-1"></i>Download Sample</a>
-        </div>
-
-        <div class="preview-card" style="position:sticky;top:16px;">
-            <div class="preview-inv" style="--pv-primary: {{ $primaryColor }};">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        @if($s->logo_data)<img src="data:{{ $s->logo_data_mime ?: 'image/png' }};base64,{{ $s->logo_data }}" style="height:34px;">@elseif($s->logo_path)<img src="{{ asset('storage/'.$s->logo_path) }}" style="height:34px;">@else<div style="font-size:1.3em;font-weight:800;color:{{ $primaryColor }};">{{ $s->company_name ?: 'Your Company' }}</div>@endif
-                        <div style="font-size:.72em;color:#64748b;margin-top:2px;">{{ $s->company_tagline }}</div>
-                    </div>
-                    <div style="text-align:right;">
-                        <div style="font-size:1.3em;font-weight:800;color:{{ $secondaryColor }};letter-spacing:1px;">INVOICE</div>
-                        <div style="font-size:.72em;color:#64748b;margin-top:4px;">Invoice # : {{ $s->invoice_prefix }}-{{ $s->invoice_current_number }}</div>
-                        <div style="font-size:.72em;color:#64748b;">Date : {{ now()->format('d M Y') }}</div>
-                        <div style="font-size:.72em;color:#64748b;">Due Date : {{ now()->addDays((int)($s->default_due_days ?: 15))->format('d M Y') }}</div>
-                    </div>
-                </div>
-
-                <div class="row g-2 mb-3">
-                    <div class="col-7">
-                        <div style="font-size:.85em;font-weight:700;color:#0f172a;">{{ $s->company_name }}</div>
-                        <div style="font-size:.72em;color:#64748b;line-height:1.5;">
-                            {{ $s->company_address }}@if($s->company_city), {{ $s->company_city }}@endif
-                            @if($s->state_province), {{ $s->state_province }}@endif @if($s->postal_code), {{ $s->postal_code }}@endif<br>
-                            @if($s->company_phone)<i class="bi bi-telephone"></i> {{ $s->company_phone }}<br>@endif
-                            @if($s->company_email)<i class="bi bi-envelope"></i> {{ $s->company_email }}<br>@endif
-                            @if($s->show_ntn_strn && ($s->company_ntn || $s->company_strn))NTN: {{ $s->company_ntn }} | STRN: {{ $s->company_strn }}@endif
-                        </div>
-                    </div>
-                    <div class="col-5">
-                        <div style="border-left:3px solid {{ $primaryColor }};background:#f8fafc;padding:8px 10px;border-radius:0 8px 8px 0;">
-                            <div style="font-size:.68em;color:#94a3b8;font-weight:700;">Bill To:</div>
-                            <div style="font-size:.8em;font-weight:700;color:#0f172a;">Sample Customer</div>
-                            <div style="font-size:.68em;color:#64748b;">0300 1234567<br>Sample Address, City</div>
-                        </div>
-                    </div>
-                </div>
-
-                <table class="preview-table w-100 mb-2">
-                    <thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th class="text-end">Amount</th></tr></thead>
-                    <tbody>
-                        @foreach($sampleItems as $i => $it)
-                        <tr><td>{{ $i+1 }}</td><td>{{ $it[0] }}</td><td>{{ $it[1] }}</td><td>{{ number_format($it[2]) }}</td><td class="text-end">{{ number_format($it[2]) }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                <div style="text-align:right;font-size:.78em;">
-                    <div>Subtotal: <b>{{ number_format($sampleSubtotal) }}</b></div>
-                    @if($s->tax_enabled)<div>{{ $s->tax_label ?: 'Tax' }} ({{ $s->tax_percentage ?: 18 }}%): <b>{{ number_format($sampleTax) }}</b></div>@endif
-                    <div style="background:{{ $primaryColor }}1a;color:{{ $primaryColor }};font-weight:800;padding:5px 10px;border-radius:6px;margin-top:4px;display:inline-block;">Total: {{ $s->currency_symbol ?: 'PKR' }} {{ number_format($sampleTotal) }}</div>
-                </div>
-
-                @if($s->show_terms_conditions)
-                <div class="mt-3" style="font-size:.68em;color:#64748b;border-top:1px solid #f1f5f9;padding-top:8px;">
-                    <b>Terms &amp; Conditions</b><br>{!! nl2br(e($s->default_terms ?: '1. Payment must be made within the due date.')) !!}
-                </div>
-                @endif
-                @if($s->show_authorized_signature)
-                <div class="mt-3 text-end" style="font-size:.7em;color:#94a3b8;">For {{ $s->company_name }}<br><br>_______________<br>Authorized Signature</div>
-                @endif
-            </div>
-        </div>
-
+    {{-- Save --}}
+    <div class="col-12">
         {{-- Save --}}
         <div class="side-card mt-3" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:18px;">
             <input type="hidden" name="primary_color" value="{{ $primaryColor }}"><input type="hidden" name="secondary_color" value="{{ $secondaryColor }}">

@@ -215,6 +215,8 @@ $sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['cbm'] += $cbm; $sum['bill'] += $
 $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit;
 $seaEditMeta = [
     'id' => $order->id,
+    'customer_id' => $order->customer_id,
+    'customer_name' => $order->customer->name ?? '',
     'order_number' => $order->order_number,
     'origin_city' => $order->origin_city,
     'destination_city' => $order->destination_city,

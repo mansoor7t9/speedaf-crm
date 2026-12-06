@@ -114,7 +114,7 @@ class OrderController extends Controller
         $multiCartons = \App\Models\OrderCarton::countsFor($orders->pluck('id'));
         if ($multiCartons) {
             foreach (\App\Models\OrderCarton::whereIn('order_id', array_keys($multiCartons))->get()->groupBy('order_id') as $oid => $rows) {
-                $cartonMix[$oid] = ['total' => $rows->count(), 'mix' => $rows->groupBy(fn ($c) => $c->status ?: 'none')->map->count()->all()];
+                $cartonMix[$oid] = ['nums' => $rows->pluck('speedaf_tracking_number')->all(), 'total' => $rows->count(), 'mix' => $rows->groupBy(fn ($c) => $c->status ?: 'none')->map->count()->all()];
             }
         }
         if ($request->ajax()) {
@@ -394,6 +394,17 @@ public function show(Order $order)
                     'notes'                 => $data['notes'] ?? null,
                     'status'                => 'pending',
                 ]);
+            }
+        }
+
+        // Speedaf tracking number(s) from the quick-edit popup (one per line; several = cartons)
+        if ($request->filled('speedaf_numbers')) {
+            $spd = \App\Models\OrderCarton::parseList($request->input('speedaf_numbers'));
+            if ($spd) {
+                \DB::table('orders')->where('id', $order->id)->update(['speedaf_tracking_number' => $spd[0]]);
+                if ($order->shipment_type === 'air') {
+                    \App\Models\OrderCarton::syncFor($order, $spd);
+                }
             }
         }
 

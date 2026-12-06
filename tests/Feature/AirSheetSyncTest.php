@@ -1241,7 +1241,7 @@ CSV;
 
         $this->actingAs($admin)->putJson(route('orders.update', $o), [
             'customer_reference' => 'MK-9', 'cargo_description' => 'LED lights', 'assigned_to' => $admin->id,
-            'total_weight_kg' => 42, 'total_pieces' => 5, 'pricing' => ['cw' => 50, 'sell' => 10, 'cost' => 8],
+            'speedaf_numbers' => "SP111\nSP222", 'total_weight_kg' => 42, 'total_pieces' => 5, 'pricing' => ['cw' => 50, 'sell' => 10, 'cost' => 8],
         ])->assertOk()->assertJson(['success' => true]);
         $o->refresh();
         $this->assertSame('MK-9', $o->customer_reference);
@@ -1251,6 +1251,8 @@ CSV;
         $this->assertEquals(10, $o->rate_per_kg);
         $this->assertEquals(8, $o->cost_price_per_kg);
         $this->assertEquals(500, $o->total_amount);
-        $this->actingAs($admin)->get(route('orders.index'))->assertSee('openEditAirModal', false);
+        $this->assertSame('SP111', $o->speedaf_tracking_number);
+        $this->assertSame(2, \App\Models\OrderCarton::where('order_id', $o->id)->count());
+        $this->actingAs($admin)->get(route('orders.index'))->assertSee('openEditAirModal', false)->assertSee('SP222', false);
     }
 }

@@ -117,8 +117,6 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
                     <div class="mb-3"><label class="stg-label">Company Name</label><input type="text" name="company_name" class="stg-input" value="{{ $s->company_name }}"></div>
                     <div><label class="stg-label">Tagline / Slogan (Optional)</label><input type="text" name="company_tagline" class="stg-input" value="{{ $s->company_tagline }}"></div>
                 </div>
-                <div class="col-md-6"><label class="stg-label">NTN Number</label><input type="text" name="company_ntn" class="stg-input" value="{{ $s->company_ntn }}"></div>
-                <div class="col-md-6"><label class="stg-label">STRN Number</label><input type="text" name="company_strn" class="stg-input" value="{{ $s->company_strn }}"></div>
             </div>
 
             <div class="row g-3 mb-3">
@@ -155,36 +153,8 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
                 </div>
             </div>
 
-            <div style="background:#f8fafc;border-radius:10px;padding:16px;margin-bottom:16px;">
-                <div class="stg-section-title" style="font-size:.85rem;">Contact Information (Will appear on invoice)</div>
-                <div class="row g-3 mt-1">
-                    <div class="col-md-4"><label class="stg-label">Contact Person</label><input type="text" name="contact_person" class="stg-input" value="{{ $s->contact_person }}"></div>
-                    <div class="col-md-4"><label class="stg-label">Contact Phone</label><input type="text" name="contact_phone" class="stg-input" value="{{ $s->contact_phone }}"></div>
-                    <div class="col-md-4"><label class="stg-label">Contact Email</label><input type="email" name="contact_email" class="stg-input" value="{{ $s->contact_email }}"></div>
-                </div>
-            </div>
-
-            <div class="stg-section-title" style="font-size:.9rem;">Tax &amp; Registration Details</div>
-            <div class="row g-3 mt-1">
-                <div class="col-md-4"><label class="stg-label">NTN Number</label><input type="text" name="company_ntn" class="stg-input" value="{{ $s->company_ntn }}"></div>
-                <div class="col-md-4"><label class="stg-label">Sales Tax Registration Number (STRN)</label><input type="text" name="company_strn" class="stg-input" value="{{ $s->company_strn }}"></div>
-                <div class="col-md-4">
-                    <label class="stg-label">FBR Registered</label>
-                    <div class="form-check form-switch mt-2">
-                        <input class="form-check-input" type="checkbox" name="fbr_registered" value="1" {{ $s->fbr_registered?'checked':'' }} style="width:42px;height:22px;">
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <label class="stg-label">Business Type</label>
-                    <select name="business_type" class="stg-input">
-                        @foreach(['Sole Proprietorship','Partnership','Private Limited','Public Limited'] as $bt)
-                        <option value="{{ $bt }}" {{ $s->business_type===$bt?'selected':'' }}>{{ $bt }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-4"><label class="stg-label">Incorporation Number</label><input type="text" name="incorporation_number" class="stg-input" value="{{ $s->incorporation_number }}"></div>
-                <div class="col-md-4"><label class="stg-label">Incorporation Date</label><input type="date" name="incorporation_date" class="stg-input" value="{{ $s->incorporation_date?->format('Y-m-d') }}"></div>
-            </div>
+            {{-- Contact / tax / registration fields removed from the UI; values are preserved on save. --}}
+            <input type="hidden" name="contact_person" value="{{ $s->contact_person }}"><input type="hidden" name="contact_phone" value="{{ $s->contact_phone }}"><input type="hidden" name="contact_email" value="{{ $s->contact_email }}"><input type="hidden" name="company_ntn" value="{{ $s->company_ntn }}"><input type="hidden" name="company_strn" value="{{ $s->company_strn }}"><input type="hidden" name="business_type" value="{{ $s->business_type }}"><input type="hidden" name="incorporation_number" value="{{ $s->incorporation_number }}"><input type="hidden" name="incorporation_date" value="{{ $s->incorporation_date?->format('Y-m-d') }}">@if($s->fbr_registered)<input type="hidden" name="fbr_registered" value="1">@endif
         </div>
 
         {{-- Invoice Customization --}}
@@ -381,57 +351,11 @@ $sampleTotal = $sampleSubtotal + $sampleTax;
             </div>
         </div>
 
-        {{-- Template Settings --}}
+        {{-- Save --}}
         <div class="side-card mt-3" style="background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:18px;">
-            <div style="font-size:.88rem;font-weight:800;color:#0f172a;margin-bottom:12px;">Template Settings</div>
-            <div class="row g-3 mb-3">
-                <div class="col-6">
-                    <label class="stg-label">Primary Color</label>
-                    <div class="d-flex align-items-center gap-2">
-                        <input type="color" name="primary_color" value="{{ $primaryColor }}" class="color-swatch">
-                        <span style="font-size:.76rem;color:#64748b;">{{ $primaryColor }}</span>
-                    </div>
-                </div>
-                <div class="col-6">
-                    <label class="stg-label">Secondary Color</label>
-                    <div class="d-flex align-items-center gap-2">
-                        <input type="color" name="secondary_color" value="{{ $secondaryColor }}" class="color-swatch">
-                        <span style="font-size:.76rem;color:#64748b;">{{ $secondaryColor }}</span>
-                    </div>
-                </div>
-                <div class="col-6">
-                    <label class="stg-label">Font Family</label>
-                    <select name="font_family" class="stg-input">
-                        @foreach(['Inter','Roboto','Helvetica','Georgia','Times New Roman'] as $ff)
-                        <option value="{{ $ff }}" {{ $s->font_family===$ff?'selected':'' }}>{{ $ff }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-6">
-                    <label class="stg-label">Font Size</label>
-                    <select name="font_size" class="stg-input">
-                        @foreach([12,13,14,15,16] as $fs)
-                        <option value="{{ $fs }}" {{ (int)$s->font_size===$fs?'selected':'' }}>{{ $fs }}px</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-
-            <div class="row g-2">
-                <div class="col-6">
-                    <div style="font-size:.72rem;font-weight:700;color:#334155;margin-bottom:6px;">Show / Hide Elements</div>
-                    @foreach(['show_company_logo'=>'Show Company Logo','show_company_address'=>'Show Company Address','show_contact_information'=>'Show Contact Information','show_terms_conditions'=>'Show Terms & Conditions'] as $fk=>$fl)
-                    <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ $fk }}" value="1" id="{{ $fk }}" {{ $s->$fk?'checked':'' }}><label class="form-check-label" for="{{ $fk }}" style="font-size:.74rem;">{{ $fl }}</label></div>
-                    @endforeach
-                </div>
-                <div class="col-6">
-                    <div style="font-size:.72rem;font-weight:700;color:#334155;margin-bottom:6px;">Other Options</div>
-                    @foreach(['show_payment_qr_code'=>'Show Payment QR Code','show_authorized_signature'=>'Show Authorized Signature','show_ntn_strn'=>'Show NTN / STRN'] as $fk=>$fl)
-                    <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ $fk }}" value="1" id="{{ $fk }}" {{ $s->$fk?'checked':'' }}><label class="form-check-label" for="{{ $fk }}" style="font-size:.74rem;">{{ $fl }}</label></div>
-                    @endforeach
-                </div>
-            </div>
-
+            <input type="hidden" name="primary_color" value="{{ $primaryColor }}"><input type="hidden" name="secondary_color" value="{{ $secondaryColor }}">
+            <input type="hidden" name="font_family" value="{{ $s->font_family }}"><input type="hidden" name="font_size" value="{{ $s->font_size }}">
+            @foreach(['show_company_logo','show_company_address','show_contact_information','show_terms_conditions','show_payment_qr_code','show_authorized_signature','show_ntn_strn'] as $fk)@if($s->$fk ?? false)<input type="hidden" name="{{ $fk }}" value="1">@endif @endforeach
             <div class="d-flex gap-2 mt-3">
                 <a href="{{ route('invoices.settings') }}" class="btn btn-sm" style="background:#f1f5f9;color:#475569;border-radius:9px;font-weight:700;flex:1;">Reset to Default</a>
                 <button type="submit" class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:9px;font-weight:700;flex:1;"><i class="bi bi-save me-1"></i>Save Changes</button>

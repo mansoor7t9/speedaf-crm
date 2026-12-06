@@ -275,6 +275,56 @@ input[type=number] { -moz-appearance:textfield; }
 </div>
 
 {{-- New Order Modal (same-page popup — matches Figma "New Order — Modal") --}}
+{{-- Quick Edit Air Order (weight, rates, sales, mark, goods — no separate page) --}}
+<div class="modal fade" id="editAirOrderModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:640px;">
+    <form id="ea_form" class="modal-content" style="border-radius:18px;border:none;overflow:hidden;" onsubmit="return submitEditAirOrder(event)">
+      @csrf
+      <input type="hidden" name="_method" value="PUT">
+      <input type="hidden" id="ea_orderId">
+      <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
+        <div>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;">Edit Air Order <span id="ea_orderNum" style="color:#ff8300;"></span></h6>
+          <div style="font-size:.78rem;color:#94a3b8;">Update weight, rates, sales person and goods</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4 py-3" style="max-height:70vh;overflow-y:auto;">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="field-label">Sales Person</label>
+            <select name="assigned_to" id="ea_assignedTo" class="form-select">
+              @foreach($employees ?? [] as $emp)<option value="{{ $emp->id }}">{{ $emp->name }}</option>@endforeach
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="field-label">Mark</label>
+            <input type="text" name="customer_reference" id="ea_mark" class="form-control" placeholder="Customer mark / waybill no.">
+          </div>
+          <div class="col-12">
+            <label class="field-label">Goods name</label>
+            <input type="text" name="cargo_description" id="ea_goods" class="form-control" placeholder="e.g. Mobile covers, LED lights">
+          </div>
+        </div>
+        <hr class="my-3">
+        <div class="row g-3">
+          <div class="col-md-4"><label class="field-label">Cartons</label><input type="number" step="1" min="0" name="total_pieces" id="ea_ctns" class="form-control"></div>
+          <div class="col-md-4"><label class="field-label">Gross Weight (KG)</label><input type="number" step="0.01" min="0" name="total_weight_kg" id="ea_gw" class="form-control"></div>
+          <div class="col-md-4"><label class="field-label">Chargeable Weight (KG)</label><input type="number" step="0.01" min="0" name="pricing[cw]" id="ea_cw" class="form-control" oninput="eaCalc()"></div>
+          <div class="col-md-4"><label class="field-label" style="color:#10b981;">Sell Rate (PKR / KG)</label><input type="number" step="0.01" min="0" name="pricing[sell]" id="ea_sell" class="form-control" oninput="eaCalc()"></div>
+          <div class="col-md-4"><label class="field-label" style="color:#ef4444;">Client Cost (PKR / KG)</label><input type="number" step="0.01" min="0" name="pricing[cost]" id="ea_cost" class="form-control" oninput="eaCalc()"></div>
+          <div class="col-md-4"><label class="field-label">Est. Bill (PKR)</label><input type="text" id="ea_total" class="form-control" disabled placeholder="—"></div>
+          <div class="col-12" id="ea_hint" style="font-size:.7rem;color:#94a3b8;"></div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-crm btn-sm fw-700" id="ea_saveBtn"><i class="bi bi-check-circle me-1"></i>Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal fade" id="newOrderModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:680px;">
         <div class="modal-content" style="border-radius:8px;border:none;">
@@ -358,8 +408,8 @@ input[type=number] { -moz-appearance:textfield; }
                         <input type="text" class="form-control" placeholder="Auto-generated" disabled style="background:#f8fafc;">
                     </div>
                     <div class="col-md-6">
-                        <label class="field-label">Customer waybill number</label>
-                        <input type="text" id="no_customerReference" class="form-control" placeholder="Enter customer reference">
+                        <label class="field-label">Mark <span style="font-weight:500;color:#94a3b8;">(customer waybill no.)</span></label>
+                        <input type="text" id="no_customerReference" class="form-control" placeholder="Customer mark / waybill no.">
                     </div>
                     <div class="col-12">
                         <label class="field-label">Goods name</label>
@@ -655,6 +705,55 @@ setTimeout(airLiveRefresh, 1200);
 setInterval(airLiveRefresh, 5 * 60 * 1000);
 
 // ── AJAX partial reload for filters / pipeline tabs / per-page / pagination ──
+function openEditAirModal(o) {
+    document.getElementById('ea_orderId').value = o.id;
+    document.getElementById('ea_orderNum').textContent = '— ' + o.order_number;
+    document.getElementById('ea_assignedTo').value = o.assigned_to || '';
+    document.getElementById('ea_mark').value = o.customer_reference || '';
+    document.getElementById('ea_goods').value = o.cargo_description || '';
+    document.getElementById('ea_ctns').value = o.ctns > 0 ? o.ctns : '';
+    document.getElementById('ea_gw').value = o.gw > 0 ? o.gw : '';
+    document.getElementById('ea_cw').value = o.cw > 0 ? o.cw : '';
+    document.getElementById('ea_sell').value = o.rate > 0 ? o.rate : '';
+    document.getElementById('ea_cost').value = o.cost_rate > 0 ? o.cost_rate : '';
+    eaCalc();
+    new bootstrap.Modal(document.getElementById('editAirOrderModal')).show();
+}
+function eaCalc() {
+    const cw = parseFloat(document.getElementById('ea_cw').value) || 0;
+    const sell = parseFloat(document.getElementById('ea_sell').value) || 0;
+    const cost = parseFloat(document.getElementById('ea_cost').value) || 0;
+    const bill = cw * sell;
+    document.getElementById('ea_total').value = bill > 0 ? 'PKR ' + bill.toLocaleString(undefined, {maximumFractionDigits: 2}) : '—';
+    const profit = cost > 0 ? bill - cw * cost : null;
+    document.getElementById('ea_hint').textContent = profit === null ? '' : 'Profit: PKR ' + profit.toLocaleString(undefined, {maximumFractionDigits: 0}) + ' (saved automatically)';
+}
+function submitEditAirOrder(e) {
+    e.preventDefault();
+    const id = document.getElementById('ea_orderId').value;
+    const btn = document.getElementById('ea_saveBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+    fetch('{{ url("/orders") }}/' + id, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        body: new FormData(document.getElementById('ea_form'))
+    })
+    .then(r => r.json().catch(() => ({success: false})))
+    .then(res => {
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('editAirOrderModal'))?.hide();
+            ordersAjaxNav(window.location.href);
+        } else { throw new Error(res.message || 'Could not save changes.'); }
+    })
+    .catch(err => {
+        alert(err.message || 'Could not save changes.');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
+    });
+    return false;
+}
+
 function ordersAjaxNav(url) {
     const results = document.getElementById('ordersResults');
     if (!results) { window.location = url; return; }

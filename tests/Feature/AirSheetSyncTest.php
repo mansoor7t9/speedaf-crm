@@ -1228,4 +1228,29 @@ CSV;
         $r->assertSee('name="company_ntn" value="1234567-8"', false)->assertSee('name="show_company_logo" value="1"', false);
         $r->assertDontSee('name="show_ntn_strn"', false)->assertSee('Save Changes', false);
     }
+
+    public function test_air_quick_edit_popup_saves_mark_goods_sales_weight_and_rates(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        Order::ensureNewOrderColumns();
+        $c = Customer::forceCreate(['name' => 'Edit Client', 'mobile' => '0333']);
+        $o = Order::forceCreate(['order_number' => 'PKA2026777', 'shipment_type' => 'air', 'status' => 'pending', 'customer_id' => $c->id, 'branch_id' => 3, 'total_weight_kg' => 10]);
+
+        $page = $this->actingAs($admin)->get(route('orders.index'))->assertOk();
+        $page->assertSee('editAirOrderModal', false)->assertSee('Mark', false);
+
+        $this->actingAs($admin)->putJson(route('orders.update', $o), [
+            'customer_reference' => 'MK-9', 'cargo_description' => 'LED lights', 'assigned_to' => $admin->id,
+            'total_weight_kg' => 42, 'total_pieces' => 5, 'pricing' => ['cw' => 50, 'sell' => 10, 'cost' => 8],
+        ])->assertOk()->assertJson(['success' => true]);
+        $o->refresh();
+        $this->assertSame('MK-9', $o->customer_reference);
+        $this->assertSame('LED lights', $o->cargo_description);
+        $this->assertEquals(42, $o->total_weight_kg);
+        $this->assertEquals(50, $o->total_chargeable_weight);
+        $this->assertEquals(10, $o->rate_per_kg);
+        $this->assertEquals(8, $o->cost_price_per_kg);
+        $this->assertEquals(500, $o->total_amount);
+        $this->actingAs($admin)->get(route('orders.index'))->assertSee('openEditAirModal', false);
+    }
 }

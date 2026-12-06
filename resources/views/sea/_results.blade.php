@@ -220,6 +220,7 @@ $seaEditMeta = [
     'destination_city' => $order->destination_city,
     'eta_date' => $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('Y-m-d') : '',
     'cargo_description' => $order->cargo_description,
+    'customer_reference' => $order->customer_reference,
     'assigned_to' => $order->assigned_to,
     'charge_unit' => $order->charge_unit ?? 'kg',
     'charge_rate' => $order->charge_rate ?? 0,

@@ -416,9 +416,10 @@ class SeaOrderController extends Controller
         $this->authorizeRecord($sea);
         Order::ensureShipperColumns();
         Order::ensureChargeUnitColumn();
+        Order::ensureNewOrderColumns();
 
         $updateData = [];
-        foreach (['cargo_description','origin_city','destination_city','eta_date','assigned_to',
+        foreach (['customer_reference','cargo_description','origin_city','destination_city','eta_date','assigned_to',
                   'shipper_name','shipper_phone','shipper_email','shipper_address',
                   'charge_unit','charge_rate','cost_rate',
                   'total_weight_kg','total_cbm','total_pieces'] as $f) {

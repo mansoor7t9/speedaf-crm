@@ -345,11 +345,12 @@ public function show(Order $order)
     {
         $this->authorizeRecord($order);
         Order::ensureShipperColumns();
+        Order::ensureNewOrderColumns();   // customer_reference ("Mark")
         $request->validate([
             'customer_id' => 'sometimes|exists:customers,id',
             'assigned_to' => 'nullable|exists:users,id',
         ]);
-        $order->update($request->only([
+        $order->update(array_filter($request->only([
             'customer_id','shipment_type','origin_city','destination_city',
             'cargo_description','special_instructions',
             'rate_per_kg','rate_per_cbm',
@@ -357,7 +358,8 @@ public function show(Order $order)
             'customs_charges','handling_charges','delivery_charges',
             'assigned_to','flight_number','inbound_date',
             'shipper_name','shipper_phone','shipper_email','shipper_address',
-        ]));
+            'customer_reference','total_weight_kg','total_pieces',
+        ]), fn ($v, $k) => $v !== null || !in_array($k, ['total_weight_kg', 'total_pieces'], true), ARRAY_FILTER_USE_BOTH));
 
         if ($request->items) {
             foreach ($request->items as $itemId => $data) {
@@ -420,6 +422,9 @@ public function show(Order $order)
             }
         }
 
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true]);
+        }
         return redirect()->route('orders.show', $order)->with('success', 'Order updated!');
     }
 

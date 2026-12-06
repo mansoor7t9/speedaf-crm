@@ -1215,4 +1215,16 @@ CSV;
         $this->actingAs($admin)->get(route('orders.index'))->assertSee('invoice-pdf', false);
         $this->actingAs($admin)->get(route('sea.index'))->assertSee('invoice-pdf', false);
     }
+
+    public function test_invoice_settings_page_has_no_clutter_but_keeps_hidden_values(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        $st = \App\Models\InvoiceSetting::first() ?? \App\Models\InvoiceSetting::create([]);
+        $st->update(['company_ntn' => '1234567-8', 'show_company_logo' => 1, 'show_ntn_strn' => 0]);
+        $r = $this->actingAs($admin)->get(route('invoices.settings'))->assertOk();
+        $r->assertDontSee('Template Settings', false)->assertDontSee('Tax &amp; Registration Details', false)
+          ->assertDontSee('Contact Information (Will appear', false)->assertDontSee('Incorporation Date', false);
+        $r->assertSee('name="company_ntn" value="1234567-8"', false)->assertSee('name="show_company_logo" value="1"', false);
+        $r->assertDontSee('name="show_ntn_strn"', false)->assertSee('Save Changes', false);
+    }
 }

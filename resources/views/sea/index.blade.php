@@ -516,8 +516,12 @@ document.addEventListener('click', e => {
             <label class="field-label">ETA</label>
             <input type="date" name="eta_date" id="es_etaDate" class="form-control">
           </div>
+          <div class="col-md-8">
+            <label class="field-label">Mark</label>
+            <input type="text" name="customer_reference" id="es_mark" class="form-control" placeholder="Customer mark">
+          </div>
           <div class="col-12">
-            <label class="field-label">Cargo Description</label>
+            <label class="field-label">Goods name</label>
             <textarea name="cargo_description" id="es_cargoDescription" class="form-control" rows="2"></textarea>
           </div>
         </div>
@@ -587,6 +591,7 @@ function openEditSeaModal(order) {
     document.getElementById('es_destinationCity').value = order.destination_city || 'Karachi';
     document.getElementById('es_etaDate').value = order.eta_date || '';
     document.getElementById('es_cargoDescription').value = order.cargo_description || '';
+    document.getElementById('es_mark').value = order.customer_reference || '';
     document.getElementById('es_totalWeight').value = order.total_weight_kg > 0 ? order.total_weight_kg : '';
     document.getElementById('es_totalCbm').value = order.total_cbm > 0 ? order.total_cbm : '';
     document.getElementById('es_totalPieces').value = order.total_pieces > 0 ? order.total_pieces : '';

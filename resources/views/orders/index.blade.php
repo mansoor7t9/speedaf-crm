@@ -308,6 +308,10 @@ input[type=number] { -moz-appearance:textfield; }
             <input type="text" name="customer_reference" id="ea_mark" class="form-control" placeholder="Customer mark / waybill no.">
           </div>
           <div class="col-12">
+            <label class="field-label">China Tracking (CN) <span style="font-weight:500;color:#94a3b8;">— one per line</span></label>
+            <textarea name="china_numbers" id="ea_cn" class="form-control" rows="2" style="font-family:ui-monospace,monospace;font-size:.8rem;"></textarea>
+          </div>
+          <div class="col-12">
             <label class="field-label">Speedaf Tracking Number(s) <span style="font-weight:500;color:#94a3b8;">— one per line (several = cartons)</span></label>
             <textarea name="speedaf_numbers" id="ea_speedaf" class="form-control" rows="2" style="font-family:ui-monospace,monospace;font-size:.8rem;"></textarea>
           </div>
@@ -728,6 +732,7 @@ function openEditAirModal(o) {
     document.getElementById('ea_mark').value = o.customer_reference || '';
     document.getElementById('ea_goods').value = o.cargo_description || '';
     document.getElementById('ea_speedaf').value = o.speedaf || '';
+    document.getElementById('ea_cn').value = o.cn || '';
     document.getElementById('ea_ctns').value = o.ctns > 0 ? o.ctns : '';
     document.getElementById('ea_gw').value = o.gw > 0 ? o.gw : '';
     document.getElementById('ea_cw').value = o.cw > 0 ? o.cw : '';

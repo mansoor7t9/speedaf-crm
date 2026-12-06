@@ -397,6 +397,12 @@ public function show(Order $order)
             }
         }
 
+        // Chinese (customer) tracking numbers from the quick-edit popup (one per line)
+        if ($request->has('china_numbers')) {
+            $order->load('items');
+            $order->setChinaTrackings(preg_split('/[\s,;|]+/', (string) $request->input('china_numbers'), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        }
+
         // Speedaf tracking number(s) from the quick-edit popup (one per line; several = cartons)
         if ($request->filled('speedaf_numbers')) {
             $spd = \App\Models\OrderCarton::parseList($request->input('speedaf_numbers'));

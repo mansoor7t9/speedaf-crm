@@ -436,6 +436,12 @@ class SeaOrderController extends Controller
         // user typed.
         if ($updateData) $sea->update($updateData);
 
+        // Chinese (customer) tracking numbers from the quick-edit popup (one per line)
+        if ($request->has('china_numbers')) {
+            $sea->load('items');
+            $sea->setChinaTrackings(preg_split('/[\\s,;|]+/', (string) $request->input('china_numbers'), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        }
+
         // Update items (sent only by the full edit form)
         if ($request->items) {
             // The edit form only carries product name + CN tracking. Update existing rows in

@@ -7,6 +7,47 @@ use Illuminate\Support\Facades\Schema;
 class Order extends Model {
     use SoftDeletes;
 
+    /** Chinese (customer) tracking numbers across all items, de-duplicated, in order. */
+    public function chinaTrackingList(): array
+    {
+        return $this->items->pluck('china_tracking_number')->filter()
+            ->flatMap(fn ($c) => preg_split('/[\s,;|]+/', (string) $c, -1, PREG_SPLIT_NO_EMPTY))
+            ->map(fn ($c) => trim($c))->filter()->unique()->values()->all();
+    }
+
+    /**
+     * Replace the order's Chinese tracking numbers with $list. Numbers that stay keep the item
+     * they were on; removed ones are dropped; brand-new ones go on the first item.
+     */
+    public function setChinaTrackings(array $list): void
+    {
+        $list = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), $list))));
+        $items = $this->items()->orderBy('id')->get();
+        if ($items->isEmpty()) {
+            if ($list) {
+                OrderItem::create(['order_id' => $this->id, 'product_name' => $this->cargo_description ?: 'Shipment',
+                    'china_tracking_number' => implode(', ', $list), 'quantity' => 1, 'weight_kg' => 0, 'status' => 'pending']);
+            }
+            return;
+        }
+        $placed = [];
+        foreach ($items as $it) {
+            $mine = collect(preg_split('/[\s,;|]+/', (string) $it->china_tracking_number, -1, PREG_SPLIT_NO_EMPTY))
+                ->filter(fn ($c) => in_array($c, $list, true))->unique()->values()->all();
+            $placed = array_merge($placed, $mine);
+            $it->china_tracking_number = $mine ? implode(', ', $mine) : null;
+        }
+        $new = array_values(array_diff($list, $placed));
+        if ($new) {
+            $first = $items->first();
+            $first->china_tracking_number = implode(', ', array_filter(array_merge(
+                $first->china_tracking_number ? [$first->china_tracking_number] : [], $new)));
+        }
+        foreach ($items as $it) {
+            if ($it->isDirty()) $it->save();
+        }
+    }
+
     public function cartons() {
         return $this->hasMany(OrderCarton::class, 'order_id');
     }

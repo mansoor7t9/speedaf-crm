@@ -527,6 +527,10 @@ document.addEventListener('click', e => {
             <input type="text" name="customer_reference" id="es_mark" class="form-control" placeholder="Customer mark">
           </div>
           <div class="col-12">
+            <label class="field-label">China Tracking (CN) <span style="font-weight:500;color:#94a3b8;">— one per line</span></label>
+            <textarea name="china_numbers" id="es_cn" class="form-control" rows="2" style="font-family:ui-monospace,monospace;font-size:.8rem;"></textarea>
+          </div>
+          <div class="col-12">
             <label class="field-label">Goods name</label>
             <textarea name="cargo_description" id="es_cargoDescription" class="form-control" rows="2"></textarea>
           </div>
@@ -604,6 +608,7 @@ function openEditSeaModal(order) {
     document.getElementById('es_etaDate').value = order.eta_date || '';
     document.getElementById('es_cargoDescription').value = order.cargo_description || '';
     document.getElementById('es_mark').value = order.customer_reference || '';
+    document.getElementById('es_cn').value = order.cn || '';
     document.getElementById('es_totalWeight').value = order.total_weight_kg > 0 ? order.total_weight_kg : '';
     document.getElementById('es_totalCbm').value = order.total_cbm > 0 ? order.total_cbm : '';
     document.getElementById('es_totalPieces').value = order.total_pieces > 0 ? order.total_pieces : '';

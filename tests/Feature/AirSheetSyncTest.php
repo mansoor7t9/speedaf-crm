@@ -1242,7 +1242,7 @@ CSV;
         $c2 = Customer::forceCreate(['name' => 'Other Client', 'mobile' => '0444']);
         $this->actingAs($admin)->putJson(route('orders.update', $o), [
             'customer_id' => $c2->id, 'customer_reference' => 'MK-9', 'cargo_description' => 'LED lights', 'assigned_to' => $admin->id,
-            'speedaf_numbers' => "SP111\nSP222", 'total_weight_kg' => 42, 'total_pieces' => 5, 'pricing' => ['cw' => 50, 'sell' => 10, 'cost' => 8],
+            'speedaf_numbers' => "SP111\nSP222", 'china_numbers' => "YT100\nYT200", 'total_weight_kg' => 42, 'total_pieces' => 5, 'pricing' => ['cw' => 50, 'sell' => 10, 'cost' => 8],
         ])->assertOk()->assertJson(['success' => true]);
         $o->refresh();
         $this->assertSame($c2->id, (int) $o->customer_id);
@@ -1253,8 +1253,23 @@ CSV;
         $this->assertEquals(10, $o->rate_per_kg);
         $this->assertEquals(8, $o->cost_price_per_kg);
         $this->assertEquals(500, $o->total_amount);
+        $this->assertSame(['YT100', 'YT200'], $o->fresh('items')->chinaTrackingList());
         $this->assertSame('SP111', $o->speedaf_tracking_number);
         $this->assertSame(2, \App\Models\OrderCarton::where('order_id', $o->id)->count());
         $this->actingAs($admin)->get(route('orders.index'))->assertSee('openEditAirModal', false)->assertSee('SP222', false);
+    }
+
+    public function test_sea_quick_edit_changes_china_tracking_and_keeps_item_mapping(): void
+    {
+        $admin = User::where('name', 'Mansoor Ahmed')->first();
+        Order::ensureNewOrderColumns(); Order::ensureChargeUnitColumn(); Order::ensureShipperColumns();
+        $c = Customer::forceCreate(['name' => 'Sea Edit', 'mobile' => '0555']);
+        $o = Order::forceCreate(['order_number' => 'C5000000001', 'shipment_type' => 'sea', 'status' => 'pending', 'sea_status' => 'pending', 'customer_id' => $c->id, 'branch_id' => 3]);
+        $i1 = OrderItem::forceCreate(['order_id' => $o->id, 'product_name' => 'A', 'china_tracking_number' => 'CN1, CN2', 'quantity' => 1, 'weight_kg' => 0]);
+        $i2 = OrderItem::forceCreate(['order_id' => $o->id, 'product_name' => 'B', 'china_tracking_number' => 'CN3', 'quantity' => 1, 'weight_kg' => 0]);
+        $this->actingAs($admin)->putJson(route('sea.update', $o), ['china_numbers' => "CN2\nCN3\nCN9", 'customer_reference' => 'M1'])->assertOk();
+        $this->assertSame('CN2, CN9', $i1->fresh()->china_tracking_number);
+        $this->assertSame('CN3', $i2->fresh()->china_tracking_number);
+        $this->assertSame('M1', $o->fresh()->customer_reference);
     }
 }

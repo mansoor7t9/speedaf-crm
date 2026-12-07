@@ -39,25 +39,43 @@ class InvoiceSetting extends Model {
     }
 
     /** data: URI of the company logo (top-left of the order invoice). */
-    public function logoUri(): ?string {
-        if ($this->logo_data) {
-            return 'data:' . ($this->logo_data_mime ?: 'image/png') . ';base64,' . $this->logo_data;
-        }
-        $f = public_path('letterheads/cple-logo.png');   // bundled CPLE logo until one is uploaded
-        return is_file($f) ? 'data:image/png;base64,' . base64_encode(file_get_contents($f)) : null;
-    }
-
-    /** Logo box in mm, aspect ratio kept: ~75 mm wide, never taller than 26 mm. */
-    public function logoSizeMm(): array {
-        $w = 75.0; $h = 23.0;
+    /** [png bytes, width, height] of the logo with empty white/transparent margins trimmed, so it prints at full size. */
+    protected function trimmedLogo(): ?array {
+        $raw = $this->logo_data ? base64_decode($this->logo_data) : @file_get_contents(public_path('letterheads/cple-logo.png'));
+        if (!$raw) return null;
         try {
-            $raw = $this->logo_data ? base64_decode($this->logo_data) : @file_get_contents(public_path('letterheads/cple-logo.png'));
-            $i = $raw ? @getimagesizefromstring($raw) : false;
-            if ($i && $i[0] > 0 && $i[1] > 0) {
-                $h = $w * $i[1] / $i[0];
-                if ($h > 26) { $w = $w * 26 / $h; $h = 26.0; }
+            $im = @imagecreatefromstring($raw);
+            if ($im) {
+                imagealphablending($im, false); imagesavealpha($im, true);
+                $c = @imagecropauto($im, IMG_CROP_TRANSPARENT);
+                if ($c) { imagedestroy($im); $im = $c; }
+                $c = @imagecropauto($im, IMG_CROP_THRESHOLD, 0.08, 16777215);
+                if ($c) { imagedestroy($im); $im = $c; }
+                $w = imagesx($im); $h = imagesy($im);
+                if ($w > 20 && $h > 10) {
+                    imagealphablending($im, false); imagesavealpha($im, true);
+                    ob_start(); imagepng($im); $png = ob_get_clean(); imagedestroy($im);
+                    return [$png, $w, $h];
+                }
             }
         } catch (\Throwable $e) {}
+        $i = @getimagesizefromstring($raw);
+        return $i ? [$raw, $i[0], $i[1]] : null;
+    }
+
+    public function logoUri(): ?string {
+        $t = $this->trimmedLogo();
+        return $t ? 'data:image/png;base64,' . base64_encode($t[0]) : null;
+    }
+
+    /** Logo box in mm, aspect ratio kept: 75 mm wide, never taller than 30 mm. */
+    public function logoSizeMm(): array {
+        $w = 75.0; $h = 23.0;
+        $t = $this->trimmedLogo();
+        if ($t && $t[1] > 0) {
+            $h = $w * $t[2] / $t[1];
+            if ($h > 30) { $w = $w * 30 / $h; $h = 30.0; }
+        }
         return [round($w, 1), round($h, 1)];
     }
 

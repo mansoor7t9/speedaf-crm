@@ -47,6 +47,20 @@ class InvoiceSetting extends Model {
         return is_file($f) ? 'data:image/png;base64,' . base64_encode(file_get_contents($f)) : null;
     }
 
+    /** Logo box in mm, aspect ratio kept: ~75 mm wide, never taller than 26 mm. */
+    public function logoSizeMm(): array {
+        $w = 75.0; $h = 23.0;
+        try {
+            $raw = $this->logo_data ? base64_decode($this->logo_data) : @file_get_contents(public_path('letterheads/cple-logo.png'));
+            $i = $raw ? @getimagesizefromstring($raw) : false;
+            if ($i && $i[0] > 0 && $i[1] > 0) {
+                $h = $w * $i[1] / $i[0];
+                if ($h > 26) { $w = $w * 26 / $h; $h = 26.0; }
+            }
+        } catch (\Throwable $e) {}
+        return [round($w, 1), round($h, 1)];
+    }
+
     /** Lines printed top-right of the invoice: the typed details, else built from the company fields. */
     public function headerLines(): array {
         $raw = trim((string) $this->header_details);

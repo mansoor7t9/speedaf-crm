@@ -61,8 +61,7 @@ class OrderInvoiceController extends Controller
             'statusLabel' => $isSea ? \App\Http\Controllers\TrackingApiController::seaStatusLabel(\App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order)) : ($order->status_label ?? ucfirst((string) $order->status)),
             'paid' => (bool) $order->payment_received,
             'invNo' => 'INV-' . ($order->sheet_job_no ?: $order->order_number),
-            'lh' => $s->letterheadUri(),
-            'mTop' => (int) ($s->letterhead_margin_top ?: 42), 'mBot' => (int) ($s->letterhead_margin_bottom ?: 22), 'mX' => (int) ($s->letterhead_margin_x ?: 14),
+            'logo' => $s->logoUri(), 'headerLines' => $s->headerLines(),
         ];
 
         // dompdf needs a writable folder to register the bundled Comfortaa font.

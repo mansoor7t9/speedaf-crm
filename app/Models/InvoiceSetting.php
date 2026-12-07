@@ -43,7 +43,8 @@ class InvoiceSetting extends Model {
         if ($this->logo_data) {
             return 'data:' . ($this->logo_data_mime ?: 'image/png') . ';base64,' . $this->logo_data;
         }
-        return null;
+        $f = public_path('letterheads/cple-logo.png');   // bundled CPLE logo until one is uploaded
+        return is_file($f) ? 'data:image/png;base64,' . base64_encode(file_get_contents($f)) : null;
     }
 
     /** Lines printed top-right of the invoice: the typed details, else built from the company fields. */
@@ -51,6 +52,9 @@ class InvoiceSetting extends Model {
         $raw = trim((string) $this->header_details);
         if ($raw === '') {
             $raw = implode("\n", array_filter([$this->company_name, $this->company_address, $this->company_phone, $this->company_email, $this->company_website]));
+        }
+        if ($raw === '') {
+            $raw = "Kaixuan Supply Chain Pvt. LTD\nOffice: 1st Floor JMS Tower Railway Road Multan\nMail : info@kaixuansupplychain.com\nContact No : +92 312 8619011\nWebsite : cple.pk";
         }
         return array_values(array_filter(array_map('trim', preg_split('/\R/', $raw))));
     }

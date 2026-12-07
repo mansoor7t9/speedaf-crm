@@ -35,15 +35,15 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 .head { width:100%; border-collapse:collapse; }
 .head td { border:0; padding:0; vertical-align:top; }
 .hline { border-top:3px solid #F26B21; margin:8px 0 12px; }
-.hd-l { font-size:8.6px; line-height:1.55; color:#475569; }
-.hd-first { font-size:12px; font-weight:bold; color:#F26B21; margin-bottom:2px; }
+.hd-l { font-size:9.6px; line-height:1.6; color:#111827; }
+.hd-first { font-size:14.5px; font-weight:bold; color:#111827; margin-bottom:3px; }
 .thanks { margin-top:16px; text-align:center; font-style:normal; color:#fb923c; font-size:9px; border-bottom:1px solid #F26B21; padding-bottom:10px; }
 </style>
 </head>
 <body>
 <table class="head">
   <tr>
-    <td style="width:50%;">@if($logo)<img src="{{ $logo }}" style="max-height:17mm; max-width:60mm;">@endif</td>
+    <td style="width:50%;">@if($logo)<img src="{{ $logo }}" style="width:75mm; max-height:26mm;">@endif</td>
     <td style="width:50%;text-align:right;" class="hd-l">
       @foreach($headerLines as $i => $hl)@if($i === 0)<div class="hd-first">{{ $hl }}</div>@else<div>{{ $hl }}</div>@endif @endforeach
     </td>

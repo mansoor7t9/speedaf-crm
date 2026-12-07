@@ -43,7 +43,7 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 <body>
 <table class="head">
   <tr>
-    <td style="width:50%;">@if($logo)<img src="{{ $logo }}" style="width:75mm; max-height:26mm;">@endif</td>
+    <td style="width:50%;">@if($logo)<img src="{{ $logo }}" style="width:{{ $logoW }}mm; height:{{ $logoH }}mm;">@endif</td>
     <td style="width:50%;text-align:right;" class="hd-l">
       @foreach($headerLines as $i => $hl)@if($i === 0)<div class="hd-first">{{ $hl }}</div>@else<div>{{ $hl }}</div>@endif @endforeach
     </td>

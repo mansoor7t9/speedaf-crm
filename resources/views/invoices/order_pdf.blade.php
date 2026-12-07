@@ -16,10 +16,9 @@
 <style>
 @font-face { font-family:'Comfortaa'; font-weight:normal; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Regular.ttf') }}') format('truetype'); }
 @font-face { font-family:'Comfortaa'; font-weight:bold; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Bold.ttf') }}') format('truetype'); }
-@page { size: A4 portrait; margin: {{ $mTop }}mm {{ $mX }}mm {{ $mBot }}mm {{ $mX }}mm; }
+@page { size: A4 portrait; margin: 12mm 14mm 16mm 14mm; }
 body, div, table, td, th, img, p { margin:0; padding:0; }
 body { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:9px; color:#431407; }
-.bg { position: fixed; top: -{{ $mTop }}mm; left: -{{ $mX }}mm; width: 210mm; height: 297mm; z-index: -2; }
 table.g { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; }
 table.g td, table.g th { border:1px solid #f8d0ad; padding:6px 7px; vertical-align:middle; }
 table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:center; font-size:9.5px; border-color:#F26B21; }
@@ -33,11 +32,24 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 .note { background:#fff3e8; color:#9a3412; font-style:normal; text-align:center; font-size:8.4px; }
 .mono { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:8.4px; }
 .empty td { height:17px; background:#fffaf5; }
+.head { width:100%; border-collapse:collapse; }
+.head td { border:0; padding:0; vertical-align:top; }
+.hline { border-top:3px solid #F26B21; margin:8px 0 12px; }
+.hd-l { font-size:8.6px; line-height:1.55; color:#475569; }
+.hd-first { font-size:12px; font-weight:bold; color:#F26B21; margin-bottom:2px; }
 .thanks { margin-top:16px; text-align:center; font-style:normal; color:#fb923c; font-size:9px; border-bottom:1px solid #F26B21; padding-bottom:10px; }
 </style>
 </head>
 <body>
-@if($lh)<img class="bg" src="{{ $lh }}">@endif
+<table class="head">
+  <tr>
+    <td style="width:50%;">@if($logo)<img src="{{ $logo }}" style="max-height:17mm; max-width:60mm;">@endif</td>
+    <td style="width:50%;text-align:right;" class="hd-l">
+      @foreach($headerLines as $i => $hl)@if($i === 0)<div class="hd-first">{{ $hl }}</div>@else<div>{{ $hl }}</div>@endif @endforeach
+    </td>
+  </tr>
+</table>
+<div class="hline"></div>
 
 <table class="g" style="margin-top:0;">
   <tr><td class="title" colspan="5" style="border-color:#F26B21;">{{ $isSea ? 'SEA' : 'AIR' }} FREIGHT INVOICE</td></tr>

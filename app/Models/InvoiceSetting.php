@@ -13,7 +13,7 @@ class InvoiceSetting extends Model {
         'default_terms','default_notes','default_due_days','primary_color','secondary_color','accent_color',
         'tax_enabled','tax_label','tax_percentage','currency','currency_symbol','invoice_footer',
         'letterhead_enabled','letterhead_path','letterhead_data','letterhead_data_mime','letterhead_margin_top','letterhead_margin_bottom','letterhead_margin_x',
-        'logo_data','logo_data_mime','payment_notice',
+        'logo_data','logo_data_mime','payment_notice','header_details',
         // Business details (new)
         'state_province','postal_code','business_type','incorporation_number','incorporation_date','fbr_registered',
         'contact_person','contact_phone','contact_email',
@@ -36,6 +36,23 @@ class InvoiceSetting extends Model {
             $this->payment_notice = $this->payment_notice ?: 'Please share transaction proof / screenshot and address details on WhatsApp for immediate parcel dispatch from Karachi Warehouse.';
             $this->save();
         }
+    }
+
+    /** data: URI of the company logo (top-left of the order invoice). */
+    public function logoUri(): ?string {
+        if ($this->logo_data) {
+            return 'data:' . ($this->logo_data_mime ?: 'image/png') . ';base64,' . $this->logo_data;
+        }
+        return null;
+    }
+
+    /** Lines printed top-right of the invoice: the typed details, else built from the company fields. */
+    public function headerLines(): array {
+        $raw = trim((string) $this->header_details);
+        if ($raw === '') {
+            $raw = implode("\n", array_filter([$this->company_name, $this->company_address, $this->company_phone, $this->company_email, $this->company_website]));
+        }
+        return array_values(array_filter(array_map('trim', preg_split('/\R/', $raw))));
     }
 
     /** data: URI of the letter pad — the uploaded one, else the bundled CPLE pad. */
@@ -65,6 +82,11 @@ class InvoiceSetting extends Model {
             if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'payment_notice')) {
                 Schema::table('invoice_settings', function ($table) {
                     $table->text('payment_notice')->nullable();
+                });
+            }
+            if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'header_details')) {
+                Schema::table('invoice_settings', function ($table) {
+                    $table->text('header_details')->nullable();
                 });
             }
             if (!\App\Support\SchemaGuard::hasColumn('invoice_settings', 'letterhead_path')) {

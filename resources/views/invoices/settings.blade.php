@@ -60,7 +60,7 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
 
 <div class="mb-3">
     <h1 class="page-title mb-0">Invoice Settings</h1>
-    <p class="page-subtitle mb-0">Numbering, letter pad, bank account and notes — used on all invoices and on the Air / Sea order invoice PDF</p>
+    <p class="page-subtitle mb-0">Numbering, invoice header, bank account and notes — used on all invoices and on the Air / Sea order invoice PDF</p>
 </div>
 
 <form method="POST" action="{{ route('invoices.settings.update') }}" enctype="multipart/form-data" id="settingsForm">
@@ -99,90 +99,43 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
             </div>
         </div>
     </div>
-    <div class="sc">
-        <div class="sc-head"><div class="sc-ico"><i class="bi bi-file-earmark-image"></i></div><div><div class="sc-title">Letter Pad</div><div class="sc-sub">Your company details are printed from the letter pad — upload it once</div></div></div>
+        <div class="sc">
+        <div class="sc-head"><div class="sc-ico"><i class="bi bi-layout-text-window-reverse"></i></div><div><div class="sc-title">Invoice Header</div><div class="sc-sub">Logo on the top left, your details on the top right — an orange line is drawn under it automatically</div></div></div>
         <div class="sc-body">
-            <div class="lh-card">
-                <div class="lh-card-head">
-                    <div class="d-flex gap-3">
-                        <div class="lh-icon-badge"><i class="bi bi-file-earmark-image"></i></div>
-                        <div>
-                            <div class="stg-section-title" style="font-size:.92rem;margin-bottom:2px;">Letterhead Template (Letter Pad)</div>
-                            <div style="font-size:.72rem;color:#94a3b8;">Print invoices directly onto your pre-printed letter pad</div>
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="stg-label">Company Logo (top left)</label>
+                    <div style="border:1px dashed #fdba74;border-radius:10px;padding:16px;text-align:center;background:#fffaf5;">
+                        @if($s->logo_data)
+                        <img id="logoPrev" src="data:{{ $s->logo_data_mime ?: 'image/png' }};base64,{{ $s->logo_data }}" style="max-height:64px;max-width:100%;margin-bottom:10px;">
+                        @else
+                        <img id="logoPrev" src="" style="max-height:64px;max-width:100%;margin-bottom:10px;display:none;">
+                        <div id="logoEmpty" style="height:56px;display:flex;align-items:center;justify-content:center;color:#cbd5e1;"><i class="bi bi-image" style="font-size:1.8rem;"></i></div>
+                        @endif
+                        <div class="d-flex gap-2 justify-content-center">
+                            <label class="btn btn-sm" style="background:#ffead9;color:#c2410c;border-radius:8px;font-size:.74rem;font-weight:700;cursor:pointer;">{{ $s->logo_data ? 'Change Logo' : 'Upload Logo' }}<input type="file" name="logo" id="logoFile" accept="image/*" hidden></label>
+                            @if($s->logo_data)<button type="submit" name="remove_logo" value="1" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border-radius:8px;font-size:.74rem;font-weight:700;">Remove</button>@endif
                         </div>
+                        <div style="font-size:.64rem;color:#94a3b8;margin-top:6px;">PNG / JPG, wide logo works best</div>
                     </div>
-                    <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="letterhead_enabled" value="1" {{ $s->letterhead_enabled?'checked':'' }} style="width:42px;height:22px;"></div>
                 </div>
-
-                <div style="padding:16px 20px 20px 20px;">
-                    <div class="alert alert-info py-2 px-3 mb-3" style="font-size:.72rem;">
-                        Apna A4 letter pad design upload karein — invoice ka content us ke upar print hoga, is design se match karta hua layout. Recommended size: 2480 × 3508 px (A4 @ 300 DPI).
-                    </div>
-
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <label class="stg-label" style="letter-spacing:.03em;text-transform:uppercase;font-size:.68rem;">Upload Letterhead Image</label>
-                            <label class="lh-dropzone" id="lhDropzone" for="lhFileInput">
-                                <div class="lh-upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
-                                <div style="font-size:.8rem;font-weight:700;color:#0f172a;">Drag &amp; drop your letter pad here</div>
-                                <div style="font-size:.7rem;color:#94a3b8;margin:2px 0 12px;">or click to browse — PNG or JPG, up to 5MB</div>
-                                <span class="btn btn-sm" style="background:#ff8300;color:#fff;border-radius:7px;font-size:.74rem;font-weight:700;padding:7px 16px;">Choose File</span>
-                                <input type="file" id="lhFileInput" name="letterhead" accept="image/png,image/jpeg" hidden onchange="lhFileChosen(this)">
-                            </label>
-                            <div class="lh-file-row" id="lhFileRow" style="{{ $s->letterhead_path ? '' : 'display:none;' }}">
-                                <div class="d-flex align-items-center gap-2" style="min-width:0;">
-                                    <i class="bi bi-check-circle-fill" style="color:#0a7a4f;"></i>
-                                    <div style="min-width:0;">
-                                        <div class="lh-file-name text-truncate" id="lhFileName">{{ $s->letterhead_path ? basename($s->letterhead_path) : '' }}</div>
-                                        <div class="lh-file-meta" id="lhFileMeta">Current letterhead</div>
-                                    </div>
-                                </div>
-                                <label style="font-size:.7rem;font-weight:700;color:#dc2626;cursor:pointer;white-space:nowrap;">
-                                    <input type="checkbox" name="remove_letterhead" value="1" style="margin-right:4px;" onchange="lhRemoveToggled(this)"> Remove
-                                </label>
-                            </div>
-                            @if($s->letterhead_data)
-                            <div style="margin-top:10px;"><img src="data:{{ $s->letterhead_data_mime ?: 'image/png' }};base64,{{ $s->letterhead_data }}" style="max-height:90px;border:1px solid #e2e8f0;border-radius:6px;padding:3px;background:#fff;"></div>
-                            @elseif($s->letterhead_path)
-                            <div style="margin-top:10px;"><img src="{{ asset('storage/'.$s->letterhead_path) }}" style="max-height:90px;border:1px solid #e2e8f0;border-radius:6px;padding:3px;background:#fff;"></div>
-                            @endif
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="stg-label" style="letter-spacing:.03em;text-transform:uppercase;font-size:.68rem;">Content Margins (mm)</label>
-                            <div class="d-flex gap-3">
-                                <div style="flex:0 0 130px;">
-                                    <div class="lh-margin-diagram" id="lhDiagram">
-                                        <div class="lh-margin-band" id="lhBandTop" style="top:0;left:0;right:0;"></div>
-                                        <div class="lh-margin-band" id="lhBandBottom" style="bottom:0;left:0;right:0;"></div>
-                                        <div class="lh-margin-band" id="lhBandLeft" style="top:0;bottom:0;left:0;"></div>
-                                        <div class="lh-margin-band" id="lhBandRight" style="top:0;bottom:0;right:0;"></div>
-                                        <div class="lh-margin-content" id="lhContentZone">Content</div>
-                                    </div>
-                                    <div class="lh-margin-caption">Shaded = letter pad header/footer. Content prints only in the white area.</div>
-                                </div>
-                                <div style="flex:1;">
-                                    <div class="lh-margin-input-group">
-                                        <label>Top Margin</label>
-                                        <div class="lh-margin-input-wrap"><input type="number" name="letterhead_margin_top" id="lhMarginTop" value="{{ $s->letterhead_margin_top ?? 45 }}" oninput="lhUpdateDiagram()"><span>mm</span></div>
-                                    </div>
-                                    <div class="lh-margin-input-group">
-                                        <label>Bottom Margin</label>
-                                        <div class="lh-margin-input-wrap"><input type="number" name="letterhead_margin_bottom" id="lhMarginBottom" value="{{ $s->letterhead_margin_bottom ?? 25 }}" oninput="lhUpdateDiagram()"><span>mm</span></div>
-                                    </div>
-                                    <div class="lh-margin-input-group" style="margin-bottom:0;">
-                                        <label>Left / Right Margin</label>
-                                        <div class="lh-margin-input-wrap"><input type="number" name="letterhead_margin_x" id="lhMarginX" value="{{ $s->letterhead_margin_x ?? 12 }}" oninput="lhUpdateDiagram()"><span>mm</span></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="col-md-7">
+                    <label class="stg-label">Header Details (top right) — one line per row</label>
+                    <textarea name="header_details" id="hdDetails" class="stg-input" rows="6" placeholder="CPLE — China Pakistan Logistics Experts&#10;Office address, City&#10;+92 300 0000000&#10;info@cple.pk&#10;www.cple.pk">{{ $s->header_details }}</textarea>
+                    <div class="sc-sub mt-1">Pehli line bold orange me aati hai (company ka naam).</div>
                 </div>
             </div>
-        </div>
+            <div class="stg-label mt-3">Preview</div>
+            <div style="border:1px solid #eef0f3;border-radius:10px;padding:14px 16px;background:#fff;">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div><img id="logoPrev2" src="{{ $s->logo_data ? 'data:'.($s->logo_data_mime ?: 'image/png').';base64,'.$s->logo_data : '' }}" style="max-height:44px;max-width:180px;{{ $s->logo_data ? '' : 'display:none;' }}"></div>
+                    <div id="hdPrev" style="text-align:right;font-size:.7rem;line-height:1.55;color:#475569;"></div>
+                </div>
+                <div style="border-top:3px solid #F26B21;margin-top:10px;"></div>
+            </div>
         </div>
     </div>
+
     <div class="sc">
         <div class="sc-head"><div class="sc-ico"><i class="bi bi-bank"></i></div><div><div class="sc-title">Bank Account &amp; Payment Notice</div><div class="sc-sub">Shown at the bottom of every invoice</div></div></div>
         <div class="sc-body">
@@ -218,82 +171,21 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
 
 @push('scripts')
 <script>
-function lhUpdateDiagram() {
-    var top = parseFloat(document.getElementById('lhMarginTop').value) || 0;
-    var bottom = parseFloat(document.getElementById('lhMarginBottom').value) || 0;
-    var x = parseFloat(document.getElementById('lhMarginX').value) || 0;
-    var pageW = 210, pageH = 297;
-    var topPct = Math.max(0, Math.min(100, (top / pageH) * 100));
-    var bottomPct = Math.max(0, Math.min(100, (bottom / pageH) * 100));
-    var xPct = Math.max(0, Math.min(50, (x / pageW) * 100));
-
-    var bandTop = document.getElementById('lhBandTop');
-    var bandBottom = document.getElementById('lhBandBottom');
-    var bandLeft = document.getElementById('lhBandLeft');
-    var bandRight = document.getElementById('lhBandRight');
-    var contentZone = document.getElementById('lhContentZone');
-
-    if (bandTop) bandTop.style.height = topPct + '%';
-    if (bandBottom) bandBottom.style.height = bottomPct + '%';
-    if (bandLeft) bandLeft.style.width = xPct + '%';
-    if (bandRight) bandRight.style.width = xPct + '%';
-
-    if (contentZone) {
-        contentZone.style.top = topPct + '%';
-        contentZone.style.bottom = bottomPct + '%';
-        contentZone.style.left = xPct + '%';
-        contentZone.style.right = xPct + '%';
+(function(){
+    const ta = document.getElementById('hdDetails'), out = document.getElementById('hdPrev');
+    function esc(t){ return t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+    function draw(){
+        const lines = ta.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        out.innerHTML = lines.map((l,i) => i === 0 ? '<div style="font-size:.85rem;font-weight:800;color:#F26B21;">'+esc(l)+'</div>' : '<div>'+esc(l)+'</div>').join('');
     }
-}
-
-function lhFileChosen(input) {
-    if (!input.files || !input.files.length) return;
-    var file = input.files[0];
-    var nameEl = document.getElementById('lhFileName');
-    var metaEl = document.getElementById('lhFileMeta');
-    var row = document.getElementById('lhFileRow');
-    if (nameEl) nameEl.textContent = file.name;
-    if (metaEl) metaEl.textContent = (file.size / 1024).toFixed(0) + ' KB — ready to upload';
-    if (row) row.style.display = 'flex';
-}
-
-function lhRemoveToggled(cb) {
-    var row = cb.closest('.lh-file-row');
-    if (cb.checked) {
-        row.style.opacity = '0.5';
-    } else {
-        row.style.opacity = '1';
-    }
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-    lhUpdateDiagram();
-
-    var dropzone = document.getElementById('lhDropzone');
-    var fileInput = document.getElementById('lhFileInput');
-    if (dropzone && fileInput) {
-        ['dragenter', 'dragover'].forEach(function (evt) {
-            dropzone.addEventListener(evt, function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                dropzone.classList.add('dragover');
-            });
-        });
-        ['dragleave', 'drop'].forEach(function (evt) {
-            dropzone.addEventListener(evt, function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                dropzone.classList.remove('dragover');
-            });
-        });
-        dropzone.addEventListener('drop', function (e) {
-            var files = e.dataTransfer.files;
-            if (files && files.length) {
-                fileInput.files = files;
-                lhFileChosen(fileInput);
-            }
-        });
-    }
-});
+    ta.addEventListener('input', draw); draw();
+    const f = document.getElementById('logoFile');
+    f.addEventListener('change', function(){
+        if (!f.files[0]) return;
+        const url = URL.createObjectURL(f.files[0]);
+        ['logoPrev','logoPrev2'].forEach(id => { const el = document.getElementById(id); el.src = url; el.style.display = ''; });
+        const e = document.getElementById('logoEmpty'); if (e) e.style.display = 'none';
+    });
+})();
 </script>
 @endpush

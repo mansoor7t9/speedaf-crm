@@ -47,17 +47,7 @@ $primaryColor = $s->primary_color ?: '#FF6A00';
 $secondaryColor = $s->secondary_color ?: '#0F172A';
 @endphp
 
-<div class="fin-nav">
-    <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-    <a href="{{ route('invoices.index') }}"><i class="bi bi-file-earmark-text"></i> Invoices</a>
-    <a href="#"><i class="bi bi-credit-card"></i> Payments</a>
-    <a href="{{ route('credit-notes.index') }}"><i class="bi bi-receipt-cutoff"></i> Credit Notes</a>
-    <a href="{{ route('invoices.recurring') }}"><i class="bi bi-arrow-repeat"></i> Recurring Invoices</a>
-    <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customers</a>
-    <a href="{{ route('reports.index') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
-    <a href="{{ route('invoices.settings') }}" class="active"><i class="bi bi-gear-fill"></i> Invoice Settings</a>
-</div>
-
+<div style="max-width:980px;margin:0 auto;">
 <div class="mb-3">
     <h1 class="page-title mb-0">Invoice Settings</h1>
     <p class="page-subtitle mb-0">Numbering, invoice header, bank account and notes — used on all invoices and on the Air / Sea order invoice PDF</p>
@@ -166,6 +156,7 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
     <button type="submit" class="btn-save"><i class="bi bi-check2-circle me-1"></i>Save Changes</button>
 </div>
 </form>
+</div>
 
 @endsection
 

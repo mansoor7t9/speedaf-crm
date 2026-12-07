@@ -112,14 +112,14 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
                 <div class="col-md-7">
                     <label class="stg-label">Header Details (top right) — one line per row</label>
                     <textarea name="header_details" id="hdDetails" class="stg-input" rows="6" placeholder="CPLE — China Pakistan Logistics Experts&#10;Office address, City&#10;+92 300 0000000&#10;info@cple.pk&#10;www.cple.pk">{{ $s->header_details }}</textarea>
-                    <div class="sc-sub mt-1">Pehli line bold orange me aati hai (company ka naam).</div>
+                    <div class="sc-sub mt-1">Pehli line bold aur bari aati hai (company ka naam).</div>
                 </div>
             </div>
             <div class="stg-label mt-3">Preview</div>
             <div style="border:1px solid #eef0f3;border-radius:10px;padding:14px 16px;background:#fff;">
                 <div class="d-flex justify-content-between align-items-start">
-                    <div><img id="logoPrev2" src="{{ $s->logo_data ? 'data:'.($s->logo_data_mime ?: 'image/png').';base64,'.$s->logo_data : '' }}" style="max-height:44px;max-width:180px;{{ $s->logo_data ? '' : 'display:none;' }}"></div>
-                    <div id="hdPrev" style="text-align:right;font-size:.7rem;line-height:1.55;color:#475569;"></div>
+                    <div><img id="logoPrev2" src="{{ $s->logo_data ? 'data:'.($s->logo_data_mime ?: 'image/png').';base64,'.$s->logo_data : '' }}" style="width:200px;max-height:70px;{{ $s->logo_data ? '' : 'display:none;' }}"></div>
+                    <div id="hdPrev" style="text-align:right;font-size:.74rem;line-height:1.6;color:#111827;"></div>
                 </div>
                 <div style="border-top:3px solid #F26B21;margin-top:10px;"></div>
             </div>
@@ -167,7 +167,7 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
     function esc(t){ return t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
     function draw(){
         const lines = ta.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-        out.innerHTML = lines.map((l,i) => i === 0 ? '<div style="font-size:.85rem;font-weight:800;color:#F26B21;">'+esc(l)+'</div>' : '<div>'+esc(l)+'</div>').join('');
+        out.innerHTML = lines.map((l,i) => i === 0 ? '<div style="font-size:.95rem;font-weight:800;color:#111827;">'+esc(l)+'</div>' : '<div>'+esc(l)+'</div>').join('');
     }
     ta.addEventListener('input', draw); draw();
     const f = document.getElementById('logoFile');

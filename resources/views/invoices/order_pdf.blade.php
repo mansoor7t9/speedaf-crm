@@ -18,26 +18,26 @@
 @font-face { font-family:'Comfortaa'; font-weight:bold; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Bold.ttf') }}') format('truetype'); }
 @page { size: A4 portrait; margin: 12mm 14mm 16mm 14mm; }
 body, div, table, td, th, img, p { margin:0; padding:0; }
-body { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:9px; color:#431407; }
+body { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:9px; color:#3b1305; }
 table.g { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; }
-table.g td, table.g th { border:1px solid #f8d0ad; padding:6px 7px; vertical-align:middle; }
-table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:center; font-size:9.5px; border-color:#F26B21; }
-.title { background:#F26B21; color:#fff; text-align:center; font-size:13px; letter-spacing:.5px; padding:7px; }
-.lab { background:#fff3e8; color:#c2410c; font-weight:bold; font-size:8.6px; }
-.val { background:#fffaf5; }
+table.g td, table.g th { border:1px solid #fbc9b2; padding:6px 7px; vertical-align:middle; }
+table.g th { background:#F84800; color:#fff; font-weight:normal; text-align:center; font-size:9.5px; border-color:#F84800; }
+.title { background:#F84800; color:#fff; text-align:center; font-size:13px; letter-spacing:.5px; padding:7px; }
+.lab { background:#fff0ea; color:#D93F00; font-weight:bold; font-size:8.6px; }
+.val { background:#fff8f5; }
 .ctr { text-align:center; } .r { text-align:right; } .l { text-align:left; }
 .ok { background:#dcfce7; color:#166534; text-align:center; }
 .due { background:#fee2e2; color:#991b1b; text-align:center; font-weight:bold; }
-.grand { background:#F26B21; color:#fff; font-weight:bold; font-size:11px; text-align:center; }
-.note { background:#fff3e8; color:#9a3412; font-style:normal; text-align:center; font-size:8.4px; }
+.grand { background:#F84800; color:#fff; font-weight:bold; font-size:11px; text-align:center; }
+.note { background:#fff0ea; color:#B33000; font-style:normal; text-align:center; font-size:8.4px; }
 .mono { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:8.4px; }
-.empty td { height:17px; background:#fffaf5; }
+.empty td { height:17px; background:#fff8f5; }
 .head { width:100%; border-collapse:collapse; }
 .head td { border:0; padding:0; vertical-align:top; }
-.hline { border-top:3px solid #F26B21; margin:8px 0 12px; }
+.hline { border-top:3px solid #F84800; margin:8px 0 12px; }
 .hd-l { font-size:9.6px; line-height:1.6; color:#111827; }
 .hd-first { font-size:14.5px; font-weight:bold; color:#111827; margin-bottom:3px; }
-.thanks { margin-top:16px; text-align:center; font-style:normal; color:#fb923c; font-size:9px; border-bottom:1px solid #F26B21; padding-bottom:10px; }
+.thanks { margin-top:16px; text-align:center; font-style:normal; color:#F84800; font-size:9px; border-bottom:1px solid #F84800; padding-bottom:10px; }
 </style>
 </head>
 <body>
@@ -52,7 +52,7 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 <div class="hline"></div>
 
 <table class="g" style="margin-top:0;">
-  <tr><td class="title" colspan="5" style="border-color:#F26B21;">{{ $isSea ? 'SEA' : 'AIR' }} FREIGHT INVOICE</td></tr>
+  <tr><td class="title" colspan="5" style="border-color:#F84800;">{{ $isSea ? 'SEA' : 'AIR' }} FREIGHT INVOICE</td></tr>
   <tr>
     <td class="lab ctr" style="width:20%;">INVOICE DATE:</td><td class="val ctr" style="width:20%;">{{ now()->format('Y-m-d') }}</td>
     <td class="val" style="width:20%;"></td>
@@ -101,7 +101,7 @@ table.g th { background:#F26B21; color:#fff; font-weight:normal; text-align:cent
 <table class="g" style="margin-top:0;">
   <tr>
     <th colspan="2" style="width:50%;">Payment Details</th>
-    <td class="lab r" style="width:30%;background:#ffe9d2;">TOTAL AMOUNT DUE:</td>
+    <td class="lab r" style="width:30%;background:#ffe4d9;">TOTAL AMOUNT DUE:</td>
     <td class="grand" style="width:20%;">Rs {{ $fmt($amount) }}</td>
   </tr>
   <tr>

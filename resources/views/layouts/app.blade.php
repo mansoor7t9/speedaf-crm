@@ -602,7 +602,6 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
         @endif
         <div>
             <div class="top-nav-logo-text">CPLE</div>
-            <div class="top-nav-badge"><span class="dot"></span> via Speedaf</div>
         </div>
     </a>
 

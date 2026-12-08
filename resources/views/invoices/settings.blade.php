@@ -121,7 +121,7 @@ $secondaryColor = $s->secondary_color ?: '#0F172A';
                     <div><img id="logoPrev2" src="{{ $s->logo_data ? 'data:'.($s->logo_data_mime ?: 'image/png').';base64,'.$s->logo_data : '' }}" style="width:200px;max-height:70px;{{ $s->logo_data ? '' : 'display:none;' }}"></div>
                     <div id="hdPrev" style="text-align:right;font-size:.74rem;line-height:1.6;color:#111827;"></div>
                 </div>
-                <div style="border-top:3px solid #E03A00;margin-top:10px;"></div>
+                <div style="border-top:3px solid #F84800;margin-top:10px;"></div>
             </div>
         </div>
     </div>

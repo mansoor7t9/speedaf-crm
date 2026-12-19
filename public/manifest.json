@@ -1,7 +1,7 @@
 {
-    "name": "Speedaf CRM",
-    "short_name": "Speedaf",
-    "description": "Speedaf Logistics Management — track shipments, manage orders, and handle customer service on the go.",
+    "name": "CPLE CRM",
+    "short_name": "CPLE",
+    "description": "CPLE Logistics Management — track shipments, manage orders, and handle customer service on the go.",
     "start_url": "/mobile",
     "scope": "/",
     "display": "standalone",

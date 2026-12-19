@@ -226,7 +226,7 @@ tbody td { padding: 5px 4px; font-size: 7.5px; vertical-align: top; }
 </table>
 @endif
 
-<div class="footer">Speedaf Logistics CRM &nbsp;&middot;&nbsp; Confidential Report &nbsp;&middot;&nbsp; Generated {{ now()->format('d M Y H:i') }}</div>
+<div class="footer">CPLE CRM &nbsp;&middot;&nbsp; Confidential Report &nbsp;&middot;&nbsp; Generated {{ now()->format('d M Y H:i') }}</div>
 
 </body>
 </html>

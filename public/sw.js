@@ -1,4 +1,4 @@
-const CACHE = 'speedaf-v2';
+const CACHE = 'cple-v3';
 const PRE_CACHE = [
     '/mobile',
     '/mobile/track',

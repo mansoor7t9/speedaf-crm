@@ -121,7 +121,7 @@ code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; font-family: m
 @endif
 
 <div class="footer">
-    Speedaf Logistics CRM &nbsp;·&nbsp; {{ now()->format('d M Y') }} &nbsp;·&nbsp; Confidential
+    CPLE CRM &nbsp;·&nbsp; {{ now()->format('d M Y') }} &nbsp;·&nbsp; Confidential
 </div>
 </body>
 </html>

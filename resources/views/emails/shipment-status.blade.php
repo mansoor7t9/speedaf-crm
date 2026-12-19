@@ -13,9 +13,9 @@ $emailLogo = \App\Models\Setting::get('email_logo_path');
 
     <tr><td style="background:linear-gradient(90deg,#ff8300,#ff9d33);padding:22px 28px;">
         @if($emailLogo)
-        <img src="{{ asset('storage/'.$emailLogo) }}" style="max-height:42px;max-width:220px;" alt="{{ $s->company_name ?? 'Speedaf Express' }}">
+        <img src="{{ asset('storage/'.$emailLogo) }}" style="max-height:42px;max-width:220px;" alt="{{ $s->company_name ?? 'CPLE' }}">
         @else
-        <span style="font-size:1.3rem;font-weight:800;color:#fff;">Speedaf <span style="font-weight:400;">Express</span></span>
+        <span style="font-size:1.3rem;font-weight:800;color:#fff;">CPLE</span>
         @endif
     </td></tr>
 
@@ -29,7 +29,7 @@ $emailLogo = \App\Models\Setting::get('email_logo_path');
     </td></tr>
 
     <tr><td style="background:#f8fafc;padding:18px 28px;text-align:center;font-size:.74rem;color:#94a3b8;">
-        {{ $s->company_name ?? 'Speedaf Logistics (Pvt) Ltd.' }} &middot; {{ $s->company_phone ?? '' }} &middot; {{ $s->company_email ?? '' }}
+        {{ $s->company_name ?? 'China Pakistan Logistics Experts' }} &middot; {{ $s->company_phone ?? '' }} &middot; {{ $s->company_email ?? '' }}
     </td></tr>
 
 </table>

@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>@yield('title','Speedaf') — Speedaf CRM</title>
+<title>@yield('title','CPLE') — CPLE CRM</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png">
@@ -224,9 +224,9 @@ window.addEventListener('appinstalled', () => {
 });
 </script>
 <style>
-/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+/* System font everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
-body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
 
 /* ── App feel ───────────────────────────────────────── */
 html { -webkit-text-size-adjust:100%; }
@@ -245,14 +245,18 @@ body.leaving .content { opacity:.35; transition:opacity .15s; }
 .app .topbar { padding-top:14px !important; }
 .app #installBanner { display:none !important; }
 </style>
-</head>
+<style>
+body{font-family:system-ui,sans-serif;background:#f5f7fb}
+.topbar{background:#18243b}.topbar-title{font-weight:750}
+.topbar-inner{gap:12px}.topbar-inner>div:first-of-type{flex:1}
+</style></head>
 <body>
 
 {{-- Top bar --}}
 <div class="topbar">
-    <div class="topbar-inner">
+    <div class="topbar-inner"><img style="background:white;padding:5px;border-radius:7px;width:78px" src="/images/branding/cple-logo.png" alt="CPLE">
         <div>
-            <div class="topbar-title">@yield('topbar-title','Speedaf CRM')</div>
+            <div class="topbar-title">@yield('topbar-title','CPLE CRM')</div>
             <div class="topbar-sub">@yield('topbar-sub', auth()->user()->name ?? '')</div>
         </div>
         {{-- Profile dropdown --}}
@@ -311,7 +315,7 @@ document.addEventListener('click', function(e) {
 <div id="installBanner" style="display:none;background:linear-gradient(90deg,#ff8300,#ff9d33);color:#fff;padding:10px 16px;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:200;">
     <div style="display:flex;align-items:center;gap:10px;">
         <i class="bi bi-download" style="font-size:1.1rem;"></i>
-        <span style="font-size:.82rem;font-weight:600;">Install Speedaf CRM on your phone</span>
+        <span style="font-size:.82rem;font-weight:600;">Install CPLE CRM on your phone</span>
     </div>
     <div style="display:flex;gap:8px;">
         <button onclick="installPWA()" style="background:#fff;color:#ff8300;border:none;border-radius:8px;padding:6px 14px;font-size:.78rem;font-weight:700;">Install</button>
@@ -367,7 +371,7 @@ document.addEventListener('click', function(e) {
 <div id="offlineBar"><i class="bi bi-wifi-off"></i><span>Internet nahi hai. Wapas aane par khud chal jayega.</span></div>
 <script>
 (function () {
-    if (/CPLEApp/i.test(navigator.userAgent)) document.documentElement.classList.add('app');
+    if (/(CPLEApp|SpeedafApp)/i.test(navigator.userAgent)) document.documentElement.classList.add('app');
 
     // thin progress bar + soft fade when moving between screens
     var bar = document.getElementById('navBar');

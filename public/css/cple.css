@@ -1,32 +1,48 @@
-:root{--surface:#fff;--ink:#16243b;--dim:#596b80;--edge:#e1e6ee;--paper:#f5f7fa;--accent:#c84208;--tint:#fff0e6;--rail:0px;--font:Inter,system-ui,sans-serif}
-html.cp-open:not(.in-tab){--rail:224px}
+:root{--surface:#fff;--ink:#16243b;--dim:#596b80;--edge:#e1e6ee;--paper:#f5f7fa;--accent:#c84208;--tint:#fff0e6;--font:Inter,system-ui,sans-serif}
 html.cp-night{--surface:#192539;--ink:#f1f5ff;--dim:#b3c2d6;--edge:#34435a;--paper:#101929;--accent:#ff9b63;--tint:#442e28;--dark:var(--ink);--text:var(--ink);--text-muted:var(--dim);--bg:var(--paper);color-scheme:dark}
 body,#originPane{background:var(--paper);color:var(--ink);font-family:var(--font)}
-#topNav,#cpDash,#cpRail,.history-bar-wrap{font-family:var(--font);color:var(--ink);font-size:13px}
-#topNav,.history-bar-wrap,#cpRail,#cpHits,.cp-box{background:var(--surface);border-color:var(--edge)}
+#topNav,#cpDash,#cpModules,.history-bar-wrap{font-family:var(--font);color:var(--ink);font-size:13px}
+#topNav,.history-bar-wrap,#cpModules,#cpHits,.cp-box{background:var(--surface);border-color:var(--edge)}
 #topNav{padding:0 20px;gap:16px;justify-content:start}
 .cp-logo img{width:100px;display:block;background:white;border-radius:6px}
 .cp-icon,#cpDash .secondary,.cp-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:9px;font-weight:600;text-decoration:none;cursor:pointer}
 .cp-icon{width:38px;padding:0;font-size:17px;flex:none}
-.cp-icon:hover,#cpDash .secondary:hover,#cpRail a:hover,#cpHits a:hover{background:var(--paper);color:var(--accent)}
-.cp-find{position:relative;margin-right:auto;display:flex;align-items:center;background:var(--paper);border:1px solid var(--edge);border-radius:9px;padding:0 12px;gap:9px;width:min(37vw,440px);min-width:0;color:var(--dim);margin-left:40px}
+.cp-icon:hover,#cpDash .secondary:hover,#cpModules a:hover,#cpHits a:hover{background:var(--paper);color:var(--accent)}
+.cp-find{position:relative;margin-right:0;display:flex;align-items:center;background:var(--paper);border:1px solid var(--edge);border-radius:9px;padding:0 12px;gap:9px;width:clamp(158px,16vw,320px);min-width:0;color:var(--dim)}
 .cp-find input{color:var(--ink);background:none;border:0;outline:none;width:100%;height:36px;min-width:0}
 .cp-find:focus-within{border-color:var(--accent)}
 .cp-find kbd{white-space:nowrap;background:var(--surface);color:var(--dim)}
-#cpHits{position:absolute;top:44px;left:0;width:max(100%,230px);max-height:65vh;overflow:auto;padding:10px;border-radius:12px;box-shadow:0 12px 38px #0e213a30}
-#cpRail{position:fixed;left:0;top:56px;width:224px;bottom:0;display:none;overflow:auto;padding:10px 13px 30px;border-right:1px solid var(--edge);scrollbar-width:thin}
-.cp-open #cpRail{display:block}
-#cpRail .nav-flyout{display:block;position:static;min-width:0;background:none;box-shadow:none;border:none;padding:0}
-#cpRail [hidden],#cpDash [hidden]{display:none!important}
-#cpRail button{font-size:10px;text-transform:uppercase;letter-spacing:1.25px;color:var(--dim);width:100%;justify-content:space-between;background:none;padding:15px 12px 7px}
-#cpRail button[aria-expanded=false] i{transform:rotate(-90deg)}
-#cpRail a,#cpHits a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:550;text-decoration:none;color:var(--ink);min-height:38px}
-#cpRail a i,#cpHits i{color:var(--dim);font-size:15px;width:18px}
-#cpRail a[aria-current],#cpHits a:focus{background:var(--tint);color:var(--accent);font-weight:700}
-#cpRail a[aria-current] i{color:inherit}
-#cpShade{display:none}
-.main-content{margin-left:var(--rail);height:calc(100dvh - 96px)}
-.history-bar-wrap,#tabLoading{left:var(--rail)}
+#cpHits{position:absolute;top:44px;right:0;width:max(100%,230px);max-height:65vh;overflow:auto;padding:10px;border-radius:12px;box-shadow:0 12px 38px #0e213a30}
+#cpMenu{display:none}
+#cpModules{flex-wrap:nowrap;justify-content:flex-start;min-width:0;gap:3px}
+#cpModules .nav-pill>:is(button,a){
+    padding:9px 10px;font-size:13px;font-weight:600;color:var(--ink);
+    background:transparent;border-radius:8px;line-height:20px
+}
+#cpModules .nav-pill>:is(button,a):hover,#cpModules .open>button,
+#cpModules .active>:is(button,a){background:var(--tint);color:var(--accent)}
+#cpModules .nav-flyout{
+    top:calc(100% + 8px);background:var(--surface);border-color:var(--edge);
+    padding:6px;max-height:calc(100dvh - 80px);overflow:auto;
+    box-shadow:0 12px 32px #14233920
+}
+#cpModules .nav-flyout a,#cpHits a{
+    display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:8px;
+    font-size:13px;font-weight:550;text-decoration:none;color:var(--ink);min-height:38px
+}
+#cpModules a i,#cpHits i{color:var(--dim);font-size:15px;width:18px}
+#cpModules .nav-flyout a:is(:hover,[aria-current]),#cpHits a:focus{background:var(--tint);color:var(--accent)}
+#cpModules a[aria-current] i{color:inherit}
+#cpDash [hidden]{display:none!important}
+.main-content{margin-left:0;height:calc(100dvh - 96px)}
+@media(max-width:1240px){
+    #topNav{padding:0 12px;gap:10px}
+    #cpModules .nav-pill>:is(button,a){padding:9px 7px;font-size:12px}
+    #topNav .top-nav-right{gap:5px}
+    .cp-logo img{width:80px}
+    .cp-find{width:145px}
+    .cp-find kbd{display:none}
+}
 #originPane :is(.oa-card,.crm-table-wrap,.oa-summary,.card,.modal-content){border-radius:13px!important;border-color:var(--edge)!important;box-shadow:0 2px 5px #13274605}
 #originPane :is(.form-control,.form-select,.btn,.quick-date-btn,.oa-tab){border-radius:8px!important}
 #originPane :is(.form-control,.form-select):focus{border-color:#fc7836;box-shadow:0 0 0 3px #ff70201f}
@@ -71,17 +87,25 @@ body,#originPane{background:var(--paper);color:var(--ink);font-family:var(--font
 .cp-status{background:var(--tint);border-radius:6px;padding:4px 8px;text-transform:capitalize;font-size:12px}
 #cpEmpty{padding:20px;text-align:center}
 @media(max-width:1150px){#cpMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cp-box{padding:15px}}
-@media(max-width:960px){
-html.cp-open:not(.in-tab){--rail:0px}
-.cp-open #cpShade{display:block;position:fixed;inset:56px 0 0;border:0;background:#10192955}
-.cp-find{margin-left:0}
+@media(max-width:1020px){
+    #cpMenu{display:inline-flex;font-size:22px}
+    #cpModules{
+        display:none;position:absolute;top:100%;left:0;right:0;max-height:calc(100dvh - 56px);
+        overflow:auto;padding:10px 14px;border-bottom:1px solid var(--edge);box-shadow:0 12px 20px #17244016
+    }
+    #cpMenu[aria-expanded=true] ~ #cpModules{display:block}
+    #cpModules .nav-pill>:is(button,a){width:100%;padding:12px;font-size:14px}
+    #cpModules .nav-pill>button{justify-content:space-between}
+    #cpModules .nav-flyout{position:static;box-shadow:none;border:none;max-height:none;padding:2px 12px}
+    .cp-find{flex:1}
+    #cpHits{left:0;right:auto}
 }
 @media(max-width:720px){
 #topNav,.top-nav-right{gap:6px}#topNav{padding:0 8px}.cp-logo img{width:65px}
 #cpModes{grid-template-columns:minmax(0,1fr)}
 #cpMetrics,#cpDash{gap:10px}
 .cp-find{flex:1;padding:0 6px;gap:3px}.cp-find kbd{display:none}
-#cpHits{left:-75px}.cp-icon{width:32px;border:0}
+#cpHits{left:-80px}.cp-icon{width:32px;border:0}
 #cpDash .cp-action{font-size:12px;padding:0 9px}
 #cpPresets button{padding:6px;font-size:12px}
 #cpDash .cp-period .cp-line{gap:4px;width:100%}
@@ -94,4 +118,4 @@ html.cp-open:not(.in-tab){--rail:0px}
 .cp-saved button{background:var(--surface);color:var(--ink);border:1px solid var(--edge);padding:5px 9px;border-radius:7px}
 .cp-saved button:hover{background:var(--tint);color:var(--accent)}
 th[draggable=true]{cursor:grab}
-@media(max-width:460px){#topNav,.top-nav-right{gap:3px}.cp-find:focus-within{position:absolute;inset:5px 8px;width:auto;z-index:5}#cpHits{left:0}.cp-find input::placeholder{color:transparent}.cp-find:focus-within input::placeholder{color:var(--dim)}}
+@media(max-width:460px){#topNav,#topNav .top-nav-right{gap:3px}.cp-find:focus-within{position:absolute;inset:5px 8px;width:auto;z-index:5}#cpHits{left:0}.cp-find input::placeholder{color:transparent}.cp-find:focus-within input::placeholder{color:var(--dim)}}

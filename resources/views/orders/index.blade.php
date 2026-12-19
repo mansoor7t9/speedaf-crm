@@ -159,8 +159,10 @@ input[type=number] { -moz-appearance:textfield; }
 .no-total-box .val { font-size:1.3rem; font-weight:800; color:#ff8300; }
 </style>
 
+<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}">
 @include('orders._results')
-@include('orders._sheet_fit')
+<script src="{{ asset('js/air-orders.js') }}"></script>
+
 
 {{-- Inbound Modal --}}
 <div class="modal fade" id="inboundModal" tabindex="-1">
@@ -794,6 +796,7 @@ function ordersAjaxNav(url) {
             const fresh = temp.querySelector('#ordersResults') || temp.firstElementChild;
             if (fresh) {
                 results.replaceWith(fresh);
+                document.dispatchEvent(new Event("air:updated"));
             } else {
                 overlay.remove();
                 results.classList.remove('oa-loading');

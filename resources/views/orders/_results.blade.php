@@ -1,19 +1,40 @@
-<div id="ordersResults">
-
-{{-- Filters --}}
-<div class="card mb-3 p-3 filter-form">
-    <form method="GET" action="{{ route('orders.index') }}" class="filter-grid" id="ordersFilterForm">
-        <div class="filter-field" style="grid-column:span 2;">
-            <label>Search</label>
-            <div class="input-group">
-                <span class="input-group-text border-end-0 bg-white" style="height:34px;"><i class="bi bi-search" style="font-size:.75rem;color:#94a3b8;"></i></span>
-                <input type="text" name="search" class="form-control border-start-0" placeholder="Job #, customer, phone, mark, CN / PK tracking..." value="{{ request('search') }}" style="height:34px;">
-            </div>
+<div id="ordersResults" class="air-work">
+    <header class="air-head">
+        <div class="air-title">
+            <i class="bi bi-airplane-fill"></i>
+            <div><h1>Air orders</h1><span>China <i class="bi bi-arrow-right"></i> Pakistan</span></div>
         </div>
-        <div class="filter-field">
-            <label>Status</label>
-            <select name="status" class="form-select">
-                <option value="">All Status</option>
+        <div class="air-stats" aria-label="Filtered orders">
+            <div><span>Orders</span><strong>{{ number_format($totals['count']) }}</strong></div>
+            <div><span>Total weight</span><strong>{{ number_format($totals['weight'],2) }} <small>kg</small></strong></div>
+            <div><span>Order value</span><strong><small>PKR</small> {{ number_format($totals['amount']) }}</strong></div>
+        </div>
+        <div class="air-actions">
+                <div class="dropdown">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" >
+                        <i class="bi bi-download me-1"></i>Export
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('export.air.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
+                        <li><a class="dropdown-item" href="{{ route('export.air.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
+                    </ul>
+                </div>
+            <button type="button" onclick="openNewOrderModal()" class="btn air-create"><i class="bi bi-plus-lg"></i> New order</button>
+        </div>
+    </header>
+    @php
+        $airFilters = request()->only(['search','date_from','date_to','employee_id','per_page','sort','status']);
+        $airExpanded = request()->filled('date_from') || request()->filled('date_to') || request()->filled('employee_id');
+    @endphp
+    <form method="GET" action="{{ route('orders.index') }}" class="filter-grid air-filter" id="ordersFilterForm">
+        <input type="hidden" name="per_page" value="{{ $orders->perPage() }}">
+        <input type="hidden" name="sort" value="{{ request('sort') === 'asc' ? 'asc' : 'desc' }}">
+        <div class="air-find">
+            <i class="bi bi-search"></i>
+            <input type="search" aria-label="Search air orders" name="search" class="form-control" placeholder="Job number, customer, phone, mark or tracking" value="{{ request('search') }}">
+        </div>
+            <select name="status" aria-label="Shipment status" class="form-select">
+                <option value="">All stages</option>
                 @foreach([
                     'pending'=>'Book Parcel',
                     'shipment_inbound'=>'Inbound',
@@ -25,24 +46,23 @@
                     'khi_warehouse'=>'KHI WH',
                     'payment_received'=>'Payment',
                     'departed_for_tcs'=>'Last Mile',
-                    'delivered'=>'Delivered',
+                    'delivered'=>'Delivered','cancelled'=>'Cancelled',
                 ] as $v=>$l)
                 <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
                 @endforeach
             </select>
+        <div class="air-actions">
+            <button class="btn air-more" type="button" aria-controls="airExtra" aria-expanded="{{ $airExpanded ? 'true' : 'false' }}"><i class="bi bi-sliders"></i> Filters</button>
+            <button class="btn air-apply" type="submit">Search</button>
+            <a class="filter-clear-btn" href="{{ route('orders.index') }}" title="Clear all filters" aria-label="Clear all filters"><i class="bi bi-arrow-counterclockwise"></i></a>
         </div>
-        <div class="filter-field">
-            <label>Date From</label>
-            <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
-        </div>
-        <div class="filter-field">
-            <label>Date To</label>
-            <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
-        </div>
+        <div id="airExtra" @if(!$airExpanded) hidden @endif>
+            <div class="filter-field"><label for="airFrom">Booked from</label><input id="airFrom" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}"></div>
+            <div class="filter-field"><label for="airTo">Booked to</label><input id="airTo" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}"></div>
         @if(auth()->user()->canViewAllData())
         <div class="filter-field">
-            <label>Staff</label>
-            <select name="employee_id" class="form-select">
+            <label for="airStaff">Staff</label>
+            <select id="airStaff" name="employee_id" class="form-select">
                 <option value="">All Staff</option>
                 @foreach(\App\Models\User::where('status','active')->whereNotIn('role',['super_admin'])->get() as $emp)
                 <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
@@ -50,45 +70,13 @@
             </select>
         </div>
         @endif
-        <div class="filter-field">
-            <label>Quick</label>
-            <div class="quick-dates">
-        @foreach([
-            ['Today',now()->format('Y-m-d'),now()->format('Y-m-d')],
-            ['Week',now()->startOfWeek()->format('Y-m-d'),now()->format('Y-m-d')],
-            ['Month',now()->startOfMonth()->format('Y-m-d'),now()->format('Y-m-d')],
-        ] as [$lbl,$from,$to])
-        @php $isActive = request('date_from')===$from && request('date_to')===$to; @endphp
-        <a href="{{ route('orders.index') }}?date_from={{ $from }}&date_to={{ $to }}" class="quick-date-btn {{ $isActive?'active':'' }}">{{ $lbl }}</a>
-        @endforeach
-            </div>
-        </div>
-        <div class="filter-field filter-actions">
-            <label>&nbsp;</label>
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-crm" style="height:34px;"><i class="bi bi-search me-1"></i>Search</button>
-                <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary filter-clear-btn" style="height:34px;display:flex;align-items:center;"><i class="bi bi-x"></i></a>
-            </div>
-        </div>
-        <div class="filter-field filter-actions">
-            <label>&nbsp;</label>
-            <div class="d-flex gap-2">
-                <div class="dropdown">
-                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" style="height:34px;">
-                        <i class="bi bi-download me-1"></i>Export
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="{{ route('export.air.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
-                        <li><a class="dropdown-item" href="{{ route('export.air.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
-                    </ul>
-                </div>
-                <button type="button" onclick="openNewOrderModal()" class="btn btn-crm" style="height:34px;white-space:nowrap;display:flex;align-items:center;">
-                    <i class="bi bi-plus me-1"></i>New Order
-                </button>
+            <div class="air-actions">
+                @foreach(['Today'=>today(),'Week'=>today()->startOfWeek(),'Month'=>today()->startOfMonth()] as $label=>$day)
+                    <button class="btn" type="button" data-air-start="{{ $day->toDateString() }}" data-air-end="{{ today()->toDateString() }}">{{ $label }}</button>
+                @endforeach
             </div>
         </div>
     </form>
-</div>
 
 {{-- Unified pipeline + table card --}}
 <div class="oa-card">
@@ -110,45 +98,33 @@
             ['payment_received',    'Payment',    $stats['payment_received']??0],
             ['departed_for_tcs',    'Last Mile',  $stats['departed_for_tcs']??0],
             ['delivered',           'Delivered',  $stats['delivered']??0],
+            ['cancelled',           'Cancelled',  $stats['cancelled']??0],
         ];
         $activeStatus = request('status');
         @endphp
         @foreach($pipes as [$status,$label,$count])
         @php
             $isActive = $status === null ? !$activeStatus : $activeStatus === $status;
-            $url      = $status ? route('orders.index').'?status='.$status : route('orders.index');
+            $url = route('orders.index', array_merge($airFilters, ['status'=>$status]));
         @endphp
-        <a href="{{ $url }}" class="oa-tab {{ $isActive ? 'active' : '' }}">
+        <a href="{{ $url }}" @if($isActive) aria-current="page" @endif class="oa-tab {{ $isActive ? 'active' : '' }}">
             {{ $label }} <span class="cnt">{{ $count }}</span>
         </a>
         @endforeach
 
-        <div class="oa-summary-compact">
-            <div>
-                <div class="oa-summary-compact-value">{{ $totals['count'] }}</div>
-                <div class="oa-summary-compact-label">Waybills</div>
-            </div>
-            <span class="oa-summary-compact-divider"></span>
-            <div>
-                <div class="oa-summary-compact-value" style="color:var(--primary-dark);">{{ number_format($totals['weight'],2) }} kg</div>
-                <div class="oa-summary-compact-label">Charge Weight</div>
-            </div>
-            <span class="oa-summary-compact-divider"></span>
-            <div>
-                <div class="oa-summary-compact-value" style="color:#10b981;">PKR {{ number_format($totals['amount']) }}</div>
-                <div class="oa-summary-compact-label">Revenue</div>
-            </div>
-        </div>
     </div>
-
-    {{-- Toolbar --}}
     <div class="oa-toolbar">
+        <div class="air-views" role="group" aria-label="Table view">
+            <button type="button" data-air-view="overview" aria-pressed="true"><i class="bi bi-list-ul"></i> Overview</button>
+            <button type="button" data-air-view="sheet" aria-pressed="false"><i class="bi bi-table"></i> Full sheet</button>
+        </div>
+        <span class="air-selection" aria-live="polite"></span>
         @if(auth()->user()->isAdmin())
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Ticked orders delete karo</button>
-        @else<span></span>@endif
+        <button type="button" hidden class="btn btn-sm btn-outline-danger air-remove" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Delete selected</button>
+        @endif
         <div class="oa-perpage">
             Rows per page
-            <select class="oa-perpage-select">
+            <select class="oa-perpage-select" aria-label="Rows per page">
                 @foreach([10,20,25,50,100] as $pp)
                 <option value="{{ $pp }}" {{ (int)request('per_page',20)===$pp?'selected':'' }}>{{ $pp }}</option>
                 @endforeach
@@ -184,31 +160,31 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
 @endif
 
 <div class="sheet-wrap">
-<table class="sheet-table">
+<table class="sheet-table" aria-label="Air orders">
     <thead>
         <tr>
-            <th class="sticky-l" style="width:34px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
+            <th class="sticky-l" style="width:34px;"><input type="checkbox" aria-label="Select page" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
             <th class="sticky-l3">Job #</th>
-            <th>Inbound Date</th>
-            <th>Sales</th>
+            <th data-air-detail>Inbound Date</th>
+            <th data-air-detail>Sales</th>
             <th>Customer</th>
-            <th>Mark</th>
+            <th data-air-detail>Mark</th>
             <th>Goods</th>
-            <th>CN (China Tracking)</th>
+            <th data-air-detail>CN (China Tracking)</th>
             <th>PK Tracking</th>
             <th>CTNS</th>
-            <th>G.W (KG)</th>
-            <th>CTN Size (cm)</th>
-            <th>V.W (KG)</th>
+            <th data-air-detail>G.W (KG)</th>
+            <th data-air-detail>CTN Size (cm)</th>
+            <th data-air-detail>V.W (KG)</th>
             <th>C.W (KG)</th>
-            <th class="hl">Rate / Per KG</th>
+            <th data-air-detail class="hl">Rate / Per KG</th>
             <th class="hl">Bill</th>
-            <th class="money">Cost / KG</th>
-            <th class="money">Total Cost</th>
-            <th class="money">Profit</th>
+            <th data-air-detail class="money">Cost / KG</th>
+            <th data-air-detail class="money">Total Cost</th>
+            <th data-air-detail class="money">Profit</th>
             <th class="money">Payment</th>
-            <th>Last Mile</th>
-            <th class="sticky-r" style="padding:9px 6px;"></th>
+            <th data-air-detail>Last Mile</th>
+            <th class="sticky-r" style="padding:9px 6px;">Actions</th>
         </tr>
     </thead>
     <tbody>
@@ -251,18 +227,19 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             data-status="{{ $order->status }}"
             data-ship-type="{{ $order->shipment_type }}"
             data-items='@json($items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
-            <td class="sticky-l"><input type="checkbox" class="order-check" value="{{ $order->id }}"></td>
+            <td class="sticky-l"><input type="checkbox" class="order-check" aria-label="Select order {{ $order->order_number }}" value="{{ $order->id }}"></td>
             <td class="sticky-l3 l">
-                <span title="{{ $statusLabelsShort[$order->status] ?? $order->status_label }}" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:{{ $sColor }};margin-right:4px;vertical-align:middle;"></span><a href="{{ route('orders.show', $order) }}" class="job">{{ $order->sheet_job_no ?: $order->order_number }}</a>
+                <a href="{{ route('orders.show', $order) }}" class="job order-num">{{ $order->sheet_job_no ?: $order->order_number }}</a>
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
+                <div class="air-stage" style="--stage:{{ $sColor }}">{{ $statusLabelsShort[$order->status] ?? $order->status_label }}</div>
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td>{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
-            <td>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
+            <td data-air-detail>{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
+            <td data-air-detail>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
             <td class="l">{{ $order->customer->name ?? '' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif @if(!empty($order->customer->mobile))<div class="sub">{{ $order->customer->mobile }}</div>@endif</td>
-            <td>{{ $order->customer_reference }}</td>
+            <td data-air-detail>{{ $order->customer_reference }}</td>
             <td class="multi">{!! nl2br(e($goods)) !!}</td>
-            <td class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
+            <td data-air-detail class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
             <td style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $spdTracking }}
                 @if(!empty($cartonMix[$order->id]))
                     @php $cm = $cartonMix[$order->id]; @endphp
@@ -273,17 +250,17 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                 @endif
             </td>
             <td>{{ $ctns ?: '' }}</td>
-            <td class="r">{{ $fmt($gw, 2) }}</td>
-            <td>{{ $sizeTxt }}</td>
-            <td class="r">{{ $fmt($vw, 2) }}</td>
+            <td data-air-detail class="r">{{ $fmt($gw, 2) }}</td>
+            <td data-air-detail>{{ $sizeTxt }}</td>
+            <td data-air-detail class="r">{{ $fmt($vw, 2) }}</td>
             <td class="r fw-600">{{ $fmt($cw, 2) }}</td>
-            <td class="r">{{ $fmt($rate) }}</td>
+            <td data-air-detail class="r">{{ $fmt($rate) }}</td>
             <td class="r fw-600">{{ $fmt($bill) }}</td>
-            <td class="r">{{ $fmt($costRate) }}</td>
-            <td class="r">{{ $fmt($totalCost) }}</td>
-            <td class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
+            <td data-air-detail class="r">{{ $fmt($costRate) }}</td>
+            <td data-air-detail class="r">{{ $fmt($totalCost) }}</td>
+            <td data-air-detail class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
             <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
-            <td class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
+            <td data-air-detail class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td class="sticky-r">
                 <div class="row-actions">
                     <a href="{{ route('orders.invoice-pdf', $order) }}" class="icon-btn" style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i></a>
@@ -313,8 +290,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td colspan="22">
                 <div class="crm-table-empty">
                     <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
-                    <div style="color:#94a3b8;font-size:.88rem;">No orders found</div>
-                    <div class="mt-3"><button type="button" onclick="openNewOrderModal()" class="btn btn-crm btn-sm">Create First Order</button></div>
+                    <div style="color:#94a3b8;font-size:.88rem;">No matching air orders</div>
+                    <div class="mt-3"><button type="button" onclick="openNewOrderModal()" class="btn btn-crm btn-sm">New order</button></div>
                 </div>
             </td>
         </tr>
@@ -325,19 +302,19 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
         <tr>
             <td class="sticky-l"></td>
             <td class="sticky-l3" style="text-align:left;">Page total</td>
-            <td colspan="7"></td>
+            <td data-air-detail></td><td data-air-detail></td><td></td><td data-air-detail></td><td></td><td data-air-detail></td><td></td>
             <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
-            <td>{{ number_format($sum['gw'], 2) }}</td>
-            <td></td>
-            <td>{{ number_format($sum['vw'], 2) }}</td>
+            <td data-air-detail>{{ number_format($sum['gw'], 2) }}</td>
+            <td data-air-detail></td>
+            <td data-air-detail>{{ number_format($sum['vw'], 2) }}</td>
             <td>{{ number_format($sum['cw'], 2) }}</td>
-            <td></td>
+            <td data-air-detail></td>
             <td>{{ number_format($sum['bill']) }}</td>
+            <td data-air-detail></td>
+            <td data-air-detail>{{ number_format($sum['cost']) }}</td>
+            <td data-air-detail class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
             <td></td>
-            <td>{{ number_format($sum['cost']) }}</td>
-            <td class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
-            <td></td>
-            <td></td>
+            <td data-air-detail></td>
             <td class="sticky-r"></td>
         </tr>
     </tfoot>

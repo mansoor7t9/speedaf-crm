@@ -54,45 +54,16 @@ class OrderController extends Controller
             });
         }
 
-        if ($f = $request->get('status'))        $query->where('status', $f);
         if ($f = $request->get('shipment_type')) $query->where('shipment_type', $f);
         if ($f = $request->get('date_from'))     $query->whereDate('created_at', '>=', $f);
         if ($f = $request->get('date_to'))       $query->whereDate('created_at', '<=', $f);
         if ($f = $request->get('employee_id'))   $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
-        $sort = $request->get('sort') === 'asc' ? 'asc' : 'desc'; // anything else threw a 500
-        $query->orderBy('created_at', $sort);
-
-        // Stats use same base query (without status filter)
-        $statsBase = (clone $query);
-        if ($request->get('status')) {
-            // Remove status filter for stats
-            $statsBase = Order::where('shipment_type','air')
-                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-                ->when($user->isSales(), fn($q) =>
-                    $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
-                )
-                ->when($request->get('search'), fn($q,$s) =>
-                    $q->where(fn($q2) => $q2->where('order_number','LIKE',"%$s%")
-                        ->orWhereHas('customer', fn($q3) => $q3->where('name','LIKE',"%$s%")))
-                )
-                ->when($request->get('employee_id'), fn($q,$f) =>
-                    $q->where(fn($q2) => $q2->where('assigned_to',$f)->orWhere('created_by',$f))
-                );
-        }
-
-        $stats = [
-            'pending'              => (clone $statsBase)->where('status','pending')->count(),
-            'shipment_inbound'     => (clone $statsBase)->where('status','shipment_inbound')->count(),
-            'clearance_in_process' => (clone $statsBase)->where('status','clearance_in_process')->count(),
-            'delivery_to_airport'  => (clone $statsBase)->where('status','delivery_to_airport')->count(),
-            'flight_departed'      => (clone $statsBase)->where('status','flight_departed')->count(),
-            'flight_arrived'       => (clone $statsBase)->where('status','flight_arrived')->count(),
-            'customs'              => (clone $statsBase)->where('status','customs')->count(),
-            'khi_warehouse'        => (clone $statsBase)->where('status','khi_warehouse')->count(),
-            'payment_received'     => (clone $statsBase)->where('status','payment_received')->count(),
-            'departed_for_tcs'     => (clone $statsBase)->where('status','departed_for_tcs')->count(),
-            'delivered'            => (clone $statsBase)->where('status','delivered')->count(),
-        ];
+        // Each stage shares the same search, date, staff and visibility filters.
+        $stats = (clone $query)->toBase()->selectRaw('status, COUNT(*) as stage_count')
+            ->groupBy('status')->pluck('stage_count', 'status')->all();
+        if ($f = $request->get('status')) $query->where('status', $f);
+        $sort = $request->get('sort') === 'asc' ? 'asc' : 'desc';
+        $query->orderBy('created_at', $sort)->orderBy('id', $sort);
 
         // Grand totals for current filter
         $totals = [

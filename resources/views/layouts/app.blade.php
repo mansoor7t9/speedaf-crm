@@ -577,18 +577,17 @@ body {
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
 body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
 </style>
-<link rel="stylesheet" href="{{ asset('css/cple.css') }}">
+<link rel="stylesheet" href="{{ asset('css/cple.css') }}?v=header2">
 <link rel="icon" href="{{ asset('pwa/icon-192.png') }}">
 </head>
 <body data-cp-user="{{ auth()->id() }}">
 
 {{-- ── TOP NAV ── --}}
-<nav class="top-nav" id="topNav">
+<nav class="top-nav" id="topNav" aria-label="Main navigation">
     @php $u = auth()->user(); @endphp
-    <button id="cpMenu" class="cp-icon" type="button" aria-label="Toggle navigation" aria-controls="cpRail"><i class="bi bi-layout-sidebar"></i></button>
+    <button id="cpMenu" class="cp-icon" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="cpModules"><i class="bi bi-list"></i></button>
     <a class="cp-logo" href="{{ route('dashboard') }}"><img src="{{ asset('images/branding/cple-logo.png') }}" alt="CPLE"></a>
-    <button id="cpShade" type="button" aria-label="Close navigation"></button>
-    <div id="cpRail" class="top-nav-links" aria-label="Workspace">
+    <div id="cpModules" class="top-nav-links" aria-label="Workspace">
         @if($u->isOfficeBoy())
             {{-- OFFICE BOY: Only Expenses --}}
             <div class="nav-pill {{ request()->routeIs('expenses*') ? 'active' : '' }}">
@@ -665,7 +664,7 @@ body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
 
             @if($u->isAdmin())
             <div class="nav-pill">
-                <button type="button">Sales &amp; service</button>
+                <button type="button">Sales &amp; service <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
                     <a href="{{ route('inquiries.index') }}"><i class="bi bi-chat-left-text"></i> Inquiries</a>
                     <a href="{{ route('sea-costing.index') }}"><i class="bi bi-calculator"></i> Sea costing</a>
@@ -721,7 +720,7 @@ body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
     </div>
 </nav>
 <form id="lf" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
-<script src="{{ asset('js/cple.js') }}"></script>
+<script src="{{ asset('js/cple.js') }}?v=header2"></script>
 {{-- ── MAIN ── --}}
 <div class="main-content">
 
@@ -1055,7 +1054,6 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         if (!isAppLink(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
         openUrl(a.href);
-        document.querySelectorAll('.nav-pill.open').forEach(p => p.classList.remove('open'));
     });
     // listen on window (bubble) so the page's own handlers run first and can still cancel
     window.addEventListener('click', e => {

@@ -1,7 +1,7 @@
 (() => {
     const html = document.documentElement, el = id => document.getElementById(id);
-    const rail = el('cpRail'), menu = el('cpMenu'), find = el('cpFind'), results = el('cpHits');
-    const narrow = matchMedia('(max-width: 960px)');
+    const modules = el('cpModules'), menu = el('cpMenu'), find = el('cpFind'), results = el('cpHits');
+    const narrow = matchMedia('(max-width: 1020px)');
     const read = key => { try { return localStorage.getItem('cple.'+key); } catch {} };
     const save = (key,value) => { try { localStorage.setItem('cple.'+key,value); } catch {} };
     function theme(dark) {
@@ -17,32 +17,45 @@
         save('theme',dark?'night':'day');
     };
     window.addEventListener('storage',e => { if(e.key==='cple.theme') theme(e.newValue==='night'); });
-    function show(open) {
-        html.classList.toggle('cp-open',open);
-        menu.setAttribute('aria-expanded',open);
-        rail.inert = !open;
+    const groups = [...modules.querySelectorAll('.nav-pill > button')];
+    function expand(selected) {
+        for (const button of groups) {
+            const open = selected === button;
+            button.setAttribute('aria-expanded', String(open));
+            button.parentElement.classList.toggle('open',open);
+        }
     }
-    const restore = () => show(!narrow.matches && read('rail')!=='closed');
-    restore();
-    narrow.addEventListener('change',restore);
+    function closeNav() {
+        expand(null);
+        menu.setAttribute('aria-expanded','false');
+    }
     menu.onclick = () => {
-        show(!html.classList.contains('cp-open'));
-        if(!narrow.matches) save('rail',rail.inert?'closed':'open');
+        const opened = menu.getAttribute('aria-expanded') === 'true';
+        expand(null);
+        menu.setAttribute('aria-expanded', String(!opened));
     };
-    el('cpShade').onclick = () => show(false);
-    rail.querySelectorAll('.nav-pill > button').forEach(button => {
-        button.setAttribute('aria-expanded',true);
-        button.onclick = () => {
-            const section = button.nextElementSibling;
-            section.hidden = !section.hidden;
-            button.setAttribute('aria-expanded',!section.hidden);
+    groups.forEach(button => {
+        button.onclick = () => expand(button.getAttribute('aria-expanded') === 'true' ? null : button);
+        button.onkeydown = e => {
+            if (e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            expand(button);
+            button.nextElementSibling.querySelector('a')?.focus();
         };
     });
-    const links = [...rail.querySelectorAll('a')];
+    closeNav();
+    narrow.addEventListener('change', closeNav);
+    document.addEventListener('focusin',e=>{
+        if (!modules.contains(e.target) && !menu.contains(e.target)) closeNav();
+        if (!e.target.closest('.cp-find')) results.hidden=true;
+    });
+    window.addEventListener('blur',closeNav);
+    const links = [...modules.querySelectorAll('a')];
     function mark(path) {
         if(path === '/dashboard') path = '/';
         const current = links.filter(a => a.pathname === path || path.startsWith(a.pathname+'/'))
             .sort((a,b)=>b.pathname.length-a.pathname.length)[0];
+        modules.querySelectorAll('.nav-pill').forEach(group => group.classList.toggle('active',!!current && group.contains(current)));
         links.forEach(a => a === current ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
     }
     mark(location.pathname);
@@ -59,15 +72,21 @@
         if(e.key==='ArrowDown') { e.preventDefault(); results.querySelector('a')?.focus(); }
     };
     document.addEventListener('click', e => {
+        if(!e.target.closest('#cpModules,#cpMenu') || e.target.closest('a')) closeNav();
         if(!e.target.closest('.cp-find') || e.target.closest('a')) results.hidden=true;
         if(e.target.closest('a')) {
-            if(narrow.matches) show(false);
             find.value='';
             find.blur();
         }
     });
     document.addEventListener('keydown',e=>{
-        if(e.key==='Escape') { results.hidden=true; find.blur(); if(narrow.matches) show(false); }
+        if(e.key==='Escape') {
+            results.hidden=true;
+            find.blur();
+            const selected = groups.find(b=>b.getAttribute('aria-expanded')==='true');
+            if(selected){ expand(null); selected.focus(); }
+            else if(menu.getAttribute('aria-expanded')==='true'){ closeNav(); menu.focus(); }
+        }
         if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k') {
             e.preventDefault();
             (html.classList.contains('in-tab') ? parent.document.getElementById('cpFind') : find)?.focus();
@@ -88,7 +107,7 @@
     };
     const toggle = document.querySelector('#cpLang');
     const texts = [];
-    for(const a of document.querySelectorAll('#cpRail a,#cpRail button')) {
+    for(const a of document.querySelectorAll('#cpModules a,#cpModules button')) {
         for(const node of a.childNodes) {
             if(node.nodeType===3 && dictionary[node.textContent.trim()]) texts.push([node,node.textContent]);
         }
@@ -97,7 +116,7 @@
         texts.forEach(([node,en]) => node.textContent=zh?' '+dictionary[en.trim()]:en);
         toggle.textContent = zh?'EN':'中';
         document.querySelector('#cpFind').placeholder=zh?'查找模块…':'Find a module…';
-        document.querySelector('#cpRail').lang=zh?'zh':'en';
+        document.querySelector('#cpModules').lang=zh?'zh':'en';
         try { localStorage.setItem('cple.navLang',zh?'zh':'en'); } catch {}
     }
     toggle.onclick = () => set(toggle.textContent==='中');

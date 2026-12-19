@@ -12,16 +12,16 @@ $emailLogo = \App\Models\Setting::get('email_logo_path');
 
     <tr><td style="background:linear-gradient(90deg,#ff8300,#ff9d33);padding:22px 28px;">
         @if($emailLogo)
-        <img src="{{ asset('storage/'.$emailLogo) }}" style="max-height:42px;max-width:220px;" alt="{{ $s->company_name ?? 'Speedaf Express' }}">
+        <img src="{{ asset('storage/'.$emailLogo) }}" style="max-height:42px;max-width:220px;" alt="{{ $s->company_name ?? 'CPLE' }}">
         @else
-        <span style="font-size:1.3rem;font-weight:800;color:#fff;">Speedaf <span style="font-weight:400;">Express</span></span>
+        <span style="font-size:1.3rem;font-weight:800;color:#fff;">CPLE</span>
         @endif
     </td></tr>
 
     <tr><td style="padding:28px;">
         <div style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:4px;">Welcome, {{ $employee->name }}</div>
         <p style="font-size:.92rem;color:#475569;line-height:1.6;margin:0 0 20px;">
-            An account has been created for you on the Speedaf CRM ({{ $employee->employee_code }}).
+            An account has been created for you on the CPLE CRM ({{ $employee->employee_code }}).
             Use the credentials below to sign in — you can change your password after logging in.
         </p>
 
@@ -52,7 +52,7 @@ $emailLogo = \App\Models\Setting::get('email_logo_path');
     </td></tr>
 
     <tr><td style="background:#f8fafc;padding:18px 28px;text-align:center;font-size:.74rem;color:#94a3b8;">
-        {{ $s->company_name ?? 'Speedaf Logistics (Pvt) Ltd.' }} &middot; {{ $s->company_phone ?? '' }} &middot; {{ $s->company_email ?? '' }}
+        {{ $s->company_name ?? 'China Pakistan Logistics Experts' }} &middot; {{ $s->company_phone ?? '' }} &middot; {{ $s->company_email ?? '' }}
     </td></tr>
 
 </table>

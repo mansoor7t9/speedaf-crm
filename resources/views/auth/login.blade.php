@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Speedaf">
+<meta name="apple-mobile-web-app-title" content="CPLE">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json">
-<title>Sign In — Speedaf CRM</title>
+<title>Sign In — CPLE CRM</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
@@ -136,11 +136,18 @@ body {
 }
 </style>
 <style>
-/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+/* System font everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
-body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
 </style>
-</head>
+<style>
+body{font-family:system-ui,sans-serif;background:#fff}
+.brand-panel{background:radial-gradient(ellipse at 5% 110%,#ff6723 0%,#ff6723 13%,transparent 13.2%),repeating-radial-gradient(ellipse at 5% 110%,transparent 0 25px,#ffffff11 26px 27px),#142138}
+.brand-logo{background:white;border-radius:12px;padding:9px;max-height:62px}
+.cp-small{display:none;width:110px;margin-bottom:32px}
+.login-card .btn-login{background:#d94405;color:white;border-radius:10px}
+@media(max-width:920px){.brand-panel{display:none}.cp-small{display:block}.form-panel{width:100%;flex:1}}
+</style></head>
 <body>
 
 <div class="login-wrap">
@@ -148,45 +155,19 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
     {{-- LEFT: brand panel --}}
     <div class="brand-panel">
         <div>
-            @if($branding['logo'] ?? null)
-            <img src="{{ asset('storage/'.$branding['logo']) }}" class="brand-logo" alt="Logo">
-            @else
-            <img src="{{ asset('images/branding/cple-logo.png') }}" class="brand-logo" alt="CPLE Logo">
-            @endif
+            <img src="/images/branding/cple-logo.png" class="brand-logo" alt="CPLE">
         </div>
 
         <div>
-            @php $headline = $branding['headline'] ?? 'Ship China to Pakistan, seamlessly.'; @endphp
-            <div class="brand-headline">
-                @if(str_contains($headline, ' '))
-                    {{ substr($headline, 0, strrpos($headline, ' ')) }} <span>{{ substr($headline, strrpos($headline, ' ')+1) }}</span>
-                @else
-                    <span>{{ $headline }}</span>
-                @endif
-            </div>
-            <div class="brand-sub">{{ $branding['subtext'] ?? 'One CRM for air freight, sea freight, customs clearance and last-mile delivery — built for the CPLE team.' }}</div>
+            <div class="brand-headline">China to Pakistan.<br><span>Every shipment.</span></div>
+            <div class="brand-sub">Manage orders, track cargo and coordinate deliveries with your CPLE team.</div>
         </div>
-
-        <div class="brand-stats">
-            <div>
-                <div class="brand-stat-value">{{ number_format($loginStats['orders_per_month'] ?? 0) }}</div>
-                <div class="brand-stat-label">Orders / mo</div>
-            </div>
-            <div>
-                <div class="brand-stat-value">99.2%</div>
-                <div class="brand-stat-label">On-time rate</div>
-            </div>
-            <div>
-                <div class="brand-stat-value">{{ number_format($loginStats['branches'] ?? 0) }}</div>
-                <div class="brand-stat-label">Branches</div>
-            </div>
-        </div>
+        <div>China Pakistan Logistics Experts</div>
     </div>
-
     {{-- RIGHT: form panel --}}
     <div class="form-panel">
         <div class="login-card">
-            <div class="welcome">Welcome back</div>
+            <img class="cp-small" src="/images/branding/cple-logo.png" alt="CPLE"><div class="welcome">Welcome back</div>
             <div class="welcome-sub">Sign in to your CPLE account to continue.</div>
 
             @if($errors->any())

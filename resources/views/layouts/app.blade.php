@@ -573,32 +573,22 @@ body {
 @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 </style>
 <style>
-/* Comfortaa everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
+/* System font everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
-body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
 </style>
+<link rel="stylesheet" href="{{ asset('css/cple.css') }}">
+<link rel="icon" href="{{ asset('pwa/icon-192.png') }}">
 </head>
-<body>
+<body data-cp-user="{{ auth()->id() }}">
 
 {{-- ── TOP NAV ── --}}
 <nav class="top-nav" id="topNav">
-    @php
-        try { $customLogo = \App\Models\Setting::get('app_logo_path'); } catch (\Throwable $e) { $customLogo = null; }
-        $u = auth()->user();
-    @endphp
-
-    <a href="{{ route('dashboard') }}" class="top-nav-logo">
-        @if($customLogo)
-        <img src="{{ asset('storage/'.$customLogo) }}" style="width:32px;height:32px;object-fit:contain;border-radius:10px;">
-        @else
-        <img src="{{ asset('images/branding/cple-logo.png') }}" style="height:32px;width:auto;max-width:120px;object-fit:contain;" alt="CPLE">
-        @endif
-        <div>
-            <div class="top-nav-logo-text">CPLE</div>
-        </div>
-    </a>
-
-    <div class="top-nav-links">
+    @php $u = auth()->user(); @endphp
+    <button id="cpMenu" class="cp-icon" type="button" aria-label="Toggle navigation" aria-controls="cpRail"><i class="bi bi-layout-sidebar"></i></button>
+    <a class="cp-logo" href="{{ route('dashboard') }}"><img src="{{ asset('images/branding/cple-logo.png') }}" alt="CPLE"></a>
+    <button id="cpShade" type="button" aria-label="Close navigation"></button>
+    <div id="cpRail" class="top-nav-links" aria-label="Workspace">
         @if($u->isOfficeBoy())
             {{-- OFFICE BOY: Only Expenses --}}
             <div class="nav-pill {{ request()->routeIs('expenses*') ? 'active' : '' }}">
@@ -627,25 +617,25 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
         @else
             {{-- HOME ▾ --}}
             <div class="nav-pill {{ request()->routeIs(['dashboard','customers*','emails*','employees*','settings*','branches*']) ? 'active' : '' }}">
-                <button type="button" onclick="toggleNavPill(this)">Home <i class="bi bi-chevron-down"></i></button>
+                <button type="button">Home <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
                     <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-                    <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customer Management</a>
-                    <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> Emails Setup</a>
+                    <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customers</a>
+                    <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> Email settings</a>
                     @if($u->isHQ() || $u->isAdmin())
-                    <a href="{{ route('employees.index') }}"><i class="bi bi-person-badge-fill"></i> Employee Management</a>
-                    <a href="{{ route('settings.index') }}"><i class="bi bi-gear-fill"></i> Site Management</a>
-                    <a href="{{ route('branches.index') }}"><i class="bi bi-diagram-3-fill"></i> Database</a>
+                    <a href="{{ route('employees.index') }}"><i class="bi bi-person-badge-fill"></i> Employees</a>
+                    <a href="{{ route('settings.index') }}"><i class="bi bi-gear-fill"></i> Settings</a>
+                    <a href="{{ route('branches.index') }}"><i class="bi bi-diagram-3-fill"></i> Branches</a>
                     @endif
                 </div>
             </div>
 
             {{-- ORDERS ▾ --}}
             <div class="nav-pill {{ request()->routeIs(['orders*','sea*','sheet-sync*']) && !request()->routeIs('invoice-settings*') ? 'active' : '' }}">
-                <button type="button" onclick="toggleNavPill(this)">Orders <i class="bi bi-chevron-down"></i></button>
+                <button type="button">Orders <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
-                    <a href="{{ route('orders.index') }}"><i class="bi bi-airplane-fill"></i> By Air Orders</a>
-                    <a href="{{ route('sea.index') }}"><i class="bi bi-water"></i> By Sea Orders</a>
+                    <a href="{{ route('orders.index') }}"><i class="bi bi-airplane-fill"></i> Air orders</a>
+                    <a href="{{ route('sea.index') }}"><i class="bi bi-water"></i> Sea orders</a>
                     @if($u->isAdmin())
                     <a href="{{ route('sheet-sync.index') }}"><i class="bi bi-table"></i> Air Sheet Sync</a>
                     @endif
@@ -654,9 +644,9 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
 
             {{-- OPERATIONS ▾ --}}
             <div class="nav-pill {{ request()->routeIs(['operations*','containers*']) ? 'active' : '' }}">
-                <button type="button" onclick="toggleNavPill(this)">Operations <i class="bi bi-chevron-down"></i></button>
+                <button type="button">Operations <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
-                    <a href="{{ route('operations.scanner') }}"><i class="bi bi-upc-scan"></i> Scanner Scan</a>
+                    <a href="{{ route('operations.scanner') }}"><i class="bi bi-upc-scan"></i> Scanner</a>
                     <a href="{{ route('containers.index') }}"><i class="bi bi-box-seam-fill"></i> Containers</a>
                 </div>
             </div>
@@ -664,7 +654,7 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
             @if($u->isAdmin() || $u->isFinance())
             {{-- FINANCE ▾ --}}
             <div class="nav-pill {{ request()->routeIs(['expenses*','invoices*']) ? 'active' : '' }}">
-                <button type="button" onclick="toggleNavPill(this)">Finance <i class="bi bi-chevron-down"></i></button>
+                <button type="button">Finance <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
                     <a href="{{ route('expenses.index') }}"><i class="bi bi-cash-stack"></i> Expenses</a>
                     <a href="{{ route('invoices.index') }}"><i class="bi bi-receipt-cutoff"></i> Invoices</a>
@@ -673,17 +663,36 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
             </div>
             @endif
 
+            @if($u->isAdmin())
+            <div class="nav-pill">
+                <button type="button">Sales &amp; service</button>
+                <div class="nav-flyout">
+                    <a href="{{ route('inquiries.index') }}"><i class="bi bi-chat-left-text"></i> Inquiries</a>
+                    <a href="{{ route('sea-costing.index') }}"><i class="bi bi-calculator"></i> Sea costing</a>
+                    <a href="{{ route('quotations.index') }}"><i class="bi bi-file-text"></i> Quotations</a>
+                    <a href="{{ route('whatsapp.index') }}"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                    <a href="{{ route('reports.index') }}"><i class="bi bi-bar-chart"></i> Reports</a>
+                </div>
+            </div>
+            @endif
             {{-- TRACKING --}}
             <div class="nav-pill {{ request()->routeIs('tracking*') ? 'active' : '' }}">
-                <a href="{{ route('tracking.index') }}">Tracking</a>
+                <a href="{{ route('tracking.index') }}"><i class="bi bi-geo-alt"></i> Tracking</a>
             </div>
         @endif
     </div>
 
+    <div class="cp-find">
+        <i class="bi bi-search"></i><input id="cpFind" type="search" aria-label="Search modules" placeholder="Find a module…" autocomplete="off"><kbd>⌘ K</kbd>
+        <div id="cpHits" hidden></div>
+    </div>
     <div class="top-nav-right">
+        <button class="cp-icon" id="cpLang" type="button" title="Navigation language" aria-label="Navigation language">中</button>
+        <button class="cp-icon" id="cpTheme" type="button" aria-label="Dark mode" title="Dark mode"><i class="bi bi-moon-stars"></i></button>
+        <a class="cp-icon" href="{{ route('notifications.index') }}" aria-label="Notifications" title="Notifications"><i class="bi bi-bell"></i></a>
         {{-- Profile Dropdown --}}
         <div class="dropdown">
-            <button class="dropdown-toggle profile-avatar-btn"
+            <button class="dropdown-toggle profile-avatar-btn" aria-label="Account"
                     data-bs-toggle="dropdown"
                     style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff6a00,#ff8a3d);border:none;padding:0;cursor:pointer;color:#fff;font-weight:800;font-size:.75rem;display:flex;align-items:center;justify-content:center;">
                 {{ strtoupper(substr(auth()->user()->name,0,2)) }}
@@ -712,20 +721,7 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
     </div>
 </nav>
 <form id="lf" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
-<script>
-function toggleNavPill(btn) {
-    const pill = btn.closest('.nav-pill');
-    const wasOpen = pill.classList.contains('open');
-    document.querySelectorAll('.nav-pill.open').forEach(p => p.classList.remove('open'));
-    if (!wasOpen) pill.classList.add('open');
-}
-document.addEventListener('click', function(e) {
-    if (!e.target.closest('.nav-pill')) {
-        document.querySelectorAll('.nav-pill.open').forEach(p => p.classList.remove('open'));
-    }
-});
-</script>
-
+<script src="{{ asset('js/cple.js') }}"></script>
 {{-- ── MAIN ── --}}
 <div class="main-content">
 
@@ -978,6 +974,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         Object.values(panes).forEach(el => { el.style.display = 'none'; });
         pane.style.display = pane === origin ? '' : 'block';
         active = path;
+        window.dispatchEvent(new CustomEvent('cp-route', {detail:path}));
         const t = tabs.find(t => t.path === path);
         try { document.title = pane === origin ? document.title : (pane.contentDocument?.title || t?.title || document.title); } catch (e) {}
         history.replaceState(null, '', (t && t.url) || url);
@@ -1120,5 +1117,6 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
 })();
 </script>
 @stack('scripts')
+<script src="{{ asset('js/cple-tables.js') }}"></script>
 </body>
 </html>

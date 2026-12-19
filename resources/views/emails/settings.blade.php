@@ -65,7 +65,7 @@ $vars = \App\Models\EmailNotificationSetting::$variableDescriptions;
             <div>
                 <div style="font-size:.86rem;font-weight:800;color:#0f172a;">Email Header Logo</div>
                 <div style="font-size:.72rem;color:#94a3b8;">
-                    @if($emailLogo)Shown at the top of every automated email, instead of the "Speedaf Express" text.@else No logo uploaded — emails currently show "Speedaf Express" as plain text at the top.@endif
+                    @if($emailLogo)Shown at the top of every automated email, instead of the "CPLE" text.@else No logo uploaded — emails currently show "CPLE" as plain text at the top.@endif
                 </div>
             </div>
         </div>

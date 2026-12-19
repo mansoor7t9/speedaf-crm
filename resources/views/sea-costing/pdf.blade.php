@@ -19,7 +19,7 @@ td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; font-size: 10px; }
 <body>
 
 <div class="header">
-    <h1>{{ $s->company_name ?? 'Speedaf Logistics (Pvt) Ltd.' }}</h1>
+    <h1>{{ $s->company_name ?? 'China Pakistan Logistics Experts' }}</h1>
     <p>Sea Freight Quotation — {{ $q->query_id }}</p>
 </div>
 

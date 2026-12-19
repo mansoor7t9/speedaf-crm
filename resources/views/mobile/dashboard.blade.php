@@ -1,6 +1,6 @@
 @extends('mobile.layout')
 @section('title','Dashboard')
-@section('topbar-title','Speedaf CRM')
+@section('topbar-title','CPLE CRM')
 @section('topbar-sub', now()->format('d M Y'))
 @section('content')
 

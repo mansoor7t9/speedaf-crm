@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Download Speedaf CRM App</title>
+<title>Download CPLE CRM App</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
@@ -47,8 +47,8 @@ body, body *:not(.bi) { font-family: 'Comfortaa', -apple-system, BlinkMacSystemF
 <body>
 
 <div class="card">
-    <div class="icon"><span>S</span></div>
-    <h1>Speedaf CRM</h1>
+    <img src="/images/branding/cple-logo.png" width="140" alt="CPLE">
+    <h1>CPLE CRM</h1>
     <p class="sub">Install the app on your Android phone to manage orders, track shipments, and handle customer service on the go.</p>
 
     <a href="https://drive.google.com/uc?export=download&id=1MtT0NczrdpakdsH6q35O-jBsihy8ML3w" class="btn-dl">

@@ -8,6 +8,7 @@ use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SettingsController;
@@ -170,6 +171,14 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
     // Admin-only routes
     Route::middleware('admin')->group(function () {
+        Route::prefix('hr')->name('hr.')->group(function () {
+            Route::get('/', [PayrollController::class, 'index'])->name('index');
+            Route::get('/export', [PayrollController::class, 'export'])->name('export');
+            Route::get('/{id}/pdf', [PayrollController::class, 'slip'])->whereNumber('id')->name('slip');
+            Route::get('/{id}', [PayrollController::class, 'show'])->whereNumber('id')->name('show');
+            Route::post('/{id}', [PayrollController::class, 'save'])->whereNumber('id')->name('save');
+        });
+
         // Admin: put an order on ANY status (including back) to correct a wrong one
         Route::post('/orders/bulk-delete', [OrderController::class, 'bulkDestroy'])->name('orders.bulk-delete');
         Route::post('/orders/{order}/force-status', [OrderController::class, 'forceStatus'])->name('orders.force-status');

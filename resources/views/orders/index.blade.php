@@ -132,34 +132,16 @@ input[type=number] { -moz-appearance:textfield; }
 @keyframes oa-pulse { 0%,100% { transform:scale(.65); opacity:.55; } 50% { transform:scale(1); opacity:1; } }
 @keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
 
-/* New Order modal: compact boxes */
-#newOrderModal .form-control,#newOrderModal .form-select{padding:.15rem .45rem;font-size:.74rem;min-height:26px;height:auto;border-radius:5px;}
-#newOrderModal .row.g-2{--bs-gutter-x:.45rem;--bs-gutter-y:.3rem;}
-#newOrderModal .btn-sm{padding:.15rem .5rem;font-size:.72rem;}
-#newOrderModal .input-group-text{padding:.28rem .5rem;}
-#newOrderModal .field-label{font-size:.68rem;margin-bottom:2px;}
-#newOrderModal .no-section-title{margin:10px 0 6px;font-size:.68rem;}
-#newOrderModal .mode-btn{padding:6px 10px;font-size:.78rem;display:flex;align-items:center;justify-content:center;gap:6px;}
-#newOrderModal .mode-btn i{display:inline !important;margin:0 !important;font-size:.95rem !important;}
-#newOrderModal .no-total-box{padding:8px 14px;margin-top:8px;}
-#newOrderModal .no-total-box .val{font-size:1.05rem;}
-#newOrderModal .no-total-box .sub{display:none;}
-#newOrderModal .modal-title{font-size:.95rem;}
-#newOrderModal .btn-crm,#newOrderModal .btn-sm{padding:.3rem .9rem;font-size:.8rem;}
-/* ── New Order modal (matches Figma "New Order — Modal") ── */
-.mode-btn { flex:1; padding:12px 10px; border-radius:6px; border:2px solid #e2e8f0; background:#fff; cursor:pointer; font-weight:700; font-size:.8rem; transition:all .15s; text-align:center; }
-.mode-btn.active-existing { border-color:#ff8300; background:#fff7ed; box-shadow:0 3px 10px rgba(255,131,0,.15); }
-.mode-btn.active-new { border-color:#10b981; background:#f0fdf4; box-shadow:0 3px 10px rgba(16,185,129,.15); }
 .field-label { font-size:.72rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
-.no-section-title { font-size:.72rem; font-weight:800; color:#ff8300; text-transform:uppercase; letter-spacing:.6px; margin:18px 0 12px; }
+.no-section-title { font-size:.72rem; font-weight:800; color:#ff6a00; text-transform:uppercase; letter-spacing:.6px; margin:18px 0 12px; }
 .no-section-title:first-child { margin-top:0; }
 .no-total-box { background:#fff3e8; border-radius:8px; padding:16px 18px; display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
 .no-total-box .lbl { font-size:.82rem; font-weight:700; color:#0f172a; }
 .no-total-box .sub { font-size:.72rem; color:#94a3b8; margin-top:2px; }
-.no-total-box .val { font-size:1.3rem; font-weight:800; color:#ff8300; }
+.no-total-box .val { font-size:1.3rem; font-weight:800; color:#ff6a00; }
 </style>
 
-<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}">
+<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=orange3">
 @include('orders._results')
 <script src="{{ asset('js/air-orders.js') }}"></script>
 
@@ -197,9 +179,9 @@ input[type=number] { -moz-appearance:textfield; }
                         <tfoot style="background:#f0fdf4;border-top:2px solid #bbf7d0;">
                             <tr>
                                 <td class="fw-700" style="padding:10px 12px;">TOTAL</td>
-                                <td class="fw-700" id="inboundTotalWeight" style="padding:10px 12px;color:#ff8300;">0 kg</td>
+                                <td class="fw-700" id="inboundTotalWeight" style="padding:10px 12px;color:#ff6a00;">0 kg</td>
                                 <td></td><td></td>
-                                <td class="fw-700" id="inboundTotalFreight" style="padding:10px 12px;color:#ff8300;">PKR 0</td>
+                                <td class="fw-700" id="inboundTotalFreight" style="padding:10px 12px;color:#ff6a00;">PKR 0</td>
                                 <td class="fw-700" id="inboundTotalProfit" style="padding:10px 12px;color:#10b981;">PKR 0</td>
                                 <td></td><td></td>
                             </tr>
@@ -286,7 +268,7 @@ input[type=number] { -moz-appearance:textfield; }
       <input type="hidden" id="ea_orderId">
       <div class="modal-header border-0 px-4 pt-4 pb-3" style="background:#fff7ed;">
         <div>
-          <h6 class="modal-title fw-800" style="font-size:1.05rem;">Edit Air Order <span id="ea_orderNum" style="color:#ff8300;"></span></h6>
+          <h6 class="modal-title fw-800" style="font-size:1.05rem;">Edit Air Order <span id="ea_orderNum" style="color:#ff6a00;"></span></h6>
           <div style="font-size:.78rem;color:#94a3b8;">Update weight, rates, sales person and goods</div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -341,158 +323,95 @@ input[type=number] { -moz-appearance:textfield; }
   </div>
 </div>
 
-<div class="modal fade" id="newOrderModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:680px;">
-        <div class="modal-content" style="border-radius:8px;border:none;">
-            <div class="modal-header border-0 px-3 pt-3 pb-1">
+<div class="modal fade" id="newOrderModal" tabindex="-1" aria-labelledby="airCreateTitle">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="bi bi-airplane-fill" aria-hidden="true"></i>
                 <div>
-                    <h6 class="modal-title fw-700 mb-0">New Air Order</h6>
-                    <div style="font-size:.75rem;color:#64748b;">Add customer, shipment and billing details to create a waybill.</div>
+                    <h2 id="airCreateTitle">New Air Order</h2>
+                    <div class="air-hint">China to Pakistan · Waybill assigned on creation</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body px-3 py-2" id="newOrderModalErrorsWrap" style="max-height:76vh;overflow-y:auto;">
-                <div class="alert alert-danger d-none" id="newOrderModalErrors"></div>
-
-                <div class="no-section-title">Customer & Assignment</div>
-                <div class="d-flex gap-2 mb-2">
-                    <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" class="mode-btn active-existing">
-                        <i class="bi bi-person-check-fill d-block mb-1" style="font-size:1.1rem;color:#ff8300;"></i>Existing Customer
-                    </button>
-                    <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" class="mode-btn">
-                        <i class="bi bi-person-plus-fill d-block mb-1" style="font-size:1.1rem;color:#10b981;"></i>New Customer
-                    </button>
-                </div>
-
-                <div id="no_existingSection">
-                    <div class="row g-2">
-                        <div class="col-md-6">
-                            <label class="field-label">Customer name *</label>
-                            <div class="input-group">
-                                <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
-                                <input type="text" id="no_customerSearch" class="form-control border-start-0" placeholder="Search or select customer" autocomplete="off" oninput="searchNewOrderCustomers(this.value)">
+            <div class="modal-body" id="newOrderModalErrorsWrap">
+                <div class="air-columns">
+                    <div>
+                        <section>
+                            <h3>Customer</h3>
+                            <div class="air-modes">
+                                <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" aria-pressed="true">Existing customer</button>
+                                <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" aria-pressed="false">New customer</button>
                             </div>
-                            <div id="no_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="field-label">Customer account number</label>
-                            <input type="text" id="no_customerAccount" class="form-control" placeholder="Auto-filled from customer" readonly style="background:#f8fafc;">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="field-label">Sales / assigned staff *</label>
+                            <div id="no_existingSection">
+                                <label for="no_customerSearch">Find customer *</label>
+                                <input type="search" id="no_customerSearch" class="form-control" placeholder="Name, phone, company or account number" autocomplete="off" oninput="searchNewOrderCustomers(this.value)">
+                                <div id="no_customerDropdown" style="display:none"></div>
+                                <div id="no_selectedCard" style="display:none">
+                                    <span id="no_selAvatar"></span>
+                                    <div><b id="no_selName"></b><div id="no_selInfo"></div></div>
+                                    <button type="button" aria-label="Clear customer" onclick="clearNewOrderCustomer()">&times;</button>
+                                </div>
+                                <label for="no_customerAccount">Account number</label>
+                                <input id="no_customerAccount" class="form-control" placeholder="Filled when you select a customer" readonly>
+                            </div>
+                            <div id="no_newSection" style="display:none">
+                                <div class="air-pair">
+                                    <label>Full name *<input id="no_nc_name" class="form-control" maxlength="200" placeholder="Customer name"></label>
+                                    <label>Mobile *<input id="no_nc_mobile" type="tel" class="form-control" maxlength="20" placeholder="03XX XXXXXXX"></label>
+                                    <label>City<input id="no_nc_city" class="form-control" placeholder="Karachi"></label>
+                                    <label>Company<input id="no_nc_company" class="form-control" placeholder="Optional"></label>
+                                </div>
+                            </div>
+                            <label for="no_assignedTo">Assigned staff *</label>
                             <select id="no_assignedTo" class="form-select">
                                 @foreach($employees ?? [] as $emp)
-                                <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>
-                                    {{ $emp->name }}{{ $emp->id === auth()->id() ? ' (Me)' : '' }}
-                                </option>
+                                    <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>{{ $emp->name }}{{ $emp->id === auth()->id() ? ' (Me)' : '' }}</option>
                                 @endforeach
                             </select>
-                        </div>
-                    </div>
-                    <div id="no_selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:8px;padding:12px 16px;margin-top:10px;align-items:center;gap:12px;">
-                        <div id="no_selAvatar" style="width:38px;height:38px;border-radius:8px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;flex-shrink:0;">?</div>
-                        <div style="flex:1;"><div id="no_selName" class="fw-700" style="font-size:.85rem;"></div><div id="no_selInfo" style="font-size:.74rem;color:#94a3b8;"></div></div>
-                        <button type="button" onclick="clearNewOrderCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.2rem;">&times;</button>
-                    </div>
-                </div>
-
-                <div id="no_newSection" style="display:none;">
-                    <div class="row g-2">
-                        <div class="col-md-6">
-                            <label class="field-label">Full Name *</label>
-                            <input type="text" id="no_nc_name" class="form-control" placeholder="Customer full name">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="field-label">Mobile Number *</label>
-                            <input type="text" id="no_nc_mobile" class="form-control" placeholder="03XX-XXXXXXX">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="field-label">City</label>
-                            <input type="text" id="no_nc_city" class="form-control" placeholder="e.g. Karachi">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="field-label">Company Name</label>
-                            <input type="text" id="no_nc_company" class="form-control" placeholder="Optional">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="no-section-title">Shipment Details</div>
-                <div class="row g-2">
-                    <div class="col-md-6">
-                        <label class="field-label">Waybill number</label>
-                        <input type="text" class="form-control" placeholder="Auto-generated" disabled style="background:#f8fafc;">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="field-label">Mark <span style="font-weight:500;color:#94a3b8;">(customer waybill no.)</span></label>
-                        <input type="text" id="no_customerReference" class="form-control" placeholder="Customer mark / waybill no.">
-                    </div>
-                    <div class="col-12">
-                        <label class="field-label">Goods name</label>
-                        <input type="text" id="no_goods" class="form-control" placeholder="e.g. Mobile covers, LED lights" autocomplete="off">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="field-label">Inbound date *</label>
-                        <input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="field-label">Gross weight (kg) *</label>
-                        <input type="number" step="0.01" id="no_grossWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="field-label">Chargeable weight (kg) *</label>
-                        <input type="number" step="0.01" id="no_chargeableWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
-                    </div>
-                </div>
-
-                <div class="no-section-title">Charges</div>
-                <div class="row g-2">
-                    <div class="col-md-4">
-                        <label class="field-label">Sell rate / per kg charge (PKR) *</label>
-                        <input type="number" step="1" id="no_sellRate" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="field-label">Cost rate (PKR / kg)</label>
-                        <input type="number" step="1" id="no_costRate" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="field-label">Additional charges (PKR)</label>
-                        <input type="number" step="1" id="no_additionalCharges" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()">
-                    </div>
-                </div>
-
-                <div class="no-total-box">
-                    <div>
-                        <div class="lbl">Total amount</div>
-                        <div class="sub">Chargeable weight × sell rate + additional charges</div>
-                    </div>
-                    <div class="val" id="no_totalAmount">PKR 0.00</div>
-                </div>
-
-                <div class="form-check mt-2 mb-1">
-                    <input class="form-check-input" type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked>
-                    <label class="form-check-label fw-700" for="no_markInbound" style="font-size:.85rem;">
-                        Mark as Inbound Now <span style="font-weight:500;color:#64748b;">— create directly in Inbound. Leave unchecked to save as Book Parcel.</span>
-                    </label>
-                </div>
-                <div id="no_inboundFields" style="background:#fff7ed;border:1px solid #ffd8ad;border-radius:8px;padding:14px 16px;">
-                    <div class="row g-2">
-                        <div class="col-12">
-                            <label class="field-label">Speedaf tracking number(s) * <span style="font-weight:400;color:#94a3b8;">cartons alag hon to har number nayi line mein</span></label>
-                            <div class="d-flex gap-1">
-                                <textarea id="no_inb_speedaf" rows="1" class="form-control" style="resize:vertical;min-height:26px;" placeholder="Enter channel tracking number&#10;(10 ya 200 cartons ho to sab paste karein)"></textarea>
-                                <button type="button" onclick="autoNewOrderSpd()" class="btn btn-sm btn-primary" style="white-space:nowrap;align-self:flex-start;">Auto</button>
+                        </section>
+                        <section>
+                            <h3>Warehouse receipt</h3>
+                            <label class="air-check"><input type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked> Mark as inbound now</label>
+                            <div id="no_inboundFields">
+                                <label for="no_inb_speedaf">Carrier tracking numbers *</label>
+                                <div class="air-track">
+                                    <textarea id="no_inb_speedaf" rows="2" class="form-control" placeholder="One tracking number per carton" oninput="updateAirCartons()"></textarea>
+                                    <button type="button" onclick="autoNewOrderSpd()" title="Generate a tracking number">Auto</button>
+                                </div>
+                                <div class="air-hint" id="airCartons" aria-live="polite"></div>
                             </div>
-                        </div>
+                            <div id="airBooking" class="air-hint" hidden>Save as booked until the warehouse receives the goods.</div>
+                        </section>
+                    </div>
+                    <div>
+                        <section>
+                            <h3>Shipment details</h3>
+                            <label>Goods<input id="no_goods" class="form-control" placeholder="e.g. LED lights" autocomplete="off"></label>
+                            <div class="air-pair">
+                                <label>Customer mark<input id="no_customerReference" class="form-control" placeholder="Mark or waybill no."></label>
+                                <label><span id="airDateLabel">Inbound date *</span><input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}"></label>
+                                <label>Gross weight (kg) *<input type="number" step="any" id="no_grossWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
+                                <label>Chargeable weight (kg) *<input type="number" step="any" id="no_chargeableWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
+                            </div>
+                        </section>
+                        <section>
+                            <h3>Charges <small>PKR</small></h3>
+                            <div class="air-pair">
+                                <label>Sell rate / kg *<input type="number" step="any" id="no_sellRate" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
+                                <label>Cost rate / kg<input type="number" step="any" id="no_costRate" class="form-control" placeholder="0.00"></label>
+                            </div>
+                            <label>Additional charges<input type="number" step="any" id="no_additionalCharges" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
+                            <div class="air-equation" id="airEquation"></div>
+                        </section>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex justify-content-between align-items-center">
-                <div style="font-size:.72rem;color:#94a3b8;">* Required fields</div>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-crm" id="no_submitBtn" onclick="submitNewOrder()"><i class="bi bi-check-circle-fill me-2"></i>Create Order</button>
-                </div>
+            <div class="modal-footer">
+                <div class="alert alert-danger d-none" role="alert" id="newOrderModalErrors"></div>
+                <div class="air-total">Customer total<strong id="no_totalAmount" aria-live="polite">PKR 0.00</strong></div>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-crm" id="no_submitBtn" onclick="submitNewOrder()">Create Order</button>
             </div>
         </div>
     </div>
@@ -517,12 +436,16 @@ let noMode = 'existing';
 
 function openNewOrderModal() {
     resetNewOrderForm();
-    new bootstrap.Modal(document.getElementById('newOrderModal')).show();
+    const modal = document.getElementById('newOrderModal');
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+    document.getElementById('newOrderModalErrorsWrap').scrollTop = 0;
 }
 
 function resetNewOrderForm() {
     document.getElementById('newOrderModalErrors').classList.add('d-none');
     document.getElementById('newOrderModalErrors').innerHTML = '';
+    const staff = document.getElementById('no_assignedTo');
+    staff.selectedIndex = Math.max(0, Array.from(staff.options).findIndex(opt=>opt.defaultSelected));
     setNewOrderMode('existing');
     clearNewOrderCustomer();
     document.getElementById('no_nc_name').value = '';
@@ -550,26 +473,34 @@ function setNewOrderMode(mode) {
     noMode = mode;
     document.getElementById('no_existingSection').style.display = mode === 'existing' ? 'block' : 'none';
     document.getElementById('no_newSection').style.display      = mode === 'new'      ? 'block' : 'none';
-    document.getElementById('no_btn_existing').classList.toggle('active-existing', mode === 'existing');
-    document.getElementById('no_btn_new').classList.toggle('active-new', mode === 'new');
+    document.getElementById('no_btn_existing').setAttribute('aria-pressed', String(mode==='existing'));
+    document.getElementById('no_btn_new').setAttribute('aria-pressed', String(mode==='new'));
     if (mode === 'new') clearNewOrderCustomer();
 }
 
 function searchNewOrderCustomers(q) {
+    const search = document.getElementById('no_customerSearch');
+    search.dataset.customerId = '';
+    document.getElementById('no_customerAccount').value = '';
+    document.getElementById('no_selectedCard').style.display = 'none';
     const dd = document.getElementById('no_customerDropdown');
-    if (!q.trim()) { dd.style.display = 'none'; return; }
-    const filtered = noCustomers.filter(c =>
-        c.name.toLowerCase().includes(q.toLowerCase()) ||
-        (c.mobile && c.mobile.includes(q)) ||
-        (c.company && c.company.toLowerCase().includes(q.toLowerCase()))
-    );
-    if (!filtered.length) { dd.style.display = 'none'; return; }
-    dd.innerHTML = filtered.slice(0, 30).map(c =>
-        '<div onclick="selectNewOrderCustomer(' + c.id + ')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#fff7ed\'" onmouseout="this.style.background=\'#fff\'">' +
-        '<div style="font-weight:700;">' + c.name + '</div>' +
-        '<div style="font-size:.72rem;color:#94a3b8;">' + (c.mobile||'') + (c.company ? ' - ' + c.company : '') + '</div>' +
-        '</div>'
-    ).join('');
+    dd.replaceChildren();
+    const term = q.trim().toLowerCase();
+    if (!term) { dd.style.display='none'; return; }
+    const matches = noCustomers.filter(c => [c.name,c.mobile,c.company,c.code]
+        .some(value => String(value ?? '').toLowerCase().includes(term))).slice(0,30);
+    for (const customer of matches) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const name = document.createElement('b');
+        name.textContent = customer.name;
+        const info = document.createElement('span');
+        info.textContent = [customer.code,customer.mobile,customer.company].filter(Boolean).join(' · ');
+        btn.append(name,info);
+        btn.onclick = () => selectNewOrderCustomer(customer.id);
+        dd.append(btn);
+    }
+    if (!matches.length) dd.textContent='No matches. Check the spelling or choose New customer.';
     dd.style.display = 'block';
 }
 
@@ -580,7 +511,7 @@ function selectNewOrderCustomer(id) {
     document.getElementById('no_customerSearch').value = c.name;
     document.getElementById('no_customerDropdown').style.display = 'none';
     document.getElementById('no_customerAccount').value = c.code || '';
-    document.getElementById('no_selAvatar').textContent = c.name.substring(0,2).toUpperCase();
+    document.getElementById('no_selAvatar').textContent = String(c.name || '').substring(0,2).toUpperCase();
     document.getElementById('no_selName').textContent = c.name;
     document.getElementById('no_selInfo').textContent = (c.mobile||'') + (c.company ? ' - ' + c.company : '');
     document.getElementById('no_selectedCard').style.display = 'flex';
@@ -589,6 +520,7 @@ function selectNewOrderCustomer(id) {
 function clearNewOrderCustomer() {
     document.getElementById('no_customerSearch').dataset.customerId = '';
     document.getElementById('no_customerSearch').value = '';
+    document.getElementById('no_customerDropdown').style.display = 'none';
     document.getElementById('no_customerAccount').value = '';
     document.getElementById('no_selectedCard').style.display = 'none';
 }
@@ -601,21 +533,33 @@ document.addEventListener('click', e => {
 });
 
 function recalcNewOrderTotal() {
-    const chargeable = parseFloat(document.getElementById('no_chargeableWeight').value) || parseFloat(document.getElementById('no_grossWeight').value) || 0;
-    const sellRate    = parseFloat(document.getElementById('no_sellRate').value) || 0;
-    const extra       = parseFloat(document.getElementById('no_additionalCharges').value) || 0;
-    const total = (chargeable * sellRate) + extra;
-    document.getElementById('no_totalAmount').textContent = 'PKR ' + total.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+    const weight = Number(document.getElementById('no_chargeableWeight').value);
+    const rate = Number(document.getElementById('no_sellRate').value);
+    const extra = Number(document.getElementById('no_additionalCharges').value);
+    const money = n => n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('airEquation').textContent = weight+' kg × '+money(rate)+' + '+money(extra);
+    document.getElementById('no_totalAmount').textContent = 'PKR '+money(weight*rate+extra);
+}
+
+function updateAirCartons() {
+    const codes = document.getElementById('no_inb_speedaf').value.split(/[\s,;|]+/).filter(Boolean);
+    document.getElementById('airCartons').textContent = codes.length ? codes.length+' tracking number'+(codes.length===1?'':'s') : 'Paste one tracking number per line.';
+    return codes;
 }
 
 function toggleNewOrderInbound() {
     const checked = document.getElementById('no_markInbound').checked;
-    document.getElementById('no_inboundFields').style.display = checked ? 'block' : 'none';
+    document.getElementById('no_inboundFields').hidden = !checked;
+    document.getElementById('airBooking').hidden = checked;
+    document.getElementById('airDateLabel').textContent = checked?'Inbound date *':'Booking date *';
+    updateAirCartons();
 }
 
 function autoNewOrderSpd() {
-    const num = String(Math.floor(Math.random()*9000)+1000);
-    document.getElementById('no_inb_speedaf').value = 'SPD-AIR-' + new Date().getFullYear() + '-' + num;
+    const field=document.getElementById('no_inb_speedaf');
+    const code='SPD-AIR-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
+    field.value = [field.value.trim(),code].filter(Boolean).join('\n');
+    updateAirCartons();
 }
 
 // "10*1*13", "10x1x13", "10×1×13", "10 1 13" or "10,1,13" -> ['10','1','13'] (blank when not three numbers)
@@ -624,6 +568,7 @@ function parseCartonSize(v) {
     return n.length === 3 ? n : ['', '', ''];
 }
 function submitNewOrder() {
+    if (document.getElementById('no_submitBtn').disabled) return;
     const errBox = document.getElementById('newOrderModalErrors');
     errBox.classList.add('d-none'); errBox.innerHTML = '';
 
@@ -636,17 +581,23 @@ function submitNewOrder() {
             errBox.textContent = 'Please enter customer name and mobile!'; errBox.classList.remove('d-none'); return;
         }
     }
-    if (!document.getElementById('no_grossWeight').value || !document.getElementById('no_chargeableWeight').value) {
-        errBox.textContent = 'Please enter gross and chargeable weight!'; errBox.classList.remove('d-none'); return;
+    function fail(id,message) {
+        errBox.textContent=message;
+        errBox.classList.remove('d-none');
+        document.getElementById(id).focus();
     }
-    if (!document.getElementById('no_sellRate').value) {
-        errBox.textContent = 'Please enter sell rate!'; errBox.classList.remove('d-none'); return;
+    const input = id => document.getElementById(id);
+    if (!input('no_assignedTo').value) return fail('no_assignedTo','Select the assigned staff member.');
+    if (!input('no_orderDate').value) return fail('no_orderDate','Select an order date.');
+    for (const id of ['no_grossWeight','no_chargeableWeight']) {
+        if (!(Number(input(id).value)>0)) return fail(id,'Enter both weights in kg, greater than zero.');
     }
-    const markInbound = document.getElementById('no_markInbound').checked;
-    if (markInbound && !document.getElementById('no_inb_speedaf').value.trim()) {
-        errBox.textContent = 'Speedaf tracking number is required to mark inbound!'; errBox.classList.remove('d-none'); return;
-    }
-
+    if (!input('no_sellRate').value || Number(input('no_sellRate').value)<0) return fail('no_sellRate','Enter a valid sell rate.');
+    if (Number(input('no_costRate').value)<0) return fail('no_costRate','Cost rate cannot be negative.');
+    const markInbound = input('no_markInbound').checked;
+    const codes = markInbound ? updateAirCartons() : [];
+    if (markInbound && !codes.length) return fail('no_inb_speedaf','Enter the carrier tracking number for inbound cargo.');
+    if (new Set(codes).size !== codes.length) return fail('no_inb_speedaf','Remove duplicate tracking numbers.');
     const grossWeight      = document.getElementById('no_grossWeight').value || 0;
     const chargeableWeight = document.getElementById('no_chargeableWeight').value || grossWeight;
     const sellRate         = document.getElementById('no_sellRate').value || 0;
@@ -663,8 +614,7 @@ function submitNewOrder() {
         cargo_description: document.getElementById('no_goods').value.trim(),
         gross_weight_kg: grossWeight,
         chargeable_weight_kg: chargeableWeight,
-        // carton count follows the Speedaf numbers pasted (one per line); at least 1
-        num_cartons: Math.max(1, (document.getElementById('no_inb_speedaf').value || '').split(/[\s,;|]+/).filter(Boolean).length),
+        num_cartons: Math.max(1,codes.length),
         sell_rate: sellRate,
         cost_rate: document.getElementById('no_costRate').value || 0,
         additional_charges: document.getElementById('no_additionalCharges').value || 0,
@@ -673,7 +623,7 @@ function submitNewOrder() {
         inbound_sell_rate: sellRate,
         inbound_cost_rate: document.getElementById('no_costRate').value || 0,
         inbound_additional_charges: document.getElementById('no_additionalCharges').value || 0,
-        inbound_speedaf_tracking: document.getElementById('no_inb_speedaf').value || '',
+        inbound_speedaf_tracking: codes.join('\n'),
     };
     if (noMode === 'new') {
         payload.new_customer = {

@@ -217,7 +217,7 @@ body {
     transition: all .15s;
 }
 .history-home-btn:hover { background: #e2e8f0; color: var(--dark); }
-.history-home-btn.active-home { color: #fff; background: #F84800; }
+.history-home-btn.active-home { color: #fff; background: #ff6a00; }
 .history-bar {
     display: flex; align-items: center; gap: 6px;
     overflow-x: auto; overflow-y: hidden; white-space: nowrap; flex: 1;
@@ -234,8 +234,8 @@ body {
 .history-tab .tab-ico { font-size: .85rem; color: #94a3b8; flex-shrink: 0; }
 .history-tab .tab-title { overflow: hidden; text-overflow: ellipsis; flex: 1; }
 .history-tab:hover { background: #fff; border-color: #cbd5e1; color: var(--dark); }
-.history-tab.current-page { background: #fff1ea; border-color: #F84800; color: #C73300; box-shadow: 0 1px 4px rgba(248,72,0,.15); }
-.history-tab.current-page .tab-ico { color: #F84800; }
+.history-tab.current-page { background: #fff1ea; border-color: #ff6a00; color: #C73300; box-shadow: 0 1px 4px rgba(248,72,0,.15); }
+.history-tab.current-page .tab-ico { color: #ff6a00; }
 .history-tab .tab-close {
     display: inline-flex; align-items: center; justify-content: center;
     width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
@@ -577,7 +577,7 @@ body {
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
 body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
 </style>
-<link rel="stylesheet" href="{{ asset('css/cple.css') }}?v=header2">
+<link rel="stylesheet" href="{{ asset('css/cple.css') }}?v=orange3">
 <link rel="icon" href="{{ asset('pwa/icon-192.png') }}">
 </head>
 <body data-cp-user="{{ auth()->id() }}">

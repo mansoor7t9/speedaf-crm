@@ -650,6 +650,11 @@ body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
                 </div>
             </div>
 
+            @if($u->isAdmin())
+            <div class="nav-pill {{ request()->routeIs('hr.*') ? 'active' : '' }}">
+                <a href="{{ route('hr.index') }}"><i class="bi bi-person-badge"></i> HR &amp; Payroll</a>
+            </div>
+            @endif
             @if($u->isAdmin() || $u->isFinance())
             {{-- FINANCE ▾ --}}
             <div class="nav-pill {{ request()->routeIs(['expenses*','invoices*']) ? 'active' : '' }}">
@@ -835,6 +840,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         [/^\/sheet-sync/, 'bi-table', null],
         [/^\/customers?(\/|$)|^\/customer-lookup/, 'bi-people-fill', null],
         [/^\/invoices?(\/|$)|^\/invoice-settings|^\/credit-notes/, 'bi-receipt', null],
+        [/^\/hr(\/|$)/, 'bi-person-badge', null],
         [/^\/expenses/, 'bi-wallet2', null],
         [/^\/containers/, 'bi-box-seam-fill', null],
         [/^\/operations|^\/scanner|^\/bulk-scan/, 'bi-upc-scan', null],

@@ -47,5 +47,46 @@
 .sheet-table .row-actions { justify-content:center; gap:3px; }
 .sheet-table td.sticky-r { padding:4px 6px; }
 .sheet-table .row-actions .icon-btn { width:22px; height:22px; min-width:22px; font-size:.66rem; border-radius:5px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+
+/* ── Clean Air Orders look (flat, light, like the reference design) ── */
+.filter-form { border:1px solid #e6e6e2 !important; border-radius:6px !important; box-shadow:none !important; background:#fff; }
+.filter-field label { color:#55554f !important; font-size:.7rem !important; font-weight:600 !important; text-transform:none !important; letter-spacing:0 !important; }
+.filter-form .form-control, .filter-form .form-select { border:1px solid #dcdcd6; border-radius:4px; background-color:#fff; box-shadow:none !important; }
+.filter-form .form-control:focus, .filter-form .form-select:focus { border-color:#F84800; }
+.filter-form .btn-crm { background:#F84800 !important; border-color:#F84800 !important; color:#fff !important; border-radius:4px; box-shadow:none; }
+.filter-form .btn-outline-secondary { background:#fff; border:1px solid #dcdcd6; color:#222; border-radius:4px; }
+.filter-form .btn-outline-secondary:hover { background:#f5f5f3; color:#000; }
+.filter-form button[onclick^="openNewOrderModal"] { background:#161616 !important; border-color:#161616 !important; }
+.oa-card { border:1px solid #e6e6e2 !important; border-radius:6px !important; box-shadow:none !important; background:#fff; }
+.oa-pipeline { padding:10px 16px !important; gap:2px !important; border-bottom:0 !important; }
+.oa-tab, .oa-tab.active { background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; color:#4b4b46 !important; font-weight:500 !important; padding:6px 12px !important; }
+.oa-tab .cnt { opacity:1 !important; font-weight:500 !important; color:#4b4b46; margin-left:2px; }
+.oa-tab:hover { color:#000 !important; background:transparent !important; }
+.oa-tab.active { color:#F84800 !important; font-weight:700 !important; box-shadow:inset 0 -2px 0 #F84800 !important; }
+.oa-tab.active .cnt { color:#F84800; }
+.oa-toolbar { border-bottom:0 !important; }
+.sheet-wrap { border-top:1px solid #e6e6e2; }
+.sheet-table { font-size:.8rem; }
+.sheet-table thead th { background:#f5f5f2 !important; color:#2a2a26 !important; text-transform:none; letter-spacing:0; font-size:.78rem; font-weight:600; text-align:left; border-right:0; border-bottom:1px solid #e6e6e2; padding:11px 12px; }
+.sheet-table thead th.hl, .sheet-table thead th.money { background:#f5f5f2 !important; color:#2a2a26 !important; }
+.sheet-table tbody td { text-align:left; border-right:0 !important; border-bottom:1px solid #ececE8; padding:10px 12px; background:#fff !important; color:#1c1c19; }
+.sheet-table tbody tr:nth-child(even) td { background:#fff !important; }
+.sheet-table tbody tr:hover td { background:#fbfaf8 !important; }
+.sheet-table td.r, .sheet-table thead th:nth-child(n+10):nth-child(-n+19) { text-align:right; }
+.sheet-table .job { color:#F84800 !important; text-decoration:underline; text-underline-offset:2px; font-weight:700; }
+.sheet-table .sub { color:#6b6b64; font-size:.72rem; }
+.sheet-table .sales-pill { background:none !important; color:#1c1c19 !important; padding:0; font-weight:500; }
+.sheet-table .pay { background:none !important; padding:0; min-width:0; font-weight:600; }
+.sheet-table .pay-paid { color:#17803d !important; }
+.sheet-table .pay-partial { color:#a8610a !important; }
+.sheet-table .pay-unpaid { color:#c2410c !important; }
+.sheet-table tfoot td { background:#f5f5f2 !important; border-top:1px solid #e6e6e2; font-weight:600; }
+.sheet-table .sticky-l3, .sheet-table .sticky-r { box-shadow:none !important; }
+.sheet-table td.sticky-r { padding:6px 10px; }
+.sheet-table .row-actions { justify-content:flex-end; gap:6px; }
+.sheet-table .row-actions .icon-btn { width:28px; height:28px; min-width:28px; font-size:.82rem; border-radius:6px; background:#fff; border:1px solid #dcdcd6; color:#2a2a26; }
+.sheet-table .row-actions .icon-btn:hover { background:#f5f5f2; border-color:#b9b9b2; }
+.sheet-table .row-actions .next-icon { background:#F84800 !important; border-color:#F84800 !important; color:#fff !important; }
+.sheet-table .row-actions .del-icon { color:#c2410c; }
 </style>
 @endonce

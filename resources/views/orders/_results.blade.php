@@ -1,146 +1,110 @@
-<div id="ordersResults" class="air-work">
-    <header class="air-head">
-        <div class="air-title">
-            <i class="bi bi-airplane-fill"></i>
-            <h1>Air Orders</h1>
-        </div>
-        <div class="air-stats" aria-label="Filtered orders">
-            <div><span>Orders</span><strong>{{ number_format($totals['count']) }}</strong></div>
-            <div><span>Total weight</span><strong>{{ number_format($totals['weight'],2) }} <small>kg</small></strong></div>
-            <div><span>Total billing</span><strong><small>PKR</small> {{ number_format($totals['amount']) }}</strong></div>
-        </div>
-        <div class="air-actions">
-                <div class="dropdown">
-                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" >
-                        <i class="bi bi-download me-1"></i>Export
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="{{ route('export.air.pdf') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-pdf me-2" style="color:#ef4444;"></i>PDF</a></li>
-                        <li><a class="dropdown-item" href="{{ route('export.air.excel') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-excel me-2" style="color:#10b981;"></i>Excel</a></li>
-                    </ul>
-                </div>
-            <button type="button" onclick="openNewOrderModal()" class="btn air-create"><i class="bi bi-plus-lg"></i> New Order</button>
-        </div>
-    </header>
-    @php
-        $airFilters = request()->only(['search','date_from','date_to','employee_id','per_page','sort','status']);
-        $airExpanded = request()->filled('date_from') || request()->filled('date_to') || request()->filled('employee_id');
-    @endphp
-    {{-- Status pipeline --}}
-    <nav class="oa-pipeline" aria-label="Filter air orders by stage">
-        @php
-        $allCount = array_sum(array_values($stats));
-        $pipes = [
-            [null,                  'All orders', $allCount],
-            ['pending',             'Booked',     $stats['pending']??0],
-            ['shipment_inbound',    'Inbound',    $stats['shipment_inbound']??0],
-            ['clearance_in_process','Clearance',  $stats['clearance_in_process']??0],
-            ['delivery_to_airport', 'Outbound',   $stats['delivery_to_airport']??0],
-            ['flight_departed',     'Departed',   $stats['flight_departed']??0],
-            ['flight_arrived',      'Arrived',    $stats['flight_arrived']??0],
-            ['customs',             'PK Customs', $stats['customs']??0],
-            ['khi_warehouse',       'Karachi WH', $stats['khi_warehouse']??0],
-            ['payment_received',    'Payment',    $stats['payment_received']??0],
-            ['departed_for_tcs',    'Last Mile',  $stats['departed_for_tcs']??0],
-            ['delivered',           'Delivered',  $stats['delivered']??0],
-            ['cancelled',           'Cancelled',  $stats['cancelled']??0],
-        ];
-        $activeStatus = request('status');
-        @endphp
-        @foreach($pipes as [$status,$label,$count])
-        @php
-            $isActive = $status === null ? !$activeStatus : $activeStatus === $status;
-            $url = route('orders.index', array_merge($airFilters, ['status'=>$status]));
-        @endphp
-        <a href="{{ $url }}" @if($isActive) aria-current="page" @endif class="oa-tab {{ $isActive ? 'active' : '' }}">
-            <span>{{ $label }}</span><span class="cnt">{{ number_format($count) }}</span>
-        </a>
+<div id="ordersResults" class="air-ledger">
+@php
+    $filters = request()->only(['search','date_from','date_to','company','destination','item','payment','employee_id','per_page','sort','status']);
+    $stages = [
+        'pending'=>'Booked','shipment_inbound'=>'Inbound','clearance_in_process'=>'Clearance',
+        'delivery_to_airport'=>'Outbound','flight_departed'=>'In flight','flight_arrived'=>'Arrived',
+        'customs'=>'PK customs','khi_warehouse'=>'Karachi WH','payment_received'=>'Payment',
+        'departed_for_tcs'=>'Last mile','delivered'=>'Delivered','cancelled'=>'Cancelled',
+    ];
+    $progress = array_flip(array_keys($stages));
+    $columns = [
+        'date'=>'Date','customer'=>'Customer','goods'=>'Item','city'=>'Destination','pk'=>'PK tracking',
+        'stage'=>'Status','weight'=>'Weight (kg)','rate'=>'Rate / kg','bill'=>'Bill (PKR)','payment'=>'Payment',
+        'sales'=>'Sales','mark'=>'Mark','cn'=>'CN tracking','ctns'=>'Cartons','gross'=>'Gross kg','size'=>'Size (cm)',
+        'volume'=>'Vol. kg','cost'=>'Cost / kg','totalCost'=>'Total cost','profit'=>'Profit','last'=>'Last mile'
+    ];
+    $defaultCols = array_slice(array_keys($columns),0,10);
+@endphp
+<form id="ordersFilterForm" class="ledger-filters" method="GET" action="{{ route('orders.index') }}">
+    <input type="hidden" name="per_page" value="{{ $orders->perPage() }}">
+    <input type="hidden" name="status" value="{{ request('status') }}">
+    <input type="hidden" name="sort" value="{{ request('sort')==='asc'?'asc':'desc' }}">
+    <label class="ledger-search">Job, tracking or phone no.
+        <textarea name="search" placeholder="One number per line" rows="2" maxlength="4000">{{ request('search') }}</textarea>
+    </label>
+    <label>From date<input type="date" name="date_from" value="{{ request('date_from') }}"></label>
+    <label>To date<input type="date" name="date_to" value="{{ request('date_to') }}"></label>
+    <label>Company<select name="company">
+        <option value="">All companies</option>
+        @foreach($options['companies'] as $company)
+            <option @selected(request('company')===$company) value="{{ $company }}">{{ $company }}</option>
         @endforeach
-    </nav>
-    <form method="GET" action="{{ route('orders.index') }}" class="filter-grid air-filter" id="ordersFilterForm">
-        <input type="hidden" name="per_page" value="{{ $orders->perPage() }}">
-        <input type="hidden" name="sort" value="{{ request('sort') === 'asc' ? 'asc' : 'desc' }}">
-        <div class="air-find">
-            <i class="bi bi-search"></i>
-            <input type="search" aria-label="Search air orders" name="search" class="form-control" placeholder="Job number, customer, phone, mark or tracking" value="{{ request('search') }}">
-        </div>
-            <select name="status" aria-label="Shipment status" class="form-select">
-                <option value="">All stages</option>
-                @foreach([
-                    'pending'=>'Book Parcel',
-                    'shipment_inbound'=>'Inbound',
-                    'clearance_in_process'=>'Clearance',
-                    'delivery_to_airport'=>'Outbound',
-                    'flight_departed'=>'Departed',
-                    'flight_arrived'=>'Flight Arrived',
-                    'customs'=>'PK Customs',
-                    'khi_warehouse'=>'KHI WH',
-                    'payment_received'=>'Payment',
-                    'departed_for_tcs'=>'Last Mile',
-                    'delivered'=>'Delivered','cancelled'=>'Cancelled',
-                ] as $v=>$l)
-                <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
-                @endforeach
-            </select>
-        <div class="air-actions">
-            <button class="btn air-more" type="button" aria-controls="airExtra" aria-expanded="{{ $airExpanded ? 'true' : 'false' }}"><i class="bi bi-sliders"></i> Filters</button>
-            <button class="btn air-apply" type="submit">Search</button>
-            <a class="filter-clear-btn" href="{{ route('orders.index') }}" title="Clear all filters" aria-label="Clear all filters"><i class="bi bi-arrow-counterclockwise"></i></a>
-        </div>
-        <div id="airExtra" @if(!$airExpanded) hidden @endif>
-            <div class="filter-field"><label for="airFrom">Booked from</label><input id="airFrom" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}"></div>
-            <div class="filter-field"><label for="airTo">Booked to</label><input id="airTo" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}"></div>
-        @if(auth()->user()->canViewAllData())
-        <div class="filter-field">
-            <label for="airStaff">Staff</label>
-            <select id="airStaff" name="employee_id" class="form-select">
-                <option value="">All Staff</option>
-                @foreach(\App\Models\User::where('status','active')->whereNotIn('role',['super_admin'])->get() as $emp)
-                <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        @endif
-            <div class="air-actions">
-                @foreach(['Today'=>today(),'Week'=>today()->startOfWeek(),'Month'=>today()->startOfMonth()] as $label=>$day)
-                    <button class="btn" type="button" data-air-start="{{ $day->toDateString() }}" data-air-end="{{ today()->toDateString() }}">{{ $label }}</button>
-                @endforeach
+    </select></label>
+    <label>Destination<select name="destination">
+        <option value="">All cities</option>
+        @foreach($options['cities'] as $city)
+            <option @selected(request('destination')===$city) value="{{ $city }}">{{ $city }}</option>
+        @endforeach
+    </select></label>
+    <label>Payment<select name="payment">
+        <option value="">All payments</option>
+        @foreach(['paid'=>'Paid','partial'=>'Part paid','unpaid'=>'Unpaid'] as $value=>$label)
+            <option value="{{ $value }}" @selected(request('payment')===$value)>{{ $label }}</option>
+        @endforeach
+    </select></label>
+    <label>Item<input name="item" placeholder="Any item" value="{{ request('item') }}"></label>
+    <div class="ledger-tools">
+        <button class="ledger-btn find" type="submit">Search</button>
+        <a class="ledger-btn filter-clear-btn" href="{{ route('orders.index') }}">Reset</a>
+        <div class="dropdown">
+            <button type="button" class="ledger-btn" data-bs-toggle="dropdown">Export</button>
+            <div class="dropdown-menu">
+                <a class="dropdown-item" href="{{ route('export.air.excel',$filters) }}">Excel</a>
+                <a class="dropdown-item" href="{{ route('export.air.pdf',$filters) }}">PDF</a>
             </div>
         </div>
-    </form>
-
-{{-- Unified pipeline + table card --}}
-<div class="oa-card">
-
-    <div class="oa-toolbar">
-        <div class="air-views" role="group" aria-label="Table view">
-            <button type="button" data-air-view="overview" aria-pressed="true"><i class="bi bi-list-ul"></i> Overview</button>
-            <button type="button" data-air-view="sheet" aria-pressed="false"><i class="bi bi-table"></i> Full sheet</button>
+        <button class="ledger-btn" type="button" popovertarget="ledgerColumns">Choose columns</button>
+        <div id="ledgerColumns" class="ledger-pop" popover>
+            <div class="ledger-tools"><strong>Choose columns</strong>
+                <button type="button" class="ledger-btn" data-preset="default">Overview</button>
+                <button type="button" class="ledger-btn" data-preset="all">Full sheet</button>
+            </div>
+            <div class="ledger-checks">
+                @foreach($columns as $key=>$label)
+                <label><input type="checkbox" data-choose="{{ $key }}" @checked(in_array($key,$defaultCols))> {{ $label }}</label>
+                @endforeach
+            </div>
+            <button type="button" class="ledger-btn find" popovertarget="ledgerColumns" popovertargetaction="hide">Done</button>
         </div>
+        <button class="ledger-btn" type="button" popovertarget="ledgerMore" aria-label="Date shortcuts and staff filters"><i class="bi bi-sliders"></i>{{ request('employee_id') ? ' Staff' : '' }}</button>
+        <div id="ledgerMore" class="ledger-pop" popover>
+            @if(auth()->user()->canViewAllData())
+            <label>Staff<select name="employee_id"><option value="">All staff</option>
+                @foreach($staffOptions as $staff)
+                <option value="{{ $staff->id }}" @selected(request('employee_id')==$staff->id)>{{ $staff->name }}</option>
+                @endforeach
+            </select></label>
+            @endif
+            <div class="ledger-tools my-2">
+                @foreach(['Today'=>today(),'Week'=>today()->startOfWeek(),'Month'=>today()->startOfMonth()] as $label=>$date)
+                <button type="button" class="ledger-btn" data-start="{{ $date->toDateString() }}" data-end="{{ today()->toDateString() }}">{{ $label }}</button>
+                @endforeach
+                <button type="submit" class="ledger-btn find">Apply</button>
+            </div>
+            <div class="ledger-tools"><button type="button" class="ledger-btn" data-save>Save filters</button><button type="button" class="ledger-btn" data-restore>Restore</button><button class="ledger-btn" type="button" data-clear>Clear saved</button></div>
+            <small role="status"></small>
+        </div>
+        <button class="ledger-btn create" type="button" onclick="openNewOrderModal()">New air order</button>
+    </div>
+</form>
+<div class="ledger-strip">
+    <nav aria-label="Air order status">
+        @foreach([''=>'All orders']+$stages as $key=>$label)
+            <a class="oa-tab" @if((string)request('status')===$key) aria-current="page" @endif href="{{ route('orders.index',array_merge($filters,['status'=>$key?:null])) }}">{{ $label }} {{ number_format($key===''?array_sum($stats):($stats[$key]??0)) }}</a>
+        @endforeach
+    </nav>
+    <span><b>{{ number_format($totals['weight']??0,2) }} kg</b> chargeable, <b>PKR {{ number_format($totals['amount']??0) }}</b> billed</span>
+</div>
+<div class="ledger-bulk" hidden>
         <span class="air-selection" aria-live="polite"></span>
         @if(auth()->user()->isAdmin())
         <button type="button" hidden class="btn btn-sm btn-outline-danger air-remove" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Delete selected</button>
         @endif
-        <div class="oa-perpage">
-            Rows per page
-            <select class="oa-perpage-select" aria-label="Rows per page">
-                @foreach([10,20,25,50,100] as $pp)
-                <option value="{{ $pp }}" {{ (int)request('per_page',20)===$pp?'selected':'' }}>{{ $pp }}</option>
-                @endforeach
-            </select>
-        </div>
-    </div>
-
+</div>
 @include('orders._sheet_css')
 
 @php
-$statusColors = [
-    'pending'=>'#94a3b8','shipment_inbound'=>'#ff8300',
-    'clearance_in_process'=>'#0ea5e9','delivery_to_airport'=>'#8b5cf6',
-    'flight_departed'=>'#6366f1','flight_arrived'=>'#0891b2','customs'=>'#f59e0b',
-    'khi_warehouse'=>'#10b981','payment_received'=>'#f59e0b',
-    'departed_for_tcs'=>'#8b5cf6','delivered'=>'#16a34a','cancelled'=>'#ef4444',
-];
 $statusLabelsShort = [
     'pending'=>'Book Parcel','shipment_inbound'=>'Inbound','clearance_in_process'=>'CN Customs',
     'delivery_to_airport'=>'Awaiting Flight','flight_departed'=>'Flight Departed','flight_arrived'=>'Flight Arrived','customs'=>'PK Customs',
@@ -154,36 +118,22 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
 @if(auth()->user()->isAdmin())
 <form id="bulkDelForm" method="POST" action="{{ route('orders.bulk-delete') }}" style="display:none">@csrf</form>
 @endif
-
-<div class="sheet-wrap">
+<div class="sheet-wrap" tabindex="0" role="region" aria-label="Air orders">
 <table class="sheet-table" aria-label="Air orders">
-    <thead>
-        <tr>
-            <th class="sticky-l" style="width:34px;"><input type="checkbox" aria-label="Select page" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
-            <th class="sticky-l3 air-left">Job no.</th>
-            <th data-air-detail>Inbound Date</th>
-            <th data-air-detail>Sales</th>
-            <th class="air-left">Customer</th>
-            <th class="air-left">Order status</th>
-            <th data-air-detail>Mark</th>
-            <th class="air-left">Goods</th>
-            <th data-air-detail>CN (China Tracking)</th>
-            <th>PK Tracking</th>
-            <th title="Number of cartons">Cartons</th>
-            <th data-air-detail>G.W (KG)</th>
-            <th data-air-detail>CTN Size (cm)</th>
-            <th data-air-detail>V.W (KG)</th>
-            <th class="air-right" title="Chargeable weight">Chargeable kg</th>
-            <th data-air-detail class="hl">Rate / Per KG</th>
-            <th class="hl air-right">Bill (PKR)</th>
-            <th data-air-detail class="money">Cost / KG</th>
-            <th data-air-detail class="money">Total Cost</th>
-            <th data-air-detail class="money">Profit</th>
-            <th class="money">Payment</th>
-            <th data-air-detail>Last Mile</th>
-            <th class="sticky-r" style="padding:9px 6px;">Actions</th>
-        </tr>
-    </thead>
+    <thead><tr>
+        <th class="sticky-l"><input type="checkbox" aria-label="Select page"></th>
+        <th class="sticky-l3">Job no.</th>
+        @foreach($columns as $key=>$label)
+            <th data-col="{{ $key }}" @if(!in_array($key,$defaultCols)) hidden @endif>
+            @if($key==='date')
+                <a class="quick-date-btn" title="Reverse date order" href="{{ route('orders.index',array_merge($filters,['sort'=>request('sort')==='asc'?'desc':'asc'])) }}">Date{{ request('sort')==='asc'?' ↑':'' }}</a>
+            @else
+                {{ $label }}
+            @endif
+            </th>
+        @endforeach
+        <th class="sticky-r">Action</th>
+    </tr></thead>
     <tbody>
 @forelse($orders as $order)
 @php
@@ -212,7 +162,6 @@ $balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
 $payState   = $bill <= 0 ? null : ($balance <= 0.5 ? 'paid' : ($received > 0 ? 'partial' : 'unpaid'));
 $nextStatus = $order->next_status;
 $nextLabel  = $order->next_status_label;
-$sColor     = $statusColors[$order->status] ?? '#94a3b8';
 $salesName  = $order->assignedTo?->name;
 $sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['vw'] += (float) $vw; $sum['cw'] += $cw; $sum['bill'] += $bill;
 $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['received'] += $received; $sum['balance'] += max($balance, 0);
@@ -228,14 +177,13 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                 @if($order->branch)<span class="air-branch" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td data-air-detail>{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
-            <td data-air-detail>@if($salesName)<span class="sales-pill" >{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
-            <td class="l air-customer">{{ $order->customer->name ?? '' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif @if(!empty($order->customer->mobile))<div class="sub">{{ $order->customer->mobile }}</div>@endif</td>
-            <td class="l"><div class="air-stage" style="--stage:{{ $sColor }}">{{ $statusLabelsShort[$order->status] ?? $order->status_label }}</div></td>
-            <td data-air-detail>{{ $order->customer_reference }}</td>
-            <td class="multi">{!! nl2br(e($goods)) !!}</td>
-            <td data-air-detail class="multi" data-tracking>{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
-            <td data-tracking>{{ $spdTracking }}
+            <td data-col="date" title="{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d M Y') }}">{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d M') }}</td>
+            <td data-col="customer"><strong>{{ $order->customer->name ?? '—' }}</strong>
+                <small>{{ collect([$order->customer?->company_name,$order->customer?->mobile])->filter()->join(', ') }}</small>
+            </td>
+            <td data-col="goods">{{ $goods }}</td>
+            <td data-col="city">{{ !in_array(strtolower(trim((string)$order->destination_city)),['','pakistan']) ? $order->destination_city : ($order->customer?->city ?: '—') }}</td>
+            <td data-col="pk" data-tracking>{{ $spdTracking }}
                 @if(!empty($cartonMix[$order->id]))
                     @php $cm = $cartonMix[$order->id]; @endphp
                     <div style="font-family:inherit;font-size:.66rem;font-weight:700;color:#6366f1;">+{{ $cm['total'] - 1 }} cartons ({{ $cm['total'] }} total)</div>
@@ -244,85 +192,84 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                     </div>
                 @endif
             </td>
-            <td>{{ $ctns ?: '' }}</td>
-            <td data-air-detail class="r">{{ $fmt($gw, 2) }}</td>
-            <td data-air-detail>{{ $sizeTxt }}</td>
-            <td data-air-detail class="r">{{ $fmt($vw, 2) }}</td>
-            <td class="r fw-600">{{ $fmt($cw, 2) }}</td>
-            <td data-air-detail class="r">{{ $fmt($rate) }}</td>
-            <td class="r fw-600">{{ $fmt($bill) }}</td>
-            <td data-air-detail class="r">{{ $fmt($costRate) }}</td>
-            <td data-air-detail class="r">{{ $fmt($totalCost) }}</td>
-            <td data-air-detail class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
-            <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
-            <td data-air-detail class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
+            <td data-col="stage">
+                <div class="ledger-status">{{ $stages[$order->status] ?? $order->status_label }}
+                    @if(isset($progress[$order->status]) && $order->status!=='cancelled')
+                        <i aria-hidden="true" style="--pct:{{ $progress[$order->status]*10 }}%"></i>
+                    @endif
+                </div>
+            </td>
+            <td data-col="weight"><b>{{ number_format($cw,2) }}</b><small>{{ $ctns }} {{ $ctns===1?'carton':'cartons' }}</small></td>
+            <td data-col="rate">{{ $fmt($rate, floor($rate)==$rate?0:2) }}</td>
+            <td data-col="bill"><b>{{ number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
+            <td data-col="payment"><span class="ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Part paid'][$payState] ?? '—' }}</span></td>
+            <td hidden data-col="sales">@if($salesName)<span class="sales-pill" >{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
+            <td hidden data-col="mark">{{ $order->customer_reference }}</td>
+            <td hidden data-col="cn" class="multi" data-tracking>{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
+            <td hidden data-col="ctns">{{ $ctns ?: '' }}</td>
+            <td hidden data-col="gross" class="r">{{ $fmt($gw, 2) }}</td>
+            <td hidden data-col="size">{{ $sizeTxt }}</td>
+            <td hidden data-col="volume" class="r">{{ $fmt($vw, 2) }}</td>
+            <td hidden data-col="cost" class="r">{{ $fmt($costRate) }}</td>
+            <td hidden data-col="totalCost" class="r">{{ $fmt($totalCost) }}</td>
+            <td hidden data-col="profit" class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
+            <td hidden data-col="last" class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td class="sticky-r">
-                <div class="row-actions">
-                    <a href="{{ route('orders.invoice-pdf', $order) }}" class="icon-btn"  title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i></a>
+                <button class="ledger-update" type="button" popovertarget="action-{{ $order->id }}">Update</button>
+                <div popover class="ledger-pop ledger-menu" id="action-{{ $order->id }}">
                     @if($nextStatus && $order->status !== 'delivered' && $order->status !== 'cancelled')
                     @php $canChange = auth()->user()->isOperationsRole() || auth()->user()->isSuperAdmin() || ($nextStatus === 'shipment_inbound' && auth()->user()->isSales()); @endphp
                     @if($canChange)
                     <button onclick="triggerNext({{ $order->id }}, '{{ $nextStatus }}')"
                             id="nextBtn-{{ $order->id }}"
-                            class="icon-btn next-icon"
+                            class="advance"
 
                             title="{{ $nextLabel }}">
-                        <i class="bi bi-arrow-right-circle-fill"></i>
+                        {{ $nextLabel }}
                     </button>
                     @endif
                     @endif
                     @php $airEditMeta = ['id' => $order->id, 'cn' => $cnList->join("\n"), 'customer_id' => $order->customer_id, 'customer_name' => $order->customer->name ?? '', 'order_number' => $order->sheet_job_no ?: $order->order_number, 'customer_reference' => $order->customer_reference, 'cargo_description' => $goods, 'assigned_to' => $order->assigned_to, 'ctns' => $ctns, 'gw' => $gw, 'cw' => $cw, 'rate' => $rate, 'cost_rate' => $costRate, 'speedaf' => !empty($cartonMix[$order->id]['nums']) ? implode("\n", $cartonMix[$order->id]['nums']) : (string) $spdTracking]; @endphp
-                    <button type="button" class="icon-btn" title="Edit" onclick="openEditAirModal({!! htmlspecialchars(json_encode($airEditMeta), ENT_QUOTES) !!})"><i class="bi bi-pencil"></i></button>
+                    <button type="button"  title="Edit" onclick="openEditAirModal({!! htmlspecialchars(json_encode($airEditMeta), ENT_QUOTES) !!})">Edit order</button>
+                    <a href="{{ route('orders.invoice-pdf', $order) }}"   title="Download invoice (PDF)">Download invoice</a>
                     @if($order->invoice_id)
-                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="icon-btn"  title="Invoice"><i class="bi bi-receipt"></i></a>
+                    <a href="{{ route('invoices.show', $order->invoice_id) }}"   title="Invoice">View invoice</a>
                     @endif
-                    <button onclick="confirmDelete({{ $order->id }}, '{{ $order->sheet_job_no ?: $order->order_number }}')" class="icon-btn del-icon" title="Delete"><i class="bi bi-trash3"></i></button>
+                    <button type="button" class="danger" data-number="{{ $order->sheet_job_no ?: $order->order_number }}" onclick="confirmDelete({{ $order->id }},this.dataset.number)">Delete order</button>
                 </div>
             </td>
         </tr>
 @empty
-        <tr>
-            <td colspan="23">
-                <div class="crm-table-empty">
-                    <i class="bi bi-box-seam" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
-                    <div style="color:#94a3b8;font-size:.88rem;">No matching air orders</div>
-                    <div class="mt-3"><button type="button" onclick="openNewOrderModal()" class="btn btn-crm btn-sm">New order</button></div>
-                </div>
-            </td>
-        </tr>
+        <tr><td colspan="{{ count($columns)+3 }}" class="text-center py-5">No matching air orders. <a href="{{ route('orders.index') }}" class="filter-clear-btn">Reset filters</a></td></tr>
 @endforelse
     </tbody>
     @if($orders->count())
-    <tfoot>
-        <tr>
-            <td class="sticky-l"></td>
-            <td class="sticky-l3" style="text-align:left;">Page total</td>
-            <td data-air-detail></td><td data-air-detail></td><td></td><td></td><td data-air-detail></td><td></td><td data-air-detail></td><td></td>
-            <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
-            <td data-air-detail>{{ number_format($sum['gw'], 2) }}</td>
-            <td data-air-detail></td>
-            <td data-air-detail>{{ number_format($sum['vw'], 2) }}</td>
-            <td>{{ number_format($sum['cw'], 2) }}</td>
-            <td data-air-detail></td>
-            <td>{{ number_format($sum['bill']) }}</td>
-            <td data-air-detail></td>
-            <td data-air-detail>{{ number_format($sum['cost']) }}</td>
-            <td data-air-detail class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
-            <td></td>
-            <td data-air-detail></td>
-            <td class="sticky-r"></td>
-        </tr>
-    </tfoot>
+    <tfoot><tr>
+        <td class="sticky-l"></td><td class="sticky-l3">Page total</td>
+        @foreach($columns as $key=>$label)
+        <td data-col="{{ $key }}" @if(!in_array($key,$defaultCols)) hidden @endif>
+            @if($key==='weight')
+                {{ number_format($sum['cw'],2) }}<small>{{ number_format($sum['ctns']) }} cartons</small>
+            @elseif(in_array($key,['gross','volume','ctns','bill','totalCost','profit']))
+                @php $totalKey=['gross'=>'gw','volume'=>'vw','totalCost'=>'cost'][$key]??$key; @endphp
+                {{ number_format($sum[$totalKey],in_array($key,['gross','volume']) || floor($sum[$totalKey])!=$sum[$totalKey]?2:0) }}
+            @endif
+        </td>
+        @endforeach
+        <td class="sticky-r"></td>
+    </tr></tfoot>
     @endif
 </table>
 </div>
-</div>{{-- /.oa-card --}}
-
-<div class="air-pager d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div class="air-range">Showing {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} waybills</div>
+<footer class="ledger-pager">
+    <select class="oa-perpage-select" aria-label="Rows per page">
+        @foreach([10,15,20,25,50,100] as $limit)
+        <option value="{{ $limit }}" @selected($orders->perPage()===$limit)>{{ $limit }} / page</option>
+        @endforeach
+    </select>
     @if($orders->hasPages())
-    {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
+        {{ $orders->withQueryString()->onEachSide(1)->links('pagination::bootstrap-5') }}
     @endif
+    <span>Total {{ number_format($orders->total()) }}</span>
+</footer>
 </div>
-
-</div>{{-- /#ordersResults --}}

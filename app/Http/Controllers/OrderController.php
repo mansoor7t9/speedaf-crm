@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Support\AirSheet;
 use App\Models\OrderItem;
 use App\Models\OrderHistory;
 use App\Models\Invoice;
@@ -21,65 +22,28 @@ class OrderController extends Controller
         \App\Models\Order::ensureIndexes();
         try { app(\App\Services\TcsTrackingService::class)->refreshStale(); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('TCS refresh on orders page failed: '.$e->getMessage()); }
         $user  = auth()->user();
-        $query = Order::with(['customer', 'items', 'assignedTo', 'branch', 'invoice'])->where('shipment_type','air');
-
-        // Branch isolation - HQ sees all, others see only their branch
-        if (!$user->seesAllBranches()) {
-            $query->where('branch_id', $user->branch_id);
-        }
-
-        // Sales: only orders assigned to them OR created by them
-        if ($user->isSales()) {
-            $query->where(function($q) use ($user) {
-                $q->where('assigned_to', $user->id)
-                  ->orWhere('created_by', $user->id);
-            });
-        }
-
-        if ($s = trim((string) $request->get('search'))) {
-            $hasJobCol = \App\Support\SchemaGuard::hasColumn('orders', 'sheet_job_no');
-            // Search everything the sheet-style table shows: job #, tracking numbers, mark,
-            // customer name / phone and China tracking on the items.
-            $query->where(function($q) use ($s, $hasJobCol) {
-                $q->where('order_number', 'LIKE', "%$s%")
-                  ->orWhere('cple_tracking_number', 'LIKE', "%$s%")
-                  ->orWhere('speedaf_tracking_number', 'LIKE', "%$s%")
-                  ->orWhere('tcs_tracking_number', 'LIKE', "%$s%")
-                  ->orWhere('customer_reference', 'LIKE', "%$s%")
-                  ->when($hasJobCol, fn($q3) => $q3->orWhere('sheet_job_no', 'LIKE', "%$s%"))
-                  ->orWhereHas('customer', function($q2) use ($s) {
-                      $q2->where('name', 'LIKE', "%$s%")->orWhere('mobile', 'LIKE', "%$s%")->orWhere('company_name', 'LIKE', "%$s%");
-                  })
-                  ->orWhereHas('items', fn($q2) => $q2->where('china_tracking_number', 'LIKE', "%$s%"));
-            });
-        }
-
-        if ($f = $request->get('shipment_type')) $query->where('shipment_type', $f);
-        if ($f = $request->get('date_from'))     $query->whereDate('created_at', '>=', $f);
-        if ($f = $request->get('date_to'))       $query->whereDate('created_at', '<=', $f);
-        if ($f = $request->get('employee_id'))   $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
+        $query = AirSheet::filtered($request)->with(['customer','items','assignedTo','branch','invoice']);
+        $options = AirSheet::options();
+        $staffOptions = $user->canViewAllData() ? User::where('status','active')
+            ->where('role','!=','super_admin')
+            ->when(!$user->seesAllBranches(),fn($q)=>$q->where('branch_id',$user->branch_id))
+            ->orderBy('name')->get(['id','name']) : collect();
         // Each stage shares the same search, date, staff and visibility filters.
         $stats = (clone $query)->toBase()->selectRaw('status, COUNT(*) as stage_count')
             ->groupBy('status')->pluck('stage_count', 'status')->all();
         if ($f = $request->get('status')) $query->where('status', $f);
         $sort = $request->get('sort') === 'asc' ? 'asc' : 'desc';
-        $query->orderBy('created_at', $sort)->orderBy('id', $sort);
+        $query->orderByRaw(AirSheet::DATE.' '.$sort)->orderBy('id', $sort);
 
-        // Grand totals for current filter
-        $totals = [
-            'count'  => (clone $query)->count(),
-            'weight' => (clone $query)->sum('total_weight_kg'),
-            'amount' => (clone $query)->sum('total_amount'),
-            'profit' => (clone $query)->sum('profit_amount'),
-        ];
-
-        $perPage = (int) $request->get('per_page', 20);
-        $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
-        $orders = $query->paginate($perPage)->withQueryString();
+        $perPage = (int) $request->get('per_page', 15);
+        $perPage = in_array($perPage, [10,15,20,25,50,100], true) ? $perPage : 15;
+        $orders = (clone $query)->paginate($perPage)->withQueryString();
         // Recalculate totals for orders with zero amount
         foreach ($orders as $o) {
             if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
         }
+        $totals = (array) (clone $query)->toBase()->reorder()
+            ->selectRaw('SUM('.AirSheet::WEIGHT.') as weight, SUM('.AirSheet::BILL.') as amount')->first();
         // Orders shipped as several cartons: how many cartons sit at each step (for the PK Tracking cell)
         $cartonMix = [];
         $multiCartons = \App\Models\OrderCarton::countsFor($orders->pluck('id'));
@@ -89,7 +53,7 @@ class OrderController extends Controller
             }
         }
         if ($request->ajax()) {
-            return view('orders._results', compact('orders', 'stats', 'totals', 'cartonMix'));
+            return view('orders._results', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'cartonMix'));
         }
 
         // Data for the "New Order" popup (kept lightweight — no items/relations loaded)
@@ -101,7 +65,7 @@ class OrderController extends Controller
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->get();
 
-        return view('orders.index', compact('orders', 'stats', 'totals', 'customers', 'employees', 'cartonMix'));
+        return view('orders.index', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'customers', 'employees', 'cartonMix'));
     }
 
     public function create()

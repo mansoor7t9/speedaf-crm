@@ -9,20 +9,11 @@ class ExportController extends Controller
 {
     private function getAirOrders(Request $request)
     {
-        $user  = auth()->user();
-        $query = Order::with(['customer','items','assignedTo','createdBy'])
-            ->where('shipment_type','air')
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
-            );
-
-        if ($s = $request->get('status'))      $query->where('status',$s);
+        $query = \App\Support\AirSheet::filtered($request)->with(['customer','items','assignedTo','createdBy']);
+        if ($s = $request->get('status')) $query->where('status',$s);
         if ($s = $request->get('customer_id')) $query->where('customer_id',$s);
-        if ($s = $request->get('date_from'))   $query->whereDate('created_at','>=',$s);
-        if ($s = $request->get('date_to'))     $query->whereDate('created_at','<=',$s);
-        if ($s = $request->get('employee_id')) $query->where(fn($q)=>$q->where('assigned_to',$s)->orWhere('created_by',$s));
-
-        return $query->latest()->get();
+        $sort = $request->get('sort') === 'asc' ? 'asc' : 'desc';
+        return $query->orderByRaw(\App\Support\AirSheet::DATE.' '.$sort)->orderBy('id',$sort)->get();
     }
 
     private function getSeaOrders(Request $request)

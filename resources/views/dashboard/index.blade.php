@@ -1,13 +1,14 @@
 @extends('layouts.app')
 @section('title','Dashboard · CPLE')
 @section('content')
+<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
 <div id="cpDash">
     <header class="cp-line">
         <div><small>CHINA PAKISTAN LOGISTICS EXPERTS</small><h1>Operations overview</h1></div>
         <div class="cp-line">
             <button class="cp-icon" id="cpCustomize" title="Customize dashboard" aria-label="Customize dashboard"><i class="bi bi-sliders"></i></button>
-            <a class="cp-action" href="{{ route('orders.create') }}"><i class="bi bi-plus-lg"></i> New air order</a>
-            <a class="cp-action secondary" href="{{ route('sea.create') }}">New sea order</a>
+            <button type="button" class="cp-action" onclick="openNewOrderModal()"><i class="bi bi-plus-lg"></i> New air order</button>
+            <button type="button" class="cp-action secondary" data-bs-toggle="modal" data-bs-target="#newSeaOrderModal"><i class="bi bi-plus-lg"></i> New sea order</button>
         </div>
     </header>
     <div id="cpOptions" hidden>
@@ -56,4 +57,6 @@
     </section>
 </div>
 <script src="{{ asset('js/cple-dashboard.js') }}"></script>
+@include('orders._new')
+@include('sea._new',['employees'=>$employees->where('role','!=','super_admin'),'sharedDirectory'=>true])
 @endsection

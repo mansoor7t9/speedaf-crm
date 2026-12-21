@@ -206,7 +206,13 @@ class SeaOrderController extends Controller
         \App\Models\OrderItem::ensureMarkColumn();
         Order::ensureNewOrderColumns();   // customer_reference ("Mark") may not exist yet on an older database
         $request->validate([
-            'customer_id'  => 'required_without:new_customer|nullable',
+            'customer_id'  => 'required_unless:is_new_customer,1|nullable|integer|exists:customers,id',
+            'new_customer.name' => 'required_if:is_new_customer,1|nullable|string|max:150',
+            'new_customer.mobile' => 'required_if:is_new_customer,1|nullable|string|max:50',
+            'charge_unit' => 'nullable|in:kg,cbm,piece,all_in',
+            'cost_rate' => 'nullable|numeric|min:0',
+            'charge_rate' => 'nullable|numeric|min:0',
+            'inbound_date' => 'nullable|date',
             'assigned_to'  => 'required',
         ]);
 
@@ -324,6 +330,10 @@ class SeaOrderController extends Controller
             ]), $order);
         }
 
+        if ($request->expectsJson()) {
+            $request->session()->flash('success','Sea order '.$order->order_number.' created!');
+            return response()->json(['created'=>true,'redirect'=>route('sea.index')],201);
+        }
         return redirect()->route('sea.index')->with('success','Sea order '.$order->order_number.' created!');
     }
 

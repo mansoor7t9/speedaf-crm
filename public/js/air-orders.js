@@ -1,5 +1,6 @@
 (() => {
-    const key = 'cple.air.view';
+    const sea = !!document.getElementById('seaResults');
+    const key = sea ? 'cple.sea.view' : 'cple.air.view';
     let view = 'overview';
     try { if(localStorage.getItem(key)==='sheet') view='sheet'; } catch {}
     function updateView(root) {
@@ -21,7 +22,7 @@
         if(remove) remove.hidden=!count;
     }
     function init() {
-        const root=document.getElementById('ordersResults');
+        const root=document.getElementById(sea ? 'seaResults' : 'ordersResults');
         if(!root?.classList.contains('air-work')) return;
         const form=root.querySelector('#ordersFilterForm');
         const extra=root.querySelector('#airExtra');

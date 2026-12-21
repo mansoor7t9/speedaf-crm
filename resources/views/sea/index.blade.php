@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title','By Sea Orders')
+@section('title','Sea Orders')
 @section('content')
 
 <style>
@@ -116,8 +116,10 @@
 .crm-table tbody td .row-actions { justify-content:center; }
 </style>
 
+<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
 {{-- Filters --}}
 @include('sea._results')
+<script src="{{ asset('js/air-orders.js') }}?v=freight4"></script>
 @include('orders._sheet_fit')
 
 <script>
@@ -152,6 +154,7 @@ function seaAjaxNav(url) {
             const fresh = temp.querySelector('#seaResults') || temp.firstElementChild;
             if (fresh) {
                 results.replaceWith(fresh);
+                document.dispatchEvent(new Event('air:updated'));
             } else {
                 results.style.opacity = '1';
             }
@@ -202,274 +205,7 @@ window.addEventListener('popstate', function () {
 });
 </script>
 
-{{-- New Sea Order Modal (same compact layout as the Air "New Order" popup) --}}
-<style>
-#newSeaOrderModal .form-control,#newSeaOrderModal .form-select{padding:.28rem .55rem;font-size:.8rem;min-height:30px;height:auto;border-radius:6px;}
-#newSeaOrderModal .input-group-text{padding:.28rem .5rem;}
-#newSeaOrderModal .field-label{font-size:.68rem;margin-bottom:2px;}
-#newSeaOrderModal .sm-title{font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.6px;margin:10px 0 6px;}
-#newSeaOrderModal .sm-title:first-child{margin-top:0;}
-#newSeaOrderModal .mode-btn{padding:6px 10px;font-size:.78rem;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;}
-#newSeaOrderModal .mode-btn i{display:inline !important;margin:0 !important;font-size:.95rem !important;}
-#newSeaOrderModal .sm-row{display:flex;gap:6px;align-items:center;margin-bottom:5px;}
-#newSeaOrderModal .sm-head{font-size:.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;}
-#newSeaOrderModal .sm-x{width:26px;height:26px;flex:0 0 26px;border-radius:6px;border:1px solid #fca5a5;background:#fff;color:#ef4444;cursor:pointer;line-height:1;}
-#newSeaOrderModal .btn-crm,#newSeaOrderModal .btn-sm{padding:.3rem .9rem;font-size:.8rem;}
-</style>
-<div class="modal fade" id="newSeaOrderModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width:820px;">
-    <form action="{{ route('sea.store') }}" method="POST" class="modal-content" style="border-radius:8px;border:none;overflow:hidden;" id="smForm">
-      @csrf
-      <input type="hidden" name="customer_id" id="sm_selectedCustomerId">
-      <input type="hidden" name="is_new_customer" id="sm_isNewCustomer" value="1">
-      <input type="hidden" name="destination_city" value="Pakistan">
-      <div class="modal-header border-0 px-3 pt-3 pb-1">
-        <div>
-          <h6 class="modal-title fw-700 mb-0" style="font-size:.95rem;">New Sea Order</h6>
-          <div style="font-size:.75rem;color:#64748b;">Add client, shipment and billing details to create a sea waybill.</div>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body px-3 py-2" style="max-height:76vh;overflow-y:auto;">
-
-        <div class="sm-title">Client</div>
-        <div class="d-flex gap-2 mb-2">
-          <button type="button" id="sm_btn_existing" onclick="smSetMode('existing')" class="mode-btn">
-            <i class="bi bi-person-check-fill" style="color:#ff8300;"></i>Existing Client
-          </button>
-          <button type="button" id="sm_btn_new" onclick="smSetMode('new')" class="mode-btn active-new">
-            <i class="bi bi-person-plus-fill" style="color:#10b981;"></i>New Client
-          </button>
-        </div>
-
-        <div id="sm_existingSection" style="display:none;">
-          <div class="input-group mb-1">
-            <span class="input-group-text border-end-0 bg-white"><i class="bi bi-search" style="font-size:.8rem;color:#94a3b8;"></i></span>
-            <input type="text" id="sm_customerSearch" class="form-control border-start-0" placeholder="Search by name, mobile, or company..." autocomplete="off" oninput="smSearchCustomers(this.value)">
-          </div>
-          <div id="sm_customerDropdown" style="display:none;border:1px solid #e2e8f0;border-radius:8px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:200px;overflow-y:auto;z-index:2000;position:relative;"></div>
-          <div id="sm_selectedCard" style="display:none;background:#fff7ed;border:1.5px solid #ffd8ad;border-radius:8px;padding:8px 12px;margin-top:6px;align-items:center;gap:10px;">
-            <div id="sm_selAvatar" style="width:30px;height:30px;border-radius:8px;background:#ff8300;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.72rem;flex-shrink:0;">?</div>
-            <div style="flex:1;"><div id="sm_selName" class="fw-700" style="font-size:.82rem;"></div><div id="sm_selInfo" style="font-size:.72rem;color:#94a3b8;"></div></div>
-            <button type="button" onclick="smClearCustomer()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.1rem;">&times;</button>
-          </div>
-        </div>
-
-        <div id="sm_newSection">
-          <div class="row g-2">
-            <div class="col-md-6"><label class="field-label">Full Name *</label><input type="text" name="new_customer[name]" class="form-control" placeholder="Customer full name"></div>
-            <div class="col-md-6"><label class="field-label">Mobile Number *</label><input type="text" name="new_customer[mobile]" class="form-control" placeholder="03XX-XXXXXXX"></div>
-            <div class="col-md-4"><label class="field-label">Company Name</label><input type="text" name="new_customer[company_name]" class="form-control" placeholder="Optional"></div>
-            <div class="col-md-4"><label class="field-label">Email</label><input type="email" name="new_customer[email]" class="form-control" placeholder="Optional"></div>
-            <div class="col-md-4"><label class="field-label">Address</label><input type="text" name="new_customer[address]" class="form-control" placeholder="Street address, area..."></div>
-          </div>
-        </div>
-
-        <div class="sm-title">Assignment</div>
-        <div class="row g-2">
-          <div class="col-md-3">
-            <label class="field-label">Sales Person *</label>
-            <select name="assigned_to" class="form-select" required>
-              <option value="">Select sales person</option>
-              @foreach($employees as $emp)
-              <option value="{{ $emp->id }}" {{ auth()->id()==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="col-md-3">
-            <label class="field-label">Costing Team</label>
-            <select name="costing_team" class="form-select">
-              <option value="">Select costing team</option>
-              @foreach($costingTeams as $key => $labelName)
-              <option value="{{ $key }}">{{ $labelName }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="col-md-3">
-            <label class="field-label">China Warehouse *</label>
-            <input type="text" name="origin_city" class="form-control" value="Yiwu" required>
-          </div>
-          <div class="col-md-3">
-            <label class="field-label">Inbound date *</label>
-            <input type="date" name="inbound_date" id="sm_inboundDate" class="form-control" value="{{ now()->format('Y-m-d') }}" required>
-          </div>
-        </div>
-
-        <div class="sm-title">Goods &amp; China Tracking</div>
-        <div class="sm-row sm-head"><div style="flex:2;">Goods name</div><div style="width:86px;">Mark</div><div style="flex:3;">Chinese tracking number</div><div style="width:58px;">Qty</div><div style="width:62px;">Cartons</div><div style="width:84px;">G.W (kg)</div><div style="width:84px;">CBM</div><div style="width:26px;"></div></div>
-        <div id="sm_items"></div>
-        <div class="d-flex align-items-center gap-2 mt-1">
-          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="smAddRow(true)"><i class="bi bi-plus-lg me-1"></i>Add tracking</button>
-          <span style="font-size:.7rem;color:#94a3b8;">Tracking likh kar Enter dabayein &mdash; agli line neeche khud aa jayegi. <b id="sm_count" style="color:#475569;"></b></span>
-        </div>
-        <div id="sm_totals" style="margin-top:6px;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:.78rem;color:#475569;display:flex;gap:18px;flex-wrap:wrap;">
-          <span>Total cartons: <b id="sm_t_ctn">0</b></span><span>Total G.W: <b id="sm_t_gw">0</b> kg</span><span>Total CBM: <b id="sm_t_cbm">0</b></span>
-        </div>
-
-        <div class="sm-title">Charges</div>
-        <div class="row g-2">
-          <div class="col-md-3">
-            <label class="field-label">Charge Unit *</label>
-            <select name="charge_unit" id="sm_chargeUnit" class="form-select" required onchange="smCalcTotal()">
-              <option value="kg">Per KG</option>
-              <option value="piece">Per Piece</option>
-              <option value="cbm">Per CBM</option>
-              <option value="all_in">All In (flat rate)</option>
-            </select>
-          </div>
-          <div class="col-md-3"><label class="field-label" style="color:#ef4444;">Cost Rate (PKR)</label><input type="number" step="0.01" name="cost_rate" id="sm_costRate" class="form-control" placeholder="0.00" oninput="smCalcTotal()"></div>
-          <div class="col-md-3"><label class="field-label" style="color:#10b981;">Sell Rate (PKR) *</label><input type="number" step="0.01" name="charge_rate" id="sm_sellRate" class="form-control" placeholder="0.00" required oninput="smCalcTotal()"></div>
-          <div class="col-md-3"><label class="field-label">Est. Profit (PKR)</label><input type="text" id="sm_profitPreview" class="form-control" placeholder="—" disabled></div>
-          <div class="col-12" id="sm_totalHint" style="font-size:.68rem;color:#94a3b8;"></div>
-          <div class="col-12"><label class="field-label">Cargo Description</label><textarea name="cargo_description" class="form-control" rows="1" placeholder="e.g. Garments, Machinery parts..."></textarea></div>
-        </div>
-
-        <input type="hidden" name="mark_inbound" value="1">
-        <div style="font-size:.7rem;color:#94a3b8;">Shipper details chahiye? <a href="{{ route('sea.create') }}">Full form</a> use karein.</div>
-      </div>
-      <div class="modal-footer border-0 px-3 pb-3 pt-1 d-flex justify-content-between align-items-center">
-        <div style="font-size:.72rem;color:#94a3b8;">* Required fields</div>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-crm btn-sm fw-700" id="sm_submit"><i class="bi bi-check-circle-fill me-1"></i>Create Sea Order</button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>
-@php
-$smCustomerJson = $customers->map(function($c) {
-    return ['id'=>$c->id,'name'=>$c->name,'mobile'=>$c->mobile,'company'=>$c->company_name];
-})->values()->toJson(JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
-@endphp
-const smAllCustomers = {!! $smCustomerJson !!};
-
-function smSetMode(mode) {
-    document.getElementById('sm_existingSection').style.display = mode === 'existing' ? 'block' : 'none';
-    document.getElementById('sm_newSection').style.display      = mode === 'new'      ? 'block' : 'none';
-    document.getElementById('sm_isNewCustomer').value = mode === 'new' ? '1' : '0';
-    document.getElementById('sm_btn_existing').classList.toggle('active-existing', mode === 'existing');
-    document.getElementById('sm_btn_new').classList.toggle('active-new', mode === 'new');
-    if (mode === 'new') smClearCustomer();
-}
-
-function smSearchCustomers(q) {
-    const dd = document.getElementById('sm_customerDropdown');
-    if (!q.trim()) { dd.style.display = 'none'; return; }
-    const filtered = smAllCustomers.filter(c =>
-        c.name.toLowerCase().includes(q.toLowerCase()) ||
-        (c.mobile && c.mobile.includes(q)) ||
-        (c.company && c.company.toLowerCase().includes(q.toLowerCase()))
-    );
-    if (!filtered.length) { dd.style.display = 'none'; return; }
-    dd.innerHTML = filtered.map(c =>
-        '<div onclick="smSelectCustomer(' + c.id + ',\'' + c.name.replace(/\'/g,"\\'") + '\',\'' + c.mobile + '\',\'' + (c.company||'').replace(/\'/g,"\\'") + '\')" style="padding:9px 16px;cursor:pointer;border-bottom:1px solid #f8fafc;font-size:.82rem;" onmouseover="this.style.background=\'#fff7ed\'" onmouseout="this.style.background=\'#fff\'">' +
-        '<div style="font-weight:700;">' + c.name + '</div>' +
-        '<div style="font-size:.72rem;color:#94a3b8;">' + c.mobile + (c.company ? ' - ' + c.company : '') + '</div>' +
-        '</div>'
-    ).join('');
-    dd.style.display = 'block';
-}
-
-function smSelectCustomer(id, name, mobile, company) {
-    document.getElementById('sm_selectedCustomerId').value = id;
-    document.getElementById('sm_customerSearch').value = name;
-    document.getElementById('sm_customerDropdown').style.display = 'none';
-    document.getElementById('sm_selAvatar').textContent = name.substring(0,2).toUpperCase();
-    document.getElementById('sm_selName').textContent = name;
-    document.getElementById('sm_selInfo').textContent = mobile + (company ? ' - ' + company : '');
-    document.getElementById('sm_selectedCard').style.display = 'flex';
-}
-
-function smClearCustomer() {
-    document.getElementById('sm_selectedCustomerId').value = '';
-    document.getElementById('sm_customerSearch').value = '';
-    document.getElementById('sm_selectedCard').style.display = 'none';
-}
-
-function smCalcTotal() {
-    const unit = document.getElementById('sm_chargeUnit').value;
-    const cost = parseFloat(document.getElementById('sm_costRate').value) || 0;
-    const sell = parseFloat(document.getElementById('sm_sellRate').value) || 0;
-    let qty = 0, ctn = 0, gw = 0, cbm = 0;
-    document.querySelectorAll('#sm_items .sm-row').forEach(r => {
-        const q = parseFloat(r.querySelector('.sm-qty').value) || 0;
-        const c = parseInt(r.querySelector('.sm-ctn').value) || 0;
-        qty += q; ctn += c;
-        gw  += parseFloat(r.querySelector('.sm-gw').value)  || 0;   // typed as the row's total, not per carton
-        cbm += parseFloat(r.querySelector('.sm-cbm').value) || 0;
-    });
-    qty = qty || 1;
-    document.getElementById('sm_t_ctn').textContent = ctn;
-    document.getElementById('sm_t_gw').textContent  = gw.toLocaleString(undefined, {maximumFractionDigits: 2});
-    document.getElementById('sm_t_cbm').textContent = cbm.toLocaleString(undefined, {maximumFractionDigits: 3});
-    const profitEl = document.getElementById('sm_profitPreview');
-    const hint = document.getElementById('sm_totalHint');
-    const basis = unit === 'all_in' ? 1 : unit === 'kg' ? gw : unit === 'cbm' ? cbm : qty;
-    const label = unit === 'all_in' ? 'flat rate' : unit === 'kg' ? gw + ' kg' : unit === 'cbm' ? cbm + ' CBM' : qty + ' pcs';
-    if (basis > 0 && (sell || cost)) {
-        const profit = (sell - cost) * basis;
-        profitEl.value = 'PKR ' + profit.toLocaleString(undefined, {maximumFractionDigits: 2});
-        profitEl.style.color = profit >= 0 ? '#10b981' : '#ef4444';
-        hint.textContent = 'Bill = ' + (sell * basis).toLocaleString(undefined, {maximumFractionDigits: 2}) + ' on ' + label + '. Total & profit are saved automatically.';
-    } else {
-        profitEl.value = '—';
-        hint.textContent = (unit === 'kg' || unit === 'cbm') ? 'Rows mein G.W / CBM (us tracking ka total) bharein to total aur profit khud nikal aayega.' : '';
-    }
-}
-
-
-let smIdx = 0;
-function smAddRow(focus) {
-    const i = smIdx++;
-    const row = document.createElement('div');
-    row.className = 'sm-row';
-    row.innerHTML =
-        '<div style="flex:2;"><input type="text" name="items[' + i + '][product_name]" class="form-control sm-goods" placeholder="Goods name"></div>' +
-        '<div style="width:86px;"><input type="text" name="items[' + i + '][mark]" class="form-control sm-mark" placeholder="Mark"></div>' +
-        '<div style="flex:3;"><input type="text" name="items[' + i + '][china_tracking_number]" class="form-control sm-trk" placeholder="e.g. SF1234567890CN" autocomplete="off"></div>' +
-        '<div style="width:58px;"><input type="number" name="items[' + i + '][quantity]" class="form-control sm-qty" value="1" min="1" oninput="smCalcTotal()"></div>' +
-        '<div style="width:62px;"><input type="number" name="items[' + i + '][cartons]" class="form-control sm-ctn" value="1" min="0" oninput="smCalcTotal()"></div>' +
-        '<div style="width:84px;"><input type="number" step="0.01" min="0" name="items[' + i + '][weight_each]" class="form-control sm-gw" placeholder="0.00" oninput="smCalcTotal()"></div>' +
-        '<div style="width:84px;"><input type="number" step="0.0001" min="0" name="items[' + i + '][cbm_each]" class="form-control sm-cbm" placeholder="0.000" oninput="smCalcTotal()"></div>' +
-        '<button type="button" class="sm-x" title="Remove" onclick="smRemoveRow(this)">&times;</button>';
-    document.getElementById('sm_items').appendChild(row);
-    row.querySelector('.sm-trk').addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        if (this.value.trim()) smAddRow(true);
-    });
-    smRefreshCount();
-    if (focus) row.querySelector('.sm-trk').focus();
-    smCalcTotal();
-}
-function smRemoveRow(btn) {
-    const rows = document.querySelectorAll('#sm_items .sm-row');
-    if (rows.length <= 1) { rows[0].querySelectorAll('input').forEach(i => { if (i.classList.contains('sm-qty') || i.classList.contains('sm-ctn')) i.value = 1; else i.value = ''; }); return; }
-    btn.closest('.sm-row').remove();
-    smRefreshCount(); smCalcTotal();
-}
-function smRefreshCount() {
-    const n = [...document.querySelectorAll('#sm_items .sm-trk')].filter(i => i.value.trim()).length;
-    document.getElementById('sm_count').textContent = n ? n + ' tracking' : '';
-}
-document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('sm-trk')) smRefreshCount(); });
-smAddRow(false);
-document.getElementById('smForm').addEventListener('submit', function (e) {
-    // a trailing empty row (left after pressing Enter) is dropped so it does not become a blank item
-    const rows = [...document.querySelectorAll('#sm_items .sm-row')];
-    if (rows.length > 1) rows.forEach(r => { if (!r.querySelector('.sm-goods').value.trim() && !r.querySelector('.sm-trk').value.trim() && !r.querySelector('.sm-mark').value.trim()) r.remove(); });
-    document.getElementById('sm_submit').disabled = true;
-});
-
-document.addEventListener('click', e => {
-    if (!e.target.closest('#sm_customerSearch') && !e.target.closest('#sm_customerDropdown'))
-        document.getElementById('sm_customerDropdown').style.display = 'none';
-});
-</script>
-
+@include('sea._new')
 {{-- Edit Sea Order Modal --}}
 <div class="modal fade" id="editSeaOrderModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered" style="max-width:640px;">
@@ -906,85 +642,6 @@ function submitEditSeaOrder(e) {
     </div>
 </div>
 
-{{-- Export Options Modal --}}
-<div class="modal fade" id="exportModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
-        <div class="modal-content" style="border-radius:16px;border:none;">
-            <div class="modal-header border-0 px-4 pt-4 pb-2" style="background:#f0f9ff;border-radius:16px 16px 0 0;">
-                <h6 class="modal-title fw-700"><i class="bi bi-download me-2" style="color:#0ea5e9;"></i>Export Sea Orders</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body px-4 py-3">
-
-                <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Customer (optional)</label>
-                    <select id="exp_customer" class="form-select form-select-sm">
-                        <option value="">All Customers</option>
-                        @foreach(\App\Models\Customer::where('status','active')->orderBy('name')->get() as $cust)
-                        <option value="{{ $cust->id }}">{{ $cust->name }}{{ $cust->company_name ? ' — '.$cust->company_name : '' }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Container # (optional)</label>
-                    <select id="exp_container" class="form-select form-select-sm">
-                        <option value="">All Containers</option>
-                        @foreach($containerNumbers as $cn)
-                        <option value="{{ $cn }}">{{ $cn }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.78rem;">Filter By Sales Person (optional)</label>
-                    <select id="exp_employee" class="form-select form-select-sm">
-                        <option value="">All Sales Persons</option>
-                        @foreach($employees as $emp)
-                        <option value="{{ $emp->id }}">{{ $emp->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label fw-600" style="font-size:.78rem;">Status (optional)</label>
-                    <select id="exp_status" class="form-select form-select-sm">
-                        <option value="">All Status</option>
-                        @foreach($statuses as $k=>$v)
-                        <option value="{{ $k }}">{{ $v['label'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div style="background:#f8fafc;padding:10px 14px;border-radius:8px;">
-                    <div class="form-check mb-2">
-                        <input type="checkbox" id="exp_include_cost" class="form-check-input" checked>
-                        <label class="form-check-label fw-600" for="exp_include_cost" style="font-size:.82rem;">
-                            Include Cost & Sell Price (per kg)
-                        </label>
-                    </div>
-                    <div class="form-check">
-                        <input type="checkbox" id="exp_include_profit" class="form-check-input" checked>
-                        <label class="form-check-label fw-600" for="exp_include_profit" style="font-size:.82rem;">
-                            Include Profit column
-                        </label>
-                    </div>
-                </div>
-
-            </div>
-            <div class="modal-footer border-0 px-4 pb-4 pt-0 gap-2">
-                <button class="btn btn-outline-secondary btn-sm flex-fill" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-sm flex-fill fw-600" style="background:#ef4444;color:#fff;" onclick="doExport('pdf')">
-                    <i class="bi bi-file-pdf me-1"></i>PDF
-                </button>
-                <button class="btn btn-sm flex-fill fw-600" style="background:#10b981;color:#fff;" onclick="doExport('excel')">
-                    <i class="bi bi-file-excel me-1"></i>CSV
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
 {{-- Delete Modal --}}
 <div class="modal fade" id="seaDeleteModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:360px;">
@@ -1237,34 +894,6 @@ function seaConfirmLastMile() {
         tcs_tracking_number: document.getElementById('sea_courier_tracking').value,
         notes: 'Last mile dispatch via '+document.getElementById('sea_courier').value+': '+document.getElementById('sea_courier_tracking').value,
     });
-}
-
-function openExportModal() {
-    new bootstrap.Modal(document.getElementById('exportModal')).show();
-}
-
-function doExport(type) {
-    const params = new URLSearchParams();
-    const customer  = document.getElementById('exp_customer').value;
-    const container = document.getElementById('exp_container').value;
-    const employee  = document.getElementById('exp_employee').value;
-    const status    = document.getElementById('exp_status').value;
-    const cost      = document.getElementById('exp_include_cost').checked;
-    const profit    = document.getElementById('exp_include_profit').checked;
-
-    if (customer)  params.append('customer_id', customer);
-    if (container) params.append('container_number', container);
-    if (employee)  params.append('employee_id', employee);
-    if (status)    params.append('status', status);
-    params.append('include_cost', cost ? '1' : '0');
-    params.append('include_profit', profit ? '1' : '0');
-
-    const url = type === 'pdf'
-        ? '{{ route("export.sea.pdf") }}?' + params.toString()
-        : '{{ route("export.sea.excel") }}?' + params.toString();
-
-    window.location.href = url;
-    bootstrap.Modal.getInstance(document.getElementById('exportModal'))?.hide();
 }
 
 function openExportModal() {

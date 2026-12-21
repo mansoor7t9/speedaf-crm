@@ -393,7 +393,17 @@ class DashboardController extends Controller
         $airMode = $modeSummary($baseAirOrders, 'status', ['pending','delivered','cancelled']);
         $seaMode = $modeSummary($baseSeaOrders, 'sea_status', ['pending','delivered','cancelled']);
 
+        // Match the order forms' customer and sales visibility.
+        $customers = Customer::where('status','active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
+            ->get(['id','name','mobile','company_name','customer_code']);
+        $employees = User::where('status','active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->get(['id','name','role']);
+
         return view('dashboard.index', compact(
+            'customers','employees',
             'opsStats','crmStats','revenueStats','airStats','seaStats','seaKpis',
             'leaderboard','todayFollowUps','recentOrders',
             'urgentOrders','openTickets','isAdmin',

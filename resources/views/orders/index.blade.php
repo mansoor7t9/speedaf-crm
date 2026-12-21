@@ -142,8 +142,9 @@ input[type=number] { -moz-appearance:textfield; }
 </style>
 
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
+<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=1">
 @include('orders._results')
-<script src="{{ asset('js/air-orders.js') }}"></script>
+<script src="{{ asset('js/air-ledger.js') }}"></script>
 
 
 {{-- Inbound Modal --}}
@@ -336,7 +337,7 @@ let inboundOrderItems = [];
 function airLiveRefresh() {
     if (document.hidden) return;
     $.post(@json(route('orders.refresh-live')), function (r) {
-        if (r && r.updated > 0) ordersAjaxNav(window.location.href);
+        if (r?.updated > 0 && !document.querySelector('#ordersResults :is(:focus-within,.order-check:checked), .modal.show, #ordersFilterForm[data-dirty]')) ordersAjaxNav(window.location.href);
     });
 }
 setTimeout(airLiveRefresh, 1200);
@@ -415,15 +416,15 @@ function ordersAjaxNav(url) {
         success: function (html) {
             const temp = document.createElement('div');
             temp.innerHTML = html;
-            const fresh = temp.querySelector('#ordersResults') || temp.firstElementChild;
+            const fresh = temp.querySelector('#ordersResults');
             if (fresh) {
                 results.replaceWith(fresh);
                 document.dispatchEvent(new Event("air:updated"));
             } else {
-                overlay.remove();
-                results.classList.remove('oa-loading');
+                window.location.assign(url);
+                return;
             }
-            window.history.pushState({ ordersAjax: true }, '', url);
+            if(new URL(url,location.href).href!==location.href) window.history.pushState({ ordersAjax: true }, '', url);
         },
         error: function () {
             window.location = url;

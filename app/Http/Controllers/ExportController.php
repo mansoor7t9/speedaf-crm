@@ -328,6 +328,7 @@ class ExportController extends Controller
                 fputcsv($file, $headers);
 
                 foreach ($orders as $i => $order) {
+                    $order = \App\Support\SeaBilling::display($order);
                     $row = [
                         $i+1,
                         $order->order_number,

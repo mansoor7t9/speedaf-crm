@@ -268,6 +268,7 @@ class InvoiceController extends Controller
         $orders = $query->latest()->limit(200)->get();
 
         $rows = $orders->map(function ($o) {
+            $o = \App\Support\SeaBilling::display($o);
             $tracking = $o->speedaf_tracking_number ?: ($o->cple_tracking_number ?: $o->order_number);
             $goods    = $o->items->pluck('product_name')->filter()->unique()->implode(', ') ?: '—';
             $isAir    = $o->shipment_type === 'air';

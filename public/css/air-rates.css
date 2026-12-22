@@ -1,0 +1,21 @@
+@font-face{font-family:Comfortaa;src:url('../fonts/Comfortaa-Regular.ttf') format('truetype');font-weight:400 500;font-display:swap}
+@font-face{font-family:Comfortaa;src:url('../fonts/Comfortaa-Bold.ttf') format('truetype');font-weight:600 900;font-display:swap}
+#ordersResults.air-ledger,#newOrderModal,#airShipmentEditor,#editAirOrderModal,#inboundModal,.freight-card{--font:Comfortaa,system-ui,sans-serif;font-family:var(--font)}
+#airShipmentEditor .modal-header{background:var(--tint);color:var(--ink)}
+#airShipmentEditor .modal-footer{font-size:12px;gap:7px}
+#shipmentQuote{flex:1 1 275px;line-height:1.65}
+.freight-row,.freight-card{border:1px solid var(--edge);background:var(--surface);padding:14px;border-radius:10px;margin-bottom:12px;color:var(--ink)}
+#newOrderModal .freight-list .freight-row{padding:12px;margin:0 0 10px;border:1px solid var(--edge)}
+.freight-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:8px;flex-wrap:wrap}
+.freight-remove,.freight-add{border:none;background:transparent;color:var(--accent);font-size:12px;font-weight:700}
+.freight-add{border:1px solid var(--edge);background:var(--tint);padding:8px 12px;border-radius:6px}
+.freight-add:hover{border-color:var(--brand)}
+.freight-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px}
+#newOrderModal .freight-grid{grid-template-columns:1fr 1fr}
+.freight-row label{display:block;min-width:0;font-size:12px;margin-top:10px}
+.freight-row input{margin-top:4px;font-size:13px}
+.freight-sub{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.7}
+.freight-card table{width:100%;font-size:12px;white-space:nowrap}
+.freight-card :is(td,th){padding:8px;text-align:right;border-bottom:1px solid var(--edge)}
+.freight-card :is(td,th):first-child{text-align:left}
+@media(max-width:650px){.freight-grid{grid-template-columns:1fr 1fr}}

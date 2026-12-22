@@ -88,6 +88,15 @@ table.g th { background:#F84800; color:#fff; font-weight:normal; text-align:cent
     <td class="val ctr">{{ $unitLabel }}</td><td class="val ctr">{{ $unit === 'all_in' ? '-' : 'Rs ' . $trim($rate) }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
     <td class="val ctr mono">{!! $cnTrk->map(fn($t) => e($t))->join('<br>') ?: '-' !!}</td>
   </tr>
+  @elseif($o->air_pricing)
+  <tr><th>SHIPMENT</th><th>GROSS KG</th><th>CHARGE KG</th><th>RATE / KG</th><th>AMOUNT</th></tr>
+  @foreach($o->air_pricing['lines'] as $line)
+  <tr><td class="val">{{ $line['name'] }}</td><td class="ctr">{{ $trim($line['gross']) }}</td><td class="ctr">{{ $trim($line['kg']) }}</td><td class="r">{{ $fmt($line['sell'],2) }}</td><td class="r">{{ $fmt($line['bill'],2) }}</td></tr>
+  @endforeach
+  @if($o->shipmentExtras())
+  <tr><td colspan="4">Additional charges</td><td class="r">{{ $fmt($o->shipmentExtras(),2) }}</td></tr>
+  @endif
+  <tr><td colspan="5">{{ $ctns }} cartons · China CN {{ $cnTrk->join(', ') ?: '—' }}</td></tr>
   @else
   <tr><th class="l" style="width:19%;">PRODUCT / NAME</th><th style="width:10%;">PACKAGES / CTN</th><th style="width:12%;">CHARGE WT (KG)</th><th style="width:11%;">RATE TERM</th><th style="width:10%;">RATE</th><th style="width:14%;">TOTAL AMOUNT</th><th style="width:24%;">CHINA CN (CUSTOMER TRACKING)</th></tr>
   <tr>
@@ -102,7 +111,7 @@ table.g th { background:#F84800; color:#fff; font-weight:normal; text-align:cent
   <tr>
     <th colspan="2" style="width:50%;">Payment Details</th>
     <td class="lab r" style="width:30%;background:#ffe4d9;">TOTAL AMOUNT DUE:</td>
-    <td class="grand" style="width:20%;">Rs {{ $fmt($amount) }}</td>
+    <td class="grand" style="width:20%;">Rs {{ $fmt($amount,$o->air_pricing?2:0) }}</td>
   </tr>
   <tr>
     <td class="lab" style="width:17%;">Bank Name:</td><td class="val">{{ $s->bank_name }}</td>

@@ -1,3 +1,4 @@
+@include('orders._air_rates')
 @include('orders._directory')
 <div class="modal fade" id="newOrderModal" tabindex="-1" aria-labelledby="airCreateTitle">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
@@ -67,17 +68,13 @@
                             <div class="air-pair">
                                 <label>Customer mark<input id="no_customerReference" class="form-control" placeholder="Mark or waybill no."></label>
                                 <label><span id="airDateLabel">Inbound date *</span><input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}"></label>
-                                <label>Gross weight (kg) *<input type="number" step="any" id="no_grossWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
-                                <label>Chargeable weight (kg) *<input type="number" step="any" id="no_chargeableWeight" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
                             </div>
                         </section>
                         <section>
-                            <h3>Charges <small>PKR</small></h3>
-                            <div class="air-pair">
-                                <label>Sell rate / kg *<input type="number" step="any" id="no_sellRate" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
-                                <label>Cost rate / kg<input type="number" step="any" id="no_costRate" class="form-control" placeholder="0.00"></label>
-                            </div>
-                            <label>Additional charges<input type="number" step="any" id="no_additionalCharges" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
+                            <h3>Shipments <small>PKR</small></h3>
+                            <div id="newRates" class="freight-list"></div>
+                            <button type="button" class="freight-add" id="addNewRate">+ Add shipment</button>
+                            <label>Additional charges<input type="number" min="0" step="0.01" id="no_additionalCharges" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
                             <div class="air-equation" id="airEquation"></div>
                         </section>
                     </div>
@@ -96,6 +93,7 @@
 <script>
 // ── New Order popup ─────────────────────────────────────────────
 let noMode = 'existing';
+AirRates.setup();
 
 function openNewOrderModal() {
     resetNewOrderForm();
@@ -118,10 +116,7 @@ function resetNewOrderForm() {
     document.getElementById('no_customerReference').value = '';
     document.getElementById('no_orderDate').value = '{{ now()->format("Y-m-d") }}';
     document.getElementById('no_goods').value = '';
-    document.getElementById('no_grossWeight').value = '';
-    document.getElementById('no_chargeableWeight').value = '';
-    document.getElementById('no_sellRate').value = '';
-    document.getElementById('no_costRate').value = '';
+    AirRates.reset();
     document.getElementById('no_additionalCharges').value = '';
     recalcNewOrderTotal();
     document.getElementById('no_markInbound').checked = true;
@@ -196,12 +191,9 @@ document.addEventListener('click', e => {
 });
 
 function recalcNewOrderTotal() {
-    const weight = Number(document.getElementById('no_chargeableWeight').value);
-    const rate = Number(document.getElementById('no_sellRate').value);
-    const extra = Number(document.getElementById('no_additionalCharges').value);
-    const money = n => n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-    document.getElementById('airEquation').textContent = weight+' kg × '+money(rate)+' + '+money(extra);
-    document.getElementById('no_totalAmount').textContent = 'PKR '+money(weight*rate+extra);
+    const totals=AirRates.totals();
+    document.getElementById('airEquation').textContent=AirRates.money(totals.kg)+' kg · Cost '+AirRates.money(totals.cost)+' · Freight profit '+AirRates.money(totals.profit);
+    document.getElementById('no_totalAmount').textContent='PKR '+AirRates.money(totals.bill);
 }
 
 function updateAirCartons() {
@@ -252,20 +244,19 @@ function submitNewOrder() {
     const input = id => document.getElementById(id);
     if (!input('no_assignedTo').value) return fail('no_assignedTo','Select the assigned staff member.');
     if (!input('no_orderDate').value) return fail('no_orderDate','Select an order date.');
-    for (const id of ['no_grossWeight','no_chargeableWeight']) {
-        if (!(Number(input(id).value)>0)) return fail(id,'Enter both weights in kg, greater than zero.');
-    }
-    if (!input('no_sellRate').value || Number(input('no_sellRate').value)<0) return fail('no_sellRate','Enter a valid sell rate.');
-    if (Number(input('no_costRate').value)<0) return fail('no_costRate','Cost rate cannot be negative.');
+    if(!AirRates.valid())return;
+    if(!input('no_additionalCharges').reportValidity())return;
     const markInbound = input('no_markInbound').checked;
     const codes = markInbound ? updateAirCartons() : [];
     if (markInbound && !codes.length) return fail('no_inb_speedaf','Enter the carrier tracking number for inbound cargo.');
     if (new Set(codes).size !== codes.length) return fail('no_inb_speedaf','Remove duplicate tracking numbers.');
-    const grossWeight      = document.getElementById('no_grossWeight').value || 0;
-    const chargeableWeight = document.getElementById('no_chargeableWeight').value || grossWeight;
-    const sellRate         = document.getElementById('no_sellRate').value || 0;
+    const lines=AirRates.lines();
+    if(!lines[0].name)lines[0].name=input('no_goods').value.trim().slice(0,140);
+    const totals=AirRates.totals();
+    const grossWeight=totals.gross,chargeableWeight=totals.kg,sellRate=lines[0].sell;
 
     const payload = {
+        lines,
         shipment_type: 'air',
         origin_city: 'China',
         destination_city: 'Pakistan',
@@ -274,17 +265,17 @@ function submitNewOrder() {
         customer_id: customerId,
         customer_reference: document.getElementById('no_customerReference').value || '',
         order_date: document.getElementById('no_orderDate').value || '',
-        cargo_description: document.getElementById('no_goods').value.trim(),
+        cargo_description: document.getElementById('no_goods').value.trim() || lines.map(l=>l.name).filter(Boolean).join(', ').slice(0,200),
         gross_weight_kg: grossWeight,
         chargeable_weight_kg: chargeableWeight,
         num_cartons: Math.max(1,codes.length),
         sell_rate: sellRate,
-        cost_rate: document.getElementById('no_costRate').value || 0,
+        cost_rate: lines[0].cost,
         additional_charges: document.getElementById('no_additionalCharges').value || 0,
         mark_inbound: markInbound ? '1' : '0',
         inbound_total_weight_kg: chargeableWeight,
         inbound_sell_rate: sellRate,
-        inbound_cost_rate: document.getElementById('no_costRate').value || 0,
+        inbound_cost_rate: lines[0].cost,
         inbound_additional_charges: document.getElementById('no_additionalCharges').value || 0,
         inbound_speedaf_tracking: codes.join('\n'),
     };

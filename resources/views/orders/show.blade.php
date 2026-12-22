@@ -106,6 +106,29 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
 <div class="row g-3">
 <div class="col-lg-8">
 
+    @if($order->shipment_type==='air')
+    @include('orders._shipment_editor')
+    <section class="freight-card">
+        <div class="freight-head"><strong>Air shipments · PKR</strong>@include('orders._shipment_button')</div>
+        @if($order->air_pricing)
+        <div class="table-responsive mt-2">
+        <table><thead><tr><th>Shipment</th><th>Gross kg</th><th>Billed kg</th><th>Sell/kg</th><th>Cost/kg</th><th>Bill</th><th>Cost</th><th>Profit</th></tr></thead>
+        <tbody>
+        @foreach($order->air_pricing['lines'] as $line)
+            <tr><td>{{ $line['name'] }}</td>
+            @foreach(['gross','kg','sell','cost','bill','expense','profit'] as $field)
+                <td>{{ number_format($line[$field],2) }}</td>
+            @endforeach
+            </tr>
+        @endforeach
+        </tbody></table>
+        </div>
+        <div class="freight-sub">Total freight PKR {{ number_format($order->air_pricing['bill'],2) }} · Cost {{ number_format($order->air_pricing['expense'],2) }} · Profit {{ number_format($order->air_pricing['profit'],2) }}</div>
+        @else
+        <small>Current order uses a single rate.</small>
+        @endif
+    </section>
+    @endif
     {{-- Items --}}
     <div class="card mb-3" style="border-radius:14px;overflow:hidden;">
         <div class="section-title"><i class="bi bi-box-seam-fill"></i>Items & Tracking</div>
@@ -142,9 +165,9 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
                         @else<span style="color:#cbd5e1;">—</span>@endif
                     </td>
                     <td class="py-2" style="color:#475569;font-size:.78rem;">{{ $item->quantity ?? 1 }}</td>
-                    <td class="py-2 fw-700" style="color:#ff8300;">{{ $wt>0 ? number_format($wt,2).' kg' : '—' }}</td>
+                    <td class="py-2 fw-700" style="color:#ff8300;">{{ $order->air_pricing ? 'See shipments' : ($wt>0 ? number_format($wt,2).' kg' : '—') }}</td>
                     <td class="py-2">
-                        @if($rateVal > 0)
+                        @if(!$order->air_pricing && $rateVal > 0)
                         <span style="font-weight:700;color:#0f172a;">PKR {{ number_format($rateVal) }}</span>
                         <span style="font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:4px;background:{{ $basis==='piece'?'rgba(139,92,246,.1)':'rgba(14,165,233,.1)' }};color:{{ $basis==='piece'?'#8b5cf6':'#0ea5e9' }};margin-left:4px;">{{ $basis==='piece'?'Per Piece':'Per KG' }}</span>
                         @else<span style="color:#cbd5e1;">—</span>@endif
@@ -337,10 +360,10 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
 
         @foreach([
             ['Weight',     number_format($order->total_weight_kg,2).' kg'],
-            ['Sell/kg',    'PKR '.number_format($order->selling_price_per_kg ?? $order->rate_per_kg)],
-            ['Cost/kg',    'PKR '.number_format($order->cost_price_per_kg ?? 0)],
-            ['Freight',    'PKR '.number_format($order->freight_amount)],
-            ['Extra',      'PKR '.number_format($order->additional_charges ?? 0)],
+            [$order->air_pricing?'Avg sell/kg':'Sell/kg',    'PKR '.number_format($order->selling_price_per_kg ?? $order->rate_per_kg,2)],
+            [$order->air_pricing?'Avg cost/kg':'Cost/kg',    'PKR '.number_format($order->cost_price_per_kg ?? 0,2)],
+            ['Freight',    'PKR '.number_format($order->freight_amount,2)],
+            ['Extra',      'PKR '.number_format($order->additional_charges ?? 0,2)],
         ] as [$l,$v])
         <div style="padding:8px 16px;border-bottom:1px solid #f8fafc;display:flex;justify-content:space-between;">
             <span style="font-size:.72rem;color:#94a3b8;">{{ $l }}</span>
@@ -351,7 +374,7 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
         {{-- Total --}}
         <div style="padding:12px 16px;background:#fff7ed;border-top:2px solid #fed7aa;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-weight:700;font-size:.88rem;">Total Amount</span>
-            <span style="font-weight:800;font-size:1.1rem;color:#ff8300;">PKR {{ number_format($order->total_amount) }}</span>
+            <span style="font-weight:800;font-size:1.1rem;color:#ff8300;">PKR {{ number_format($order->total_amount,2) }}</span>
         </div>
 
         {{-- Profit/Loss --}}
@@ -359,7 +382,7 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
         @if($order->profit_amount > 0 || $order->loss_amount > 0)
         <div style="padding:10px 16px;background:{{ $net>=0?'rgba(16,185,129,.06)':'rgba(239,68,68,.06)' }};display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:.72rem;font-weight:700;color:{{ $net>=0?'#10b981':'#ef4444' }};text-transform:uppercase;letter-spacing:.5px;">{{ $net>=0?'Profit':'Loss' }}</span>
-            <span style="font-weight:800;font-size:.95rem;color:{{ $net>=0?'#10b981':'#ef4444' }};">PKR {{ number_format(abs($net)) }}</span>
+            <span style="font-weight:800;font-size:.95rem;color:{{ $net>=0?'#10b981':'#ef4444' }};">PKR {{ number_format(abs($net),2) }}</span>
         </div>
         @endif
 
@@ -463,6 +486,12 @@ const showShipType  = '{{ $order->shipment_type }}';
 
 function triggerNextFromShow(orderId, nextStatus) {
     if (nextStatus === 'shipment_inbound') {
+        @if($order->air_pricing)
+        for(const [field,value] of Object.entries({weight:{{ $order->air_pricing['kg'] }},rate:{{ $order->air_pricing['sell'] }},cost:{{ $order->air_pricing['cost'] }},extra:{{ $order->shipmentExtras() }}})){
+            const el=document.getElementById('si_'+field);
+            el.value=value;el.readOnly=true;
+        }
+        @endif
         new bootstrap.Modal(document.getElementById('showInboundModal')).show();
     } else if (nextStatus === 'payment_received') {
         new bootstrap.Modal(document.getElementById('showPayModal')).show();
@@ -498,7 +527,7 @@ function confirmShowInbound() {
     const r = document.getElementById('si_rate').value;
     const s = document.getElementById('si_spd').value.trim();
     if (!w || w<=0) { alert('Weight daalo!'); return; }
-    if (!r || r<=0) { alert('Rate daalo!'); return; }
+    if (!r || r<0) { alert('Rate daalo!'); return; }
     if (!s)         { alert('Speedaf tracking daalo!'); return; }
     const c = document.getElementById('si_cost').value || 0;
     const e = document.getElementById('si_extra').value || 0;

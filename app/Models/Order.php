@@ -7,6 +7,38 @@ use Illuminate\Support\Facades\Schema;
 class Order extends Model {
     use SoftDeletes;
 
+    protected $hidden = ['air_pricing'];
+
+    public static function ensureAirPricing(): void
+    {
+        if (Schema::hasColumn('orders','air_pricing')) return;
+        try {
+            Schema::table('orders',fn($table)=>$table->json('air_pricing')->nullable());
+        } catch (\Throwable $error) {
+            if (!Schema::hasColumn('orders','air_pricing')) throw $error;
+        }
+    }
+
+    public function canPriceAir(): bool
+    {
+        return $this->shipment_type==='air' && !$this->invoice_id && !$this->payment_received
+            && !in_array($this->status,['payment_received','departed_for_tcs','delivered','cancelled'],true);
+    }
+
+    public function shipmentExtras(): float
+    {
+        return round((float)$this->additional_charges+(float)$this->customs_charges
+            +(float)$this->handling_charges+(float)$this->delivery_charges,2);
+    }
+
+    public function pricingVersion(): string
+    {
+        return hash('sha256',json_encode([$this->air_pricing,$this->total_weight_kg,
+            $this->total_chargeable_weight,$this->total_amount,$this->rate_per_kg,
+            $this->selling_price_per_kg,$this->cost_price_per_kg,$this->shipmentExtras()]));
+    }
+
+
     /** Chinese (customer) tracking numbers across all items, de-duplicated, in order. */
     public function chinaTrackingList(): array
     {
@@ -202,6 +234,7 @@ class Order extends Model {
     ];
 
     protected $casts = [
+        'air_pricing' => 'array',
         'order_date'            => 'date',
         'china_received_date'   => 'date',
         'departure_date'        => 'date',
@@ -463,6 +496,10 @@ class Order extends Model {
     }
 
     public function recalculateTotals(): void {
+        if ($this->air_pricing) {
+            $this->update(\App\Support\AirRates::fields($this->air_pricing,$this->shipmentExtras()));
+            return;
+        }
         $items = $this->items()->get();
         $tw    = $items->sum('weight_kg');
 

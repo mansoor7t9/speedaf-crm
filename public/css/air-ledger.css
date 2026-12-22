@@ -91,3 +91,20 @@
 #ordersResults .ledger-strip nav{min-width:0}
 #ordersResults .ledger-strip .oa-tab{min-width:max-content}
 #ordersResults .ledger-filters .dropdown-menu{font-size:13px}
+#ordersResults.air-ledger .sheet-table thead th{padding-right:12px}
+#ordersResults.air-ledger .sheet-table thead th.sticky-l{padding-right:0}
+#ordersResults.air-ledger .sheet-table thead th.sticky-r{padding-inline:12px 5px}
+.air-grip{position:absolute;top:0;bottom:0;right:0;width:10px;cursor:col-resize;touch-action:none;user-select:none}
+.sticky-r .air-grip{right:auto;left:0}
+.air-grip:after{content:"";position:absolute;top:23%;bottom:23%;right:2px;width:2px;background:var(--line)}
+.air-grip:is(:hover,:focus,.moving):after{background:var(--brand);top:0;bottom:0}
+#ordersResults.air-ledger .sheet-table.manual-widths{table-layout:fixed;min-width:0}
+#ordersResults.air-ledger .sheet-table.manual-widths :is(td,th){min-width:0;max-width:none;overflow-wrap:anywhere;white-space:normal}
+#ordersResults.air-ledger .sheet-table.manual-widths .ledger-status i{flex-shrink:0;width:30px}
+#ordersResults.air-ledger .sheet-table.manual-widths .job{white-space:normal;overflow-wrap:anywhere}
+
+#ordersResults .ledger-btn.shipment-picker{margin-left:auto;color:var(--rust)}
+#ordersResults .ledger-btn.shipment-picker~.create{margin-left:0}
+#shipmentPicker{width:350px}
+#shipmentPicker .ledger-btn:disabled{opacity:.5}
+#ordersResults.air-ledger .sheet-table,.air-ledger .sheet-table [data-tracking]{font-family:var(--font)}

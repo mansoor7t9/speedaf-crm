@@ -142,9 +142,9 @@ input[type=number] { -moz-appearance:textfield; }
 </style>
 
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
-<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=2">
 @include('orders._results')
-<script src="{{ asset('js/air-ledger.js') }}"></script>
+<script src="{{ asset('js/air-ledger.js') }}?v=2"></script>
 
 
 {{-- Inbound Modal --}}
@@ -325,6 +325,7 @@ input[type=number] { -moz-appearance:textfield; }
 </div>
 
 @include('orders._new')
+@include('orders._shipment_editor')
 @endsection
 
 @push('scripts')
@@ -363,7 +364,12 @@ function openEditAirModal(o) {
     document.getElementById('ea_cw').value = o.cw > 0 ? o.cw : '';
     document.getElementById('ea_sell').value = o.rate > 0 ? o.rate : '';
     document.getElementById('ea_cost').value = o.cost_rate > 0 ? o.cost_rate : '';
+    for(const field of ['ea_gw','ea_cw','ea_sell','ea_cost'])document.getElementById(field).disabled=!!o.split;
     eaCalc();
+    if(o.split){
+        document.getElementById('ea_total').value='PKR '+AirRates.money(o.bill);
+        document.getElementById('ea_hint').textContent='Use Update → Add / edit shipments to change individual weights and rates.';
+    }
     new bootstrap.Modal(document.getElementById('editAirOrderModal')).show();
 }
 function eaCalc() {
@@ -501,6 +507,15 @@ function buildInboundTable(orderId) {
     const tbody = document.getElementById('inboundItemsTable');
     tbody.innerHTML = '';
     inboundOrderItems = [];
+    const split=row.dataset.split==='1';
+    tbody.closest('table').parentElement.hidden=split;
+    document.getElementById('inboundExtra').readOnly=split;
+    document.getElementById('inboundGrandTotal').value=split?row.dataset.bill:'';
+    if(split){
+        document.getElementById('inboundExtra').value=row.dataset.extra;
+        document.getElementById('inboundOrderInfo').textContent+=' · Saved shipment weights and rates will be used.';
+        return;
+    }
     const itemsData = row.dataset.items ? JSON.parse(row.dataset.items) : null;
     const today = new Date().toISOString().split('T')[0];
 

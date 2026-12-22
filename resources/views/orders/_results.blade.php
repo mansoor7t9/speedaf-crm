@@ -65,6 +65,7 @@
                 <label><input type="checkbox" data-choose="{{ $key }}" @checked(in_array($key,$defaultCols))> {{ $label }}</label>
                 @endforeach
             </div>
+            <button type="button" class="ledger-btn" data-reset-widths>Reset widths</button>
             <button type="button" class="ledger-btn find" popovertarget="ledgerColumns" popovertargetaction="hide">Done</button>
         </div>
         <button class="ledger-btn" type="button" popovertarget="ledgerMore" aria-label="Date shortcuts and staff filters"><i class="bi bi-sliders"></i>{{ request('employee_id') ? ' Staff' : '' }}</button>
@@ -84,6 +85,20 @@
             </div>
             <div class="ledger-tools"><button type="button" class="ledger-btn" data-save>Save filters</button><button type="button" class="ledger-btn" data-restore>Restore</button><button class="ledger-btn" type="button" data-clear>Clear saved</button></div>
             <small role="status"></small>
+        </div>
+        <button type="button" class="ledger-btn shipment-picker" popovertarget="shipmentPicker">+ Add shipment</button>
+        <div id="shipmentPicker" class="ledger-pop" popover>
+            <strong>Add shipment to an Air Order</strong>
+            <label class="my-2 d-block">Choose an open order on this page
+            <select id="shipmentJob">
+                <option value="">Select job</option>
+                @foreach($orders as $job)
+                @if($job->canPriceAir())
+                <option value="{{ $job->id }}">{{ $job->sheet_job_no ?: $job->order_number }} · {{ $job->customer?->name }}</option>
+                @endif
+                @endforeach
+            </select></label>
+            <button type="button" class="ledger-btn find" id="openShipmentJob" disabled>Continue</button>
         </div>
         <button class="ledger-btn create" type="button" onclick="openNewOrderModal()">New air order</button>
     </div>
@@ -156,6 +171,10 @@ $totalCost  = $costRate > 0 ? round($cw * $costRate, 2) : null;
 $profit     = ($totalCost !== null && $bill > 0)
                 ? $bill - $totalCost
                 : (((float) $order->profit_amount || (float) $order->loss_amount) ? (float) $order->profit_amount - (float) $order->loss_amount : null);
+if ($order->air_pricing) {
+    $totalCost=$order->air_pricing['expense'];
+    $profit=$order->air_pricing['profit'];
+}
 $inv        = $order->invoice;
 $received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
 $balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
@@ -167,7 +186,7 @@ $sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['vw'] += (float) $vw; $sum['cw'] 
 $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['received'] += $received; $sum['balance'] += max($balance, 0);
 @endphp
         <tr id="row-{{ $order->id }}"
-            data-order-id="{{ $order->id }}"
+            data-order-id="{{ $order->id }}" data-split="{{ $order->air_pricing ? 1 : 0 }}" data-bill="{{ $bill }}" data-extra="{{ $order->shipmentExtras() }}"
             data-status="{{ $order->status }}"
             data-ship-type="{{ $order->shipment_type }}"
             data-items='@json($items->map(fn($it) => ["name"=>$it->product_name,"cn"=>$it->china_tracking_number??""]))'>
@@ -200,7 +219,9 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                 </div>
             </td>
             <td data-col="weight"><b>{{ number_format($cw,2) }}</b><small>{{ $ctns }} {{ $ctns===1?'carton':'cartons' }}</small></td>
-            <td data-col="rate">{{ $fmt($rate, floor($rate)==$rate?0:2) }}</td>
+            <td data-col="rate">{{ $fmt($rate, floor($rate)==$rate?0:2) }}
+                @if(count($order->air_pricing['lines'] ?? [])>1)<small>Avg · {{ count($order->air_pricing['lines']) }} shipments</small>@endif
+            </td>
             <td data-col="bill"><b>{{ number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
             <td data-col="payment"><span class="ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Part paid'][$payState] ?? '—' }}</span></td>
             <td hidden data-col="sales">@if($salesName)<span class="sales-pill" >{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
@@ -210,9 +231,9 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td hidden data-col="gross" class="r">{{ $fmt($gw, 2) }}</td>
             <td hidden data-col="size">{{ $sizeTxt }}</td>
             <td hidden data-col="volume" class="r">{{ $fmt($vw, 2) }}</td>
-            <td hidden data-col="cost" class="r">{{ $fmt($costRate) }}</td>
-            <td hidden data-col="totalCost" class="r">{{ $fmt($totalCost) }}</td>
-            <td hidden data-col="profit" class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
+            <td hidden data-col="cost" class="r">{{ $fmt($costRate,2) }}@if(count($order->air_pricing['lines']??[])>1)<small>Avg</small>@endif</td>
+            <td hidden data-col="totalCost" class="r">{{ $fmt($totalCost,2) }}</td>
+            <td hidden data-col="profit" class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit,2) }}</td>
             <td hidden data-col="last" class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td class="sticky-r">
                 <button class="ledger-update" type="button" popovertarget="action-{{ $order->id }}">Update</button>
@@ -229,7 +250,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                     </button>
                     @endif
                     @endif
-                    @php $airEditMeta = ['id' => $order->id, 'cn' => $cnList->join("\n"), 'customer_id' => $order->customer_id, 'customer_name' => $order->customer->name ?? '', 'order_number' => $order->sheet_job_no ?: $order->order_number, 'customer_reference' => $order->customer_reference, 'cargo_description' => $goods, 'assigned_to' => $order->assigned_to, 'ctns' => $ctns, 'gw' => $gw, 'cw' => $cw, 'rate' => $rate, 'cost_rate' => $costRate, 'speedaf' => !empty($cartonMix[$order->id]['nums']) ? implode("\n", $cartonMix[$order->id]['nums']) : (string) $spdTracking]; @endphp
+                    @include('orders._shipment_button',['onSheet'=>true])
+                    @php $airEditMeta = ['id' => $order->id, 'split'=>(bool)$order->air_pricing, 'bill'=>$bill, 'cn' => $cnList->join("\n"), 'customer_id' => $order->customer_id, 'customer_name' => $order->customer->name ?? '', 'order_number' => $order->sheet_job_no ?: $order->order_number, 'customer_reference' => $order->customer_reference, 'cargo_description' => $goods, 'assigned_to' => $order->assigned_to, 'ctns' => $ctns, 'gw' => $gw, 'cw' => $cw, 'rate' => $rate, 'cost_rate' => $costRate, 'speedaf' => !empty($cartonMix[$order->id]['nums']) ? implode("\n", $cartonMix[$order->id]['nums']) : (string) $spdTracking]; @endphp
                     <button type="button"  title="Edit" onclick="openEditAirModal({!! htmlspecialchars(json_encode($airEditMeta), ENT_QUOTES) !!})">Edit order</button>
                     <a href="{{ route('orders.invoice-pdf', $order) }}"   title="Download invoice (PDF)">Download invoice</a>
                     @if($order->invoice_id)

@@ -6,6 +6,83 @@
     function save(name,value){
         try{localStorage.setItem(key+name,JSON.stringify(value));return true}catch{return false}
     }
+    function setupWidths(root){
+        const table=root.querySelector('table.sheet-table');
+        const heads=[...table.tHead.rows[0].cells];
+        const getKey=th=>th.dataset.col||(th.classList.contains('sticky-l3')?'job':th.classList.contains('sticky-r')?'actions':'check');
+        const fallback={job:136,date:80,customer:190,goods:136,city:115,pk:151,stage:150,weight:105,rate:96,bill:106,payment:102,actions:86};
+        const minimum=th=>getKey(th)==='stage'?110:64;
+        let widths=read('widths')||{};
+        function apply(){
+            let total=0;
+            for(const th of heads){
+                const id=getKey(th);
+                const width=id==='check'?32:Number.isFinite(widths[id])?Math.max(minimum(th),Math.min(800,widths[id])):fallback[id]||125;
+                th.style.width=width+'px';
+                if(!th.hidden)total+=width;
+                th.querySelector('.air-grip')?.setAttribute('aria-valuenow',String(width));
+            }
+            table.style.width=total+'px';
+            table.classList.add('manual-widths');
+        }
+        function measure(){
+            for(const th of heads){
+                if(!th.hidden)widths[getKey(th)]=Math.round(th.getBoundingClientRect().width);
+            }
+        }
+        for(const th of heads){
+            const id=getKey(th);
+            if(id==='check')continue;
+            const grip=document.createElement('span');
+            grip.className='air-grip';
+            grip.tabIndex=0;
+            grip.setAttribute('role','separator');
+            grip.setAttribute('aria-orientation','vertical');
+            grip.setAttribute('aria-label','Resize '+th.textContent.trim());
+            grip.setAttribute('aria-valuemin',String(minimum(th)));
+            grip.setAttribute('aria-valuemax','800');
+            grip.setAttribute('aria-valuenow',String(Math.round(th.getBoundingClientRect().width)));
+            grip.title='Drag to resize · double-click for default width';
+            th.append(grip);
+            function set(size){
+                widths[id]=Math.min(800,Math.max(minimum(th),Math.round(size)));
+                apply();
+            }
+            grip.onpointerdown=e=>{
+                if(e.button!==0)return;
+                e.preventDefault();e.stopPropagation();
+                const drag=th.draggable;
+                th.draggable=false;
+                measure();
+                const start=e.clientX,base=widths[id];
+                grip.setPointerCapture(e.pointerId);
+                grip.classList.add('moving');
+                grip.onpointermove=event=>set(base+(event.clientX-start)*(id==='actions'?-1:1));
+                grip.onlostpointercapture=()=>{
+                    th.draggable=drag;
+                    grip.classList.remove('moving');
+                    grip.onpointermove=null;
+                    save('widths',widths);
+                };
+            };
+            grip.ondblclick=e=>{
+                e.stopPropagation();
+                measure();delete widths[id];apply();save('widths',widths);
+            };
+            grip.onkeydown=e=>{
+                if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+                e.preventDefault();measure();
+                set(widths[id]+(e.key==='ArrowRight'?10:-10));save('widths',widths);
+            };
+        }
+        root.querySelector('[data-reset-widths]').onclick=()=>{
+            widths={};save('widths',null);
+            table.classList.remove('manual-widths');
+            table.style.removeProperty('width');
+            heads.forEach(th=>th.style.removeProperty('width'));
+        };
+        return ()=>{if(Object.keys(widths).length)apply()};
+    }
     function init(){
         const root=document.querySelector('#ordersResults.air-ledger');
         if(!root || root.dataset.initialized)return;
@@ -46,9 +123,11 @@
         const boxes=all('[data-choose]');
         const stored=read('visible');
         if(Array.isArray(stored))boxes.forEach(b=>b.checked=stored.includes(b.dataset.choose));
+        const resize=setupWidths(root);
         function columns(persist){
             const visible=new Set(boxes.filter(b=>b.checked).map(b=>b.dataset.choose));
             all('[data-col]').forEach(el=>el.hidden=!visible.has(el.dataset.col));
+            resize();
             if(persist)save('visible',[...visible]);
         }
         boxes.forEach(b=>b.onchange=()=>columns(true));
@@ -57,6 +136,20 @@
             columns(true);
         });
         columns(false);
+        const picker=find('#shipmentPicker'),job=find('#shipmentJob'),open=find('#openShipmentJob');
+        job.onchange=()=>open.disabled=!job.value;
+        picker.addEventListener('beforetoggle',e=>{
+            if(e.newState!=='open')return;
+            const chosen=all('.order-check:checked');
+            job.value=chosen.length===1?chosen[0].value:'';
+            job.onchange();
+        });
+        open.onclick=()=>{
+            const button=find('#row-'+job.value+' [data-open-rates]');
+            if(!button)return;
+            picker.hidePopover();
+            button.click();
+        };
         const checks=all('.order-check'), master=find('thead input[type=checkbox]');
         function selected(){
             const n=checks.filter(c=>c.checked).length;

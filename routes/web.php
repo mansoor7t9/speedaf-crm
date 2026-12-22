@@ -381,6 +381,7 @@ Route::middleware(['auth', 'active.user'])->group(function () {
 
 // Orders
     Route::resource('orders', OrderController::class);
+    Route::put('/orders/{order}/air-shipments', [OrderController::class, 'saveAirShipments'])->name('orders.air-shipments');
     Route::get('/bulk-scan', [\App\Http\Controllers\BulkScanController::class, 'index'])->name('bulk-scan.index');
     Route::post('/bulk-scan/scan', [\App\Http\Controllers\BulkScanController::class, 'scan'])->name('bulk-scan.scan');
     Route::post('/bulk-scan/scan-batch', [\App\Http\Controllers\BulkScanController::class, 'scanBatch'])->name('bulk-scan.scan-batch');

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Support\AirSheet;
+use App\Support\AirRates;
+use Illuminate\Validation\ValidationException;
 use App\Models\OrderItem;
 use App\Models\OrderHistory;
 use App\Models\Invoice;
@@ -81,6 +83,27 @@ class OrderController extends Controller
         return view('orders.create', compact('customers', 'employees'));
     }
 
+    public function saveAirShipments(Request $request, Order $order)
+    {
+        $this->authorizeRecord($order);
+        abort_unless($order->shipment_type==='air',404);
+        $request->validate(['version'=>'required|string|size:64']);
+        $rates=AirRates::validate($request->all());
+        Order::ensureAirPricing();
+        \DB::transaction(function() use ($order,$rates,$request) {
+            $current=AirSheet::visible()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (!$current->canPriceAir() || Invoice::where('order_id',$current->id)->exists()) {
+                throw ValidationException::withMessages(['lines'=>'This order is closed, paid or invoiced. Pricing cannot be changed.']);
+            }
+            if (!hash_equals($current->pricingVersion(),$request->input('version'))) {
+                throw ValidationException::withMessages(['version'=>'Pricing changed. Refresh the order before saving.']);
+            }
+            $current->air_pricing=$rates;
+            $current->fill(AirRates::fields($rates,$current->shipmentExtras()))->save();
+        });
+        return response()->json(['success'=>true]);
+    }
+
     public function store(Request $request)
     {
         Order::ensureShipperColumns();
@@ -92,6 +115,13 @@ class OrderController extends Controller
             'items'         => 'nullable|array',
             'items.*.product_name' => 'required_with:items|string',
         ]);
+
+        $rates=null;
+        if ($request->has('lines')) {
+            $request->validate(['shipment_type'=>'in:air','additional_charges'=>'nullable|numeric|decimal:0,2|min:0']);
+            $rates=AirRates::validate($request->all());
+            Order::ensureAirPricing();
+        }
 
         $customerId  = null;
         $newCustomer = null;
@@ -134,7 +164,7 @@ class OrderController extends Controller
         // same approach Sea orders already use with their C5xxxxxxxxxx number.
         $cpleTracking = Order::generateCpleTracking($request->shipment_type);
 
-        $order = Order::create([
+        $order = new Order([
             'order_number'           => $cpleTracking,
             'cple_tracking_number'   => $cpleTracking,
             'customer_id'            => $customerId,
@@ -170,6 +200,12 @@ class OrderController extends Controller
             'branch_id'              => auth()->user()->branch_id,
         ]);
 
+        if ($rates) {
+            $order->air_pricing=$rates;
+            $order->fill(AirRates::fields($rates,$order->shipmentExtras()));
+            $grossWeight=$rates['gross'];
+        }
+        $order->save();
         $items = $request->items ?: [[
             'product_name' => 'Shipment',
             'quantity'     => $numCartons ?: 1,
@@ -285,6 +321,12 @@ public function show(Order $order)
             'customer_id' => 'sometimes|exists:customers,id',
             'assigned_to' => 'nullable|exists:users,id',
         ]);
+        if ($order->air_pricing) {
+            // Only the shipment editor can change split freight.
+            foreach (['rate_per_kg','total_weight_kg','shipment_type','additional_charges','customs_charges','handling_charges','delivery_charges'] as $field) {
+                if ($request->has($field)) $request->merge([$field=>$order->$field]);
+            }
+        }
         $order->update(array_filter($request->only([
             'customer_id','shipment_type','origin_city','destination_city',
             'cargo_description','special_instructions',
@@ -350,7 +392,7 @@ public function show(Order $order)
         }
 
         // Rate & profit per KG: bill, total cost and profit are worked out, never typed
-        if (is_array($request->input('pricing'))) {
+        if (!$order->air_pricing && is_array($request->input('pricing'))) {
             $p    = $request->input('pricing');
             $cw   = max(0, (float) ($p['cw'] ?? 0));
             $sell = max(0, (float) ($p['sell'] ?? 0));
@@ -596,6 +638,10 @@ public function show(Order $order)
             $updateData['total_amount']         = $freight + $extra;
             $updateData['profit_amount']        = $profit > 0 ? $profit : 0;
             $updateData['loss_amount']          = $profit < 0 ? abs($profit) : 0;
+            if ($order->air_pricing) {
+                $updateData=array_replace($updateData,AirRates::fields($order->air_pricing,$order->shipmentExtras()));
+                $updateData['additional_charges']=$order->additional_charges;
+            }
             $updateData['inbound_date']         = $request->inbound_date ?? now()->toDateString();
             $updateData['china_received_date']  = now()->toDateString();
 
@@ -610,7 +656,7 @@ public function show(Order $order)
             }
 
             // Update items weight equally (fallback if no per-item data sent)
-            if ($tw > 0 && !$request->item_data) {
+            if (!$order->air_pricing && $tw > 0 && !$request->item_data) {
                 $itemCount = $order->items()->count();
                 if ($itemCount > 0) {
                     $wPerItem = round($tw / $itemCount, 3);
@@ -657,7 +703,7 @@ public function show(Order $order)
         $order->update($updateData);
 
         // Save per-item data (weight/qty/basis/rate) if provided
-        if ($request->item_data) {
+        if ($request->item_data && !$order->air_pricing) {
             try {
                 $rows = json_decode($request->item_data, true);
                 if ($rows) {
@@ -851,6 +897,7 @@ public function show(Order $order)
     public function chinaReceiveConfirm(Request $request, Order $order)
     {
         $this->authorizeRecord($order);
+        if ($order->air_pricing) return back()->with('error','Use the Air Orders inbound action for split shipments.');
         $order->load('items');
         $totalActual = 0; $totalChargeable = 0; $totalCbm = 0; $totalFreight = 0;
 
@@ -988,22 +1035,37 @@ public function show(Order $order)
         ]);
 
         $s = 0;
-        foreach ($order->items as $item) {
-            $basis = $item->pricing_basis ?? 'kg';
-            $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
-            $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
-            $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
-            InvoiceItem::create([
-                'invoice_id'      => $invoice->id,
-                'description'     => $item->product_name,
-                'tracking_number' => $item->china_tracking_number ?: $item->speedaf_tracking_number,
-                'quantity'        => $qty,
-                'unit'            => $basis === 'piece' ? 'pcs' : 'kg',
-                'unit_price'      => $rate,
-                'total'           => $lineTotal,
-                'pricing_basis'   => $basis,
-                'sort_order'      => $s++,
-            ]);
+        if ($order->air_pricing) {
+            foreach ($order->air_pricing['lines'] as $line) {
+                InvoiceItem::create([
+                    'invoice_id'=>$invoice->id, 'description'=>$line['name'], 'quantity'=>$line['kg'],
+                    'unit'=>'kg', 'unit_price'=>$line['sell'], 'total'=>$line['bill'],
+                    'pricing_basis'=>'kg', 'sort_order'=>$s++,
+                ]);
+            }
+            if ($order->additional_charges>0) {
+                InvoiceItem::create(['invoice_id'=>$invoice->id,'description'=>'Additional charges',
+                    'quantity'=>1,'unit'=>'pcs','unit_price'=>$order->additional_charges,
+                    'total'=>$order->additional_charges,'sort_order'=>$s++]);
+            }
+        } else {
+            foreach ($order->items as $item) {
+                $basis = $item->pricing_basis ?? 'kg';
+                $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
+                $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
+                $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
+                InvoiceItem::create([
+                    'invoice_id'      => $invoice->id,
+                    'description'     => $item->product_name,
+                    'tracking_number' => $item->china_tracking_number ?: $item->speedaf_tracking_number,
+                    'quantity'        => $qty,
+                    'unit'            => $basis === 'piece' ? 'pcs' : 'kg',
+                    'unit_price'      => $rate,
+                    'total'           => $lineTotal,
+                    'pricing_basis'   => $basis,
+                    'sort_order'      => $s++,
+                ]);
+            }
         }
 
         foreach ([['Customs', 'customs_charges'], ['Handling', 'handling_charges'], ['Delivery', 'delivery_charges']] as [$l, $f]) {

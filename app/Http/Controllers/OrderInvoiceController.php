@@ -30,6 +30,7 @@ class OrderInvoiceController extends Controller
         $gw  = (float) $order->total_weight_kg;
         $cbm = (float) $order->total_cbm;
         if ($isSea) {
+            $order = \App\Support\SeaBilling::display($order);
             $ctns   = (int) ($items->sum('cartons') ?: $order->total_pieces ?: $items->sum('quantity'));
             $pieces = (float) ($order->total_pieces ?: $items->sum('quantity'));
             $unit   = $order->charge_unit ?? 'kg';
@@ -43,7 +44,8 @@ class OrderInvoiceController extends Controller
             $rate   = (float) ($order->rate_per_kg ?: $order->selling_price_per_kg ?: $order->charge_rate);
             $basis  = $unit === 'piece' ? (float) $ctns : $cw;
         }
-        $amount = (float) $order->total_amount ?: round($basis * $rate, 2);
+        $amount = (float) $order->total_amount;
+        if (!$isSea && !$amount) $amount = round($basis * $rate, 2);
 
         $unitLabel = ['kg' => 'Per KG', 'piece' => 'Per Piece', 'cbm' => 'Per CBM', 'all_in' => 'All In'][$unit] ?? $unit;
         $basisLabel = ['kg' => 'KG', 'piece' => 'Pcs', 'cbm' => 'CBM', 'all_in' => ''][$unit] ?? '';

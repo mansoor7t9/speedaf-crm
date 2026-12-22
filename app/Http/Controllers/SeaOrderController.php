@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Support\SeaBilling;
 use App\Models\Order;
 use App\Models\Customer;
 use App\Models\User;
@@ -56,6 +57,7 @@ class SeaOrderController extends Controller
 
     public function index(Request $request)
     {
+        Order::ensureChargeUnitColumn();
         Order::ensureContainerDispatchColumns();
         Order::ensureIndexes();
         // same safety net as the Air page: Last Mile parcels with a TCS number turn Delivered when TCS says so
@@ -114,7 +116,7 @@ class SeaOrderController extends Controller
 
         $perPage = (int) $request->get('per_page', 20);
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
-        $orders = $query->latest()->paginate($perPage)->withQueryString();
+        $orders = (clone $query)->latest()->paginate($perPage)->withQueryString();
 
         // When each shipment reached Karachi (or anything after it): the "Transit days" counter stops there.
         $arrivedStatuses = ['khi_warehouse', 'payment_received', 'last_mile', 'delivered'];
@@ -140,13 +142,20 @@ class SeaOrderController extends Controller
         }
         $stats['total'] = $statusRows->count();
 
-        // Grand totals for current filter
-        $totals = [
-            'cbm'    => (clone $query)->sum('total_cbm'),
-            'weight' => (clone $query)->sum('total_weight_kg'),
-            'amount' => (clone $query)->sum('total_amount'),
-            'count'  => (clone $query)->count(),
-        ];
+        // Stream just the billing columns across all filtered pages, without item N+1 queries.
+        $columns = ['id','invoice_id','payment_received','status','sea_status','total_weight_kg',
+            'total_cbm','charge_unit','charge_rate','total_amount'];
+        foreach (SeaBilling::FEES as $fee) {
+            if (\App\Support\SchemaGuard::hasColumn('orders', $fee)) $columns[] = $fee;
+        }
+        $totals = ['cbm' => 0, 'weight' => 0, 'amount' => 0, 'count' => $orders->total()];
+        $billingRows = (clone $query)->select($columns)->withSum('items', 'freight_amount')->toBase()->cursor();
+        foreach ($billingRows as $row) {
+            $totals['cbm'] += (float) $row->total_cbm;
+            $totals['weight'] += (float) $row->total_weight_kg;
+            $quote = SeaBilling::quote($row, (float) $row->items_sum_freight_amount);
+            $totals['amount'] += $quote['total_amount'] ?? (float) $row->total_amount;
+        }
 
         // Distinct container numbers
         $containerNumbers = Order::where('shipment_type','sea')
@@ -253,11 +262,9 @@ class SeaOrderController extends Controller
         $rowTotals = fn (string $k) => round($realRows->sum(fn ($i) => (float) ($i[$k] ?? 0)), 3);
         $totalWeight = $rowTotals('weight_each');
         $totalCbm    = $rowTotals('cbm_each');
+        $totalWeight = $totalWeight ?: (float) $request->total_weight_kg;
+        $totalCbm = $totalCbm ?: (float) $request->total_cbm;
         $basis      = match ($chargeUnit) { 'all_in' => 1, 'kg' => $totalWeight, 'cbm' => $totalCbm, default => $qty };
-        $quickTotalAmt  = $sellRate * $basis;
-        $quickTotalCost = $costRate * $basis;
-        $quickProfit    = $quickTotalAmt - $quickTotalCost;
-
         // Sea orders are identified by the CPLE tracking number (the same number
         // the customer uses on cple.pk) instead of an internal SPD-ORD-xxxx number.
         $cpleTracking = Order::generateCpleTracking('sea');
@@ -285,9 +292,7 @@ class SeaOrderController extends Controller
             'charge_unit'    => $chargeUnit,
             'charge_rate'    => $sellRate,
             'cost_rate'      => $costRate,
-            'total_amount'   => $quickTotalAmt,
-            'profit_amount'  => $quickProfit > 0 ? $quickProfit : 0,
-            'loss_amount'    => $quickProfit < 0 ? abs($quickProfit) : 0,
+            ...SeaBilling::amounts($basis, $sellRate, $costRate),
             'costing_team'   => $request->costing_team ?: null,
             'assigned_to'    => $request->assigned_to ?? auth()->id(),
             'created_by'     => auth()->id(),
@@ -349,6 +354,7 @@ class SeaOrderController extends Controller
         $statuses    = self::$seaStatuses;
         $nextStatus  = self::nextSeaStatus($sea->sea_status ?? 'pending');
         $currentStep = self::$seaStatuses[$sea->sea_status ?? 'pending']['step'] ?? 1;
+        $sea = SeaBilling::display($sea);
         return view('sea.show', compact('sea','statuses','nextStatus','currentStep'));
     }
 
@@ -437,14 +443,43 @@ class SeaOrderController extends Controller
             if ($request->has($f)) $updateData[$f] = $request->input($f);
         }
 
-        // NOTE: total_amount/freight_amount/profit_amount/loss_amount are intentionally
-        // NOT recalculated here. Orders reach this endpoint from two different flows
-        // (the quick charge_unit/charge_rate flow, and the rate_per_kg/item-weight
-        // freight flow used once an order is loaded/dispatched) and blindly deriving
-        // a total from charge_rate would silently overwrite a total that was actually
-        // computed the other way. This endpoint only ever saves the raw fields the
-        // user typed.
-        if ($updateData) $sea->update($updateData);
+        $request->validate([
+            'charge_unit' => 'sometimes|in:kg,cbm,piece,all_in',
+            'charge_rate' => 'nullable|numeric|min:0|decimal:0,2',
+            'cost_rate' => 'nullable|numeric|min:0|decimal:0,2',
+            'total_weight_kg' => 'nullable|numeric|min:0',
+            'total_cbm' => 'nullable|numeric|min:0',
+            'total_pieces' => 'nullable|integer|min:0',
+        ]);
+        if ($updateData) {
+            $pricing = ['charge_unit','charge_rate','cost_rate','total_weight_kg','total_cbm','total_pieces'];
+            $before = (float) $sea->charge_rate;
+            foreach ($pricing as $field) {
+                if (array_key_exists($field, $updateData) && $updateData[$field] === null) {
+                    $updateData[$field] = 0;
+                }
+            }
+            $sea->fill($updateData);
+            $changed = collect($pricing)->contains(fn ($key) => $key === 'charge_unit'
+                ? ($sea->getOriginal($key) ?? 'kg') !== $sea->$key
+                : (float) $sea->getOriginal($key) !== (float) $sea->$key);
+            if ($changed && SeaBilling::locked($sea)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['charge_rate' => 'Billing is locked for invoiced or closed orders.']);
+            }
+            if ($request->hasAny($pricing) && ($before > 0 || (float) $sea->charge_rate > 0)) {
+                $itemFreight = (float) $sea->items()->sum('freight_amount');
+                $reprice = $changed && ($sea->charge_unit !== 'piece'
+                    || $sea->getOriginal('charge_unit') !== 'piece'
+                    || (float) $sea->getOriginal('charge_rate') !== (float) $sea->charge_rate
+                    || (float) $sea->getOriginal('total_pieces') !== (float) $sea->total_pieces);
+                $quote = SeaBilling::quote($sea, $itemFreight, $reprice);
+                if ($reprice && $quote === null) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['charge_rate' => 'This shipment uses item rates. Edit the item pricing instead.']);
+                }
+                if ($quote !== null) $sea->fill($quote);
+            }
+            $sea->save();
+        }
 
         // Chinese (customer) tracking numbers from the quick-edit popup (one per line)
         if ($request->has('china_numbers')) {
@@ -489,29 +524,23 @@ class SeaOrderController extends Controller
     public function recalcTotals(Order $sea)
     {
         $this->authorizeRecord($sea);
-        // Sea freight is usually driven by per-item freight_amount (set by the bulk-scan
-        // loading flow), not the order-level rate_per_kg that Order::recalculateTotals()
-        // assumes — prefer the item sum when it's present, since that's what's actually
-        // authoritative for orders that went through loading/dispatch.
+        if (SeaBilling::locked($sea)) return back()->with('error', 'Billing is locked for invoiced or closed orders.');
         $items = $sea->items()->get();
-        $tw = $items->sum('weight_kg');
-        $itemFreight = $items->sum('freight_amount');
-        // "All In" orders are a single flat price — never multiply it by weight.
-        if (($sea->charge_unit ?? 'kg') === 'all_in') {
-            $freight = floatval($sea->charge_rate ?? 0);
+        $itemFreight = (float) $items->sum('freight_amount');
+        $quote = SeaBilling::quote($sea, $itemFreight);
+        if ($quote !== null) {
+            $sea->update($quote);
+        } elseif ($itemFreight > 0 || ((float) $sea->rate_per_kg > 0 && (float) $sea->charge_rate <= 0)) {
+            $tw = $items->sum('weight_kg') ?: $sea->total_weight_kg;
+            $freight = $itemFreight ?: round($tw * (float) $sea->rate_per_kg, 2);
+            $sea->update([
+                'total_weight_kg' => $tw,
+                'freight_amount' => $freight,
+                'total_amount' => round($freight + SeaBilling::fees($sea), 2),
+            ]);
         } else {
-            $freight = $itemFreight > 0 ? $itemFreight : ($tw * floatval($sea->rate_per_kg ?? 0));
+            return back()->with('error', 'Check the charge unit, quantity and rate in Quick Edit.');
         }
-        $total = $freight
-            + floatval($sea->additional_charges ?? 0)
-            + floatval($sea->customs_charges ?? 0)
-            + floatval($sea->handling_charges ?? 0)
-            + floatval($sea->delivery_charges ?? 0);
-        $sea->update([
-            'total_weight_kg' => $tw,
-            'freight_amount'  => $freight,
-            'total_amount'    => $total,
-        ]);
         return redirect()->route('sea.show', $sea)->with('success','Totals recalculated.');
     }
 

@@ -334,7 +334,12 @@ function ensureCustomerOption(sel, id, name) {
     if (![...sel.options].some(o => o.value == id)) { sel.add(new Option(name || ('Customer #' + id), id), 0); }
     sel.value = id;
 }
+let seaEditPricing = {};
 function openEditSeaModal(order) {
+    seaEditPricing = order;
+    for (const id of ['es_totalWeight','es_totalCbm','es_totalPieces','es_chargeUnit','es_costRate','es_sellRate']) {
+        document.getElementById(id).disabled = !!order.pricingNote;
+    }
     document.getElementById('es_orderId').value = order.id;
     document.getElementById('es_orderNum').textContent = '— ' + order.order_number;
     document.getElementById('es_assignedTo').value = order.assigned_to || '';
@@ -365,12 +370,20 @@ function esCalcTotal() {
     const pcs  = parseFloat(document.getElementById('es_totalPieces').value) || 0;
     const basisMap = { kg: tw, cbm: cbm, piece: (pcs || 1), all_in: 1 };
     const basis = basisMap[unit] ?? tw;
-    const total = sell * basis;
+    const fees = Number(seaEditPricing.fees || 0);
+    const freight = Math.round((sell * basis + Number.EPSILON * sell * basis) * 100) / 100;
+    const total = freight + fees;
     const preview = document.getElementById('es_totalPreview');
     const hint = document.getElementById('es_totalHint');
+    if (seaEditPricing.pricingNote) {
+        preview.value = 'PKR ' + Number(seaEditPricing.bill).toLocaleString();
+        hint.textContent = seaEditPricing.pricingNote;
+        return;
+    }
     preview.value = total > 0 ? 'PKR ' + total.toLocaleString(undefined,{maximumFractionDigits:2}) : '—';
     const basisLabel = unit === 'kg' ? (tw + ' kg') : unit === 'cbm' ? (cbm + ' CBM') : unit === 'piece' ? (pcs + ' pcs') : 'flat rate';
-    hint.textContent = 'Calculated on ' + basisLabel + '. Profit/loss is saved automatically.';
+    hint.textContent = basisLabel + ' × ' + sell.toLocaleString() + ' = PKR ' + freight.toLocaleString()
+        + (fees ? ' + PKR ' + fees.toLocaleString() + ' fees' : '');
 }
 
 function submitEditSeaOrder(e) {
@@ -392,7 +405,7 @@ function submitEditSeaOrder(e) {
             bootstrap.Modal.getInstance(document.getElementById('editSeaOrderModal'))?.hide();
             seaAjaxNav(window.location.href);
         } else {
-            alert(res.error || 'Could not save changes.');
+            alert(res.message || res.error || 'Could not save changes.');
             btn.disabled = false;
             btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
         }

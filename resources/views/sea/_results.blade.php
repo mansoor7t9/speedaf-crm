@@ -163,6 +163,10 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
 @forelse($orders as $order)
 @php
 $items      = $order->items;
+$locked     = \App\Support\SeaBilling::locked($order);
+$itemPriced = $items->sum('freight_amount') > 0 && $order->charge_unit !== 'all_in';
+$fees       = \App\Support\SeaBilling::fees($order);
+$order      = \App\Support\SeaBilling::display($order);
 $seaStatus  = $order->sea_status ?? 'pending';
 $resolvedStatus = \App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order);
 $sc         = \App\Http\Controllers\TrackingApiController::seaStatusColor($resolvedStatus);
@@ -175,11 +179,11 @@ $unit       = $order->charge_unit ?? 'kg';
 $pieces     = (float) ($order->total_pieces ?: $items->sum('quantity'));
 $basis      = match($unit) { 'cbm' => $cbm, 'piece' => $pieces, 'all_in' => 1.0, default => $gw };
 $rate       = (float) $order->charge_rate;
-$bill       = (float) $order->total_amount ?: round($basis * $rate, 2);
+$bill       = (float) $order->total_amount;
 $costRate   = (float) $order->cost_rate;
 $totalCost  = $costRate > 0 ? round($basis * $costRate, 2) : null;
 $profit     = ($totalCost !== null && $bill > 0)
-                ? $bill - $totalCost
+                ? round($bill - $fees - $totalCost, 2)
                 : (((float) $order->profit_amount || (float) $order->loss_amount) ? (float) $order->profit_amount - (float) $order->loss_amount : null);
 $inv        = $order->invoice;
 $received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
@@ -191,6 +195,9 @@ $inboundDt  = $order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date)
 $sum['ctns'] += $ctns; $sum['gw'] += $gw; $sum['cbm'] += $cbm; $sum['bill'] += $bill;
 $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit;
 $seaEditMeta = [
+    'fees' => $fees,
+    'bill' => $bill,
+    'pricingNote' => $locked ? 'Billing locked · invoiced or closed order' : ($itemPriced ? 'Priced by item · update rates in item details' : ''),
     'id' => $order->id,
     'customer_id' => $order->customer_id,
     'cn' => $cnList->join("\n"),
@@ -257,7 +264,14 @@ $seaEditMeta = [
             <td class="r">{{ $fmt($cbm, 3) }}</td>
             <td data-air-detail>{{ $chargeUnitLabels[$unit] ?? $unit }}</td>
             <td data-air-detail class="r">{{ $fmt($rate, 2) }}</td>
-            <td class="r fw-600">{{ $fmt($bill) }}</td>
+            <td class="r fw-600">{{ $fmt($bill) }}
+                @if($locked && abs($bill - round($basis * $rate, 2) - $fees) >= 0.01)
+                    <div class="sub">Booked bill</div>
+                @elseif($itemPriced)
+                    <div class="sub">Item rates</div>
+                @endif
+                @if($fees != 0)<div class="sub">Incl. {{ number_format($fees, 2) }} fees</div>@endif
+            </td>
             <td data-air-detail class="r">{{ $fmt($costRate, 2) }}</td>
             <td data-air-detail class="r">{{ $fmt($totalCost) }}</td>
             <td data-air-detail class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>

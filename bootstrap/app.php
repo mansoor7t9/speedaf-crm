@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\RestrictCSDept::class,
         ]);
         $middleware->validateCsrfTokens(except: [
-            'whatsapp-webhook',
+            'whatsapp-webhook', 'api/web-quotes', 'api/web-quotes/check',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

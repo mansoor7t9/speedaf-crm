@@ -97,6 +97,9 @@ Route::get('/privacy-policy', function () {
 | Public Tracking API (used by cple.pk website — no auth required)
 |--------------------------------------------------------------------------
 */
+Route::post('/api/web-quotes', [\App\Http\Controllers\WebQuoteController::class,'submit'])->middleware('safe.throttle:15,1,websubmit');
+Route::post('/api/web-quotes/check', [\App\Http\Controllers\WebQuoteController::class,'lookup'])->middleware('safe.throttle:90,1,webcheck');
+
 Route::get('/api/track/{number}', [\App\Http\Controllers\TrackingApiController::class, 'track'])
     ->where('number', '[A-Za-z0-9]+')
     // Tracking numbers are short (PK + year + 4 digits) — throttle so they can't be enumerated.
@@ -136,6 +139,9 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::resource('customers', CustomerController::class);
     Route::get('/customers/{customer}/export/excel', [\App\Http\Controllers\CustomerExportController::class, 'exportExcel'])->name('customers.export.excel');
     Route::get('/customers/{customer}/export/pdf',   [\App\Http\Controllers\CustomerExportController::class, 'exportPdf'])->name('customers.export.pdf');
+
+    Route::get('/website-quotes', [\App\Http\Controllers\WebQuoteController::class,'index'])->middleware('admin')->name('webquotes.index');
+    Route::post('/website-quotes/{id}', [\App\Http\Controllers\WebQuoteController::class,'publish'])->whereNumber('id')->middleware('admin')->name('webquotes.publish');
 
     // Inquiries
     Route::resource('inquiries', InquiryController::class);

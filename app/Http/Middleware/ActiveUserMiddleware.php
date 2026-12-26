@@ -19,7 +19,7 @@ class ActiveUserMiddleware
             if ($request->isMethod('GET') && $request->routeIs('dashboard', 'dashboard.index', 'mobile.dashboard', 'mobile.orders', 'orders.index', 'sea.index')) {
                 return redirect()->route('tracking.phone', ['mode'=>$request->routeIs('sea.index') ? 'sea' : 'air']);
             }
-            abort_unless($request->routeIs('tracking.phone', 'booking.new', 'booking.store', 'profile.password'), 403);
+            abort_unless($request->routeIs('orders.invoice-pdf', 'tracking.phone', 'booking.new', 'booking.store', 'profile.password'), 403);
         }
 
         if (!$user->isSuperAdmin()) {

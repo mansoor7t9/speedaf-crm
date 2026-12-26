@@ -105,6 +105,9 @@ article{box-shadow:0 3px 10px #43210805}
 .airbill div:last-child{background:#fff4eb}.airbill div:last-child dt{color:#914511}
 .aircard details{padding:0 11px 6px}
 @media(max-width:360px){.aircard,.airbar .state{font-size:12px}.airperson{gap:4px;font-size:11px}.airbill dd{font-size:11px}}
+.invoice-actions:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff8f1;padding:5px 11px;color:#753000;font-size:12px}
+.invoice-actions button,.invoice-actions a{min-height:38px;background:#ffead9;color:#783500;border-radius:8px;padding:0 10px}
+.airperson a[aria-busy=true]{opacity:.5;cursor:wait}
 </style>
 </head>
 <body>
@@ -126,6 +129,55 @@ more.addEventListener('invalid',()=>expand(true),true);
 }
 initFilters();
 const results = document.getElementById('results');
+// Fetch only the selected order. Sharing requires a fresh user gesture after PDF generation.
+results.addEventListener('click', async event => {
+    const link = event.target.closest('a[data-invoice]');
+    if (!link || !window.fetch || !URL.createObjectURL || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    if (link.hasAttribute('aria-busy')) return;
+    const panel = link.closest('article').querySelector('.invoice-actions');
+    link.setAttribute('aria-busy','true');
+    panel.hidden = false;
+    panel.textContent = 'Preparing invoice…';
+    try {
+        const response = await fetch(link.href,{cache:'no-store', credentials:'same-origin'});
+        if (!response.ok || response.redirected || !response.headers.get('Content-Type')?.includes('application/pdf')) {
+            panel.textContent = response.redirected ? 'Please sign in again.' : 'Invoice unavailable. Check the order and customer assignment.';
+            return;
+        }
+        const pdf = await response.blob();
+        if (!pdf.size || !link.isConnected) throw new Error();
+        const name = response.headers.get('Content-Disposition')?.match(/INV-[a-z0-9._-]+[.]pdf/i)?.[0] || 'CPLE-invoice.pdf';
+        const save = document.createElement('a');
+        save.download = name;
+        save.href = URL.createObjectURL(pdf);
+        save.textContent = 'Save PDF';
+        panel.replaceChildren(save);
+        save.click();
+        setTimeout(() => { URL.revokeObjectURL(save.href); save.remove(); }, 60000);
+        if (navigator.share && navigator.canShare && window.File) {
+            const files = [new File([pdf],name,{type:'application/pdf'})];
+            if (navigator.canShare({files})) {
+                const share = document.createElement('button');
+                share.type = 'button';
+                share.textContent = 'Share PDF';
+                share.onclick = async () => {
+                    try { await navigator.share({files, title:name}); }
+                    catch (err) {
+                        if (err.name !== 'AbortError') share.replaceWith('Share the PDF from Downloads.');
+                    }
+                };
+                panel.append(share);
+                return;
+            }
+        }
+        panel.append('Share from Downloads or Files.');
+    } catch {
+        panel.textContent = 'Could not prepare PDF. Tap the invoice icon to retry.';
+    } finally {
+        link.removeAttribute('aria-busy');
+    }
+});
 const wait = document.getElementById('wait');
 let pending;
 async function navigate(url, push = true) {

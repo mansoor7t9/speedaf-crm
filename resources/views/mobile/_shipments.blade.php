@@ -76,51 +76,10 @@
             ->reject(fn($name) => $name === '' || strcasecmp($name, 'Shipment') === 0)
             ->uniqueStrict()->join(', ');
     }
-    $numbers = collect([
-        'CPLE'=>$order->cple_tracking_number !== $job ? $order->cple_tracking_number : null,
-        'Job'=>$order->order_number !== $job && $order->order_number !== $order->cple_tracking_number ? $order->order_number : null,
-        'China'=>$china->join(', '), 'PK'=>$pk->join(', '),'TCS'=>$order->tcs_tracking_number,
-        'Container'=>$order->container_number,'Mark'=>$order->customer_reference,
-    ])->filter(fn($number)=>filled($number));
     $gross = (float) $order->total_weight_kg;
-    $chargeable = (float) $order->total_chargeable_weight;
     $bill = $order->card_bill;
 @endphp
-@if(!$sea)
-    @include('mobile._air_card')
-@else
-<article>
-<div class="jobline">
-<strong><span class="mode">{{ $sea?'SEA':'AIR' }}</span> {{ $job }}</strong>
-<span class="state {{ $stage==='delivered'?'done':'' }}">{{ $label ?: 'Awaiting update' }}</span>
-</div>
-<div class="contact">
-<b>{{ $order->customer?->name ?: 'Customer unavailable' }}</b>
-@if($dial)
-<a href="tel:{{ $dial }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 3h4l2 5-3 2c1 3 4 6 7 7l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 2 5c0-1 1-2 2-2Z"/></svg>{{ $phone }}</a>
-@else
-<small>No phone on file</small>
-@endif
-</div>
-<div class="info"><span>Goods</span><span>{{ $goods === '' ? '—' : $goods }}</span></div>
-<div class="facts">
-<div class="info"><span>Sales</span><span>{{ $order->assignedTo?->name ?: 'Unassigned' }}</span></div>
-@if(filled($order->destination_city))
-<div class="info"><span>City</span><span>{{ $order->destination_city }}</span></div>
-@endif
-@foreach($numbers as $key=>$number)
-<div class="info"><span>{{ $key }}</span><span>{{ $number }}</span></div>
-@endforeach
-</div>
-<dl class="measures">
-<div><dt>Gross kg</dt><dd>{{ $gross > 0 ? number_format($gross,2) : '—' }}</dd></div>
-<div><dt>Cartons</dt><dd>{{ $order->card_cartons ?: '—' }}</dd></div>
-<div><dt>CBM</dt><dd>{{ $order->card_volume > 0 ? ($order->card_volume < 0.001 ? '<0.001' : number_format($order->card_volume,3)) : '—' }}</dd></div>
-<div class="bill"><dt>Total bill</dt><dd>{{ $bill === null ? '—' : 'PKR '.number_format($bill, (float) $bill == round((float) $bill) ? 0 : 2) }}</dd></div>
-</dl>
-<small>Updated {{ $order->updated_at?->timezone('Asia/Karachi')->format('d M Y · g:i A') }} PKT</small>
-</article>
-@endif
+@include('mobile._air_card')
 @empty
 <div class="empty">No shipments found. Check the number or try another tab.</div>
 @endforelse

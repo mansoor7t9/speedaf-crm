@@ -78,6 +78,12 @@ class MobileController extends Controller
             'carton_length_cm','carton_width_cm','carton_height_cm']) as $field) {
             if (in_array($field, $orderColumns, true)) $columns[] = $field;
         }
+        if ($mode === 'sea') {
+            $columns = array_merge($columns, array_intersect(
+                ['origin_city','container_code','order_date','created_at','container_status_history','karachi_received_date'],
+                $orderColumns
+            ));
+        }
         $itemFields = ['id','order_id','product_name','china_tracking_number','speedaf_tracking_number','quantity','freight_amount'];
         foreach (['cartons','cbm'] as $field) {
             if (in_array($field, $itemColumns, true)) $itemFields[] = $field;
@@ -149,6 +155,15 @@ class MobileController extends Controller
             ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
             ->appends($params + ['stage'=>$stageFilter]);
 
+        // Limit history to this page and prefer the first Karachi scan over later milestones.
+        $arrived = ['khi_warehouse','payment_received','last_mile','delivered'];
+        $arrivalDates = [];
+        if ($mode === 'sea' && $orders->isNotEmpty() && SchemaGuard::hasTable('order_history')) {
+            $arrivalDates = \App\Models\OrderHistory::whereIn('order_id',$orders->pluck('id'))
+                ->whereIn('new_status',$arrived)->groupBy('order_id')
+                ->selectRaw("order_id, COALESCE(MIN(CASE WHEN new_status = 'khi_warehouse' THEN created_at END), MIN(created_at)) AS arrived_at")
+                ->pluck('arrived_at','order_id');
+        }
         foreach ($orders as $order) {
             $sea = $order->shipment_type === 'sea';
             $items = $order->items;
@@ -163,6 +178,13 @@ class MobileController extends Controller
                     * (float) $order->carton_height_cm * (int) $order->total_pieces / 1000000;
             }
             if ($sea) {
+                $start = $order->inbound_date ?? $order->order_date ?? $order->created_at;
+                $end = now()->startOfDay();
+                if (in_array(TrackingApiController::resolveSeaStaffKey($order), $arrived, true)) {
+                    $raw = $order->container_status_history['closed'] ?? $arrivalDates[$order->id] ?? $order->karachi_received_date;
+                    $end = $raw ? \Carbon\Carbon::make($raw)?->startOfDay() : null;
+                }
+                $order->card_days = $start && $end ? max(0, (int)$start->copy()->startOfDay()->diffInDays($end, false)) : null;
                 $quote = SeaBilling::quote($order, (float) $items->sum('freight_amount'));
                 $bill = $quote['total_amount'] ?? $order->total_amount;
             } else {

@@ -48,3 +48,14 @@ foreach (['wa.me/923001234567','tel:03001234567','CN1, CN2','20 Dec 2026','4,200
     if (!str_contains($html,$field)) throw new RuntimeException("Card missing $field");
 }
 echo "CPLE sales scopes and Air card passed\n";
+$order->forceFill(['id'=>42,'shipment_type'=>'sea','origin_city'=>'Yiwu','container_number'=>'BOX321',
+    'card_days'=>59,'local_courier'=>'TCS','tcs_tracking_number'=>'809573']);
+$html = view('mobile._air_card',[
+    'order'=>$order,'phone'=>'03001234567','dial'=>'03001234567','job'=>'PKS100',
+    'label'=>'Last mile','stage'=>'last_mile','goods'=>'Tools','pk'=>collect(),
+    'china'=>collect(['CN1','CN2']),'gross'=>223,'bill'=>116566,'cartons'=>false
+])->render();
+foreach (['wa.me/923001234567','/orders/42/invoice-pdf','59 days','223.00 kg','116,566','Yiwu','BOX321','Not added','TCS 809573','CN1, CN2'] as $field) {
+    if (!str_contains($html,$field)) throw new RuntimeException("Sea card missing $field");
+}
+echo "CPLE Sea card and invoice link passed\n";

@@ -11,8 +11,14 @@ class OrderInvoiceController extends Controller
     /** Direct-download invoice for one Air or Sea order. */
     public function download(Order $order)
     {
-        $this->authorizeRecord($order);
+        $user = request()->user();
+        if ($user->isSalesManager()) {
+            abort_unless($order->shipment_type === 'sea' && (int)$order->assigned_to === (int)$user->id, 404);
+        } else {
+            $this->authorizeRecord($order);
+        }
         $order->load(['customer', 'items', 'assignedTo']);
+        abort_unless($order->customer, 404, 'Customer unavailable for this invoice.');
         InvoiceSetting::ensureColumns();
         $s = InvoiceSetting::getSettings();
         $s->seedOrderInvoiceDefaults();
@@ -75,7 +81,7 @@ class OrderInvoiceController extends Controller
         }
         $pdf = Pdf::loadView('invoices.order_pdf', $data)->setOption(['font_dir' => $fontDir, 'font_cache' => $fontDir]);
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $data['invNo']);
-        return $pdf->download($name . '.pdf');
+        return $pdf->download($name . '.pdf')->header('Cache-Control', 'private, no-store');
     }
 
     public function settings()

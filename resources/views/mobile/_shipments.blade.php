@@ -45,6 +45,7 @@
 @foreach(['air'=>'Air','sea'=>'Sea'] as $key=>$label)
 <a href="{{ route('tracking.phone', ['mode'=>$key ?: null]+$params) }}" @if($mode===$key) aria-current="page" @endif>{{ $label }}</a>
 @endforeach
+<a href="{{ route('tracking.phone',['mode'=>'leaderboard']) }}">Leaderboard</a>
 </nav>
 <nav class="stages" aria-label="Filter by shipment status">
 @foreach($labels as $key=>$name)

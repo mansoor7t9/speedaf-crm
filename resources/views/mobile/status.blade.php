@@ -108,16 +108,50 @@ article{box-shadow:0 3px 10px #43210805}
 .invoice-actions:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff8f1;padding:5px 11px;color:#753000;font-size:12px}
 .invoice-actions button,.invoice-actions a{min-height:38px;background:#ffead9;color:#783500;border-radius:8px;padding:0 10px}
 .airperson a[aria-busy=true]{opacity:.5;cursor:wait}
+.modes a:last-child{flex:1.35}
+#sales-board{font-variant-numeric:tabular-nums;line-height:1.35}
+.periods{display:flex;gap:2px;padding:5px 0;border:none;background:none}
+.periods a{flex:auto;font-size:11px;min-height:34px;border-radius:7px;color:#625950;text-align:center}
+.periods a[aria-current]{background:#ffe5d1;color:#883400}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:15px;background:#1d1916;color:#fff;overflow:hidden}
+.score>div{padding:11px 13px;min-width:0;overflow-wrap:anywhere}
+.score>div:nth-child(even){border-left:1px solid #433d39}
+.score>div:nth-child(n+3){border-top:1px solid #433d39}
+.score small,.score span{display:block;color:#d6cec8;font-size:12px}
+.score b{display:block;font-size:15px;margin:3px 0}
+.score strong{font-size:clamp(15px,4.7vw,23px);letter-spacing:-.55px}
+.score em{font-size:12px;color:#e1dbd6;font-style:normal}
+.score .figure{margin:5px 0 1px;display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.ranking{border-radius:13px;overflow:hidden;margin-top:13px;border:1px solid #e9e4df;background:white}
+.ranking h2{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;margin:0;padding:12px;font-size:16px;border-top:3px solid #ed7926}
+.ranking.sea h2{border-color:#35748e}
+.ranking h2 span{font-size:12px;color:#6e655e;font-weight:400}
+.ranking h2 b{color:#241e19}
+.ranking table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.ranking th,.ranking td{text-align:right;padding:12px 5px;border-top:1px solid #eeeae7;overflow-wrap:anywhere}
+.ranking th{background:#f8f6f3;font-size:10px;text-transform:uppercase;color:#6a615b;letter-spacing:.3px;padding-block:7px}
+.ranking tr>:first-child{width:10%;text-align:center;color:#71665c}
+.ranking tr>:nth-child(2){width:37%;text-align:left}
+.ranking tr>:nth-child(3){width:22%;font-weight:700}
+.ranking tr>:last-child{padding-right:10px}
+.ranking .first{background:#fff7ef;font-weight:700}
+.ranking .first td:first-child{color:#ad4800}
+.ranking .unassigned{color:#71665c;background:#fbfaf8}
+.ranking p,.board-note{font-size:11px;color:#71665c;margin:9px 4px}
+.ranking p{padding:10px;text-align:center}
+@media(max-width:380px){.ranking table{font-size:11px}.periods a{font-size:10px}.score>div{padding:9px}.ranking td{padding-inline:3px}}
 </style>
 </head>
 <body>
 <div id="results">
-@include('mobile._shipments')
+@include($mode === 'leaderboard' ? 'mobile._leaderboard' : 'mobile._shipments')
 </div>
 <div id="wait" role="status" hidden><div class="cp-ring"></div>Loading…</div>
 <script>
 function initFilters(){
 const toggle=document.getElementById('filters'), more=document.getElementById('more');
+document.title = document.getElementById('sales-board') ? 'Leaderboard · CPLE' : 'Shipment status · CPLE';
+if (!toggle || !more) return;
 function expand(show){more.hidden=!show;toggle.setAttribute('aria-expanded',String(show))}
 expand(false);
 toggle.onclick=()=>expand(more.hidden);

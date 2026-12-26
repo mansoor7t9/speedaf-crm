@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Support\SchemaGuard;
 use App\Support\SeaBilling;
+use App\Support\SalesLeaderboard;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -22,11 +23,24 @@ class MobileController extends Controller
     public function shipmentStatus(Request $request)
     {
         $request->validate([
-            'scans'=>'nullable|integer|min:1', 'q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea',
+            'scans'=>'nullable|integer|min:1', 'q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea,leaderboard',
             'stage'=>'nullable|string|max:45','city'=>'nullable|string|max:80',
             'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
         ]);
         $user = $request->user();
+        if ($request->query('mode') === 'leaderboard') {
+            $mode = 'leaderboard';
+            $periods = SalesLeaderboard::PERIODS;
+            $period = $request->query('period','month');
+            abort_unless(is_string($period) && isset($periods[$period]), 422);
+            $team = $user->isSuperAdmin() || $user->isSalesHead();
+            $board = SalesLeaderboard::summarize(SalesLeaderboard::query($user,$period)->get());
+            $partial = $request->header('X-CPLE-View') === 'shipments';
+            return response()->view($partial ? 'mobile._leaderboard' : 'mobile.status',
+                compact('mode','board','team','periods','period'))
+                ->header('X-CPLE-View', $partial ? 'shipments' : 'page')
+                ->header('Cache-Control','private, no-store');
+        }
         if (($user->isSalesExecutive() || $user->isSalesManager()) && app()->environment('production')) {
             app()->terminating(static fn() => \App\Support\SalesParcelIndex::ensure());
         }

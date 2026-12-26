@@ -113,3 +113,33 @@
 #seaResults .ledger-menu :is(button,a){height:auto;white-space:nowrap;display:flex;gap:8px;align-items:center}
 #seaResults.air-ledger .sheet-table .ledger-menu{white-space:normal}
 #seaResults .ledger-strip nav{min-width:0}
+
+
+/* Freight and finance column groups; opaque sticky cells prevent bleed-through. */
+:is(#ordersResults,#seaResults).air-ledger {
+ --freight-cell:color-mix(in srgb,var(--ink) 6%,var(--surface));
+ --freight-head:color-mix(in srgb,var(--ink) 12%,var(--surface));
+ --finance-cell:color-mix(in srgb,#f47720 10%,var(--surface));
+ --finance-head:color-mix(in srgb,#f47720 22%,var(--surface));
+}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(th,td):is([data-col=ctns],[data-col=weight],[data-col=cbm],[data-col=gross],[data-col=size],[data-col=volume]){background:var(--freight-cell)!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) :is([data-col=ctns],[data-col=weight],[data-col=cbm],[data-col=gross],[data-col=size],[data-col=volume]){background:var(--freight-head)!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(th,td):is([data-col=unit],[data-col=rate],[data-col=bill],[data-col=cost],[data-col=totalCost],[data-col=profit],[data-col=payment]){background:var(--finance-cell)!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) :is([data-col=unit],[data-col=rate],[data-col=bill],[data-col=cost],[data-col=totalCost],[data-col=profit],[data-col=payment]){background:var(--finance-head)!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table tbody tr:has(.order-check:checked) td{box-shadow:inset 0 2px var(--brand),inset 0 -2px var(--brand)}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table thead th{position:sticky;top:0;z-index:5}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table tfoot td{position:sticky;bottom:0;z-index:4}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table .sticky-l{position:sticky;left:0;box-sizing:border-box;width:32px;min-width:32px;max-width:32px;z-index:3}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table .sticky-l3{position:sticky;left:32px;z-index:3;box-shadow:2px 0 0 var(--line)!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table .sticky-r{position:sticky;right:0;z-index:3;box-shadow:-2px 0 0 var(--line)!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) :is(.sticky-l,.sticky-l3,.sticky-r){z-index:6}
+@media(min-width:681px) and (min-height:550px){
+ #originPane:has(> :is(#ordersResults,#seaResults).air-ledger){overflow:hidden;min-height:0;min-width:0}
+ :is(#ordersResults,#seaResults).air-ledger{min-height:0;min-width:0;overflow:hidden;flex:1 1 0}
+ :is(#ordersResults,#seaResults).air-ledger > :not(.sheet-wrap){flex-shrink:0}
+ :is(#ordersResults,#seaResults).air-ledger .sheet-wrap{flex:1 1 0;min-height:0;min-width:0;max-width:100%;height:0;overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:680px){
+ :is(#ordersResults,#seaResults).air-ledger .sheet-table .sticky-r{position:static;box-shadow:none!important}
+ :is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) .sticky-r{position:sticky;right:auto}
+}

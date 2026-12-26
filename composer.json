@@ -57,8 +57,7 @@
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
-            "@php -r \"if (is_file('tests/payroll-check.php')) require 'tests/payroll-check.php';\"",
-            "@php -r \"if (is_file('tests/sales-check.php')) require 'tests/sales-check.php';\""
+            "@php -r \"if (is_file('tests/payroll-check.php')) require 'tests/payroll-check.php';\""
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"

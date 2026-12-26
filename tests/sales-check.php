@@ -60,3 +60,14 @@ foreach (['wa.me/923001234567','/orders/42/invoice-pdf','59 days','223.00 kg','1
     if (!str_contains($html,$field)) throw new RuntimeException("Sea card missing $field");
 }
 echo "CPLE Sea card and invoice link passed\n";
+$migration = require $root.'/database/migrations/2026_12_26_120000_extend_employee_sales_roles.php';
+$roles = ['sales_head','sales_manager'];
+$old = "enum('super_admin','admin','sales_executive','sales_manager') NOT NULL DEFAULT 'sales_executive'";
+$expected = "enum('super_admin','admin','sales_executive','sales_manager','sales_head') NOT NULL DEFAULT 'sales_executive'";
+if ($migration->extend($old,$roles) !== $expected ||
+    $migration->extend($expected,$roles) !== $expected ||
+    $migration->extend("enum('sales') DEFAULT NULL",$roles) !== "enum('sales','sales_head','sales_manager') DEFAULT NULL" ||
+    $migration->extend('varchar(32) NOT NULL',$roles) !== 'varchar(32) NOT NULL') {
+    throw new RuntimeException('Role schema preservation failed');
+}
+echo "CPLE role schema tests passed\n";

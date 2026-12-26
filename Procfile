@@ -1,1 +1,1 @@
-web: (php artisan schedule:work > /dev/null 2>&1 &); php artisan serve --host=0.0.0.0 --port=$PORT
+web: php artisan migrate --force --path=database/migrations/2026_12_26_120000_extend_employee_sales_roles.php || exit 1; (php artisan schedule:work > /dev/null 2>&1 &); php artisan serve --host=0.0.0.0 --port=$PORT

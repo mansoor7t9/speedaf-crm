@@ -9,12 +9,12 @@
     ];
     $progress = array_flip(array_keys($stages));
     $columns = [
-        'date'=>'Date','customer'=>'Customer','goods'=>'Item','city'=>'Destination','pk'=>'PK tracking',
-        'stage'=>'Status','weight'=>'Weight (kg)','rate'=>'Rate / kg','bill'=>'Bill (PKR)','payment'=>'Payment',
-        'sales'=>'Sales','mark'=>'Mark','cn'=>'CN tracking','ctns'=>'Cartons','gross'=>'Gross kg','size'=>'Size (cm)',
-        'volume'=>'Vol. kg','cost'=>'Cost / kg','totalCost'=>'Total cost','profit'=>'Profit','last'=>'Last mile'
+        'sales'=>'Sales','customer'=>'Customer','goods'=>'Goods / Item','cn'=>'CN Tracking',
+        'mark'=>'Mark','pk'=>'PK Tracking','gross'=>'Gross Weight','weight'=>'Charge Weight',
+        'unit'=>'Term','rate'=>'Rate','bill'=>'Bill','payment'=>'Bill Status','last'=>'Last Mile',
+        'cost'=>'Cost','totalCost'=>'Total Cost','profit'=>'Profit'
     ];
-    $defaultCols = array_slice(array_keys($columns),0,10);
+    $defaultCols = array_keys($columns);
 @endphp
 <form id="ordersFilterForm" class="ledger-filters" method="GET" action="{{ route('orders.index') }}">
     <input type="hidden" name="per_page" value="{{ $orders->perPage() }}">
@@ -137,14 +137,10 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
 <table class="sheet-table" aria-label="Air orders">
     <thead><tr>
         <th class="sticky-l"><input type="checkbox" aria-label="Select page"></th>
-        <th class="sticky-l3">Job no.</th>
+        <th class="sticky-l3">Job Number <a class="quick-date-btn" title="Reverse inbound date order" href="{{ route('orders.index',array_merge($filters,['sort'=>request('sort')==='asc'?'desc':'asc'])) }}">{{ request('sort')==='asc'?'↑':'↓' }}</a></th>
         @foreach($columns as $key=>$label)
             <th data-col="{{ $key }}" @if(!in_array($key,$defaultCols)) hidden @endif>
-            @if($key==='date')
-                <a class="quick-date-btn" title="Reverse date order" href="{{ route('orders.index',array_merge($filters,['sort'=>request('sort')==='asc'?'desc':'asc'])) }}">Date{{ request('sort')==='asc'?' ↑':'' }}</a>
-            @else
-                {{ $label }}
-            @endif
+            {{ $label }}
             </th>
         @endforeach
         <th class="sticky-r">Action</th>
@@ -193,15 +189,18 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="sticky-l"><input type="checkbox" class="order-check" aria-label="Select order {{ $order->order_number }}" value="{{ $order->id }}"></td>
             <td class="sticky-l3 l">
                 <a href="{{ route('orders.show', $order) }}" class="job order-num">{{ $order->sheet_job_no ?: $order->order_number }}</a>
+                <div class="sub">{{ $order->inbound_date?->format('d M Y') ?? 'Not inbound' }}</div>
+                <div class="sub">{{ $stages[$order->status] ?? $order->status_label }}</div>
                 @if($order->branch)<span class="air-branch" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td data-col="date" title="{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d M Y') }}">{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d M') }}</td>
+            <td data-col="sales">@if($salesName)<span class="sales-pill" >{{ $salesName }}</span>@endif</td>
             <td data-col="customer"><strong>{{ $order->customer->name ?? '—' }}</strong>
                 <small>{{ collect([$order->customer?->company_name,$order->customer?->mobile])->filter()->join(', ') }}</small>
             </td>
             <td data-col="goods">{{ $goods }}</td>
-            <td data-col="city">{{ !in_array(strtolower(trim((string)$order->destination_city)),['','pakistan']) ? $order->destination_city : ($order->customer?->city ?: '—') }}</td>
+            <td data-col="cn" class="multi" data-tracking>{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
+            <td data-col="mark">{{ $order->customer_reference }}</td>
             <td data-col="pk" data-tracking>{{ $spdTracking }}
                 @if(!empty($cartonMix[$order->id]))
                     @php $cm = $cartonMix[$order->id]; @endphp
@@ -211,30 +210,18 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                     </div>
                 @endif
             </td>
-            <td data-col="stage">
-                <div class="ledger-status">{{ $stages[$order->status] ?? $order->status_label }}
-                    @if(isset($progress[$order->status]) && $order->status!=='cancelled')
-                        <i aria-hidden="true" style="--pct:{{ $progress[$order->status]*10 }}%"></i>
-                    @endif
-                </div>
-            </td>
+            <td data-col="gross" class="r">{{ $fmt($gw, 2) }}</td>
             <td data-col="weight"><b>{{ number_format($cw,2) }}</b><small>{{ $ctns }} {{ $ctns===1?'carton':'cartons' }}</small></td>
+            <td data-col="unit">{{ ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'][$order->air_pricing ? 'kg' : ($order->charge_unit ?? 'kg')] ?? '—' }}</td>
             <td data-col="rate">{{ $fmt($rate, floor($rate)==$rate?0:2) }}
                 @if(count($order->air_pricing['lines'] ?? [])>1)<small>Avg · {{ count($order->air_pricing['lines']) }} shipments</small>@endif
             </td>
             <td data-col="bill"><b>{{ number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
             <td data-col="payment"><span class="ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Part paid'][$payState] ?? '—' }}</span></td>
-            <td hidden data-col="sales">@if($salesName)<span class="sales-pill" >{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
-            <td hidden data-col="mark">{{ $order->customer_reference }}</td>
-            <td hidden data-col="cn" class="multi" data-tracking>{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
-            <td hidden data-col="ctns">{{ $ctns ?: '' }}</td>
-            <td hidden data-col="gross" class="r">{{ $fmt($gw, 2) }}</td>
-            <td hidden data-col="size">{{ $sizeTxt }}</td>
-            <td hidden data-col="volume" class="r">{{ $fmt($vw, 2) }}</td>
-            <td hidden data-col="cost" class="r">{{ $fmt($costRate,2) }}@if(count($order->air_pricing['lines']??[])>1)<small>Avg</small>@endif</td>
-            <td hidden data-col="totalCost" class="r">{{ $fmt($totalCost,2) }}</td>
-            <td hidden data-col="profit" class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit,2) }}</td>
-            <td hidden data-col="last" class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
+            <td data-col="last" class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
+            <td data-col="cost" class="r">{{ $fmt($costRate,2) }}@if(count($order->air_pricing['lines']??[])>1)<small>Avg</small>@endif</td>
+            <td data-col="totalCost" class="r">{{ $fmt($totalCost,2) }}</td>
+            <td data-col="profit" class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit,2) }}</td>
             <td class="sticky-r">
                 <button class="ledger-update" type="button" popovertarget="action-{{ $order->id }}">Update</button>
                 <div popover class="ledger-pop ledger-menu" id="action-{{ $order->id }}">

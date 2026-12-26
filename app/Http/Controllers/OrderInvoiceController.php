@@ -56,7 +56,16 @@ class OrderInvoiceController extends Controller
         $unitLabel = ['kg' => 'Per KG', 'piece' => 'Per Piece', 'cbm' => 'Per CBM', 'all_in' => 'All In'][$unit] ?? $unit;
         $basisLabel = ['kg' => 'KG', 'piece' => 'Pcs', 'cbm' => 'CBM', 'all_in' => ''][$unit] ?? '';
 
+        $invoice = $order->invoice_id ? $order->invoice : null;
+        $paidAmount = $order->payment_received || $invoice?->status === 'paid'
+            ? $amount : max(0, (float)$invoice?->paid_amount);
         $data = [
+            'invoiceDate' => $invoice?->invoice_date ?? now('Asia/Karachi'),
+            'paidAmount' => $paidAmount,
+            'due' => max(0,round($amount-$paidAmount,2)),
+            'rows' => \App\Support\FreightInvoice::rows($order,$amount,$rate),
+            'pkTracking' => $items->pluck('speedaf_tracking_number')->prepend($order->speedaf_tracking_number)
+                ->filter()->unique()->join(', '),
             'o' => $order, 's' => $s, 'isSea' => $isSea,
             'customer' => $order->customer,
             'inbound' => ($order->inbound_date ? \Carbon\Carbon::parse($order->inbound_date) : ($order->order_date ?? $order->created_at)),
@@ -65,9 +74,9 @@ class OrderInvoiceController extends Controller
             'unit' => $unit, 'unitLabel' => $unitLabel, 'basis' => $basis, 'basisLabel' => $basisLabel,
             'rate' => $rate, 'amount' => $amount,
             'goods' => $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join(', '),
-            'mark' => $order->customer_reference,
+            'mark' => $order->customer_reference ?: $items->pluck('mark')->filter()->unique()->join(', '),
             'statusLabel' => $isSea ? \App\Http\Controllers\TrackingApiController::seaStatusLabel(\App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order)) : ($order->status_label ?? ucfirst((string) $order->status)),
-            'paid' => (bool) $order->payment_received,
+            'paid' => $paidAmount > 0 && round($paidAmount,2) >= round($amount,2),
             'invNo' => 'INV-' . ($order->sheet_job_no ?: $order->order_number),
             'logo' => $s->logoUri(), 'logoW' => $s->logoSizeMm()[0], 'logoH' => $s->logoSizeMm()[1], 'headerLines' => $s->headerLines(),
         ];

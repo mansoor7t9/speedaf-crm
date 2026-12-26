@@ -71,3 +71,5 @@ if ($migration->extend($old,$roles) !== $expected ||
     throw new RuntimeException('Role schema preservation failed');
 }
 echo "CPLE role schema tests passed\n";
+
+require __DIR__.'/freight-invoice-check.php';

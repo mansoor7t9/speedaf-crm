@@ -1,133 +1,130 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>{{ $invNo }}</title>
-@php
-    
-    $fmt  = fn($n, $d = 0) => number_format((float) $n, $d);
-    $trim = fn($n, $d = 2) => rtrim(rtrim(number_format((float) $n, $d), '0'), '.');
-    $hasBank = trim($s->bank_name . $s->account_title . $s->account_number . $s->iban) !== '';
-    $rateTxt = $unit === 'all_in' ? 'All In' : 'Rs ' . $trim($rate) . ($unit === 'cbm' ? ' / CBM' : ($unit === 'piece' ? ' / Pc' : ' / KG'));
-    $cnTrk   = $trackings->where('type', 'China')->pluck('no');
-    $cpTrk   = $trackings->where('type', 'CPLE')->pluck('no');
-    $rows    = max($cnTrk->count(), $cpTrk->count(), 1);
-@endphp
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ $invNo }}</title>
 <style>
-@font-face { font-family:'Comfortaa'; font-weight:normal; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Regular.ttf') }}') format('truetype'); }
-@font-face { font-family:'Comfortaa'; font-weight:bold; font-style:normal; src:url('{{ public_path('fonts/Comfortaa-Bold.ttf') }}') format('truetype'); }
-@page { size: A4 portrait; margin: 12mm 14mm 16mm 14mm; }
-body, div, table, td, th, img, p { margin:0; padding:0; }
-body { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:9px; color:#3b1305; }
-table.g { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; }
-table.g td, table.g th { border:1px solid #fbc9b2; padding:6px 7px; vertical-align:middle; }
-table.g th { background:#F84800; color:#fff; font-weight:normal; text-align:center; font-size:9.5px; border-color:#F84800; }
-.title { background:#F84800; color:#fff; text-align:center; font-size:13px; letter-spacing:.5px; padding:7px; }
-.lab { background:#fff0ea; color:#C73300; font-weight:bold; font-size:8.6px; }
-.val { background:#fff8f5; }
-.ctr { text-align:center; } .r { text-align:right; } .l { text-align:left; }
-.ok { background:#dcfce7; color:#166534; text-align:center; }
-.due { background:#fee2e2; color:#991b1b; text-align:center; font-weight:bold; }
-.grand { background:#F84800; color:#fff; font-weight:bold; font-size:11px; text-align:center; }
-.note { background:#fff0ea; color:#B33000; font-style:normal; text-align:center; font-size:8.4px; }
-.mono { font-family: 'Comfortaa', DejaVu Sans, sans-serif; font-size:8.4px; }
-.empty td { height:17px; background:#fff8f5; }
-.head { width:100%; border-collapse:collapse; }
-.head td { border:0; padding:0; vertical-align:top; }
-.hline { border-top:3px solid #F84800; margin:8px 0 12px; }
-.hd-l { font-size:9.6px; line-height:1.6; color:#111827; }
-.hd-first { font-size:14.5px; font-weight:bold; color:#111827; margin-bottom:3px; }
-.thanks { margin-top:16px; text-align:center; font-style:normal; color:#F84800; font-size:11px; font-weight:bold; border-bottom:1px solid #F84800; padding-bottom:10px; }
-</style>
-</head>
+@page{size:A4 portrait;margin:17mm 12mm 30mm}
+body{margin:0;font:9pt/1.32 Helvetica,sans-serif;color:#201e1b}
+table{border-collapse:collapse;table-layout:fixed;width:100%}
+td,th{padding:0;vertical-align:middle;word-wrap:break-word}
+.right{text-align:right}.muted{color:#686460}.orange{color:#9d430c}
+.brand{border-bottom:2pt solid #de5a0d;margin-bottom:10pt}
+.brand td{padding-bottom:16pt;line-height:1.6}
+.heading{font-size:15pt;font-weight:bold;letter-spacing:1.25pt;border-left:4pt solid #ee5b10;padding-left:8pt;line-height:1.15}
+.title{border-bottom:.65pt solid #d9d6d3;margin-bottom:16pt}
+.title>tbody>tr>td{padding-bottom:10pt}
+.meta{background:#f5f3f0;padding:6pt 8pt;font-size:8.5pt}
+.box{border:.65pt solid #d9d6d3;vertical-align:top}
+.cap,.total{background:#f4f2ef;font-weight:bold}
+.cap{font-size:8pt;letter-spacing:.65pt;padding:6pt 9pt;border-bottom:.65pt solid #d9d6d3}
+.details{padding:6pt 9pt}
+.details td{padding:2.8pt 0;vertical-align:top;font-weight:bold}
+.details td:first-child{color:#686460;font-weight:normal;width:33%}
+.grid{margin-top:16pt;font-size:8.3pt}
+.grid th{font-size:7.3pt;background:#1b1815;color:white;border:.5pt solid #1b1815;padding:8pt 2pt}
+.grid td{padding:9pt 3pt;border:.55pt solid #d7d4d0}
+.grid td,.grid th{text-align:right}
+.grid .left{text-align:left;padding-left:5pt}.grid .num{text-align:center}
+.grid tr{page-break-inside:avoid}
+.words{margin:8pt 0 16pt;background:#fcf9f6;border-left:2pt solid #e46011;padding:7pt 9pt}
+.summary td{border-bottom:.5pt solid #ddd9d5;padding:7pt 9pt}
+.summary .pay td{background:#ef570a;color:white;font-weight:bold;padding:10pt 9pt}
+.badge{border:.8pt solid;padding:3pt 7pt;font-weight:bold;letter-spacing:.7pt;font-size:8pt}
+.footer{position:fixed;bottom:-20mm;left:0;right:0;border-top:.65pt solid #ddd9d5;padding-top:9pt;font-size:8.4pt;color:#605b56}
+.strip{position:fixed;bottom:-30mm;left:-12mm;right:-12mm;height:2mm;background:#ef570a}
+</style></head>
 <body>
-<table class="head">
-  <tr>
-    <td style="width:50%;">@if($logo)<img src="{{ $logo }}" style="width:{{ $logoW }}mm; height:{{ $logoH }}mm;">@endif</td>
-    <td style="width:50%;text-align:right;" class="hd-l">
-      @foreach($headerLines as $i => $hl)@if($i === 0)<div class="hd-first">{{ $hl }}</div>@else<div>{{ $hl }}</div>@endif @endforeach
-    </td>
-  </tr>
-</table>
-<div class="hline"></div>
-
-<table class="g" style="margin-top:0;">
-  <tr><td class="title" colspan="5" style="border-color:#F84800;">{{ $isSea ? 'SEA' : 'AIR' }} FREIGHT INVOICE</td></tr>
-  <tr>
-    <td class="lab ctr" style="width:20%;">INVOICE DATE:</td><td class="val ctr" style="width:20%;">{{ now()->format('Y-m-d') }}</td>
-    <td class="val" style="width:20%;"></td>
-    <td class="lab ctr" style="width:18%;">INVOICE REF:</td><td class="val ctr" style="width:22%;">{{ $invNo }}</td>
-  </tr>
-  <tr>
-    <td class="lab ctr" style="font-size:10px;">Order #</td><td class="val ctr" colspan="2">{{ $o->sheet_job_no ?: $o->order_number }}</td>
-    <td class="ok" colspan="2">{{ $statusLabel }}</td>
-  </tr>
-</table>
-
-<table class="g">
-  <tr><th colspan="2">BILLED TO / RECIPIENT</th><th colspan="2">SHIPMENT &amp; LOGISTICS INFO</th></tr>
-  <tr>
-    <td class="lab" style="width:17%;">Customer Name:</td><td class="val" style="width:33%;">{{ $customer->name ?? '-' }}</td>
-    <td class="lab" style="width:20%;">Inbound Date (CN):</td><td class="val" style="width:30%;">{{ $inbound?->format('d M Y') }}</td>
-  </tr>
-  <tr>
-    <td class="lab">Company:</td><td class="val">{{ $customer->company_name ?: '-' }}</td>
-    <td class="lab">Rate Type:</td><td class="val">{{ $unitLabel }}</td>
-  </tr>
-  <tr>
-    <td class="lab">Contact Number:</td><td class="val">{{ $customer->mobile ?: '-' }}</td>
-    <td class="lab">Shipping Mark:</td><td class="val">{{ $mark ?: '-' }}</td>
-  </tr>
-</table>
-
-<table class="g">
-  @if($isSea)
-  <tr><th class="l" style="width:17%;">PRODUCT / NAME</th><th style="width:9%;">PACKAGES / CTN</th><th style="width:10%;">GROSS WT (KG)</th><th style="width:8%;">CBM</th><th style="width:10%;">RATE TERM</th><th style="width:10%;">RATE</th><th style="width:13%;">TOTAL AMOUNT</th><th style="width:23%;">CHINA CN (CUSTOMER TRACKING)</th></tr>
-  <tr>
-    <td class="val">{{ $goods ?: 'Sea Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($gw, 2) }}</td><td class="val ctr">{{ $trim($cbm, 3) }}</td>
-    <td class="val ctr">{{ $unitLabel }}</td><td class="val ctr">{{ $unit === 'all_in' ? '-' : 'Rs ' . $trim($rate) }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
-    <td class="val ctr mono">{!! $cnTrk->map(fn($t) => e($t))->join('<br>') ?: '-' !!}</td>
-  </tr>
-  @elseif($o->air_pricing)
-  <tr><th>SHIPMENT</th><th>GROSS KG</th><th>CHARGE KG</th><th>RATE / KG</th><th>AMOUNT</th></tr>
-  @foreach($o->air_pricing['lines'] as $line)
-  <tr><td class="val">{{ $line['name'] }}</td><td class="ctr">{{ $trim($line['gross']) }}</td><td class="ctr">{{ $trim($line['kg']) }}</td><td class="r">{{ $fmt($line['sell'],2) }}</td><td class="r">{{ $fmt($line['bill'],2) }}</td></tr>
-  @endforeach
-  @if($o->shipmentExtras())
-  <tr><td colspan="4">Additional charges</td><td class="r">{{ $fmt($o->shipmentExtras(),2) }}</td></tr>
-  @endif
-  <tr><td colspan="5">{{ $ctns }} cartons · China CN {{ $cnTrk->join(', ') ?: '—' }}</td></tr>
-  @else
-  <tr><th class="l" style="width:19%;">PRODUCT / NAME</th><th style="width:10%;">PACKAGES / CTN</th><th style="width:12%;">CHARGE WT (KG)</th><th style="width:11%;">RATE TERM</th><th style="width:10%;">RATE</th><th style="width:14%;">TOTAL AMOUNT</th><th style="width:24%;">CHINA CN (CUSTOMER TRACKING)</th></tr>
-  <tr>
-    <td class="val">{{ $goods ?: 'Air Cargo' }}</td><td class="val ctr">{{ $ctns }}</td><td class="val ctr">{{ $trim($cw, 2) }}</td>
-    <td class="val ctr">{{ $unitLabel }}</td><td class="val ctr">{{ $unit === 'all_in' ? '-' : 'Rs ' . $trim($rate) }}</td><td class="val r">Rs {{ $fmt($amount) }}</td>
-    <td class="val ctr mono">{!! $cnTrk->map(fn($t) => e($t))->join('<br>') ?: '-' !!}</td>
-  </tr>
-  @endif
-</table>
-
-<table class="g" style="margin-top:0;">
-  <tr>
-    <th colspan="2" style="width:50%;">Payment Details</th>
-    <td class="lab r" style="width:30%;background:#ffe4d9;">TOTAL AMOUNT DUE:</td>
-    <td class="grand" style="width:20%;">Rs {{ $fmt($amount,$o->air_pricing?2:0) }}</td>
-  </tr>
-  <tr>
-    <td class="lab" style="width:17%;">Bank Name:</td><td class="val">{{ $s->bank_name }}</td>
-    <td class="lab r">Billing Status:</td><td class="{{ $paid ? 'ok' : 'due' }}">{{ $paid ? 'PAID' : 'PAYMENT DUE' }}</td>
-  </tr>
-  <tr>
-    <td class="lab">Account Title</td><td class="val">{{ $s->account_title }}</td>
-    <td class="note" colspan="2" rowspan="3">
-      @if(trim((string) $s->payment_notice) !== '')Payment Notice:<br>{{ $s->payment_notice }}@endif
-    </td>
-  </tr>
-  <tr><td class="lab">Account Number</td><td class="val">{{ $s->account_number }}</td></tr>
-  <tr><td class="lab">IBAN Number</td><td class="val">{{ $s->iban }}</td></tr>
-</table>
-
-@php $__ft = trim((string) $s->invoice_footer); if ($__ft === '' || stripos($__ft, 'speedaf') !== false) { $__ft = 'Thank you for your business'; } @endphp
-<div class="thanks">{{ $__ft }}</div>
-</body>
-</html>
+@php
+    $money = fn($v) => number_format((float)$v, round((float)$v,2)==round((float)$v) ? 0 : 2);
+    $kg = fn($v) => $v > 0 ? number_format($v,2) : '—';
+    $cn = $trackings->where('type','China')->pluck('no')->join(', ');
+    $number = $o->sheet_job_no ?: $o->order_number;
+    $partial = !$paid && $paidAmount > 0;
+    $vol = $o->volumetric_weight_kg ?? $o->volume_weight_kg ?? $o->vol_weight_kg ?? null;
+    $title = $isSea ? 'SEA' : 'AIR';
+    $bank = ['Bank'=>$s->bank_name,'Account title'=>$s->account_title,'Account no.'=>$s->account_number,'IBAN'=>$s->iban];
+    $billing = array_filter(['Customer'=>$customer->name,'Company'=>$customer->company_name,'Contact'=>$customer->mobile,'Sales person'=>$o->assignedTo?->name]);
+    $shipment = ['Order no.'=>$number,'Shipping mark'=>$mark,($isSea?'Consol no.':'PK tracking')=>($isSea?$o->container_code:$pkTracking),'Inbound date'=>$inbound?->format('d M Y'),'Status'=>$statusLabel];
+    $header = $headerLines;
+    if (!$header || stripos($header[0],'speedaf')!==false) $header = ['Kaixuan Supply Chain Pvt Ltd','1st Floor, JMS Tower, Railway Road, Multan','info@kaixuansupplychain.com','Help line +92 312 8619011 · www.cple.pk'];
+    $footer = trim((string)$s->invoice_footer);
+    if (!$footer || stripos($footer,'speedaf')!==false) $footer = 'Thank you for your business';
+    $multi = !empty($rows);
+    if (!$multi) $rows = [[$goods,$cn,$ctns,$gw,$isSea?$cbm:$cw,$rate,$amount]];
+@endphp
+<div class="strip"></div>
+<div class="footer">
+<strong class="orange" style="font-size:9.5pt">{{ $footer }}</strong>
+<table style="margin-top:4pt"><tr><td style="width:57%">This is a computerized invoice and does not need a signature.</td>
+<td class="right">Questions? Call {{ $s->company_phone ?: '+92 312 8619011' }} · www.cple.pk</td></tr></table>
+</div>
+<table class="brand"><tr><td style="width:39%">
+@if($logo)<img src="{{ $logo }}" style="width:{{ min(60,$logoW) }}mm">
+@else <strong style="font-size:30pt;color:#ed5a0a;font-style:italic">CPLE</strong> @endif
+</td><td class="right muted">
+@foreach($header as $i=>$line)
+<div @if(!$i) style="font-size:11pt;font-weight:bold;color:#252321" @endif>{{ $line }}</div>
+@endforeach
+</td></tr></table>
+<table class="title"><tbody><tr><td style="width:66%"><div class="heading">{{ $title }} FREIGHT INVOICE</div></td>
+<td><div class="meta"><table>
+<tr><td class="muted" style="width:37%">Invoice no.</td><td class="right"><b>{{ $invNo }}</b></td></tr>
+<tr><td class="muted">Invoice date</td><td class="right"><b>{{ $invoiceDate->format('d M Y') }}</b></td></tr>
+</table></div></td></tr></tbody></table>
+<table><tr>
+@foreach(['BILLED TO'=>$billing,'SHIPMENT'=>$shipment] as $section=>$fields)
+@if($loop->last)<td style="width:3.5%"></td>@endif
+<td class="box" style="width:48.25%"><div class="cap">{{ $section }}</div><div class="details"><table>
+@foreach($fields as $key=>$value)
+<tr><td>{{ $key }}</td><td @if($key==='Status') class="orange" @endif>{{ $value ?: '—' }}</td></tr>
+@endforeach
+</table></div></td>
+@endforeach
+</tr></table>
+<table class="grid"><thead><tr>
+<th class="num" style="width:6%">Sr no.</th><th class="left" style="width:17%">Product</th><th class="left" style="width:18%">CN tracking</th>
+@if($isSea)
+<th style="width:11%">Gross (kg)</th><th style="width:6%">CTN</th><th style="width:9%">CBM</th><th style="width:10%">Term</th><th style="width:10%">Rate</th>
+@else
+<th style="width:6%">CTN</th><th style="width:10%">Gross (kg)</th><th style="width:10%">Vol. wt (kg)</th><th style="width:11%">Charge (kg)</th><th style="width:9%">Rate / {{ $unit==='piece'?'pc':'kg' }}</th>
+@endif
+<th style="width:13%">Amount (Rs)</th></tr></thead><tbody>
+@foreach($rows as $row)
+<tr><td class="num">{{ $loop->iteration }}</td><td class="left"><b>{{ $row[0] ?: '—' }}</b></td><td class="left">{{ $row[1] ?: '—' }}</td>
+@if($isSea)
+<td>{{ $kg($row[3]) }}</td><td>{{ $row[2] ?: '—' }}</td><td>{{ $row[4] ? number_format($row[4],3) : '—' }}</td><td>{{ $unitLabel }}</td>
+@else
+<td>{{ $row[2] ?: '—' }}</td><td>{{ $kg($row[3]) }}</td><td>{{ $multi?'—':$kg($vol) }}</td><td>{{ $kg($row[4]) }}</td>
+@endif
+<td>{{ $unit==='all_in' || !$row[5] ? '—' : $money($row[5]) }}</td><td>{{ $money($row[6]) }}</td></tr>
+@endforeach
+@if($multi && $o->shipmentExtras()!=0)
+<tr><td colspan="8" class="left">Additional charges</td><td>{{ $money($o->shipmentExtras()) }}</td></tr>
+@endif
+<tr class="total"><td></td><td class="left">Total</td><td></td>
+@if($isSea)
+<td>{{ $kg($gw) }}</td><td>{{ $ctns }}</td><td>{{ number_format($cbm,3) }}</td><td></td>
+@else
+<td>{{ $ctns }}</td><td>{{ $kg($gw) }}</td><td>{{ $kg($vol) }}</td><td>{{ $kg($cw) }}</td>
+@endif
+<td></td><td>{{ $money($amount) }}</td></tr></tbody></table>
+@if($multi && $cn && !array_filter(array_column($rows,1)))
+<div style="margin-top:7pt;word-wrap:break-word">CN tracking · {{ $cn }}</div>
+@endif
+<div style="page-break-inside:avoid">
+<div class="words"><span class="muted">Amount in words:</span> <b>{{ \App\Support\FreightInvoice::words($amount) }}</b></div>
+<table><tr><td class="box" style="width:48.25%">
+<div class="cap">BANK DETAILS</div><div class="details"><table>
+@foreach($bank as $key=>$value)
+<tr><td>{{ $key }}</td><td>{{ $value ?: '—' }}</td></tr>
+@endforeach
+</table></div></td><td style="width:3.5%"></td>
+<td class="box" style="width:48.25%"><table class="summary">
+<tr><td class="muted" style="width:40%">Subtotal</td><td class="right">Rs {{ $money($amount) }}</td></tr>
+<tr><td class="muted">Paid</td><td class="right">Rs {{ $money($paidAmount) }}</td></tr>
+<tr class="pay"><td>{{ $paid?'TOTAL':'TOTAL DUE' }}</td><td class="right" style="font-size:14pt">Rs {{ $money($paid?$amount:$due) }}</td></tr>
+<tr><td class="muted" style="padding:10pt 9pt">Billing status</td><td class="right"><span class="badge" style="color:{{ $paid?'#16614c':'#943c0d' }}">{{ $paid?'PAID':($partial?'PART PAID':'UNPAID') }}</span></td></tr>
+</table></td></tr></table>
+</div>
+@if(trim((string)$s->payment_notice)!=='')
+<div class="muted" style="margin-top:10pt;font-size:8pt">{{ $s->payment_notice }}</div>
+@endif
+</body></html>

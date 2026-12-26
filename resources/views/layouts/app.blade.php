@@ -711,6 +711,12 @@ body {
                         <div style="font-size:.72rem;color:#94a3b8;">{{ auth()->user()->email }}</div>
                     </div>
                 </li>
+                @unless(auth()->user()->isOfficeBoy())
+                <li><form method="POST" target="_top" action="{{ route('tracking.view') }}">
+                    @csrf
+                    <button class="dropdown-item" name="view" value="status" style="padding:9px 12px"><i class="bi bi-phone me-2" style="color:#ff6a00"></i>Shipment status only</button>
+                </form></li>
+                @endunless
                 <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
                 @if(auth()->user()->isAdmin() || auth()->user()->isFinance() || auth()->user()->isFinanceDept())
                 <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>

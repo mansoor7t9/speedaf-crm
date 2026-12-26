@@ -8,24 +8,17 @@ class MobileRedirect
 {
     public function handle(Request $request, Closure $next)
     {
-        // Skip if already on mobile routes, api, auth pages
-        if ($request->is('mobile*') || $request->is('login') || $request->is('logout') || $request->ajax()) {
+        if ($request->ajax() || $request->expectsJson() || $request->session()->get('phone.full')) {
             return $next($request);
         }
 
-        // Detect mobile browser
-        $userAgent = strtolower($request->header('User-Agent', ''));
-        // Only the native CPLE app (its user agent carries 'CPLEApp') lands on the mobile screens;
-        // phone browsers keep the normal site.
-        $isMobile  = str_contains($userAgent, 'cpleapp');
-
-        // Check if PWA (standalone mode)
-        $isPWA = $request->header('X-Requested-With') === 'com.speedaf.app'
-               || $request->get('pwa') === '1';
-
-        // If mobile and accessing dashboard - redirect to mobile
-        if ($isMobile && $request->is('/') || ($isMobile && $request->routeIs('dashboard'))) {
-            return redirect()->route('mobile.dashboard');
+        // This middleware is only mounted on the two dashboard routes.
+        $agent = strtolower((string) $request->userAgent());
+        $phone = preg_match('/iphone|ipod|android.*mobile|windows phone|cpleapp/', $agent)
+            || $request->header('Sec-CH-UA-Mobile') === '?1'
+            || $request->header('X-Requested-With') === 'com.speedaf.app';
+        if ($phone) {
+            return redirect()->route('tracking.phone');
         }
 
         return $next($request);

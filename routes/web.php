@@ -406,6 +406,8 @@ Route::middleware(['auth', 'active.user'])->group(function () {
     Route::get('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveForm'])->name('orders.china.form');
     Route::post('/orders/{order}/china-receive', [OrderController::class, 'chinaReceiveConfirm'])->name('orders.china.confirm');
 // CRM Tickets
+    Route::get('/mobile/status', [\App\Http\Controllers\MobileController::class, 'shipmentStatus'])->name('tracking.phone');
+    Route::post('/mobile/view', [\App\Http\Controllers\MobileController::class, 'switchView'])->name('tracking.view');
     Route::get('/mobile', [\App\Http\Controllers\MobileController::class, 'dashboard'])->name('mobile.dashboard');
     Route::get('/mobile/new-order', [\App\Http\Controllers\MobileController::class, 'newOrder'])->name('mobile.new-order');
     Route::get('/mobile/officeboy', [\App\Http\Controllers\MobileController::class, 'officeBoyDashboard'])->name('mobile.officeboy');

@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Support\SchemaGuard;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -9,6 +10,51 @@ use Illuminate\Support\Facades\DB;
 
 class MobileController extends Controller
 {
+    public function switchView(Request $request)
+    {
+        $request->validate(['view' => 'required|in:full,status']);
+        $full = $request->input('view') === 'full';
+        $request->session()->put('phone.full', $full);
+        return redirect()->route($full ? 'dashboard' : 'tracking.phone');
+    }
+
+    public function shipmentStatus(Request $request)
+    {
+        $request->validate(['q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea']);
+        $user = $request->user();
+        $mode = $request->query('mode') ?: '';
+        $search = trim((string) $request->query('q'));
+        $cartons = SchemaGuard::hasTable('order_cartons');
+        $fields = ['order_number', 'speedaf_tracking_number', 'customer_reference', 'container_number'];
+        foreach (['sheet_job_no','cple_tracking_number','tcs_tracking_number'] as $field) {
+            if (SchemaGuard::hasColumn('orders', $field)) $fields[] = $field;
+        }
+        $columns = array_merge($fields, ['id','shipment_type','status','sea_status','updated_at']);
+        if (SchemaGuard::hasColumn('orders', 'container_status')) $columns[] = 'container_status';
+
+        // Keep branch and ownership filters outside the grouped tracking-number search.
+        $orders = Order::select($columns)
+            ->whereIn('shipment_type', $mode ? [$mode] : ['air','sea'])
+            ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
+            ->when($user->isSales() || $user->isSalesExecutive(), fn($q)=>$q->where(fn($own)=>
+                $own->where('assigned_to',$user->id)->orWhere('created_by',$user->id)))
+            ->when($search !== '', function ($query) use ($search,$fields,$cartons) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $query->where(function ($match) use ($like,$fields,$cartons) {
+                    foreach ($fields as $field) $match->orWhere($field,'like',$like);
+                    $match->orWhereHas('items',fn($items)=>$items->where('china_tracking_number','like',$like)
+                        ->orWhere('speedaf_tracking_number','like',$like));
+                    if ($cartons) $match->orWhereHas('cartons',fn($box)=>$box->where('speedaf_tracking_number','like',$like));
+                });
+            })
+            ->when($cartons,fn($q)=>$q->with('cartons:id,order_id,speedaf_tracking_number,status'))
+            ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
+            ->appends(['q'=>$search,'mode'=>$mode]);
+
+        return response()->view('mobile.status',compact('orders','mode','search','cartons'))
+            ->header('Cache-Control','private, no-store');
+    }
+
     public function officeBoyDashboard()
     {
         $user = auth()->user();
@@ -40,6 +86,7 @@ class MobileController extends Controller
         if (auth()->user()->isOfficeBoy()) {
             return redirect()->route('mobile.officeboy');
         }
+        if (!$request->session()->get('phone.full')) return redirect()->route('tracking.phone');
         return $this->volume($request);
     }
 

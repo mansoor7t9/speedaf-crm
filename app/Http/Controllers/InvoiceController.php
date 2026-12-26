@@ -45,9 +45,10 @@ class InvoiceController extends Controller
         $tab = $request->get('tab', 'all');
         $tabStatusMap = ['draft'=>'draft','unpaid'=>'sent','partially_paid'=>'partial','paid'=>'paid','overdue'=>'overdue','void'=>'cancelled'];
 
-        $query = $buildBaseQuery();
+        $query = $buildBaseQuery()->with('orders:id,invoice_id,speedaf_tracking_number,order_number');
         if ($tab === 'archived') {
             $query->where('archived', true);
+            if ($request->filled('status')) $query->where('status', $request->query('status'));
         } else {
             $query->where('archived', false);
             if ($tab === 'this_month') {
@@ -62,45 +63,85 @@ class InvoiceController extends Controller
             }
         }
 
+        if ($request->query('export') === 'csv') {
+            abort_unless($user->isAdmin() || $user->isFinance(), 403);
+            // Reuse the list's exact visibility and filters. Keep exports bounded in memory.
+            return response()->streamDownload(static function () use ($query) {
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                $write = static function (array $cells) use ($out) {
+                    foreach ($cells as &$cell) {
+                        if (is_string($cell) && preg_match('/^[\s\x00-\x1f]*[=+@-]/u', $cell)) {
+                            $cell = "'".$cell;
+                        }
+                    }
+                    fputcsv($out, $cells, ',', '"', '');
+                };
+                $write(['Invoice','Customer','Status','Order ref','Account','Issued','Due','Subtotal',
+                    'Tax','Discount','Items','Paid','Total','Created by']);
+                foreach ($query->latest()->orderByDesc('id')->lazy(200) as $invoice) {
+                    $order = $invoice->order ?? $invoice->orders->first();
+                    $write([$invoice->invoice_number, $invoice->customer?->name, $invoice->status_label,
+                        $order?->speedaf_tracking_number ?: $order?->order_number, $invoice->customer?->customer_code,
+                        $invoice->invoice_date?->toDateString(), $invoice->due_date?->toDateString(),
+                        (float) $invoice->subtotal, (float) $invoice->tax_amount, (float) $invoice->discount_amount,
+                        $invoice->items_count, (float) $invoice->paid_amount, (float) $invoice->total_amount,
+                        $invoice->createdBy?->name]);
+                }
+                fclose($out);
+            }, 'CPLE-invoices-'.today()->toDateString().'.csv', [
+                'Content-Type'=>'text/csv; charset=UTF-8', 'Cache-Control'=>'private, no-store',
+            ]);
+        }
+
         $perPage = (int) $request->get('per_page', 25);
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 25;
 
         // Totals reflect the current filter scope (search/date/etc.) but not the tab itself,
         // matching the Orders page's compact summary convention.
-        $scopedForTotals = $buildBaseQuery()->where('archived', $tab === 'archived');
-        $totals = [
-            'count'       => (clone $scopedForTotals)->count(),
-            'outstanding' => (clone $scopedForTotals)->whereIn('status', ['created', 'sent', 'partial', 'overdue'])->sum('balance_due'),
-            'collected'   => (clone $scopedForTotals)->sum('paid_amount'),
-        ];
+        // Reuse one snapshot for all badges and both money totals.
+        $summary = $buildBaseQuery()->select('archived','status')
+            ->whereIn('archived',[0,1])
+            ->selectRaw('COUNT(*) AS tally, SUM(paid_amount) AS collected, SUM(balance_due) AS remaining,
+                SUM(CASE WHEN invoice_date BETWEEN ? AND ? THEN 1 ELSE 0 END) AS month_count',
+                [now()->startOfMonth(), now()->endOfMonth()])
+            ->groupBy('archived','status')->toBase()->get();
+        $totals = ['count'=>0,'outstanding'=>0,'collected'=>0];
+        $tabCounts = array_fill_keys(['all', ...array_keys($tabStatusMap), 'this_month', 'archived'], 0);
+        $byStatus = array_flip($tabStatusMap);
+        $byStatus['created'] = 'unpaid';
+        foreach ($summary as $row) {
+            $archived = (bool) $row->archived;
+            $n = (int) $row->tally;
+            if ($archived) {
+                $tabCounts['archived'] += $n;
+            } else {
+                $tabCounts['all'] += $n;
+                $tabCounts['this_month'] += (int) $row->month_count;
+                if (isset($byStatus[$row->status])) $tabCounts[$byStatus[$row->status]] += $n;
+            }
+            if ($archived !== ($tab === 'archived')) continue;
+            $totals['count'] += $n;
+            $totals['collected'] += (float) $row->collected;
+            if (in_array($row->status, ['created','sent','partial','overdue'], true)) {
+                $totals['outstanding'] += (float) $row->remaining;
+            }
+        }
 
-        // Tab counts (unaffected by the tab itself, but respect search/date/etc. filters)
-        $tabCountsBase = fn() => $buildBaseQuery()->where('archived', false);
-        $tabCounts = [
-            'all'            => $tabCountsBase()->count(),
-            'draft'          => $tabCountsBase()->where('status', 'draft')->count(),
-            'unpaid'         => $tabCountsBase()->whereIn('status', ['sent', 'created'])->count(),
-            'partially_paid' => $tabCountsBase()->where('status', 'partial')->count(),
-            'paid'           => $tabCountsBase()->where('status', 'paid')->count(),
-            'overdue'        => $tabCountsBase()->where('status', 'overdue')->count(),
-            'void'           => $tabCountsBase()->where('status', 'cancelled')->count(),
-            'this_month'     => $tabCountsBase()->whereBetween('invoice_date', [now()->startOfMonth(), now()->endOfMonth()])->count(),
-            'archived'       => $buildBaseQuery()->where('archived', true)->count(),
-        ];
-
-        $invoices = $query->latest()->paginate($perPage)->withQueryString();
-
+        $invoices = $query->latest()->orderByDesc('id')->paginate($perPage)->withQueryString();
+        $employees = $user->isAdmin() || $user->isFinance()
+            ? User::where('status', 'active')
+                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+                ->orderBy('name')->get(['id','name'])
+            : collect();
         if ($request->ajax()) {
-            return view('invoices._results', compact('invoices', 'tab', 'tabCounts', 'totals'));
+            return view('invoices._results', compact('invoices', 'tab', 'tabCounts', 'totals', 'employees'));
         }
 
         $customers = Customer::where('status', 'active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
-            ->get();
-        $employees = User::where('status', 'active')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->get();
+            ->get(['id','name','customer_code','city']);
 
         return view('invoices.index', compact('invoices', 'tab', 'tabCounts', 'totals', 'customers', 'employees'));
     }

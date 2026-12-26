@@ -279,32 +279,107 @@ $niCustomerJson = ($customers ?? collect())->map(function($c) {
 @endphp
 const niCustomers = {!! $niCustomerJson !!};
 
-function ordersAjaxNav(url) {
-    const results = document.getElementById('ordersResults');
-    if (!results) { window.location = url; return; }
-    results.classList.add('oa-loading');
-    const overlay = document.createElement('div');
-    overlay.className = 'oa-spinner-overlay';
-    overlay.innerHTML = '<div class="oa-spinner"><div class="oa-spinner-ring"></div><div class="oa-spinner-dot"></div></div><div class="oa-spinner-label">Loading…</div>';
-    results.appendChild(overlay);
-    $.ajax({
-        url: url, method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        success: function (html) {
-            const temp = document.createElement('div');
-            temp.innerHTML = html;
-            const fresh = temp.querySelector('#ordersResults') || temp.firstElementChild;
-            if (fresh) { results.replaceWith(fresh); } else { overlay.remove(); results.classList.remove('oa-loading'); }
-            window.history.pushState({ ordersAjax: true }, '', url);
-        },
-        error: function () { window.location = url; }
+function setupInvoiceColumns() {
+    const root = document.getElementById('ordersResults');
+    const table = root.querySelector('table.crm-table');
+    const menu = root.querySelector('[data-invoice-columns]');
+    if (!table || !menu) return;
+    const storageKey = 'cple.invoice.columns.' + document.body.dataset.cpUser;
+    let hidden = new Set();
+    try { hidden = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]')); } catch {}
+    const heads = [...table.tHead.rows[0].cells];
+    heads.forEach((head,i) => {
+        if (i < 2 || i === heads.length - 1) return;
+        const name = head.textContent.trim();
+        const label = document.createElement('label');
+        label.className = 'dropdown-item';
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = !hidden.has(name);
+        const apply = () => {
+            for (const row of table.rows) {
+                if (row.cells.length === heads.length) row.cells[i].hidden = !check.checked;
+            }
+        };
+        check.onchange = () => {
+            check.checked ? hidden.delete(name) : hidden.add(name);
+            apply();
+            try { localStorage.setItem(storageKey,JSON.stringify([...hidden])); } catch {}
+        };
+        label.append(check, ' ' + name);
+        menu.append(label);
+        apply();
     });
 }
+setupInvoiceColumns();
+const invoicePath = location.pathname;
+let invoiceUrl = location.href, invoiceRequest;
+async function ordersAjaxNav(url, push = true) {
+    const target = new URL(url, invoiceUrl);
+    if (target.origin !== location.origin || target.pathname !== invoicePath) return;
+    if (push && invoiceRequest?.url === target.href) return;
+    invoiceRequest?.abort();
+    const owner = invoiceRequest = new AbortController();
+    owner.url = target.href;
+    const results = document.getElementById('ordersResults');
+    results.querySelector('[data-retry]')?.remove();
+    results.querySelector('.cp-wait')?.remove();
+    const overlay = document.createElement('div');
+    overlay.className = 'cp-wait';
+    overlay.setAttribute('role','status');
+    overlay.innerHTML = '<div class="cp-ring"></div>Loading…';
+    results.style.position = 'relative';
+    results.append(overlay);
+    const timeout = setTimeout(() => owner.abort(), 30000);
+    try {
+        const response = await fetch(target.href, {headers:{'X-Requested-With':'XMLHttpRequest'}, signal:owner.signal});
+        if (invoiceRequest !== owner) return;
+        if (response.redirected && new URL(response.url).pathname === '/login') {
+            window.top.location.assign(response.url);
+            return;
+        }
+        if (!response.ok || response.redirected) throw Error();
+        const temp = document.createElement('div');
+        temp.innerHTML = await response.text();
+        if (invoiceRequest !== owner) return;
+        const fresh = temp.querySelector('#ordersResults');
+        if (!fresh) throw Error();
+        results.replaceWith(fresh);
+        setupInvoiceColumns();
+        invoiceUrl = target.href;
+        if (push && location.pathname === invoicePath && invoiceUrl !== location.href) {
+            history.pushState(history.state, '', invoiceUrl);
+        }
+        window.top.cpPaneChanged?.(window,invoiceUrl);
+    } catch {
+        if (invoiceRequest !== owner) return;
+        overlay.remove();
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-outline-secondary';
+        retry.textContent = 'Invoices could not load. Retry';
+        retry.onclick = () => ordersAjaxNav(target.href, push);
+        results.prepend(retry);
+        retry.dataset.retry = '1';
+    } finally {
+        clearTimeout(timeout);
+        if (invoiceRequest === owner) invoiceRequest = null;
+    }
+}
+document.addEventListener('click', e => {
+    const a = e.target.closest('#ordersResults .oa-tab, #ordersResults .pagination a, #invoicesFilterForm a.btn-outline-secondary:not([download])');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    ordersAjaxNav(a.href);
+});
 
 document.addEventListener('submit', function (e) {
     const form = e.target.closest('#invoicesFilterForm');
     if (form) {
         e.preventDefault();
-        const params = new URLSearchParams(new FormData(form)).toString();
+        const fields = new URLSearchParams(new FormData(form));
+        if (fields.get('status') && fields.get('tab') !== 'archived') fields.set('tab','all');
+        const params = fields.toString();
         const url = form.getAttribute('action') + (params ? '?' + params : '');
         ordersAjaxNav(url);
     }
@@ -319,7 +394,7 @@ document.addEventListener('change', function (e) {
     }
 });
 
-window.addEventListener('popstate', function () { ordersAjaxNav(window.location.href); });
+window.addEventListener('popstate', () => ordersAjaxNav(location.href, false));
 
 // ── Delete (single + bulk) ───────────────────────────────────────
 function invUpdateBulkBar() {
@@ -350,7 +425,7 @@ function invDeleteOne(id, number) {
     $.ajax({
         url: '{{ route("invoices.bulk-delete") }}', method: 'POST',
         data: { ids: [id] },
-        success: function () { ordersAjaxNav(window.location.href); },
+        success: function () { ordersAjaxNav(invoiceUrl); },
         error: function (xhr) { alert('Delete failed: ' + (xhr.responseJSON?.message || 'Unknown error')); }
     });
 }
@@ -362,7 +437,7 @@ function invBulkDelete() {
     $.ajax({
         url: '{{ route("invoices.bulk-delete") }}', method: 'POST',
         data: { ids: ids },
-        success: function () { ordersAjaxNav(window.location.href); },
+        success: function () { ordersAjaxNav(invoiceUrl); },
         error: function (xhr) { alert('Delete failed: ' + (xhr.responseJSON?.message || 'Unknown error')); }
     });
 }
@@ -579,7 +654,7 @@ function submitNewInvoice(status) {
         url: '{{ route("invoices.store") }}', method: 'POST', data: payload, dataType: 'json',
         success: function () {
             bootstrap.Modal.getInstance(document.getElementById('newInvoiceModal'))?.hide();
-            ordersAjaxNav(window.location.href);
+            ordersAjaxNav(invoiceUrl);
         },
         error: function (xhr) {
             btn.disabled = false; btn.innerHTML = originalHtml;

@@ -205,8 +205,10 @@
         if(!root())return;
         const target=new URL(url,current);
         if(target.origin!==location.origin || target.pathname!==path)return;
+        if(request?.url===target.href)return;
         request?.abort();
         const owner=new AbortController();
+        owner.url=target.href;
         request=owner;
         const results=root();
         const overlay=document.createElement('div');
@@ -247,16 +249,20 @@
             if(request===owner){request=null;results.removeAttribute('aria-busy')}
         });
     };
-    const clean=()=>visible() && !request && !document.querySelector('.modal.show, .order-check:checked, #ordersFilterForm[data-dirty], .air-ledger :focus, .air-ledger [popover]:popover-open');
+    const clean=()=>visible() && !request && !document.querySelector('.modal.show, .order-check:checked, #ordersFilterForm[data-dirty], .air-ledger :focus, .air-ledger .cp-wait')
+        && !(window.CSS?.supports('selector(:popover-open)') && document.querySelector('.air-ledger [popover]:popover-open'));
     window.cpSheetIdle=clean;
+    let refreshing=false;
     async function refresh(){
-        if(!visible())return;
+        if(refreshing || !clean())return;
+        refreshing=true;
         try{
             const response=await fetch('/orders/refresh-courier',{method:'POST',headers:{
                 'Accept':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content
             }});
             if(response.ok && (await response.json()).updated>0 && clean())window.cpLoadSheet(current);
         }catch{/* Optional status refresh never blocks order entry. */}
+        finally{refreshing=false}
     }
     setTimeout(refresh,3500);
     setInterval(refresh,300000);

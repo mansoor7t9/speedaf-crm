@@ -74,7 +74,7 @@ class MobileController extends Controller
             'total_chargeable_weight','total_amount','rate_per_kg','selling_price_per_kg',
             'invoice_id','payment_received',
         ]);
-        foreach (array_merge(SeaBilling::FEES, ['container_status','charge_unit','charge_rate',
+        foreach (array_merge(SeaBilling::FEES, ['inbound_date','local_courier','container_status','charge_unit','charge_rate',
             'carton_length_cm','carton_width_cm','carton_height_cm']) as $field) {
             if (in_array($field, $orderColumns, true)) $columns[] = $field;
         }

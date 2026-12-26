@@ -1,0 +1,49 @@
+@php
+    $wa = preg_replace('/\D/', '', $phone);
+    if (str_starts_with($wa,'00')) $wa = substr($wa,2);
+    if (preg_match('/^0?3\d{9}$/D',$wa)) $wa = '92'.ltrim($wa,'0');
+    $carrier = trim((string)$order->local_courier);
+    $thirdParty = trim((string)$order->tcs_tracking_number);
+    if ($carrier && $thirdParty && !str_starts_with(strtoupper($thirdParty),strtoupper($carrier))) {
+        $thirdParty = $carrier.' '.$thirdParty;
+    }
+@endphp
+<article class="aircard">
+  <div class="airbar">
+    <div>
+      <strong class="state {{ $stage==='delivered'?'done':'' }}">{{ $label ?: 'Awaiting update' }}</strong>
+      <small>Updated {{ $order->updated_at?->timezone('Asia/Karachi')->format('d M Y, g:i A') }}</small>
+    </div>
+    <div><small>Sales person</small><b>{{ $order->assignedTo?->name ?: 'Unassigned' }}</b></div>
+  </div>
+  <div class="airperson">
+    <div><strong>{{ $order->customer?->name ?: 'Customer unavailable' }}</strong>
+      {{ $phone ?: 'No phone' }} · <span>AIR</span> {{ $job }}
+    </div>
+    @if(preg_match('/^[1-9]\d{7,14}$/D',$wa))
+    <a class="whats" href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp {{ $phone }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 17A9.6 9.6 0 1 1 8 20.6L2 22Z"/><path fill="currentColor" stroke="none" d="M8 6.8q-2 1-1 4c1 3 4 6 8 6q2 0 2.5-2.5l-3-1.5-1.5 1.5q-2.4-1.2-3.5-3.5L11 9.5 9.5 6.8Z"/></svg>
+    </a>
+    @endif
+    @if(preg_match('/^\+?\d{5,15}$/D',$dial))
+    <a href="tel:{{ $dial }}" aria-label="Call {{ $phone }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-3 2c1 3 4 6 7 7l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 2 5c0-1 1-2 2-2Z"/></svg></a>
+    @endif
+  </div>
+  <dl class="airfields">
+    <div><dt>Goods name</dt><dd>{{ $goods ?: '—' }}</dd></div>
+    <div><dt>Inbound date</dt><dd>{{ $order->inbound_date?->format('d M Y') ?: '—' }}</dd></div>
+    <div><dt>PK tracking</dt><dd>{{ $pk->join(', ') ?: '—' }}</dd></div>
+    <div><dt>3PL tracking</dt><dd>{{ $thirdParty ?: '—' }}</dd></div>
+    <div style="grid-column:1/-1"><dt>CN trackings ({{ $china->count() }})</dt><dd>{{ $china->join(', ') ?: '—' }}</dd></div>
+  </dl>
+  <dl class="airbill">
+    <div><dt>Gross</dt><dd>{{ $gross > 0 ? rtrim(rtrim(number_format($gross,3),'0'),'.').' kg' : '—' }}</dd></div>
+    <div><dt>Cartons</dt><dd>{{ $order->card_cartons ?: '—' }}</dd></div>
+    <div><dt>CBM</dt><dd>{{ $order->card_volume > 0 ? ($order->card_volume < .001 ? '<0.001' : number_format($order->card_volume,3)) : '—' }}</dd></div>
+    <div><dt>Bill (PKR)</dt><dd>{{ $bill === null ? '—' : number_format($bill, $bill == round($bill) ? 0 : 2) }}</dd></div>
+  </dl>
+  @if($cartons && $order->cartons_count)
+    <details><summary>Carton scans ({{ $order->cartons_count }})</summary>
+    <div aria-live="polite"><a data-scans href="{{ route('tracking.phone',['scans'=>$order->id]) }}">View carton scans</a></div></details>
+  @endif
+</article>

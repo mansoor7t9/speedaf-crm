@@ -88,6 +88,23 @@ article{box-shadow:0 3px 10px #43210805}
 .measures dd{font-size:12px;font-weight:700;margin:2px 0 0}
 .bill,.bill dt{background:#fff0e3;color:#893800}
 @media(max-width:355px){.facts{grid-template-columns:1fr}.measures dd{font-size:11px}}
+.aircard{padding:0;overflow:hidden;border:1px solid #e5ded7;color:#252321;font-size:13px;margin:0 0 10px;border-radius:13px}
+.aircard small,.aircard dt{display:block;color:#6d655f;font-size:11px;font-weight:500}
+.airbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;background:#fff4eb;border-bottom:1px solid #efdfd2}
+.airbar .state{font-size:13px}.airbar .state+small{margin:2px 0 0 12px}.airbar div+div{text-align:right;max-width:38%}
+.airperson{display:flex;align-items:center;gap:7px;padding:11px 0;margin:0 11px;border-bottom:1px solid #eee;font-size:12px}
+.airperson div{flex:1;min-width:0}.airperson strong{display:block;font-size:16px;margin-bottom:2px}
+.airperson span{background:#f2f1ee;padding:2px 4px;border-radius:4px;font-size:10px;font-weight:bold}
+.airperson a{width:44px;height:44px;min-height:44px;display:grid;place-items:center;color:#322f2d;border:1px solid #ddd;border-radius:50%}
+.airperson .whats{background:#e6f6ed;color:#146746;border-color:transparent}
+.airperson svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-width:1.8}
+.aircard dl{margin:0;display:grid}.aircard dd{margin:2px 0 0;font-weight:700;user-select:text}
+.airfields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;padding:10px 11px 12px}
+.airbill{grid-template-columns:1fr .88fr .85fr 1.17fr;border-top:1px solid #e5e1dc;background:#f6f5f2;font-variant-numeric:tabular-nums}
+.airbill div{padding:8px clamp(4px,2vw,11px);min-width:0}.airbill div+div{border-left:1px solid #e5e1dc}
+.airbill div:last-child{background:#fff4eb}.airbill div:last-child dt{color:#914511}
+.aircard details{padding:0 11px 6px}
+@media(max-width:360px){.aircard,.airbar .state{font-size:12px}.airperson{gap:4px;font-size:11px}.airbill dd{font-size:11px}}
 </style>
 </head>
 <body>

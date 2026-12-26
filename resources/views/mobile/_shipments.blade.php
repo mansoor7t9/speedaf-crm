@@ -81,6 +81,9 @@
     $chargeable = (float) $order->total_chargeable_weight;
     $bill = $order->card_bill;
 @endphp
+@if(!$sea)
+    @include('mobile._air_card')
+@else
 <article>
 <div class="jobline">
 <strong><span class="mode">{{ $sea?'SEA':'AIR' }}</span> {{ $job }}</strong>
@@ -110,16 +113,9 @@
 <div><dt>CBM</dt><dd>{{ $order->card_volume > 0 ? ($order->card_volume < 0.001 ? '<0.001' : number_format($order->card_volume,3)) : '—' }}</dd></div>
 <div class="bill"><dt>Total bill</dt><dd>{{ $bill === null ? '—' : 'PKR '.number_format($bill, (float) $bill == round((float) $bill) ? 0 : 2) }}</dd></div>
 </dl>
-@if(!$sea && $chargeable > 0 && $chargeable !== $gross)
-<div class="info"><span>Chargeable</span><span>{{ number_format($chargeable,2) }} kg</span></div>
-@endif
 <small>Updated {{ $order->updated_at?->timezone('Asia/Karachi')->format('d M Y · g:i A') }} PKT</small>
-@if(!$sea && $cartons && $order->cartons_count)
-<details><summary>Carton scans ({{ $order->cartons_count }})</summary>
-<div aria-live="polite"><a data-scans href="{{ route('tracking.phone',['scans'=>$order->id]) }}">View carton scans</a></div>
-</details>
-@endif
 </article>
+@endif
 @empty
 <div class="empty">No shipments found. Check the number or try another tab.</div>
 @endforelse

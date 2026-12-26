@@ -112,8 +112,10 @@ const results = document.getElementById('results');
 const wait = document.getElementById('wait');
 let pending;
 async function navigate(url, push = true) {
+    if (pending?.url === url && push) return;
     pending?.abort();
     const request = pending = new AbortController();
+    request.url = url;
     const timer = setTimeout(() => wait.hidden = false, 160);
     results.setAttribute('aria-busy', 'true');
     try {

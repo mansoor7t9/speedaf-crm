@@ -325,7 +325,7 @@ class SeaCostingController extends Controller
             ]);
 
         $order = Order::create([
-            'order_number'      => 'SPD-' . now()->format('ym') . '-' . str_pad(Order::count() + 1, 4, '0', STR_PAD_LEFT),
+            'order_number'      => 'SPD-' . now()->format('ym') . '-' . str_pad(Order::withoutGlobalScope('salesParcel')->count() + 1, 4, '0', STR_PAD_LEFT),
             'customer_id'       => $customer->id,
             'shipment_type'     => 'sea',
             'sea_status'        => 'pending',

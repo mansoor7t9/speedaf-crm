@@ -1,41 +1,10 @@
-const CACHE = 'cple-v3';
-const PRE_CACHE = [
-    '/mobile',
-    '/mobile/track',
-    '/mobile/orders',
-];
-
-self.addEventListener('install', e => {
-    self.skipWaiting();
-    e.waitUntil(
-        caches.open(CACHE).then(c => {
-            return c.addAll(PRE_CACHE).catch(() => {});
-        })
-    );
-});
-
-self.addEventListener('activate', e => {
-    e.waitUntil(
-        caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-        )
-    );
-    self.clients.claim();
-});
-
-self.addEventListener('fetch', e => {
-    // Authenticated cards, fragments and carton scans must always come from the server.
-    if (new URL(e.request.url).pathname.replace(/\/+$/, '') === '/mobile/status') return;
-    // Network first, fallback to cache
-    e.respondWith(
-        fetch(e.request)
-            .then(res => {
-                if (res && res.status === 200 && e.request.method === 'GET') {
-                    const clone = res.clone();
-                    caches.open(CACHE).then(c => c.put(e.request, clone));
-                }
-                return res;
-            })
-            .catch(() => caches.match(e.request))
-    );
+// Old versions cached authenticated CRM responses across sign-ins. Retire
+// those caches and let the browser handle requests without a cache fallback.
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => {
+    event.waitUntil((async () => {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(key => /^cple-v\d+$/.test(key)).map(key => caches.delete(key)));
+        await self.clients.claim();
+    })());
 });

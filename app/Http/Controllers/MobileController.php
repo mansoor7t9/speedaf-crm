@@ -27,14 +27,32 @@ class MobileController extends Controller
             'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
         ]);
         $user = $request->user();
+        if ($user->isSalesExecutive() && app()->environment('production')) {
+            app()->terminating(static fn() => \App\Support\SalesParcelIndex::ensure());
+        }
         $mode = $request->query('mode') === 'sea' ? 'sea' : 'air';
         $search = trim((string) $request->query('q'));
-        $cartons = SchemaGuard::hasTable('order_cartons');
+        // Cache only schema metadata locally. Assignments, cards and totals stay live.
+        $schema = static fn() => [
+            SchemaGuard::hasTable('order_cartons'),
+            \Illuminate\Support\Facades\Schema::getColumnListing('orders'),
+            \Illuminate\Support\Facades\Schema::getColumnListing('order_items'),
+        ];
+        if (app()->environment('production')) {
+            try {
+                [$cartons, $orderColumns, $itemColumns] = \Illuminate\Support\Facades\Cache::store('file')
+                    ->remember('mobile-shipment-columns-v1', 120, $schema);
+            } catch (\Throwable $error) {
+                [$cartons, $orderColumns, $itemColumns] = $schema();
+            }
+        } else {
+            [$cartons, $orderColumns, $itemColumns] = $schema();
+        }
         // Keep branch and ownership filters outside the grouped tracking-number search.
         $query = Order::query()
             ->where('shipment_type', $mode)
             ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
-            ->when($user->isSales() || $user->isSalesExecutive(), fn($q)=>$q->where(fn($own)=>
+            ->when($user->isSales(), fn($q)=>$q->where(fn($own)=>
                 $own->where('assigned_to',$user->id)->orWhere('created_by',$user->id)));
 
         if ($request->filled('scans')) {
@@ -46,8 +64,6 @@ class MobileController extends Controller
                 ->header('Cache-Control','private, no-store');
         }
 
-        $orderColumns = \Illuminate\Support\Facades\Schema::getColumnListing('orders');
-        $itemColumns = \Illuminate\Support\Facades\Schema::getColumnListing('order_items');
         $fields = ['order_number', 'speedaf_tracking_number', 'customer_reference', 'container_number'];
         foreach (['sheet_job_no','cple_tracking_number','tcs_tracking_number'] as $field) {
             if (in_array($field, $orderColumns, true)) $fields[] = $field;
@@ -342,7 +358,7 @@ class MobileController extends Controller
         $orders = $query->latest()->paginate(10);
 
         $stats = [
-            'total'           => (clone $query->getQuery())->count(),
+            'total'           => $orders->total(),
             'pending'         => \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','pending')->count(),
             'shipment_inbound'=> \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','shipment_inbound')->count(),
             'khi_warehouse'   => \App\Models\Order::when($user->isSales(), fn($q) => $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id)))->where('status','khi_warehouse')->count(),

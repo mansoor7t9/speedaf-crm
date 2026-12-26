@@ -122,7 +122,7 @@
                 </optgroup>
                 <optgroup label="Sales">
                     <option value="sales_manager">Sales Manager</option>
-                    <option value="sales_executive" selected>Sales Executive</option>
+                    <option value="sales_executive" selected>Sales Executive (assigned parcels only)</option>
                 </optgroup>
                 <optgroup label="Operations">
                     <option value="operations_manager">Operations Manager</option>

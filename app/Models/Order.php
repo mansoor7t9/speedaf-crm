@@ -5,6 +5,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 
 class Order extends Model {
+    use ScopesSalesParcels;
+
     use SoftDeletes;
 
     protected $hidden = ['air_pricing'];
@@ -262,7 +264,7 @@ class Order extends Model {
     // ── Generate Numbers ───────────────────────────
     public static function generateNumber(): string {
         $year  = date('Y');
-        $count = self::whereYear('created_at',$year)->withTrashed()->count()+1;
+        $count = self::withoutGlobalScope('salesParcel')->whereYear('created_at',$year)->withTrashed()->count()+1;
         return 'SPD-ORD-'.$year.'-'.str_pad($count,3,'0',STR_PAD_LEFT);
     }
 
@@ -336,7 +338,7 @@ class Order extends Model {
         for ($attempt = 0; $attempt < 30; $attempt++) {
             $rand = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
             $candidate = $prefix.$year.$rand;
-            $taken = self::withTrashed()
+            $taken = self::withoutGlobalScope('salesParcel')->withTrashed()
                 ->where(function ($q) use ($candidate) {
                     $q->where('order_number', $candidate)->orWhere('cple_tracking_number', $candidate);
                 })->exists();
@@ -472,7 +474,7 @@ class Order extends Model {
         if (!$invoice) {
             return null;
         }
-        $shared = self::where('invoice_id', $invoice->id)->where('id', '!=', $this->id)->exists();
+        $shared = self::withoutGlobalScope('salesParcel')->where('invoice_id', $invoice->id)->where('id', '!=', $this->id)->exists();
         if ($shared) {
             return "This order is billed on invoice {$invoice->invoice_number} together with other orders. Remove it from that invoice first.";
         }

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class OrderCarton extends Model
 {
+    use ScopesSalesParcels;
+
     protected $table = 'order_cartons';
     protected $fillable = ['order_id', 'speedaf_tracking_number', 'status', 'last_event', 'last_event_at', 'checked_at', 'history'];
     protected $casts = ['checked_at' => 'datetime', 'history' => 'array'];

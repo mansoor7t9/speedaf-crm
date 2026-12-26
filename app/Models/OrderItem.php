@@ -2,6 +2,8 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class OrderItem extends Model {
+    use ScopesSalesParcels;
+
     /** Per-tracking "Mark" (the customer's carton mark) — added lazily, like the other optional columns. */
     public static function ensureMarkColumn(): void {
         try {

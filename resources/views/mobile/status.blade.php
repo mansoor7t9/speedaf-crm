@@ -42,9 +42,6 @@ footer{padding-bottom:calc(18px + env(safe-area-inset-bottom));color:#634f42;fon
 .pages a{border:1px solid #ece1d9;background:white;border-radius:9px;padding:0 14px}
 #wait{position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:16px;box-shadow:0 3px 20px #0002;background:white;pointer-events:none;z-index:10;display:grid;place-content:center;justify-items:center;gap:10px}
 #wait[hidden]{display:none}
-.head h1{margin:10px 0;font-size:21px}
-.head button{gap:6px;background:#fff1e7;color:#973b00;border-radius:10px;padding:0 12px;min-height:40px}
-.head{margin-bottom:9px}
 #more{padding-top:12px}
 #more[hidden]{display:none}
 .dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
@@ -53,26 +50,28 @@ label{display:block;font-size:12px;font-weight:bold;color:#655246;min-width:0}
 #more button{background:#ff7316;color:#2d1606;padding-inline:16px;border-radius:9px}
 #more .row{margin-top:12px}
 #more a{font-size:13px;color:#a13f00}
-.wrap,main{padding:8px 12px}
-.head h1{margin:3px 0;font-size:18px}
-.head{margin-bottom:6px}
-.head button,.wrap>div:first-child button,.modes a,.caption a{min-height:34px}
-.search{padding:3px;gap:3px}
-.search button{min-height:36px;font-size:13px}
-.modes{padding:3px;font-size:13px}
-.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0;margin-top:7px;border:0;background:transparent}
-.stages a,.stages button{min-height:35px;line-height:1.25;gap:4px;padding:4px;font-size:11px;color:#59483d;border:1px solid #eaded4;border-radius:8px;background:white;text-align:center;overflow-wrap:anywhere}
-.stages a[hidden]{display:none}
-.stages a[aria-current],.stages button{background:#fff2e7;color:#983c00}
-.stages a[aria-current]{border-color:#ff7419}
-.stages b{font-size:10px;flex:none;font-variant-numeric:tabular-nums}
-.caption{margin:4px 0;flex-wrap:wrap;gap:4px}
+.wrap,main{padding:5px 9px}
+.brand{width:74px}
+.wrap h1{margin:0;font-size:14px;letter-spacing:-.4px}
+.wrap>div:first-child button,.caption a{min-height:32px;padding:0 3px;font-size:11px}
+.search{margin-top:3px;padding:2px;gap:3px;box-shadow:none;border-radius:10px}
+.search button{min-height:34px;font-size:12px;padding:0 10px;border-radius:7px}
+#filters{background:#fff1e5;color:#973b00;gap:3px;min-width:36px;padding:0 7px}
+.modes{padding:2px;font-size:12px;border-radius:9px}
+.modes a{min-height:29px;border-radius:7px}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(65px,100%),1fr));gap:1px;padding:1px;margin-top:5px;border:0;background:#ece5df;border-radius:8px;overflow:hidden}
+.stages a{flex-direction:column;min-width:0;min-height:32px;line-height:1.15;gap:1px;padding:3px 1px;font-size:10.5px;color:#61564d;background:white;text-align:center;overflow-wrap:anywhere}
+.stages b{font-size:11px;color:#28241f;font-variant-numeric:tabular-nums}
+.stages a[aria-current]{background:#ffe6cf;color:#8b3400;box-shadow:inset 0 -2px #ff7419}
+.stages a[aria-current] b{color:inherit}
+.stages a:focus-visible{outline-offset:-2px}
+.caption{margin:1px 0;flex-wrap:wrap;gap:4px;font-size:11px}
 .caption span{margin-right:auto}
 .chosen{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .chosen span{background:#ffebdc;color:#883600;padding:4px 8px;font-size:12px;border-radius:6px;overflow-wrap:anywhere}
 :focus-visible{outline:2px solid #b94600;outline-offset:1px}
 article{box-shadow:0 3px 10px #43210805}
-@media(max-width:365px){.wrap,main{padding:12px}.head h1{font-size:18px}.dates{grid-template-columns:1fr}.search{gap:2px}.search button{padding-inline:10px}}
+@media(max-width:365px){.wrap h1{font-size:12px}.brand{width:63px}.dates{grid-template-columns:1fr}.search{gap:2px}.search button{padding-inline:10px}}
 .contact{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;border-block:1px solid #f1e9e3;margin:11px 0;padding:7px 0}
 .contact b{font-size:14px;min-width:0}
 .contact a{color:#a64100;font-size:13px;gap:6px;min-height:36px}
@@ -103,25 +102,7 @@ const from=more.querySelector('[name=from]'),to=more.querySelector('[name=to]');
 function limitDates(){from.max=to.value;to.min=from.value}
 from.onchange=to.onchange=limitDates;limitDates();
 more.addEventListener('invalid',()=>expand(true),true);
-const strip = document.querySelector('.stages');
-const tabs = Array.from(strip.querySelectorAll('a'));
-if (tabs.length > 5) {
-    const visible = new Set([tabs[0], strip.querySelector('[aria-current]') || tabs[0]]);
-    for (const tab of [...tabs.filter(a => a.dataset.active === '1'), ...tabs]) {
-        if (visible.size === 5) break;
-        visible.add(tab);
-    }
-    const button = document.createElement('button');
-    button.type = 'button';
-    function showAll(open) {
-        tabs.forEach(tab => tab.hidden = !open && !visible.has(tab));
-        button.textContent = open ? 'Less −' : 'More +';
-        button.setAttribute('aria-expanded', String(open));
-    }
-    button.onclick = () => showAll(button.getAttribute('aria-expanded') !== 'true');
-    strip.append(button);
-    showAll(false);
-}
+
 }
 initFilters();
 const results = document.getElementById('results');

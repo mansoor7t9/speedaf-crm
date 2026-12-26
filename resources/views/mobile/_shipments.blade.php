@@ -1,23 +1,21 @@
 <header>
 <div class="wrap">
 <div class="row"><img class="brand" src="{{ asset('images/branding/cple-logo.png') }}" width="103" height="32" alt="CPLE">
+<h1>Shipment status</h1>
 <form action="{{ route('logout') }}" method="POST">@csrf<button>Sign out</button></form></div>
 @php
     $extra = array_intersect_key($params,array_flip(['from','to','city']));
     $reset = route('tracking.phone',['mode'=>$mode ?: null]);
 @endphp
 <form action="{{ route('tracking.phone') }}" method="get" role="search">
-<div class="row head">
-<h1>Shipment status</h1>
-<button type="button" id="filters" aria-controls="more" aria-expanded="true">
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
-Filters{{ count($extra) ? ' ('.count($extra).')' : '' }}</button>
-</div>
 @if($mode)<input type="hidden" name="mode" value="{{ $mode }}">@endif
 @if($stageFilter)<input type="hidden" name="stage" value="{{ $stageFilter }}">@endif
 <div class="search">
 <input name="q" type="search" aria-label="Shipment number or mark" maxlength="100" value="{{ $search }}" placeholder="Job, tracking or mark" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
 <button>Search</button>
+<button type="button" id="filters" aria-label="Date and city filters" aria-controls="more" aria-expanded="true">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+@if($extra)<b>{{ count($extra) }}</b>@endif</button>
 </div>
 <div id="more">
 <div class="dates">
@@ -44,8 +42,8 @@ Filters{{ count($extra) ? ' ('.count($extra).')' : '' }}</button>
 @endforeach
 </nav>
 <nav class="stages" aria-label="Filter by shipment status">
-@foreach([''=>'All orders'] + $labels as $key=>$name)
-<a data-active="{{ !empty($counts[$key]) ? 1 : 0 }}" href="{{ route('tracking.phone',$params+['stage'=>$key ?: null]) }}" @if($stageFilter===$key) aria-current="page" @endif>{{ $name }} <b>{{ number_format($counts[$key] ?? 0) }}</b></a>
+@foreach([''=>'All'] + $labels as $key=>$name)
+<a href="{{ route('tracking.phone',$params+['stage'=>$key ?: null]) }}" @if($stageFilter===$key) aria-current="page" @endif>{{ $name }} <b>{{ number_format($counts[$key] ?? 0) }}</b></a>
 @endforeach
 </nav>
 <div class="row caption">

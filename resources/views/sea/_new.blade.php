@@ -138,4 +138,4 @@
   <button type="button" class="sea-remove" aria-label="Remove tracking row"><i class="bi bi-trash3"></i> Remove</button>
  </div>
 </template>
-<script src="{{ asset('js/sea-create.js') }}?v=1"></script>
+<script src="{{ asset('js/sea-create.js') }}?v=2"></script>

@@ -299,7 +299,7 @@ function submitNewOrder() {
         dataType: 'json',
         success: function (res) {
             bootstrap.Modal.getInstance(document.getElementById('newOrderModal'))?.hide();
-            if (typeof ordersAjaxNav === 'function') ordersAjaxNav(window.location.href);
+            if (typeof ordersAjaxNav === 'function') ordersAjaxNav(window.cpSheetUrl());
             else window.location.reload();
         },
         error: function (xhr) {

@@ -1,121 +1,88 @@
-<div id="seaResults" class="air-work">
-    <header class="air-head">
-        <div class="air-title">
-            <i class="bi bi-water"></i>
-            <h1>Sea Orders</h1>
-        </div>
-        <div class="air-stats" aria-label="Filtered orders">
-            <div><span>Orders</span><strong>{{ number_format($totals['count']) }}</strong></div>
-            <div><span>Total weight</span><strong>{{ number_format($totals['weight'],2) }} <small>kg</small></strong></div>
-            <div><span>Volume</span><strong>{{ number_format($totals['cbm'],3) }} <small>CBM</small></strong></div>
-            <div><span>Total billing</span><strong><small>PKR</small> {{ number_format($totals['amount']) }}</strong></div>
-        </div>
-        <div class="air-actions">
-            <button type="button" class="btn btn-outline-secondary" onclick="openExportModal()"><i class="bi bi-download"></i> Export</button>
-            <button type="button" class="btn air-create" data-bs-toggle="modal" data-bs-target="#newSeaOrderModal"><i class="bi bi-plus-lg"></i> New Sea Order</button>
-        </div>
-    </header>
-    @php
-        $filters=request()->only(['search','date_from','date_to','employee_id','container_number','vessel_name','per_page']);
-        $airExpanded=request()->anyFilled(['date_from','date_to','employee_id','container_number','vessel_name']);
-    @endphp
-    <nav class="oa-pipeline" aria-label="Filter sea orders by stage">
-        <a href="{{ route('sea.index',$filters) }}" class="oa-tab {{ !request('status') ? 'active' : '' }}">All <span class="cnt">{{ $stats['total'] ?? 0 }}</span></a>
-        @foreach(\App\Http\Controllers\TrackingApiController::SEA_STAFF_KEYS as $status)
-        <a href="{{ route('sea.index',$filters+['status'=>$status]) }}" class="oa-tab {{ request('status')===$status ? 'active' : '' }}">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($status) }} <span class="cnt">{{ $stats[$status] ?? 0 }}</span></a>
+<div id="seaResults" class="air-ledger">
+@php
+    $filters=request()->only(['search','date_from','date_to','employee_id','container_number','vessel_name','destination','per_page']);
+    $columns = ['sales'=>'Sales','customer'=>'Customer','mark'=>'Mark','goods'=>'Item','cn'=>'CN tracking','warehouse'=>'Warehouse','container'=>'Container','consol'=>'Consol','date'=>'Inbound date','days'=>'Transit days','stage'=>'Status','ctns'=>'Cartons','weight'=>'Weight (kg)','cbm'=>'CBM','unit'=>'Charge unit','rate'=>'Rate','bill'=>'Bill (PKR)','cost'=>'Cost rate','totalCost'=>'Total cost','profit'=>'Profit','payment'=>'Payment'];
+    $defaultCols=['customer','goods','container','date','days','stage','ctns','weight','cbm','unit','rate','bill','payment'];
+    $stages=\App\Http\Controllers\TrackingApiController::SEA_STAFF_KEYS;
+@endphp
+<form id="ordersFilterForm" class="ledger-filters" method="GET" action="{{ route('sea.index') }}">
+    <input type="hidden" name="per_page" value="{{ $orders->perPage() }}">
+    <label class="ledger-search">Job, tracking or phone no.
+        <textarea name="search" rows="2" maxlength="2000" placeholder="One number per line">{{ request('search') }}</textarea>
+    </label>
+    <label>From date<input type="date" name="date_from" value="{{ request('date_from') }}"></label>
+    <label>To date<input type="date" name="date_to" value="{{ request('date_to') }}"></label>
+    <label>Container<select name="container_number"><option value="">All containers</option>
+    @foreach($containerNumbers as $cn)
+        <option value="{{ $cn }}" @selected(request('container_number')===$cn)>{{ $cn }}</option>
+    @endforeach
+    </select></label>
+    <label>Shipped by<select name="vessel_name"><option value="">All vessels</option>
+    @foreach($vesselNames as $v)
+        <option value="{{ $v }}" @selected(request('vessel_name')===$v)>{{ $v }}</option>
+    @endforeach
+    </select></label>
+    <label>Status<select name="status">
+        <option value="">All orders</option>
+        @foreach($stages as $stage)
+        <option value="{{ $stage }}" @selected(request('status')===$stage)>{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($stage) }}</option>
         @endforeach
-    </nav>
-    <form method="GET" action="{{ route('sea.index') }}" class="filter-grid air-filter" id="ordersFilterForm">
-        <input type="hidden" name="per_page" value="{{ $orders->perPage() }}">
-        <div class="air-find">
-            <i class="bi bi-search"></i>
-            <input type="search" aria-label="Search sea orders" name="search" class="form-control" placeholder="Order number, customer, BL or container" value="{{ request('search') }}">
-        </div>
-            <select name="status" aria-label="Shipment status" class="form-select">
-                <option value="">All Status</option>
-                @foreach($statuses as $k=>$v)
-                <option value="{{ $k }}" {{ request('status')===$k?'selected':'' }}>{{ $v['label'] }}</option>
-                @endforeach
-            </select>
-        <div class="air-actions">
-            <button class="btn air-more" type="button" aria-controls="airExtra" aria-expanded="{{ $airExpanded ? 'true' : 'false' }}"><i class="bi bi-sliders"></i> Filters</button>
-            <button class="btn air-apply" type="submit">Search</button>
-            <a class="filter-clear-btn" href="{{ route('sea.index') }}" title="Clear all filters" aria-label="Clear all filters"><i class="bi bi-arrow-counterclockwise"></i></a>
-        </div>
-        <div id="airExtra" @if(!$airExpanded) hidden @endif>
-        <div class="filter-field">
-            <label>Date From</label>
-            <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
-        </div>
-        <div class="filter-field">
-            <label>Date To</label>
-            <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
-        </div>
-        @if(auth()->user()->canViewAllData())
-        <div class="filter-field">
-            <label>Staff</label>
-            <select name="employee_id" class="form-select">
-                <option value="">All Staff</option>
-                @foreach($employees as $emp)
-                <option value="{{ $emp->id }}" {{ request('employee_id')==$emp->id?'selected':'' }}>{{ $emp->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        @endif
-        {{-- Container Number Filter --}}
-        @if($containerNumbers->count() > 0)
-        <div class="filter-field">
-            <label>Container</label>
-            <select name="container_number" class="form-select">
-                <option value="">All Containers</option>
-                @foreach($containerNumbers as $cn)
-                <option value="{{ $cn }}" {{ request('container_number')===$cn?'selected':'' }}>{{ $cn }}</option>
-                @endforeach
-            </select>
-        </div>
-        @endif
-        {{-- Shipped By Filter --}}
-        @if($vesselNames->count() > 0)
-        <div class="filter-field">
-            <label>Shipped By</label>
-            <select name="vessel_name" class="form-select">
-                <option value="">All</option>
-                @foreach($vesselNames as $v)
-                <option value="{{ $v }}" {{ request('vessel_name')===$v?'selected':'' }}>{{ $v }}</option>
-                @endforeach
-            </select>
-        </div>
-        @endif
-            <div class="air-actions">
-                @foreach(['Today'=>today(),'Week'=>today()->startOfWeek(),'Month'=>today()->startOfMonth()] as $label=>$day)
-                    <button class="btn" type="button" data-air-start="{{ $day->toDateString() }}" data-air-end="{{ today()->toDateString() }}">{{ $label }}</button>
+    </select></label>
+    <label>Destination<input name="destination" placeholder="Any city" value="{{ request('destination') }}"></label>
+    <div class="ledger-tools">
+        <button class="ledger-btn find" type="submit">Search</button>
+        <a class="ledger-btn filter-clear-btn" href="{{ route('sea.index') }}">Reset</a>
+        <button class="ledger-btn" type="button" onclick="openExportModal()">Export</button>
+        <button class="ledger-btn" type="button" popovertarget="ledgerColumns">Choose columns</button>
+        <div id="ledgerColumns" class="ledger-pop" popover>
+            <div class="ledger-tools"><strong>Choose columns</strong>
+                <button type="button" class="ledger-btn" data-preset="default">Overview</button>
+                <button type="button" class="ledger-btn" data-preset="all">Full sheet</button>
+            </div>
+            <div class="ledger-checks">
+                @foreach($columns as $key=>$label)
+                <label><input type="checkbox" data-choose="{{ $key }}" @checked(in_array($key,$defaultCols))> {{ $label }}</label>
                 @endforeach
             </div>
+            <button type="button" class="ledger-btn" data-reset-widths>Reset widths</button>
+            <button type="button" class="ledger-btn find" popovertarget="ledgerColumns" popovertargetaction="hide">Done</button>
         </div>
-    </form>
-
-{{-- Unified pipeline + table card --}}
-<div class="oa-card">
-
-    <div class="oa-toolbar">
-        <div class="air-views" role="group" aria-label="Table view">
-            <button type="button" data-air-view="overview" aria-pressed="true"><i class="bi bi-list-ul"></i> Overview</button>
-            <button type="button" data-air-view="sheet" aria-pressed="false"><i class="bi bi-table"></i> Full sheet</button>
+        <button class="ledger-btn" type="button" popovertarget="ledgerMore" aria-label="Date shortcuts and staff filters"><i class="bi bi-sliders"></i>{{ request('employee_id') ? ' Staff' : '' }}</button>
+        <div id="ledgerMore" class="ledger-pop" popover>
+            @if(auth()->user()->canViewAllData())
+            <label>Staff<select name="employee_id"><option value="">All staff</option>
+                @foreach($employees as $staff)
+                <option value="{{ $staff->id }}" @selected(request('employee_id')==$staff->id)>{{ $staff->name }}</option>
+                @endforeach
+            </select></label>
+            @endif
+            <div class="ledger-tools my-2">
+                @foreach(['Today'=>today(),'Week'=>today()->startOfWeek(),'Month'=>today()->startOfMonth()] as $label=>$date)
+                <button type="button" class="ledger-btn" data-start="{{ $date->toDateString() }}" data-end="{{ today()->toDateString() }}">{{ $label }}</button>
+                @endforeach
+                <button type="submit" class="ledger-btn find">Apply</button>
+            </div>
+            <div class="ledger-tools"><button type="button" class="ledger-btn" data-save>Save filters</button><button type="button" class="ledger-btn" data-restore>Restore</button><button class="ledger-btn" type="button" data-clear>Clear saved</button></div>
+            <small role="status"></small>
         </div>
+        <button class="ledger-btn create" type="button" data-bs-toggle="modal" data-bs-target="#newSeaOrderModal">New sea order</button>
+    </div>
+</form>
+<div class="ledger-strip">
+    <nav aria-label="Sea order status">
+        <a class="oa-tab" @if(!request('status')) aria-current="page" @endif href="{{ route('sea.index',$filters) }}">All orders {{ number_format($stats['total']) }}</a>
+        @foreach($stages as $stage)
+        <a class="oa-tab" @if(request('status')===$stage) aria-current="page" @endif href="{{ route('sea.index',$filters+['status'=>$stage]) }}">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($stage) }} {{ number_format($stats[$stage]??0) }}</a>
+        @endforeach
+    </nav>
+    <span><b>{{ number_format($totals['weight'],2) }} kg</b> · <b>{{ number_format($totals['cbm'],3) }} CBM</b> · <b>PKR {{ number_format($totals['amount']) }}</b> billed</span>
+</div>
+<div class="ledger-bulk" hidden>
         <span class="air-selection" aria-live="polite"></span>
         @if(auth()->user()->isAdmin())
         <button type="button" hidden class="btn btn-sm btn-outline-danger air-remove" onclick="var ids=[].slice.call(document.querySelectorAll('.order-check:checked')).map(function(c){return c.value;});if(!ids.length){alert('Pehle orders tick karein');return;}if(!confirm(ids.length+' orders (unki invoice sameet) delete ho jayenge. Wapas nahi aayenge. Pakka?'))return;var f=document.getElementById('bulkDelForm');[].slice.call(f.querySelectorAll('.bd')).forEach(function(e){e.remove();});ids.forEach(function(i){var h=document.createElement('input');h.type='hidden';h.name='ids[]';h.value=i;h.className='bd';f.appendChild(h);});f.submit();"><i class="bi bi-trash"></i> Delete selected</button>
         @endif
-        <div class="oa-perpage">
-            Rows per page
-            <select class="oa-perpage-select">
-                @foreach([10,20,25,50,100] as $pp)
-                <option value="{{ $pp }}" {{ (int)request('per_page',20)===$pp?'selected':'' }}>{{ $pp }}</option>
-                @endforeach
-            </select>
-        </div>
-    </div>
-
+</div>
 @include('orders._sheet_css')
 @php
 $chargeUnitLabels = ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'];
@@ -134,29 +101,29 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
     <thead>
         <tr>
             <th class="sticky-l" style="width:34px;"><input type="checkbox" onclick="document.querySelectorAll('.order-check').forEach(c=>c.checked=this.checked)"></th>
-            <th class="sticky-l3">Job #</th>
-            <th data-air-detail>Sales</th>
-            <th>Customer</th>
-            <th data-air-detail>Mark</th>
-            <th data-air-detail>Goods</th>
-            <th data-air-detail>CN (China Tracking)</th>
-            <th data-air-detail>Warehouse</th>
-            <th>Container #</th>
-            <th data-air-detail title="Consol / container code">Consol #</th>
-            <th data-air-detail>Inbound Date</th>
-            <th title="Days since inbound. Stops when the shipment reaches the Karachi warehouse.">Transit Days</th>
-            <th>Status</th>
-            <th>CTNS</th>
-            <th>G.W (KG)</th>
-            <th>CBM</th>
-            <th data-air-detail>Charge Unit</th>
-            <th data-air-detail class="hl">Rate</th>
-            <th class="hl">Bill</th>
-            <th data-air-detail class="money">Cost Rate</th>
-            <th data-air-detail class="money">Total Cost</th>
-            <th data-air-detail class="money">Profit</th>
-            <th class="money">Payment</th>
-            <th class="sticky-r" style="padding:9px 6px;"></th>
+            <th class="sticky-l3">Job no.</th>
+            <th data-col="sales" hidden>Sales</th>
+            <th data-col="customer">Customer</th>
+            <th data-col="mark" hidden>Mark</th>
+            <th data-col="goods">Goods</th>
+            <th data-col="cn" hidden>CN (China Tracking)</th>
+            <th data-col="warehouse" hidden>Warehouse</th>
+            <th data-col="container">Container #</th>
+            <th data-col="consol" hidden title="Consol / container code">Consol #</th>
+            <th data-col="date">Inbound Date</th>
+            <th data-col="days" title="Days since inbound. Stops when the shipment reaches the Karachi warehouse.">Transit Days</th>
+            <th data-col="stage">Status</th>
+            <th data-col="ctns">CTNS</th>
+            <th data-col="weight">Weight (kg)</th>
+            <th data-col="cbm">CBM</th>
+            <th data-col="unit">Charge Unit</th>
+            <th data-col="rate" class="hl">Rate</th>
+            <th data-col="bill" class="hl">Bill (PKR)</th>
+            <th data-col="cost" hidden class="money">Cost Rate</th>
+            <th data-col="totalCost" hidden class="money">Total Cost</th>
+            <th data-col="profit" hidden class="money">Profit</th>
+            <th data-col="payment" class="money">Payment</th>
+            <th class="sticky-r" >Action</th>
         </tr>
     </thead>
     <tbody>
@@ -228,15 +195,15 @@ $seaEditMeta = [
                 @if($order->branch)<span class="mini-badge" style="background:rgba(99,102,241,.1);color:#6366f1;" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== $order->order_number)<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td data-air-detail>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
-            <td class="l">{{ $order->customer->name ?? 'Deleted Customer' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif @if(!empty($order->customer->mobile))<div class="sub">{{ $order->customer->mobile }}</div>@endif</td>
-            <td data-air-detail>{{ $order->customer_reference }}</td>
-            <td data-air-detail class="multi">{!! nl2br(e($goods)) !!}</td>
-            <td data-air-detail class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
-            <td data-air-detail>{{ $order->origin_city }}</td>
-            <td>@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
-            <td data-air-detail>{{ $order->container_code }}</td>
-            <td data-air-detail>{{ ($inboundDt ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
+            <td data-col="sales" hidden>@if($salesName)<span class="sales-pill" style="background:{{ $sBg }};color:{{ $sFg }};">{{ \Illuminate\Support\Str::of($salesName)->explode(' ')->first() }}</span>@endif</td>
+            <td data-col="customer" class="l">{{ $order->customer->name ?? 'Deleted Customer' }}@if(!empty($order->customer->company_name))<div class="sub">{{ $order->customer->company_name }}</div>@endif @if(!empty($order->customer->mobile))<div class="sub">{{ $order->customer->mobile }}</div>@endif</td>
+            <td data-col="mark" hidden>{{ $order->customer_reference }}</td>
+            <td data-col="goods" class="multi">{!! nl2br(e($goods)) !!}</td>
+            <td data-col="cn" hidden class="multi" style="font-family:ui-monospace,monospace;font-size:.72rem;">{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
+            <td data-col="warehouse" hidden>{{ $order->origin_city }}</td>
+            <td data-col="container">@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
+            <td data-col="consol" hidden>{{ $order->container_code }}</td>
+            <td data-col="date">{{ ($inboundDt ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
             @php
                 $tStart   = ($inboundDt ?? ($order->order_date ? \Carbon\Carbon::parse($order->order_date) : $order->created_at))?->copy()->startOfDay();
                 $arrivedK = in_array($resolvedStatus, ['khi_warehouse','payment_received','last_mile','delivered'], true);
@@ -249,22 +216,22 @@ $seaEditMeta = [
                 $tEnd  = $arrivedK ? $arrAt : now()->startOfDay();
                 $tDays = ($tStart && $tEnd) ? max(0, (int) $tStart->diffInDays($tEnd)) : null;
             @endphp
-            <td style="text-align:center;white-space:nowrap;" title="{{ $arrivedK ? 'Reached Karachi WH' . ($arrAt ? ' on ' . $arrAt->format('d-M-Y') : '') : 'Still in transit' }}">
+            <td data-col="days" style="text-align:center;white-space:nowrap;" title="{{ $arrivedK ? 'Reached Karachi WH' . ($arrAt ? ' on ' . $arrAt->format('d-M-Y') : '') : 'Still in transit' }}">
                 @if($tDays !== null)
                     <span style="font-weight:800;color:{{ $arrivedK ? '#10b981' : '#ff6a00' }};">{{ $tDays }}</span><span style="font-size:.68rem;color:#94a3b8;"> d</span>
                 @else
                     <span style="color:#cbd5e1;">&mdash;</span>
                 @endif
             </td>
-            <td><span title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}" style="color:{{ $sc }};font-weight:700;font-size:.72rem;">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}</span>
+            <td data-col="stage"><span class="ledger-status" title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}<i style="--pct:{{ round(100 * (int) array_search($resolvedStatus,$stages,true) / max(1,count($stages)-1)) }}%"></i></span>
                 @php $seaLbl = $order->order_number . ' · ' . ($order->customer->name ?? ''); @endphp
             </td>
-            <td>{{ $ctns ?: '' }}</td>
-            <td class="r">{{ $fmt($gw, 2) }}</td>
-            <td class="r">{{ $fmt($cbm, 3) }}</td>
-            <td data-air-detail>{{ $chargeUnitLabels[$unit] ?? $unit }}</td>
-            <td data-air-detail class="r">{{ $fmt($rate, 2) }}</td>
-            <td class="r fw-600">{{ $fmt($bill) }}
+            <td data-col="ctns">{{ $ctns ?: '' }}</td>
+            <td data-col="weight" class="r">{{ $fmt($gw, 2) }}</td>
+            <td data-col="cbm" class="r">{{ $fmt($cbm, 3) }}</td>
+            <td data-col="unit">{{ $chargeUnitLabels[$unit] ?? $unit }}</td>
+            <td data-col="rate" class="r">{{ $fmt($rate, 2) }}</td>
+            <td data-col="bill" class="r fw-600">{{ $fmt($bill) }}
                 @if($locked && abs($bill - round($basis * $rate, 2) - $fees) >= 0.01)
                     <div class="sub">Booked bill</div>
                 @elseif($itemPriced)
@@ -272,26 +239,27 @@ $seaEditMeta = [
                 @endif
                 @if($fees != 0)<div class="sub">Incl. {{ number_format($fees, 2) }} fees</div>@endif
             </td>
-            <td data-air-detail class="r">{{ $fmt($costRate, 2) }}</td>
-            <td data-air-detail class="r">{{ $fmt($totalCost) }}</td>
-            <td data-air-detail class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
-            <td>@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
+            <td data-col="cost" hidden class="r">{{ $fmt($costRate, 2) }}</td>
+            <td data-col="totalCost" hidden class="r">{{ $fmt($totalCost) }}</td>
+            <td data-col="profit" hidden class="r {{ ($profit ?? 0) < 0 ? 'neg' : '' }}">{{ $profit === null ? '' : number_format($profit) }}</td>
+            <td data-col="payment">@if($payState)<span class="pay pay-{{ $payState }}">{{ ucfirst($payState) }}</span>@endif</td>
             <td class="sticky-r">
-                <div class="row-actions">
-                    <a href="{{ route('orders.invoice-pdf', $order) }}" class="icon-btn" style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i></a>
+                <button type="button" class="ledger-update" popovertarget="sea-actions-{{ $order->id }}">Update</button>
+                <div class="ledger-pop ledger-menu" popover id="sea-actions-{{ $order->id }}">
+                    <a href="{{ route('orders.invoice-pdf', $order) }}"  style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i> Download invoice</a>
                     @if($seaStatus === 'khi_warehouse')
-                    <button type="button" class="next-btn" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))" title="Next step: Payment received"><i class="bi bi-arrow-right-circle"></i> Payment</button>
+                    <button type="button" class="advance" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))" title="Next step: Payment received"><i class="bi bi-arrow-right-circle"></i> Payment</button>
                     @elseif($seaStatus === 'payment_received')
-                    <button type="button" class="next-btn" style="color:#7c3aed;border-color:rgba(139,92,246,.45);" onclick="seaLastMile({{ $order->id }}, @js($seaLbl))" title="Next step: Last Mile"><i class="bi bi-arrow-right-circle"></i> Last Mile</button>
+                    <button type="button" class="advance" style="color:#7c3aed;border-color:rgba(139,92,246,.45);" onclick="seaLastMile({{ $order->id }}, @js($seaLbl))" title="Next step: Last Mile"><i class="bi bi-arrow-right-circle"></i> Last Mile</button>
                     @elseif($seaStatus === 'last_mile')
-                    <button type="button" class="next-btn" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaDelivered({{ $order->id }}, @js($seaLbl))" title="Next step: Delivered"><i class="bi bi-arrow-right-circle"></i> Delivered</button>
+                    <button type="button" class="advance" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaDelivered({{ $order->id }}, @js($seaLbl))" title="Next step: Delivered"><i class="bi bi-arrow-right-circle"></i> Delivered</button>
                     @endif
-                    <a href="{{ route('sea.show', $order) }}" class="icon-btn" title="View"><i class="bi bi-eye"></i></a>
-                    <button type="button" class="icon-btn" title="Edit" onclick="openEditSeaModal({!! htmlspecialchars(json_encode($seaEditMeta), ENT_QUOTES) !!})"><i class="bi bi-pencil"></i></button>
+                    <a href="{{ route('sea.show', $order) }}"  title="View"><i class="bi bi-eye"></i> View order</a>
+                    <button type="button"  title="Edit" onclick="openEditSeaModal({!! htmlspecialchars(json_encode($seaEditMeta), ENT_QUOTES) !!})"><i class="bi bi-pencil"></i> Edit order</button>
                     @if($order->invoice_id)
-                    <a href="{{ route('invoices.show', $order->invoice_id) }}" class="icon-btn" style="color:#10b981;border-color:rgba(16,185,129,.3);" title="Invoice"><i class="bi bi-receipt"></i></a>
+                    <a href="{{ route('invoices.show', $order->invoice_id) }}"  style="color:#10b981;border-color:rgba(16,185,129,.3);" title="Invoice"><i class="bi bi-receipt"></i> Invoice</a>
                     @endif
-                    <button onclick="seaDelete({{ $order->id }},'{{ $order->order_number }}')" class="icon-btn del-icon" title="Delete"><i class="bi bi-trash3"></i></button>
+                    <button onclick="seaDelete({{ $order->id }},'{{ $order->order_number }}')" class="text-danger" title="Delete"><i class="bi bi-trash3"></i> Delete</button>
                 </div>
             </td>
         </tr>
@@ -301,7 +269,7 @@ $seaEditMeta = [
                 <div class="crm-table-empty">
                     <i class="bi bi-water" style="font-size:2.5rem;color:#e2e8f0;display:block;margin-bottom:10px;"></i>
                     <div style="color:#94a3b8;font-size:.88rem;">No sea orders found</div>
-                    <div class="mt-3"><a href="{{ route('sea.create') }}" class="btn btn-crm btn-sm">Create First Sea Order</a></div>
+                    <div class="mt-3"><button class="ledger-btn find" type="button" data-bs-toggle="modal" data-bs-target="#newSeaOrderModal">New sea order</button></div>
                 </div>
             </td>
         </tr>
@@ -312,30 +280,32 @@ $seaEditMeta = [
         <tr>
             <td class="sticky-l"></td>
             <td class="sticky-l3" style="text-align:left;">Page total</td>
-            <td colspan="4"></td><td data-air-detail colspan="7"></td>
-            <td style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
-            <td>{{ number_format($sum['gw'], 2) }}</td>
-            <td>{{ number_format($sum['cbm'], 3) }}</td>
-            <td data-air-detail></td>
-            <td data-air-detail></td>
-            <td>{{ number_format($sum['bill']) }}</td>
-            <td data-air-detail></td>
-            <td data-air-detail>{{ number_format($sum['cost']) }}</td>
-            <td data-air-detail class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
-            <td></td>
+            <td data-col="sales" hidden></td><td data-col="customer"></td><td data-col="mark" hidden></td><td data-col="goods"></td><td data-col="cn" hidden></td><td data-col="warehouse" hidden></td><td data-col="container"></td><td data-col="consol" hidden></td><td data-col="date"></td><td data-col="days"></td><td data-col="stage"></td>
+            <td data-col="ctns" style="text-align:center;">{{ number_format($sum['ctns']) }}</td>
+            <td data-col="weight">{{ number_format($sum['gw'], 2) }}</td>
+            <td data-col="cbm">{{ number_format($sum['cbm'], 3) }}</td>
+            <td data-col="unit"></td>
+            <td data-col="rate"></td>
+            <td data-col="bill">{{ number_format($sum['bill']) }}</td>
+            <td data-col="cost" hidden></td>
+            <td data-col="totalCost" hidden>{{ number_format($sum['cost']) }}</td>
+            <td data-col="profit" hidden class="{{ $sum['profit'] < 0 ? 'neg' : '' }}">{{ number_format($sum['profit']) }}</td>
+            <td data-col="payment"></td>
             <td class="sticky-r"></td>
         </tr>
     </tfoot>
     @endif
 </table>
 </div>
-</div>{{-- /.oa-card --}}
-
-<div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
-    <div style="font-size:.78rem;color:#94a3b8;">Showing {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} sea orders</div>
+<footer class="ledger-pager">
+    <select class="oa-perpage-select" aria-label="Rows per page">
+        @foreach([10,20,25,50,100] as $limit)
+        <option value="{{ $limit }}" @selected($orders->perPage()===$limit)>{{ $limit }} / page</option>
+        @endforeach
+    </select>
     @if($orders->hasPages())
-    {{ $orders->withQueryString()->links('pagination::bootstrap-5') }}
+        {{ $orders->withQueryString()->onEachSide(1)->links('pagination::bootstrap-5') }}
     @endif
+    <span>Total {{ number_format($orders->total()) }}</span>
+</footer>
 </div>
-
-</div>{{-- /#seaResults --}}

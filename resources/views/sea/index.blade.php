@@ -118,56 +118,14 @@
 
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
 {{-- Filters --}}
+<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=4">
 @include('sea._results')
-<script src="{{ asset('js/air-orders.js') }}?v=freight4"></script>
-@include('orders._sheet_fit')
-
+<script src="{{ asset('js/air-ledger.js') }}?v=4"></script>
 <script>
-// Exposed globally (not wrapped in an IIFE) so seaAjaxNav() can re-run it
-// after the results table is swapped in without a full page reload.
-function seaLockHeight() {
-    var el = document.querySelector('.sea-scroll-lock');
-    if (!el) return;
-    var top = el.getBoundingClientRect().top;
-    var h = window.innerHeight - top - 16;
-    el.style.height = Math.max(h, 300) + 'px';
-}
-window.addEventListener('resize', seaLockHeight);
-document.addEventListener('DOMContentLoaded', seaLockHeight);
-seaLockHeight();
-setTimeout(seaLockHeight, 300); // re-measure after fonts/late layout settle
-
-// ── AJAX partial reload for filters / pipeline tabs / per-page / pagination /
-// status updates — refreshes only #seaResults instead of the whole page
-// (matches the By Air / general Orders page behaviour). ──
-function seaAjaxNav(url) {
-    const results = document.getElementById('seaResults');
-    if (!results) { window.location = url; return; }
-    results.style.opacity = '0.5';
-    $.ajax({
-        url: url,
-        method: 'GET',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        success: function (html) {
-            const temp = document.createElement('div');
-            temp.innerHTML = html;
-            const fresh = temp.querySelector('#seaResults') || temp.firstElementChild;
-            if (fresh) {
-                results.replaceWith(fresh);
-                document.dispatchEvent(new Event('air:updated'));
-            } else {
-                results.style.opacity = '1';
-            }
-            window.history.pushState({ seaAjax: true }, '', url);
-            seaLockHeight();
-        },
-        error: function () {
-            window.location = url;
-        }
-    });
-}
+function seaAjaxNav(url) { window.cpLoadSheet(url); }
 
 document.addEventListener('click', function (e) {
+    if(e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button!==0)return;
     const tab = e.target.closest('#seaResults .oa-tab, #seaResults .quick-date-btn, #seaResults .filter-clear-btn');
     if (tab) {
         e.preventDefault();
@@ -200,9 +158,7 @@ document.addEventListener('change', function (e) {
     }
 });
 
-window.addEventListener('popstate', function () {
-    seaAjaxNav(window.location.href);
-});
+
 </script>
 
 @include('sea._new')
@@ -403,7 +359,7 @@ function submitEditSeaOrder(e) {
     .then(res => {
         if (res.success) {
             bootstrap.Modal.getInstance(document.getElementById('editSeaOrderModal'))?.hide();
-            seaAjaxNav(window.location.href);
+            seaAjaxNav(window.cpSheetUrl());
         } else {
             alert(res.message || res.error || 'Could not save changes.');
             btn.disabled = false;
@@ -977,7 +933,7 @@ function seaDoUpdate(orderId, status, extra, fileInputId) {
             success: function(res) {
                 if (res.success) {
                     document.getElementById('sea-row-'+orderId).style.background='rgba(16,185,129,.05)';
-                    setTimeout(() => seaAjaxNav(window.location.href), 400);
+                    setTimeout(() => seaAjaxNav(window.cpSheetUrl()), 400);
                 } else { alert(res.error || 'Failed!'); }
             },
             error: function(xhr) { alert(xhr.responseJSON?.errors?.packing_list?.[0] || xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed!'); }
@@ -989,7 +945,7 @@ function seaDoUpdate(orderId, status, extra, fileInputId) {
             success: function(res) {
                 if (res.success) {
                     document.getElementById('sea-row-'+orderId).style.background='rgba(16,185,129,.05)';
-                    setTimeout(() => seaAjaxNav(window.location.href), 400);
+                    setTimeout(() => seaAjaxNav(window.cpSheetUrl()), 400);
                 } else { alert(res.error || 'Failed!'); }
             },
             error: function(xhr) { alert(xhr.responseJSON?.errors?.packing_list?.[0] || xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed!'); }

@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.json">
 <title>Sign In — CPLE CRM</title>
-<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -138,7 +138,7 @@ body {
 <style>
 /* System font everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
-body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
+
 </style>
 <style>
 body{font-family:system-ui,sans-serif;background:#fff}
@@ -147,7 +147,9 @@ body{font-family:system-ui,sans-serif;background:#fff}
 .cp-small{display:none;width:110px;margin-bottom:32px}
 .login-card .btn-login{background:#d94405;color:white;border-radius:10px}
 @media(max-width:920px){.brand-panel{display:none}.cp-small{display:block}.form-panel{width:100%;flex:1}}
-</style></head>
+</style><link rel="preload" href="{{ asset('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+</head>
 <body>
 
 <div class="login-wrap">

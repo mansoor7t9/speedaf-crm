@@ -11,8 +11,8 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 :root {
@@ -226,7 +226,7 @@ window.addEventListener('appinstalled', () => {
 <style>
 /* System font everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
-body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
+
 
 /* ── App feel ───────────────────────────────────────── */
 html { -webkit-text-size-adjust:100%; }
@@ -249,7 +249,9 @@ body.leaving .content { opacity:.35; transition:opacity .15s; }
 body{font-family:system-ui,sans-serif;background:#f5f7fb}
 .topbar{background:#18243b}.topbar-title{font-weight:750}
 .topbar-inner{gap:12px}.topbar-inner>div:first-of-type{flex:1}
-</style></head>
+</style><link rel="preload" href="{{ asset('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+</head>
 <body>
 
 {{-- Top bar --}}

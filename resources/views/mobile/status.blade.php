@@ -28,15 +28,16 @@ nav{padding:4px;border:1px solid #eee3db;border-radius:13px;background:#fff;gap:
 .modes a[aria-current]{background:#ff7419;color:#2b1507}
 .caption{font-size:12px;font-weight:bold;color:#73665e;margin:9px 0 3px}
 .caption a{color:#984009;gap:6px;padding:0 5px}
-article,.empty{padding:16px;background:white;border:1px solid #ede5df;border-radius:14px;margin-bottom:10px;overflow-wrap:anywhere}
-strong{font-size:15px;letter-spacing:-.3px}.mode{font-size:11px;font-weight:700;background:#fff1e6;color:#a64000;padding:4px 10px;border-radius:6px;letter-spacing:1px}
-.sea{background:#fff1e6;color:#a64000}
-.state{display:flex;align-items:center;gap:10px;margin:13px 0 8px;font-weight:bold;font-size:15px}
-.state:before{content:"";flex:none;width:9px;height:9px;background:#fb741a;border-radius:50%;box-shadow:0 0 0 4px #fff0e5;margin-left:4px}
-.done:before{background:#178664;box-shadow:0 0 0 4px #dff6ed}
+article,.empty{padding:9px 11px;background:white;border:1px solid #ede5df;border-radius:11px;margin-bottom:7px;overflow-wrap:anywhere;line-height:1.35}
+.jobline,.contact{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px}
+.jobline strong{font-size:13px;letter-spacing:-.2px}
+.mode{display:inline-block;font-size:10px;background:#fff1e6;color:#a64000;padding:3px 5px;border-radius:5px;vertical-align:middle}
+.state{display:flex;align-items:center;gap:5px;font-weight:bold;font-size:12px;color:#9a3d00}
+.state:before{content:"";flex:none;width:7px;height:7px;background:#fb741a;border-radius:50%}
+.done{color:#14634f}.done:before{background:#178664}
 small,.info,summary{color:#73665e;font-size:12px}
-.info{margin-top:6px}
-summary{padding:12px 0 4px;cursor:pointer;font-weight:bold}
+article>small{display:block;font-size:10.5px;margin-top:5px}
+summary{padding:8px 0 3px;cursor:pointer;font-weight:bold}
 details p{font-size:12px;border-top:1px solid #eee;padding:7px 0;margin:0}
 footer{padding-bottom:calc(18px + env(safe-area-inset-bottom));color:#634f42;font-size:13px}
 .pages a{border:1px solid #ece1d9;background:white;border-radius:9px;padding:0 14px}
@@ -72,19 +73,21 @@ label{display:block;font-size:12px;font-weight:bold;color:#655246;min-width:0}
 :focus-visible{outline:2px solid #b94600;outline-offset:1px}
 article{box-shadow:0 3px 10px #43210805}
 @media(max-width:365px){.wrap h1{font-size:12px}.brand{width:63px}.dates{grid-template-columns:1fr}.search{gap:2px}.search button{padding-inline:10px}}
-.contact{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;border-block:1px solid #f1e9e3;margin:11px 0;padding:7px 0}
-.contact b{font-size:14px;min-width:0}
-.contact a{color:#a64100;font-size:13px;gap:6px;min-height:36px}
-.info{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:baseline;gap:8px}
-.info span:last-child{color:#362e28;font-weight:700;user-select:text}
-.measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #f1e8df;background:#fcfaf8;border-radius:10px;margin:13px 0 0;padding:10px 0}
-.measures div{text-align:center;padding:0 4px}
-.measures div+div{border-left:1px solid #e8ded4}
-.measures dt{font-size:11px;color:#716359}
-.measures dd{font-size:14px;font-weight:700;margin:3px 0 0}
-.bill{margin:12px 0 10px;padding:10px 12px;background:#fff0e3;color:#893800;border-radius:9px;font-weight:700;font-size:13px}
-.bill strong{text-align:right;font-size:16px;color:#803100}
-.mode{flex:none}
+.contact{border-bottom:1px solid #f1e9e3;margin:2px 0 4px;padding-bottom:2px;min-height:29px}
+.contact b{font-size:13px}
+.contact a{color:#a64100;font-size:12px;gap:5px;min-height:32px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 9px;margin-top:3px}
+.info{display:flex;gap:5px;align-items:baseline}
+.info span:first-child{font-size:11px;flex:none}
+.info span:last-child{min-width:0;color:#362e28;font-weight:700;user-select:text}
+.facts .info:last-child:nth-child(odd){grid-column:1/-1}
+.measures{display:grid;grid-template-columns:1fr .85fr 1fr 1.65fr;background:#fcf8f5;border-radius:7px;margin:6px 0 3px;overflow:hidden}
+.measures div{text-align:center;padding:5px 2px;min-width:0}
+.measures div+div{border-left:1px solid #efe6df}
+.measures dt{font-size:10px;color:#716359}
+.measures dd{font-size:12px;font-weight:700;margin:2px 0 0}
+.bill,.bill dt{background:#fff0e3;color:#893800}
+@media(max-width:355px){.facts{grid-template-columns:1fr}.measures dd{font-size:11px}}
 </style>
 </head>
 <body>

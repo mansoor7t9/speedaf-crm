@@ -37,13 +37,13 @@
 </header>
 <main>
 <nav class="modes" aria-label="Shipment type">
-@foreach([''=>'All','air'=>'Air','sea'=>'Sea'] as $key=>$label)
+@foreach(['air'=>'Air','sea'=>'Sea'] as $key=>$label)
 <a href="{{ route('tracking.phone', ['mode'=>$key ?: null]+$params) }}" @if($mode===$key) aria-current="page" @endif>{{ $label }}</a>
 @endforeach
 </nav>
 <nav class="stages" aria-label="Filter by shipment status">
-@foreach([''=>'All'] + $labels as $key=>$name)
-<a href="{{ route('tracking.phone',$params+['stage'=>$key ?: null]) }}" @if($stageFilter===$key) aria-current="page" @endif>{{ $name }} <b>{{ number_format($counts[$key] ?? 0) }}</b></a>
+@foreach($labels as $key=>$name)
+<a href="{{ route('tracking.phone',$params+['stage'=>$stageFilter===$key ? null : $key]) }}" @if($stageFilter===$key) aria-current="page" @endif>{{ $name }} <b>{{ number_format($counts[$key] ?? 0) }}</b></a>
 @endforeach
 </nav>
 <div class="row caption">
@@ -76,15 +76,16 @@
         'Job'=>$order->order_number !== $job && $order->order_number !== $order->cple_tracking_number ? $order->order_number : null,
         'China'=>$china->join(', '), 'PK'=>$pk->join(', '),'TCS'=>$order->tcs_tracking_number,
         'Container'=>$order->container_number,'Mark'=>$order->customer_reference,
-        'Destination'=>$order->destination_city,
     ])->filter(fn($number)=>filled($number));
     $gross = (float) $order->total_weight_kg;
     $chargeable = (float) $order->total_chargeable_weight;
     $bill = $order->card_bill;
 @endphp
 <article>
-<div class="row"><strong><small>{{ $job === $order->cple_tracking_number ? 'CPLE' : 'Job' }}</small> {{ $job }}</strong><span class="mode {{ $sea?'sea':'' }}">{{ $sea?'SEA':'AIR' }}</span></div>
-<div class="state {{ $stage==='delivered'?'done':'' }}">{{ $label ?: 'Awaiting update' }}</div>
+<div class="jobline">
+<strong><span class="mode">{{ $sea?'SEA':'AIR' }}</span> {{ $job }}</strong>
+<span class="state {{ $stage==='delivered'?'done':'' }}">{{ $label ?: 'Awaiting update' }}</span>
+</div>
 <div class="contact">
 <b>{{ $order->customer?->name ?: 'Customer unavailable' }}</b>
 @if($dial)
@@ -94,19 +95,25 @@
 @endif
 </div>
 <div class="info"><span>Goods</span><span>{{ $goods === '' ? '—' : $goods }}</span></div>
+<div class="facts">
+<div class="info"><span>Sales</span><span>{{ $order->assignedTo?->name ?: 'Unassigned' }}</span></div>
+@if(filled($order->destination_city))
+<div class="info"><span>City</span><span>{{ $order->destination_city }}</span></div>
+@endif
 @foreach($numbers as $key=>$number)
 <div class="info"><span>{{ $key }}</span><span>{{ $number }}</span></div>
 @endforeach
+</div>
 <dl class="measures">
 <div><dt>Gross kg</dt><dd>{{ $gross > 0 ? number_format($gross,2) : '—' }}</dd></div>
 <div><dt>Cartons</dt><dd>{{ $order->card_cartons ?: '—' }}</dd></div>
 <div><dt>CBM</dt><dd>{{ $order->card_volume > 0 ? ($order->card_volume < 0.001 ? '<0.001' : number_format($order->card_volume,3)) : '—' }}</dd></div>
+<div class="bill"><dt>Total bill</dt><dd>{{ $bill === null ? '—' : 'PKR '.number_format($bill, (float) $bill == round((float) $bill) ? 0 : 2) }}</dd></div>
 </dl>
 @if(!$sea && $chargeable > 0 && $chargeable !== $gross)
 <div class="info"><span>Chargeable</span><span>{{ number_format($chargeable,2) }} kg</span></div>
 @endif
-<div class="row bill"><span>Total bill</span><strong>{{ $bill === null ? '—' : 'PKR '.number_format($bill, (float) $bill == round((float) $bill) ? 0 : 2) }}</strong></div>
-<small>Record updated {{ $order->updated_at?->timezone('Asia/Karachi')->format('d M Y · g:i A') }} PKT</small>
+<small>Updated {{ $order->updated_at?->timezone('Asia/Karachi')->format('d M Y · g:i A') }} PKT</small>
 @if(!$sea && $cartons && $order->cartons_count)
 <details><summary>Carton scans ({{ $order->cartons_count }})</summary>
 <div aria-live="polite"><a data-scans href="{{ route('tracking.phone',['scans'=>$order->id]) }}">View carton scans</a></div>

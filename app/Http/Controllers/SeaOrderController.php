@@ -60,9 +60,6 @@ class SeaOrderController extends Controller
         Order::ensureChargeUnitColumn();
         Order::ensureContainerDispatchColumns();
         Order::ensureIndexes();
-        // same safety net as the Air page: Last Mile parcels with a TCS number turn Delivered when TCS says so
-        try { app(\App\Services\TcsTrackingService::class)->refreshStale(12); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('TCS refresh on sea page failed: '.$e->getMessage()); }
-
         $user  = auth()->user();
         $query = Order::with(['customer','items','assignedTo','branch','invoice'])
             ->where('shipment_type','sea')
@@ -71,22 +68,19 @@ class SeaOrderController extends Controller
                 $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
             );
 
-        // Base scope (no search/status/etc filters) — reused for stats and for
-        // resolving the container-aware 'status' filter below.
-        $base = Order::where('shipment_type','sea')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
-            );
-
+        Order::ensureCpleColumn();
         if ($s = $request->get('search')) {
-            $query->where(fn($q) =>
+            $terms = array_unique(array_filter(array_map('trim',preg_split('/\R/u', (string) $s)), 'strlen'));
+            $query->where(function ($group) use ($terms) {
+                foreach ($terms as $s) {
+                    $group->orWhere(fn($q) =>
                 $q->where('order_number','LIKE',"%$s%")
                   ->orWhereHas('customer', fn($q2) =>
                       $q2->where('name','LIKE',"%$s%")
                         ->orWhere('company_name','LIKE',"%$s%")
                         ->orWhere('mobile','LIKE',"%$s%")
                   )
+                  ->orWhere('cple_tracking_number','LIKE',"%$s%")
                   ->orWhere('speedaf_tracking_number','LIKE',"%$s%")
                   ->orWhere('container_number','LIKE',"%$s%")
                   ->orWhere('bl_number','LIKE',"%$s%")
@@ -94,17 +88,9 @@ class SeaOrderController extends Controller
                       $q2->where('product_name','LIKE',"%$s%")
                         ->orWhere('china_tracking_number','LIKE',"%$s%")
                   )
-            );
-        }
-        if ($f = $request->get('status')) {
-            // 'status' filter values are the customer-facing flow keys
-            // (TrackingApiController::SEA_FLOW_KEYS), not raw sea_status — some
-            // of them (dispatched/at_sea/arrived/clearance_completed) only exist
-            // via the order's container_status, so resolve per-order in PHP.
-            $matchingIds = (clone $base)->select('id','sea_status','container_status')->get()
-                ->filter(fn($o) => TrackingApiController::resolveSeaStaffKey($o) === $f)
-                ->pluck('id');
-            $query->whereIn('id', $matchingIds);
+                    );
+                }
+            });
         }
         if ($f = $request->get('date_from')) $query->whereDate('created_at', '>=', $f);
         if ($f = $request->get('date_to'))   $query->whereDate('created_at', '<=', $f);
@@ -113,6 +99,19 @@ class SeaOrderController extends Controller
         if ($f = $request->get('employee_id')) {
             $query->where(fn($q) => $q->where('assigned_to',$f)->orWhere('created_by',$f));
         }
+
+        if ($city = $request->get('destination')) $query->where('destination_city','like',"%$city%");
+        // Count filtered stages and resolve container-specific statuses in one pass.
+        $selected = $request->get('status');
+        $stats = ['total'=>0];
+        $matching = [];
+        foreach ((clone $query)->select('id','sea_status','container_status')->withoutEagerLoads()->cursor() as $row) {
+            $key = TrackingApiController::resolveSeaStaffKey($row);
+            $stats[$key] = ($stats[$key] ?? 0) + 1;
+            $stats['total']++;
+            if ($selected && $key === $selected) $matching[] = $row->id;
+        }
+        if ($selected) $query->whereIntegerInRaw('id', $matching);
 
         $perPage = (int) $request->get('per_page', 20);
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
@@ -132,16 +131,6 @@ class SeaOrderController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        // Stats — tab counts keyed by the same customer-facing flow keys used
-        // for filtering/display, computed once from a lightweight column set.
-        $statusRows = (clone $base)->select('id','sea_status','container_status')->get();
-        $stats = [];
-        foreach ($statusRows as $row) {
-            $k = TrackingApiController::resolveSeaStaffKey($row);
-            $stats[$k] = ($stats[$k] ?? 0) + 1;
-        }
-        $stats['total'] = $statusRows->count();
-
         // Stream just the billing columns across all filtered pages, without item N+1 queries.
         $columns = ['id','invoice_id','payment_received','status','sea_status','total_weight_kg',
             'total_cbm','charge_unit','charge_rate','total_amount'];
@@ -159,6 +148,7 @@ class SeaOrderController extends Controller
 
         // Distinct container numbers
         $containerNumbers = Order::where('shipment_type','sea')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id',$user->branch_id))
             ->whereNotNull('container_number')
             ->where('container_number','!=','')
             ->when($user->isSales(), fn($q) =>
@@ -168,6 +158,7 @@ class SeaOrderController extends Controller
 
         // Distinct vessel/shipping line names
         $vesselNames = Order::where('shipment_type','sea')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id',$user->branch_id))
             ->whereNotNull('vessel_name')
             ->where('vessel_name','!=','')
             ->when($user->isSales(), fn($q) =>
@@ -177,7 +168,7 @@ class SeaOrderController extends Controller
 
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();
-        $customers  = Customer::where('status','active')
+        $customers  = $request->ajax() ? collect() : Customer::where('status','active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('created_by',$user->id))
             ->get();

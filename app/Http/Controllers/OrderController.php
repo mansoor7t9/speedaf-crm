@@ -17,12 +17,21 @@ use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
+    // Carrier network calls must never delay rendering a list or changing a filter.
+    public function refreshCourier()
+    {
+        if (!\Illuminate\Support\Facades\Cache::add('cple-courier-refresh', 1, 60)) {
+            return response()->json(['updated'=>0]);
+        }
+        $updated = app(\App\Services\TcsTrackingService::class)->refreshStale(12);
+        return response()->json(['updated'=>$updated]);
+    }
+
     public function index(Request $request)
     {
         Order::ensureCpleColumn();
         Order::ensureNewOrderColumns();
         \App\Models\Order::ensureIndexes();
-        try { app(\App\Services\TcsTrackingService::class)->refreshStale(); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('TCS refresh on orders page failed: '.$e->getMessage()); }
         $user  = auth()->user();
         $query = AirSheet::filtered($request)->with(['customer','items','assignedTo','branch','invoice']);
         $options = AirSheet::options();

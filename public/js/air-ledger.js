@@ -1,5 +1,5 @@
 (() => {
-    const key='cple.air.'+document.body.dataset.cpUser+'.';
+    const key=(document.getElementById('seaResults')?'cple.sea.':'cple.air.')+document.body.dataset.cpUser+'.';
     function read(name){
         try{return JSON.parse(localStorage.getItem(key+name))}catch{return null}
     }
@@ -84,7 +84,7 @@
         return ()=>{if(Object.keys(widths).length)apply()};
     }
     function init(){
-        const root=document.querySelector('#ordersResults.air-ledger');
+        const root=document.querySelector('#ordersResults.air-ledger,#seaResults.air-ledger');
         if(!root || root.dataset.initialized)return;
         root.dataset.initialized='true';
         const find=sel=>root.querySelector(sel);
@@ -137,7 +137,8 @@
         });
         columns(false);
         const picker=find('#shipmentPicker'),job=find('#shipmentJob'),open=find('#openShipmentJob');
-        job.onchange=()=>open.disabled=!job.value;
+        if (picker && job && open) {
+            job.onchange=()=>open.disabled=!job.value;
         picker.addEventListener('beforetoggle',e=>{
             if(e.newState!=='open')return;
             const chosen=all('.order-check:checked');
@@ -150,6 +151,7 @@
             picker.hidePopover();
             button.click();
         };
+        }
         const checks=all('.order-check'), master=find('thead input[type=checkbox]');
         function selected(){
             const n=checks.filter(c=>c.checked).length;
@@ -189,4 +191,73 @@
     }
     document.addEventListener('air:updated',init);
     init();
+})();
+
+// Both sheets share one request owner per document. A late response cannot replace a newer filter.
+(() => {
+    const rootId=document.getElementById('seaResults')?'seaResults':'ordersResults';
+    const root=()=>document.getElementById(rootId);
+    const path=location.pathname;
+    const visible=()=>!document.hidden && (!window.frameElement || window.frameElement.getClientRects().length>0) && root()?.getClientRects().length && location.pathname===path;
+    let current=location.href, request;
+    window.cpSheetUrl=()=>current;
+    window.cpLoadSheet=function(url){
+        if(!root())return;
+        const target=new URL(url,current);
+        if(target.origin!==location.origin || target.pathname!==path)return;
+        request?.abort();
+        const owner=new AbortController();
+        request=owner;
+        const results=root();
+        const overlay=document.createElement('div');
+        overlay.className='cp-wait';
+        overlay.setAttribute('role','status');
+        overlay.innerHTML='<div class="cp-ring"></div><span>Loading…</span>';
+        results.querySelector('.cp-wait')?.remove();
+        results.setAttribute('aria-busy','true');
+        results.append(overlay);
+        const timeout=setTimeout(()=>owner.abort(),45000);
+        fetch(target.href,{signal:owner.signal,headers:{'X-Requested-With':'XMLHttpRequest','Accept':'text/html'}})
+        .then(async response=>{
+            if(request!==owner)return;
+            if(response.redirected && new URL(response.url).pathname==='/login'){
+                window.top.location.assign(response.url);return;
+            }
+            if(!response.ok)throw Error('Load failed');
+            const temp=document.createElement('div');
+            temp.innerHTML=await response.text();
+            if(request!==owner || root()!==results)return;
+            const fresh=temp.querySelector('#'+rootId);
+            if(!fresh)throw Error('Missing sheet');
+            results.replaceWith(fresh);
+            current=target.href;
+            if(window!==window.top || !window.cpPaneChanged)history.replaceState(null,'',current);
+            window.top.cpPaneChanged?.(window,current);
+            document.dispatchEvent(new Event('air:updated'));
+        }).catch(()=>{
+            if(request!==owner)return;
+            overlay.replaceChildren();
+            overlay.textContent='Could not load orders. ';
+            for(const [label,action] of [['Retry',()=>window.cpLoadSheet(target.href)],['Dismiss',()=>overlay.remove()]]){
+                const btn=document.createElement('button');
+                btn.type='button';btn.className='ledger-btn';btn.textContent=label;btn.onclick=action;overlay.append(btn);
+            }
+        }).finally(()=>{
+            clearTimeout(timeout);
+            if(request===owner){request=null;results.removeAttribute('aria-busy')}
+        });
+    };
+    const clean=()=>visible() && !request && !document.querySelector('.modal.show, .order-check:checked, #ordersFilterForm[data-dirty], .air-ledger :focus, .air-ledger [popover]:popover-open');
+    window.cpSheetIdle=clean;
+    async function refresh(){
+        if(!visible())return;
+        try{
+            const response=await fetch('/orders/refresh-courier',{method:'POST',headers:{
+                'Accept':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content
+            }});
+            if(response.ok && (await response.json()).updated>0 && clean())window.cpLoadSheet(current);
+        }catch{/* Optional status refresh never blocks order entry. */}
+    }
+    setTimeout(refresh,3500);
+    setInterval(refresh,300000);
 })();

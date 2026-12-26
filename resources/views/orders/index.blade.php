@@ -107,31 +107,6 @@ input[type=number] { -moz-appearance:textfield; }
 .crm-table-empty { padding:56px 20px;text-align:center; }
 .staff-chip { display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600;color:var(--dark); }
 .staff-avatar { width:20px;height:20px;border-radius:50%;background:var(--dark);color:var(--primary);font-size:.6rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
-#ordersResults { position:relative; }
-#ordersResults.oa-loading > *:not(.oa-spinner-overlay) { opacity:.35; filter:blur(1px); pointer-events:none; transition:opacity .2s,filter .2s; }
-.oa-spinner-overlay {
-    position:absolute; inset:0; z-index:20; min-height:160px;
-    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px;
-    background:rgba(255,255,255,.6); backdrop-filter:blur(2px); border-radius:16px;
-    animation:oa-fade-in .15s ease;
-}
-.oa-spinner { position:relative; width:48px; height:48px; }
-.oa-spinner-ring {
-    position:absolute; inset:0; border-radius:50%;
-    border:3px solid rgba(255,106,0,.15);
-    border-top-color:var(--primary); border-right-color:var(--primary);
-    animation:oa-spin .75s cubic-bezier(.5,0,.5,1) infinite;
-}
-.oa-spinner-dot {
-    position:absolute; top:50%; left:50%; width:10px; height:10px; margin:-5px 0 0 -5px;
-    border-radius:50%; background:var(--primary); box-shadow:0 0 12px rgba(255,106,0,.65);
-    animation:oa-pulse 1s ease-in-out infinite;
-}
-.oa-spinner-label { font-size:.7rem; font-weight:700; color:var(--primary-dark); letter-spacing:.5px; text-transform:uppercase; }
-@keyframes oa-spin { to { transform:rotate(360deg); } }
-@keyframes oa-pulse { 0%,100% { transform:scale(.65); opacity:.55; } 50% { transform:scale(1); opacity:1; } }
-@keyframes oa-fade-in { from { opacity:0; } to { opacity:1; } }
-
 .field-label { font-size:.72rem; font-weight:700; color:#475569; margin-bottom:4px; display:block; }
 .no-section-title { font-size:.72rem; font-weight:800; color:#ff6a00; text-transform:uppercase; letter-spacing:.6px; margin:18px 0 12px; }
 .no-section-title:first-child { margin-top:0; }
@@ -142,9 +117,9 @@ input[type=number] { -moz-appearance:textfield; }
 </style>
 
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
-<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=4">
 @include('orders._results')
-<script src="{{ asset('js/air-ledger.js') }}?v=2"></script>
+<script src="{{ asset('js/air-ledger.js') }}?v=4"></script>
 
 
 {{-- Inbound Modal --}}
@@ -336,9 +311,9 @@ let inboundOrderItems = [];
 
 // ── keep the Air page in step with Speedaf (and with what customers see on the website) ──
 function airLiveRefresh() {
-    if (document.hidden) return;
+    if (!window.cpSheetIdle()) return;
     $.post(@json(route('orders.refresh-live')), function (r) {
-        if (r?.updated > 0 && !document.querySelector('#ordersResults :is(:focus-within,.order-check:checked), .modal.show, #ordersFilterForm[data-dirty]')) ordersAjaxNav(window.location.href);
+        if (r?.updated > 0 && window.cpSheetIdle()) ordersAjaxNav(window.cpSheetUrl());
     });
 }
 setTimeout(airLiveRefresh, 1200);
@@ -396,7 +371,7 @@ function submitEditAirOrder(e) {
     .then(res => {
         if (res.success) {
             bootstrap.Modal.getInstance(document.getElementById('editAirOrderModal'))?.hide();
-            ordersAjaxNav(window.location.href);
+            ordersAjaxNav(window.cpSheetUrl());
         } else { throw new Error(res.message || 'Could not save changes.'); }
     })
     .catch(err => {
@@ -407,38 +382,10 @@ function submitEditAirOrder(e) {
     return false;
 }
 
-function ordersAjaxNav(url) {
-    const results = document.getElementById('ordersResults');
-    if (!results) { window.location = url; return; }
-    results.classList.add('oa-loading');
-    const overlay = document.createElement('div');
-    overlay.className = 'oa-spinner-overlay';
-    overlay.innerHTML = '<div class="oa-spinner"><div class="oa-spinner-ring"></div><div class="oa-spinner-dot"></div></div><div class="oa-spinner-label">Loading…</div>';
-    results.appendChild(overlay);
-    $.ajax({
-        url: url,
-        method: 'GET',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        success: function (html) {
-            const temp = document.createElement('div');
-            temp.innerHTML = html;
-            const fresh = temp.querySelector('#ordersResults');
-            if (fresh) {
-                results.replaceWith(fresh);
-                document.dispatchEvent(new Event("air:updated"));
-            } else {
-                window.location.assign(url);
-                return;
-            }
-            if(new URL(url,location.href).href!==location.href) window.history.pushState({ ordersAjax: true }, '', url);
-        },
-        error: function () {
-            window.location = url;
-        }
-    });
-}
+function ordersAjaxNav(url) { window.cpLoadSheet(url); }
 
 document.addEventListener('click', function (e) {
+    if(e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button!==0)return;
     const tab = e.target.closest('#ordersResults .oa-tab, #ordersResults .quick-date-btn, #ordersResults .filter-clear-btn');
     if (tab) {
         e.preventDefault();
@@ -471,9 +418,7 @@ document.addEventListener('change', function (e) {
     }
 });
 
-window.addEventListener('popstate', function () {
-    ordersAjaxNav(window.location.href);
-});
+
 
 function triggerNext(orderId, nextStatus) {
     activeOrderId = orderId;
@@ -668,7 +613,7 @@ function doStatusUpdate(orderId,status,extra,btn) {
             if(res.success){
                 const row = document.getElementById('row-'+orderId);
                 if (row) row.style.background='rgba(16,185,129,.05)';
-                setTimeout(()=>ordersAjaxNav(window.location.href),500);
+                setTimeout(()=>ordersAjaxNav(window.cpSheetUrl()),500);
             } else { alert(res.error||'Failed!'); if(btn)btn.disabled=false; }
         },
         error:function(xhr){
@@ -692,7 +637,7 @@ document.addEventListener('click', function(e){
             success:function(){
                 bootstrap.Modal.getInstance(document.getElementById('deleteModal'))?.hide();
                 btn.disabled=false;btn.innerHTML='Delete';
-                ordersAjaxNav(window.location.href);
+                ordersAjaxNav(window.cpSheetUrl());
             },
             error:function(xhr){alert(xhr.responseJSON?.message||'Cannot delete!');btn.disabled=false;btn.innerHTML='Delete';}
         });

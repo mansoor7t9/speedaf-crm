@@ -13,5 +13,5 @@
         <div class="freight-sub"></div>
     </section>
 </template>
-<script src="{{ asset('js/air-rates.js') }}?v=1"></script>
+<script src="{{ asset('js/air-rates.js') }}?v=2"></script>
 @endonce

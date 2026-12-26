@@ -1,0 +1,15 @@
+@font-face{font-family:Comfortaa;src:url('../fonts/Comfortaa-Regular.ttf') format('truetype');font-weight:100 500;font-display:swap}
+@font-face{font-family:Comfortaa;src:url('../fonts/Comfortaa-Bold.ttf') format('truetype');font-weight:600 1000;font-display:swap}
+:root,body{--font:Comfortaa,system-ui,sans-serif;--bs-body-font-family:var(--font)}
+html body,html body *:not(.bi,.fa,.fas,.far,.fab,[class*="fa-"],.material-icons){font-family:Comfortaa,system-ui,sans-serif!important}
+#tabLoading.on,.cp-wait{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:var(--ink);background:color-mix(in srgb,var(--surface) 78%,transparent);font-size:12px;font-weight:700;animation:cp-show .13s ease both}
+.cp-wait{position:absolute;inset:0;z-index:80;min-height:150px;cursor:progress}
+.air-ledger{position:relative}
+.cp-ring{width:46px;height:46px;border-radius:50%;border:3px solid #ff6a0025;border-top-color:#ff6a00;border-right-color:#ff6a00;animation:cp-spin .75s linear infinite;position:relative}
+.cp-ring:after{content:"";position:absolute;inset:15px;background:#ff6a00;border-radius:50%}
+@keyframes cp-spin{to{transform:rotate(360deg)}}
+@keyframes cp-show{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cp-ring{animation:none}}
+#cpSaveProgress{position:fixed;bottom:24px;right:24px;z-index:1090;display:flex;align-items:center;gap:10px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);box-shadow:0 5px 24px #10182020;border-radius:10px;padding:10px 16px;font-size:12px;pointer-events:none}
+#cpSaveProgress .cp-ring{width:24px;height:24px}
+#cpSaveProgress .cp-ring:after{inset:7px}

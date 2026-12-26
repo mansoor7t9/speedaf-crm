@@ -138,7 +138,12 @@
                 fail(response.status===422 ? Object.values(result.errors||{}).flat().join(' ') || result.message :
                     'Could not confirm creation. Check Sea Orders before retrying.');
             }else{
-                location.assign(result.redirect);
+                if(typeof window.seaAjaxNav==='function'){
+                    submit.disabled=false;
+                    submit.textContent='Create Sea Order';
+                    bootstrap.Modal.getInstance(document.getElementById('newSeaOrderModal'))?.hide();
+                    window.seaAjaxNav(window.cpSheetUrl());
+                }else location.assign(result.redirect);
                 return;
             }
         }catch{

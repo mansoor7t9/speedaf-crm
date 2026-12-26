@@ -95,7 +95,7 @@
                 const json=await res.json();
                 if(!res.ok||!json.success)throw Error(json.message||'Could not save shipments.');
                 bootstrap.Modal.getInstance(modal)?.hide();
-                if(typeof ordersAjaxNav==='function')ordersAjaxNav(location.href);
+                if(typeof ordersAjaxNav==='function')ordersAjaxNav(window.cpSheetUrl());
                 else location.reload();
             }catch(error){
                 err.textContent=error instanceof SyntaxError?'Could not confirm save. Refresh and check the order.':error.message;

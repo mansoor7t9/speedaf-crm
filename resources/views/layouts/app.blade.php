@@ -18,8 +18,8 @@ html.in-tab .main-content { margin-top:0 !important; height:100vh !important; }
 #tabLoading .tl-spin { width:38px; height:38px; border-radius:50%; border:4px solid #fed7aa; border-top-color:#ff6a00; animation:tlspin .8s linear infinite; }
 @keyframes tlspin { to { transform:rotate(360deg); } }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 <style>
@@ -575,10 +575,12 @@ body {
 <style>
 /* System font everywhere (headings, tables, inputs, buttons, tracking codes). Icons are drawn in
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
-body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
+
 </style>
 <link rel="stylesheet" href="{{ asset('css/cple.css') }}?v=orange3">
 <link rel="icon" href="{{ asset('pwa/icon-192.png') }}">
+<link rel="preload" href="{{ asset('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
 </head>
 <body data-cp-user="{{ auth()->id() }}">
 
@@ -734,7 +736,7 @@ body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
     <div class="history-bar-wrap">
         <a href="{{ route('dashboard') }}" class="history-home-btn" id="historyHomeBtn" title="Home"><i class="bi bi-house-door-fill"></i></a>
         <div class="history-bar" id="historyBar"></div>
-        <button type="button" class="history-clear-btn" id="historyClearBtn" title="Close all tabs" onclick="closeAllHistoryTabs()" style="display:none;"><i class="bi bi-x-lg me-1"></i>Close all</button>
+        <button type="button" class="history-clear-btn" id="historyClearBtn" title="Close other tabs" onclick="closeAllHistoryTabs()" style="display:none;"><i class="bi bi-x-lg me-1"></i>Close others</button>
     </div>
 
     {{-- Page Content (the page this window was opened on; other tabs live in iframes next to it) --}}
@@ -763,7 +765,7 @@ body, body *:not(.bi) { font-family: system-ui, sans-serif !important; }
         @yield('content')
     </div>
     <div id="tabFrames" style="display:contents;"></div>
-    <div id="tabLoading"><div class="tl-spin"></div><div>Load ho raha hai… (page yahin khulega)</div></div>
+    <div id="tabLoading" role="status"><div class="cp-ring"></div><span>Loading…</span></div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
@@ -829,7 +831,8 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     if (window.self !== window.top) return;     // inside a tab frame: the outer shell handles tabs
 
     const MAX_TABS = 10;
-    const STORE = 'cpleTabs.v2';
+    const STORE = 'cpleTabs.v3.' + document.body.dataset.cpUser;
+    const originTitle = document.title;
     const HOME_PATH = new URL('{{ route('dashboard') }}', window.location.origin).pathname;
     const LOGIN_PATH = new URL('{{ route('login') }}', window.location.origin).pathname;
     const originPath = window.location.pathname;
@@ -867,10 +870,19 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     let tabs = [];
     try { tabs = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { tabs = []; }
     try { localStorage.removeItem('speedafPageHistory'); } catch (e) {}
+    if (!Array.isArray(tabs)) tabs = [];
+    tabs = tabs.filter((t,i,a) => {
+        try {
+            const u = new URL(t.url, location.origin);
+            return u.origin === location.origin && u.pathname === t.path && t.path !== HOME_PATH
+                && !t.path.startsWith('//') && a.findIndex(x=>x?.path===t.path)===i;
+        } catch { return false; }
+    }).slice(-MAX_TABS);
     const save = () => { try { localStorage.setItem(STORE, JSON.stringify(tabs)); } catch (e) {} };
 
     // panes: path -> element (the origin page, or an iframe)
-    const panes = {};
+    const pending = new Map();
+    const panes = Object.create(null);
     const frames = document.getElementById('tabFrames');
     const origin = document.getElementById('originPane');
     panes[originPath] = origin;
@@ -881,6 +893,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     save();
 
     function upsert(path, url, title) {
+        if (path === HOME_PATH) return;
         const t = tabs.find(t => t.path === path);
         if (t) { t.url = url; if (title) t.title = title; return t; }
         tabs.push({ path, url, title: title || path });
@@ -892,7 +905,10 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         return tabs[tabs.length - 1];
     }
 
+
     function dropPane(path) {
+        pending.get(path)?.remove();
+        pending.delete(path);
         const el = panes[path];
         if (el && el !== origin) el.remove();
         if (el === origin) origin.style.display = 'none';
@@ -903,6 +919,9 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         const f = document.createElement('iframe');
         f.className = 'tab-pane-frame';
         f.dataset.path = path;
+        f.title = tabs.find(t=>t.path===path)?.title || 'CRM';
+        f.dataset.busy = '1';
+        f.dataset.url = url;
         f.src = url;
         f.addEventListener('load', () => onFrameLoad(f));
         frames.appendChild(f);
@@ -915,7 +934,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     function showLoading() {
         document.getElementById('tabLoading')?.classList.add('on');
         clearTimeout(loadingTimer);
-        loadingTimer = setTimeout(hideLoading, 600000);   // safety net, e.g. when the response is a file download
+        loadingTimer = setTimeout(hideLoading, 90000);   // safety net, e.g. when the response is a file download
     }
     function hideLoading() {
         clearTimeout(loadingTimer);
@@ -928,8 +947,16 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         return !/\/(logout|login)$|\/export|\/pdf|\/excel|\/download|\/backup|\/storage\//i.test(action.pathname);
     }
 
+    function syncLoading() {
+        if (panes[active]?.dataset.busy || pending.has(active)) showLoading();
+        else hideLoading();
+    }
     function onFrameLoad(f) {
-        hideLoading();
+        if (!f.isConnected || panes[f.dataset.path] !== f) return;
+        if(f.contentDocument && f.contentDocument===f.cpLoadedDocument)return;
+        if(f.contentDocument)f.cpLoadedDocument=f.contentDocument;
+        delete f.dataset.busy;
+        syncLoading();
         let loc, title;
         try { loc = f.contentWindow.location; title = f.contentDocument.title; } catch (e) { return; }
         // Links inside a tab: another page opens as its own tab (the list stays where it was);
@@ -937,16 +964,22 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         try {
             const doc = f.contentDocument;
             if (!doc.__cpleTabs) {
+                f.contentWindow.addEventListener('pagehide', () => {
+                    if (f.isConnected) { f.dataset.busy = '1'; syncLoading(); }
+                });
                 doc.__cpleTabs = true;
                 f.contentWindow.addEventListener('submit', e => {
                     if (e.defaultPrevented || !e.target || !e.target.getAttribute) return;
-                    if (f.style.display !== 'none' && loadsInPlace(e.target)) showLoading();
+                    if (loadsInPlace(e.target)) { f.dataset.busy='1'; syncLoading(); }
                 });
                 f.contentWindow.addEventListener('click', e => {
                     const a = e.target.closest && e.target.closest('a');
                     if (!isAppLink(a) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
                     const u = new URL(a.href, window.location.origin);
-                    if (u.pathname === f.contentWindow.location.pathname) return;
+                    if (u.pathname === f.contentWindow.location.pathname) {
+                        if (u.hash && u.search===loc.search) return;
+                        f.dataset.busy='1'; syncLoading(); return;
+                    }
                     e.preventDefault();
                     openUrl(a.href);
                 });
@@ -955,45 +988,67 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         if (loc.pathname === LOGIN_PATH) { window.location.href = loc.href; return; }   // session expired
         const oldPath = f.dataset.path, newPath = loc.pathname, newUrl = loc.pathname + loc.search;
         if (newPath !== oldPath) {
-            // navigated inside the tab: the tab now shows another page
-            const other = tabs.findIndex(t => t.path === newPath);
-            if (other !== -1 && panes[newPath] && panes[newPath] !== f) { dropPane(newPath); tabs.splice(other, 1); }
-            const t = tabs.find(t => t.path === oldPath);
-            if (t) { t.path = newPath; }
-            delete panes[oldPath]; panes[newPath] = f; f.dataset.path = newPath;
-            if (active === oldPath) active = newPath;
+            // A late redirect must not take over the current sheet or an open editor.
+            if (active !== oldPath && panes[newPath]) {
+                dropPane(oldPath);
+                tabs = tabs.filter(t=>t.path!==oldPath);
+                save(); render(); return;
+            }
+            if (panes[newPath] && panes[newPath] !== f) dropPane(newPath);
+            tabs = tabs.filter(t=>t.path!==newPath && !(newPath===HOME_PATH && t.path===oldPath));
+            const old=tabs.find(t=>t.path===oldPath);
+            if(old) old.path=newPath;
+            delete panes[oldPath]; panes[newPath]=f; f.dataset.path=newPath;
+            if(active===oldPath) active=newPath;
         }
-        upsert(newPath, newUrl, niceTitle(newPath, title));
-        save(); render();
-        if (active === newPath) { document.title = title; history.replaceState(null, '', newUrl); }
+        f.dataset.url=newUrl;
+        f.title=title||newPath;
+        upsert(newPath,newUrl,niceTitle(newPath,title));
+        save();
+        if(active===newPath) activate(newPath,newUrl); else render();
     }
 
+    origin.dataset.url=originUrl;
+    window.cpPaneChanged = (source,href) => {
+        const pane=source===window?origin:source.frameElement;
+        const u=new URL(href,location.origin);
+        if(u.origin!==location.origin || panes[u.pathname]!==pane)return;
+        pane.dataset.url=u.pathname+u.search;
+        const tab=tabs.find(t=>t.path===u.pathname);
+        if(tab) tab.url=pane.dataset.url;
+        save();
+        if(active===u.pathname) history.replaceState(history.state,'',pane.dataset.url);
+        render();
+    };
     function activate(path, url) {
-        url = url || (tabs.find(t => t.path === path) || {}).url || path;
-        let pane = panes[path];
-        if (!pane) pane = makeFrame(path, url);
-        else if (pane !== origin && url && pane.dataset.path === path) {
-            // same page asked with other filters → load them in that tab
-            try { const cur = pane.contentWindow.location; if (cur.pathname + cur.search !== url && url !== path) pane.src = url; } catch (e) {}
+        const t=tabs.find(t=>t.path===path);
+        let pane=panes[path];
+        url=url || pane?.dataset.url || t?.url || path;
+        if(!pane) pane=makeFrame(path,url);
+        else if(url!==pane.dataset.url && !pending.has(path)){
+            if(pane===origin) pane=makeFrame(path,url);
+            else { pane.dataset.busy='1'; pane.dataset.url=url; pane.src=url; }
         }
-        hideLoading();
-        Object.values(panes).forEach(el => { el.style.display = 'none'; });
-        pane.style.display = pane === origin ? '' : 'block';
-        active = path;
-        window.dispatchEvent(new CustomEvent('cp-route', {detail:path}));
-        const t = tabs.find(t => t.path === path);
-        try { document.title = pane === origin ? document.title : (pane.contentDocument?.title || t?.title || document.title); } catch (e) {}
-        history.replaceState(null, '', (t && t.url) || url);
-        document.getElementById('historyHomeBtn')?.classList.toggle('active-home', path === HOME_PATH);
+        origin.style.display='none';
+        for(const el of Object.values(panes)) if(el!==pane) el.style.display='none';
+        pane.style.display=pane===origin?'':'block';
+        active=path;
+        syncLoading();
+        window.dispatchEvent(new CustomEvent('cp-route',{detail:path}));
+        document.title=pane===origin?originTitle:(pane.title||t?.title||path);
+        history.replaceState(null,'',pane.dataset.url||url);
+        document.getElementById('historyHomeBtn')?.classList.toggle('active-home',path===HOME_PATH);
         render();
     }
 
     function openUrl(href) {
-        const u = new URL(href, window.location.origin);
-        const path = u.pathname, url = u.pathname + u.search;
-        if (path !== HOME_PATH) upsert(path, url, niceTitle(path, panes[path] ? null : (sectionFor(path)[2] || path)));
+        const u=new URL(href,location.origin);
+        const path=u.pathname;
+        const previous=tabs.find(t=>t.path===path);
+        const url=u.search?path+u.search:(panes[path]?.dataset.url||previous?.url||path);
+        upsert(path,url,previous?.title||niceTitle(path,sectionFor(path)[2]||path));
         save();
-        activate(path, url);
+        activate(path,url);
     }
 
     function closeTab(path) {
@@ -1011,8 +1066,8 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     }
 
     window.closeAllHistoryTabs = function () {
-        tabs.filter(t => t.path !== active).forEach(t => dropPane(t.path));
-        tabs = tabs.filter(t => t.path === active);
+        tabs.filter(t=>t.path!==active).forEach(t=>dropPane(t.path));
+        tabs=tabs.filter(t=>t.path===active);
         save(); render();
     };
 
@@ -1024,7 +1079,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
             '<i class="bi ' + sectionFor(t.path)[1] + ' tab-ico"></i><span class="tab-title">' + esc(t.title) + '</span>' +
             '<span class="tab-close" title="Close"><i class="bi bi-x"></i></span></a>').join('');
         const clr = document.getElementById('historyClearBtn');
-        if (clr) clr.style.display = tabs.length > 1 ? '' : 'none';
+        if (clr) clr.style.display = tabs.some(t=>t.path!==active) ? '' : 'none';
         bar.querySelector('.current-page')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     }
 
@@ -1052,13 +1107,13 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         const href = a.getAttribute('href');
         if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return false;
         const u = new URL(a.href, window.location.origin);
-        if (u.origin !== window.location.origin) return false;
+        if (u.origin !== window.location.origin || /[-/](invoice-pdf|pdf|excel|download)(\/|$)/i.test(u.pathname)) return false;
         if (/\/(logout|login)$|\/export|\/pdf|\/excel|\/download|\/backup|\/storage\//i.test(u.pathname)) return false;
         return true;
     }
     document.querySelector('.top-nav')?.addEventListener('click', e => {
         const a = e.target.closest('a');
-        if (!isAppLink(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        if (!isAppLink(a) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
         openUrl(a.href);
     });
@@ -1066,10 +1121,11 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
     window.addEventListener('click', e => {
         if (!origin.contains(e.target) || origin.style.display === 'none') return;
         const a = e.target.closest('a');
-        if (!isAppLink(a) || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0 || e.defaultPrevented) return;
+        if (!isAppLink(a) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
         const u = new URL(a.href, window.location.origin);
         // same page with other filters/page → stays in this tab; another page → its own tab
+        if (u.pathname === active && u.hash && u.search===location.search) { location.hash=u.hash; return; }
         if (u.pathname === active) replaceOriginWith(a.href);
         else openUrl(a.href);
     });
@@ -1081,6 +1137,7 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         // Post into a hidden frame for this tab; this page stays on screen under a
         // "loading…" overlay, and the result replaces it in the same tab once it arrives.
         const path = active;
+        if(pending.has(path)){e.preventDefault();return;}
         const f = document.createElement('iframe');
         f.className = 'tab-pane-frame';
         f.dataset.path = path;
@@ -1088,8 +1145,10 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         f.style.display = 'none';
         let swapped = false;
         f.addEventListener('load', () => {
-            if (f.contentWindow.location.href === 'about:blank') return;
+            if (!f.isConnected || f.contentWindow.location.href === 'about:blank') return;
             if (!swapped) {
+                if (pending.get(path)!==f) return;
+                pending.delete(path);
                 swapped = true;
                 const old = panes[path];
                 if (old === origin) origin.style.display = 'none'; else if (old && old !== f) old.remove();
@@ -1099,29 +1158,52 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
             onFrameLoad(f);
         });
         frames.appendChild(f);
+        pending.set(path,f);
         form.target = f.name;
+        setTimeout(()=>{ if(form.target===f.name)form.removeAttribute('target'); },0);
+        setTimeout(()=>{ if(pending.get(path)===f){pending.delete(path);f.remove();syncLoading();} },90000);
         showLoading();
     });
 
-    function replaceOriginWith(href, blank) {
-        const path = active;
-        const f = document.createElement('iframe');
-        f.className = 'tab-pane-frame';
-        f.dataset.path = path;
-        f.addEventListener('load', () => { if (f.contentWindow.location.href !== 'about:blank') onFrameLoad(f); });
-        frames.appendChild(f);
-        origin.style.display = 'none';
-        panes[path] = f;
-        f.style.display = 'block';
-        if (!blank) f.src = href;
-        return f;
+    function replaceOriginWith(href) {
+        const u=new URL(href,location.origin);
+        makeFrame(active,u.pathname+u.search);
+        activate(active);
     }
-
+    window.addEventListener('pageshow', syncLoading);
+    // Refresh from the first interactive document, without waiting on images or remote assets.
+    window.addEventListener('message', e=>{
+        if(e.origin!==location.origin || e.data!=='cp-pane-ready')return;
+        const frame=Object.values(panes).find(p=>p!==origin && p.contentWindow===e.source);
+        if(frame && frame.dataset.busy && frame.contentDocument?.readyState!=='loading')onFrameLoad(frame);
+    });
     render();
     document.getElementById('historyHomeBtn')?.classList.toggle('active-home', originPath === HOME_PATH);
 })();
 </script>
 @stack('scripts')
+<script>
+if(window!==window.top) document.addEventListener('DOMContentLoaded',()=>window.parent.postMessage('cp-pane-ready',location.origin),{once:true});
+// Show the same progress cue for slow interactive saves. Ignore polling and quick responses.
+(function(){
+    const pending=new Set();
+    function indicator(){
+        let badge=document.getElementById('cpSaveProgress');
+        if(!pending.size){badge?.remove();return;}
+        if(badge)return;
+        badge=document.createElement('div');
+        badge.id='cpSaveProgress';
+        badge.setAttribute('role','status');
+        badge.innerHTML='<div class="cp-ring"></div>Loading…';
+        document.getElementById('originPane').appendChild(badge);
+    }
+    $(document).ajaxSend((event,xhr,settings)=>{
+        if(/refresh|poll|heartbeat|notification|unread|keep-alive/i.test(settings.url) || !document.getElementById('originPane').getClientRects().length)return;
+        const timer=setTimeout(()=>{pending.add(xhr);indicator();},350);
+        xhr.always(()=>{clearTimeout(timer);pending.delete(xhr);indicator();});
+    });
+})();
+</script>
 <script src="{{ asset('js/cple-tables.js') }}"></script>
 </body>
 </html>

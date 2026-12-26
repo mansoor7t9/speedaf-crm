@@ -121,14 +121,14 @@
         };
         find('[data-clear]').onclick=()=>message.textContent=save('filters',null)?'Saved filters cleared.':'Storage unavailable.';
         const boxes=all('[data-choose]');
-        const stored=read('visible');
+        const stored=read(root.id==='ordersResults'?'visible-v2':'visible');
         if(Array.isArray(stored))boxes.forEach(b=>b.checked=stored.includes(b.dataset.choose));
         const resize=setupWidths(root);
         function columns(persist){
             const visible=new Set(boxes.filter(b=>b.checked).map(b=>b.dataset.choose));
             all('[data-col]').forEach(el=>el.hidden=!visible.has(el.dataset.col));
             resize();
-            if(persist)save('visible',[...visible]);
+            if(persist)save(root.id==='ordersResults'?'visible-v2':'visible',[...visible]);
         }
         boxes.forEach(b=>b.onchange=()=>columns(true));
         all('[data-preset]').forEach(b=>b.onclick=()=>{

@@ -3,8 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "postbuild": "if [ -f vendor/autoload.php ]; then php tests/sales-check.php; fi",
+        "build": "vite build && if [ -f vendor/autoload.php ]; then php tests/sales-check.php; fi",
         "dev": "vite"
     },
     "devDependencies": {

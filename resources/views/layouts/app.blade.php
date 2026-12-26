@@ -622,7 +622,7 @@ body {
                 <div class="nav-flyout">
                     <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
                     <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customers</a>
-                    <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> Email settings</a>
+                    <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> {{ $u->isSalesHead() ? 'Email log' : 'Email settings' }}</a>
                     @if($u->isSuperAdmin())
                     <a href="{{ route('employees.index') }}"><i class="bi bi-person-badge-fill"></i> Employees</a>
                     <a href="{{ route('settings.index') }}"><i class="bi bi-gear-fill"></i> Settings</a>
@@ -720,7 +720,7 @@ body {
                 </form></li>
                 @endunless
                 <li><a class="dropdown-item" href="{{ route('profile') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-person me-2" style="color:#ff6a00;"></i>Profile Settings</a></li>
-                @if(auth()->user()->isAdmin() || auth()->user()->isFinance() || auth()->user()->isFinanceDept())
+                @if(!$u->isSalesHead() && ($u->isAdmin() || $u->isFinance() || $u->isFinanceDept()))
                 <li><a class="dropdown-item" href="{{ route('invoices.settings') }}" style="border-radius:8px;padding:7px 12px;"><i class="bi bi-gear me-2" style="color:#ff6a00;"></i>App Settings</a></li>
                 @endif
                 <li><hr class="dropdown-divider" style="margin:4px 0;border-color:#f1f5f9;"></li>

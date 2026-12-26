@@ -36,22 +36,23 @@ auth()->setUser($head);
 if (!$head->seesAllBranches() || !$head->isFinance() || $head->isSuperAdmin() || str_contains(Order::query()->toSql(),'assigned_to')) {
     throw new RuntimeException('Unexpected head permission');
 }
-$order = (new Order)->forceFill(['inbound_date'=>'2026-12-20','card_cartons'=>3,'card_volume'=>0.125]);
+$order = (new Order)->forceFill(['id'=>41,'shipment_type'=>'air','inbound_date'=>'2026-12-20','card_cartons'=>3,'card_volume'=>0.125]);
 $order->setRelation('customer',(object)['name'=>'Test customer']);
 $order->setRelation('assignedTo',(object)['name'=>'Demo rep']);
 $html = view('mobile._air_card',[
-    'order'=>$order,'phone'=>'03001234567','dial'=>'03001234567','job'=>'PK100',
+    'order'=>$order,'phone'=>'03001234567','job'=>'PK100',
     'label'=>'Inbound','stage'=>'shipment_inbound','goods'=>'Tools','pk'=>collect(['PK101']),
     'china'=>collect(['CN1','CN2']),'gross'=>2.5,'bill'=>4200,'cartons'=>false
 ])->render();
-foreach (['wa.me/923001234567','tel:03001234567','CN1, CN2','20 Dec 2026','4,200','Demo rep','Tools'] as $field) {
+foreach (['wa.me/923001234567','/orders/41/invoice-pdf','data-invoice','invoice-actions','CN1, CN2','20 Dec 2026','4,200','Demo rep','Tools'] as $field) {
     if (!str_contains($html,$field)) throw new RuntimeException("Card missing $field");
 }
+if (str_contains($html,'tel:')) throw new RuntimeException('Air call link still present');
 echo "CPLE sales scopes and Air card passed\n";
 $order->forceFill(['id'=>42,'shipment_type'=>'sea','origin_city'=>'Yiwu','container_number'=>'BOX321',
     'card_days'=>59,'local_courier'=>'TCS','tcs_tracking_number'=>'809573']);
 $html = view('mobile._air_card',[
-    'order'=>$order,'phone'=>'03001234567','dial'=>'03001234567','job'=>'PKS100',
+    'order'=>$order,'phone'=>'03001234567','job'=>'PKS100',
     'label'=>'Last mile','stage'=>'last_mile','goods'=>'Tools','pk'=>collect(),
     'china'=>collect(['CN1','CN2']),'gross'=>223,'bill'=>116566,'cartons'=>false
 ])->render();

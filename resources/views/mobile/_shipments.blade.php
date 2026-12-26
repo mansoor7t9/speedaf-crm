@@ -65,7 +65,6 @@
     $label = $sea ? \App\Http\Controllers\TrackingApiController::seaStatusLabel($stage) : $order->status_label;
     $job = $order->sheet_job_no ?: $order->order_number;
     $phone = trim((string) $order->customer?->mobile);
-    $dial = preg_replace('/[^0-9+]/','',$phone);
     $split = fn($values) => $values->filter()->flatMap(fn($v)=>preg_split('/[\s,;|]+/',trim($v),-1,PREG_SPLIT_NO_EMPTY))->unique()->values();
     $china = $split($order->items->pluck('china_tracking_number'));
     $pk = $split($order->items->pluck('speedaf_tracking_number')->prepend($order->speedaf_tracking_number));

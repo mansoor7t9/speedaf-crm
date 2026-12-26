@@ -26,17 +26,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 17A9.6 9.6 0 1 1 8 20.6L2 22Z"/><path fill="currentColor" stroke="none" d="M8 6.8q-2 1-1 4c1 3 4 6 8 6q2 0 2.5-2.5l-3-1.5-1.5 1.5q-2.4-1.2-3.5-3.5L11 9.5 9.5 6.8Z"/></svg>
     </a>
     @endif
-    @if($sea)
     <a data-invoice download href="{{ route('orders.invoice-pdf',$order) }}" aria-label="Download and share invoice {{ $job }}" title="Download invoice PDF">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l4 4v16l-3.5-2-3.5 2-3.5-2L5 22Z M14 2v5h5 M9 11h6 M9 15h4"/></svg>
     </a>
-    @elseif(preg_match('/^\+?\d{5,15}$/D',$dial))
-    <a href="tel:{{ $dial }}" aria-label="Call {{ $phone }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-3 2c1 3 4 6 7 7l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 2 5c0-1 1-2 2-2Z"/></svg></a>
-    @endif
   </div>
-  @if($sea)
   <div class="invoice-actions" hidden role="status"></div>
-  @endif
   <dl class="airfields">
     <div><dt>Goods name</dt><dd>{{ $goods ?: '—' }}</dd></div>
     @if($sea)

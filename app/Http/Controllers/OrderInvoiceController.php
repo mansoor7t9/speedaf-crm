@@ -13,7 +13,7 @@ class OrderInvoiceController extends Controller
     {
         $user = request()->user();
         if ($user->isSalesManager()) {
-            abort_unless($order->shipment_type === 'sea' && (int)$order->assigned_to === (int)$user->id, 404);
+            abort_unless(in_array($order->shipment_type, ['air','sea'], true) && (int)$order->assigned_to === (int)$user->id, 404);
         } else {
             $this->authorizeRecord($order);
         }

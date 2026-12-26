@@ -27,12 +27,12 @@ class MobileController extends Controller
             'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
         ]);
         $user = $request->user();
-        $mode = $request->query('mode') ?: '';
+        $mode = $request->query('mode') === 'sea' ? 'sea' : 'air';
         $search = trim((string) $request->query('q'));
         $cartons = SchemaGuard::hasTable('order_cartons');
         // Keep branch and ownership filters outside the grouped tracking-number search.
         $query = Order::query()
-            ->whereIn('shipment_type', $mode ? [$mode] : ['air','sea'])
+            ->where('shipment_type', $mode)
             ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
             ->when($user->isSales() || $user->isSalesExecutive(), fn($q)=>$q->where(fn($own)=>
                 $own->where('assigned_to',$user->id)->orWhere('created_by',$user->id)));
@@ -54,7 +54,7 @@ class MobileController extends Controller
         }
         $columns = array_merge($fields, ['id','shipment_type','status','sea_status','updated_at']);
         $columns = array_merge($columns, [
-            'customer_id','destination_city','cargo_description','total_pieces','total_weight_kg','total_cbm',
+            'customer_id','assigned_to','destination_city','cargo_description','total_pieces','total_weight_kg','total_cbm',
             'total_chargeable_weight','total_amount','rate_per_kg','selling_price_per_kg',
             'invoice_id','payment_received',
         ]);
@@ -79,10 +79,8 @@ class MobileController extends Controller
         foreach (TrackingApiController::SEA_STAFF_KEYS as $key) {
             $seaLabels[$key] = TrackingApiController::seaShortLabel($key);
         }
-        $labels = match ($mode) {
-            'air'=>$airLabels, 'sea'=>$seaLabels,
-            default=>array_slice($airLabels,0,6,true) + $seaLabels + $airLabels,
-        };
+        $labels = $mode === 'sea' ? $seaLabels : $airLabels;
+        $params['mode'] = $mode;
         if (!isset($labels[$stageFilter])) $stageFilter = '';
 
         $query->select($columns)
@@ -109,13 +107,10 @@ class MobileController extends Controller
         $counts = [''=>0];
         $matching = [];
         $seaKeys = in_array('container_status',$columns,true) ? ['sea_status','container_status'] : ['sea_status'];
-        $keys = ['shipment_type'];
-        if ($mode !== 'sea') $keys[] = 'status';
-        if ($mode !== 'air') $keys = array_merge($keys, $seaKeys);
+        $keys = $mode === 'sea' ? $seaKeys : ['status'];
         $groups = (clone $query)->select($keys)->selectRaw('COUNT(*) AS tally')->groupBy(...$keys)->get();
         foreach ($groups as $group) {
-            $sea = $group->shipment_type === 'sea';
-            $key = $sea ? TrackingApiController::resolveSeaStaffKey($group)
+            $key = $mode === 'sea' ? TrackingApiController::resolveSeaStaffKey($group)
                 : match ($group->status) {
                     'shipment_inbound'=>'inbound','departed_for_tcs'=>'last_mile',
                     default=>$group->status,
@@ -124,9 +119,7 @@ class MobileController extends Controller
             if (!$key) continue;
             $counts[$key] = ($counts[$key] ?? 0) + (int) $group->tally;
             if ($key === $stageFilter) {
-                // Ignore unrelated status columns when matching a mixed Air/Sea list.
-                $fields = ['shipment_type'=>$group->shipment_type] + $group->only($sea ? $seaKeys : ['status']);
-                $matching[serialize($fields)] = $fields;
+                $matching[] = $group->only($keys);
             }
         }
         if ($stageFilter!=='') {
@@ -135,7 +128,7 @@ class MobileController extends Controller
                 foreach ($matching as $fields) $any->orWhere(fn($row)=>$row->where($fields));
             });
         }
-        $orders = $query->with(['customer:id,name,mobile', 'items:'.implode(',', $itemFields)])
+        $orders = $query->with(['customer:id,name,mobile', 'assignedTo:id,name', 'items:'.implode(',', $itemFields)])
             ->when($cartons,fn($q)=>$q->withCount('cartons'))
             ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
             ->appends($params + ['stage'=>$stageFilter]);

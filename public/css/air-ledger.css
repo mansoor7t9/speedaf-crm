@@ -143,3 +143,7 @@
  :is(#ordersResults,#seaResults).air-ledger .sheet-table .sticky-r{position:static;box-shadow:none!important}
  :is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) .sticky-r{position:sticky;right:auto}
 }
+
+/* Internal costing group */
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(th,td):is([data-col=cost],[data-col=totalCost],[data-col=profit]){background:color-mix(in srgb,#22a06b 10%,var(--surface))!important}
+:is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) :is([data-col=cost],[data-col=totalCost],[data-col=profit]){background:color-mix(in srgb,#22a06b 22%,var(--surface))!important}

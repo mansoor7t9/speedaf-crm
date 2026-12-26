@@ -40,6 +40,7 @@
 </div>
 </header>
 <main>
+@if(session('success'))<p role="status">{{ session('success') }}</p>@endif
 <nav class="modes" aria-label="Shipment type">
 @foreach(['air'=>'Air','sea'=>'Sea'] as $key=>$label)
 <a href="{{ route('tracking.phone', ['mode'=>$key ?: null]+$params) }}" @if($mode===$key) aria-current="page" @endif>{{ $label }}</a>
@@ -127,7 +128,6 @@
 @if($orders->previousPageUrl())<a href="{{ $orders->previousPageUrl() }}">← Previous</a>@endif
 @if($orders->nextPageUrl())<a style="margin-left:auto" href="{{ $orders->nextPageUrl() }}">Next →</a>@endif
 </div>
-@if(session('success'))<p role="status">{{ session('success') }}</p>@endif
 @if(!auth()->user()->isSalesManager())
 <footer class="row">
 <span>Read-only view</span>

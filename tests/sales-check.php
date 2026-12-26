@@ -1,0 +1,50 @@
+<?php
+use App\Models\{Customer,Order,OrderCarton,OrderItem,Shipment,User};
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\View\Compilers\BladeCompiler;
+
+require __DIR__.'/../vendor/autoload.php';
+$root = dirname(__DIR__);
+foreach (['Http/Controllers/EmployeeController','Http/Controllers/MobileController','Http/Controllers/SalesBookingController',
+    'Http/Middleware/ActiveUserMiddleware','Models/User','Models/ScopesSalesParcels','Models/Customer'] as $file) {
+    token_get_all(file_get_contents("$root/app/$file.php"), TOKEN_PARSE);
+}
+$blade = new BladeCompiler(new Filesystem(),sys_get_temp_dir());
+foreach (['mobile/_air_card','mobile/status','mobile/_shipments','mobile/booking','employees/_modal',
+    'employees/_modal_scripts','employees/index','layouts/app'] as $file) {
+    token_get_all($blade->compileString(file_get_contents("$root/resources/views/$file.blade.php")),TOKEN_PARSE);
+}
+// No live data, queries or session writes. Inspect SQL generated for synthetic users.
+$app = require "$root/bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+config(['session.driver'=>'array','database.default'=>'sales_check','database.connections.sales_check'=>[
+    'driver'=>'sqlite','database'=>':memory:'
+]]);
+$manager = (new User)->forceFill(['id'=>7,'role'=>'sales_manager','sales_visibility'=>'all']);
+auth()->setUser($manager);
+if ($manager->isAdmin() || $manager->canSeeAllSales() || $manager->canSeeTeamSales() || $manager->seesAllBranches()) {
+    throw new RuntimeException('Unexpected manager permission');
+}
+foreach ([Order::class, OrderItem::class, OrderCarton::class, Shipment::class, Customer::class] as $model) {
+    $query = $model::query()->toBase();
+    if (!str_contains($query->toSql(),'assigned_to') || !in_array(7,$query->getBindings(),true)) {
+        throw new RuntimeException("Missing assignment filter on $model");
+    }
+}
+$head = (new User)->forceFill(['id'=>8,'role'=>'sales_head','branch_id'=>3]);
+auth()->setUser($head);
+if (!$head->seesAllBranches() || !$head->isFinance() || $head->isSuperAdmin() || str_contains(Order::query()->toSql(),'assigned_to')) {
+    throw new RuntimeException('Unexpected head permission');
+}
+$order = (new Order)->forceFill(['inbound_date'=>'2026-12-20','card_cartons'=>3,'card_volume'=>0.125]);
+$order->setRelation('customer',(object)['name'=>'Test customer']);
+$order->setRelation('assignedTo',(object)['name'=>'Demo rep']);
+$html = view('mobile._air_card',[
+    'order'=>$order,'phone'=>'03001234567','dial'=>'03001234567','job'=>'PK100',
+    'label'=>'Inbound','stage'=>'shipment_inbound','goods'=>'Tools','pk'=>collect(['PK101']),
+    'china'=>collect(['CN1','CN2']),'gross'=>2.5,'bill'=>4200,'cartons'=>false
+])->render();
+foreach (['wa.me/923001234567','tel:03001234567','CN1, CN2','20 Dec 2026','4,200','Demo rep','Tools'] as $field) {
+    if (!str_contains($html,$field)) throw new RuntimeException("Card missing $field");
+}
+echo "CPLE sales scopes and Air card passed\n";

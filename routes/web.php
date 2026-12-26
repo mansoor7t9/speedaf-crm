@@ -41,7 +41,7 @@ Route::get('/storage/{path}', function (string $path) {
     // on the login page, in customer emails and in invoice PDFs.
     $privatePrefixes = ['packing-lists/', 'expense-receipts/', 'crm-tickets/', 'sea-costing/', 'avatars/'];
     $isPrivate = \Illuminate\Support\Str::startsWith($path, $privatePrefixes);
-    if ($isPrivate && ! auth()->check()) {
+    if ($isPrivate && (!auth()->check() || auth()->user()->isSalesManager())) {
         abort(404);
     }
 

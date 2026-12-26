@@ -72,4 +72,27 @@ class SalesParcelAccessTest extends TestCase
         }
         $this->post('/employees/apply-sales-roles', ['heads'=>[7,8]])->assertForbidden();
     }
+
+    public function test_mobile_air_card_and_sales_rollout(): void
+    {
+        $this->assertSame('sqlite', DB::getDriverName());
+        DB::statement("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, role TEXT, sales_visibility TEXT, status TEXT, updated_at TEXT, created_at TEXT)");
+        DB::statement("INSERT INTO users (id,name,role,status) VALUES (1,'Owner','super_admin','active'),(2,'Head A','sales','active'),(3,'Head B','admin','active'),(4,'Staff','sales_executive','active')");
+        DB::statement("CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, user_id INTEGER,user_name TEXT,action TEXT,model_type TEXT,model_id INTEGER,old_values TEXT,new_values TEXT,ip_address TEXT,user_agent TEXT)");
+        $this->actingAs(User::findOrFail(1));
+        $this->post('/employees/apply-sales-roles',['heads'=>[2,3]])->assertRedirect(route('employees.index'));
+        $this->assertSame(['super_admin','sales_head','sales_head','sales_manager'],User::orderBy('id')->pluck('role')->all());
+        $this->assertSame(3,DB::table('audit_logs')->count());
+        $order = (new Order)->forceFill(['updated_at'=>'2026-12-20 10:00:00','inbound_date'=>'2026-12-20','card_cartons'=>2,'card_bill'=>4200]);
+        $order->setRelation('customer',(object)['name'=>'Test customer']);
+        $order->setRelation('assignedTo',User::findOrFail(4));
+        $html = view('mobile._air_card',[
+            'order'=>$order,'phone'=>'03001234567','dial'=>'03001234567','job'=>'PK100',
+            'label'=>'Inbound','stage'=>'shipment_inbound','goods'=>'Tools','pk'=>collect(['PK101']),
+            'china'=>collect(['CN1','CN2']),'gross'=>2.5,'bill'=>4200,'cartons'=>false
+        ])->render();
+        foreach (['wa.me/923001234567','tel:03001234567','CN1, CN2','20 Dec 2026','4,200','Staff','Tools'] as $field) {
+            $this->assertStringContainsString($field,$html);
+        }
+    }
 }

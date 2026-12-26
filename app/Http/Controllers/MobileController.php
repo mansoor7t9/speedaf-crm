@@ -20,7 +20,11 @@ class MobileController extends Controller
 
     public function shipmentStatus(Request $request)
     {
-        $request->validate(['q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea']);
+        $request->validate([
+            'q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea',
+            'stage'=>'nullable|string|max:45','city'=>'nullable|string|max:80',
+            'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
+        ]);
         $user = $request->user();
         $mode = $request->query('mode') ?: '';
         $search = trim((string) $request->query('q'));
@@ -32,8 +36,26 @@ class MobileController extends Controller
         $columns = array_merge($fields, ['id','shipment_type','status','sea_status','updated_at']);
         if (SchemaGuard::hasColumn('orders', 'container_status')) $columns[] = 'container_status';
 
+        $params = array_filter($request->only(['q','mode','city','from','to']), fn($value)=>filled($value));
+        $stageFilter = (string) $request->query('stage');
+        $airLabels = [
+            'pending'=>'Booked','inbound'=>'Inbound','clearance_in_process'=>'Clearance',
+            'delivery_to_airport'=>'To airport','flight_departed'=>'In flight','flight_arrived'=>'Landed',
+            'customs'=>'Customs','khi_warehouse'=>'KHI WH','payment_received'=>'Payment',
+            'last_mile'=>'Last mile','delivered'=>'Delivered','cancelled'=>'Cancelled',
+        ];
+        $seaLabels = [];
+        foreach (TrackingApiController::SEA_STAFF_KEYS as $key) {
+            $seaLabels[$key] = TrackingApiController::seaShortLabel($key);
+        }
+        $labels = match ($mode) {
+            'air'=>$airLabels, 'sea'=>$seaLabels,
+            default=>array_slice($airLabels,0,6,true) + $seaLabels + $airLabels,
+        };
+        if (!isset($labels[$stageFilter])) $stageFilter = '';
+
         // Keep branch and ownership filters outside the grouped tracking-number search.
-        $orders = Order::select($columns)
+        $query = Order::select($columns)
             ->whereIn('shipment_type', $mode ? [$mode] : ['air','sea'])
             ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
             ->when($user->isSales() || $user->isSalesExecutive(), fn($q)=>$q->where(fn($own)=>
@@ -47,11 +69,49 @@ class MobileController extends Controller
                     if ($cartons) $match->orWhereHas('cartons',fn($box)=>$box->where('speedaf_tracking_number','like',$like));
                 });
             })
-            ->when($cartons,fn($q)=>$q->with('cartons:id,order_id,speedaf_tracking_number,status'))
-            ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
-            ->appends(['q'=>$search,'mode'=>$mode]);
+            ->when(isset($params['city']),fn($q)=>$q->where('destination_city','like','%'.addcslashes($params['city'],'%_\\').'%'));
+        // Dates refer to the record update time displayed on each card (Pakistan time).
+        foreach (['from','to'] as $bound) {
+            if (!isset($params[$bound])) continue;
+            $day = \Carbon\CarbonImmutable::parse($params[$bound], 'Asia/Karachi')->startOfDay();
+            $query->where('updated_at', $bound==='from'?'>=':'<',
+                ($bound==='from' ? $day : $day->addDay())->setTimezone(config('app.timezone')));
+        }
 
-        return response()->view('mobile.status',compact('orders','mode','search','cartons'))
+        // Count distinct raw status combinations, not individual shipments. Reuse the
+        // desktop resolver so Sea container milestones match the results exactly.
+        $counts = [''=>0];
+        $matching = [];
+        foreach ($mode ? [$mode] : ['air','sea'] as $type) {
+            $keys = $type==='air' ? ['status'] : ['sea_status'];
+            if ($type==='sea' && in_array('container_status',$columns,true)) $keys[]='container_status';
+            $groups = (clone $query)->where('shipment_type',$type)->select($keys)
+                ->selectRaw('COUNT(*) AS tally')->groupBy(...$keys)->get();
+            foreach ($groups as $group) {
+                $key = $type==='sea' ? TrackingApiController::resolveSeaStaffKey($group)
+                    : match ($group->status) {
+                        'shipment_inbound'=>'inbound','departed_for_tcs'=>'last_mile',
+                        default=>$group->status,
+                    };
+                $counts[''] += (int) $group->tally;
+                if (!$key) continue;
+                $counts[$key] = ($counts[$key] ?? 0) + (int) $group->tally;
+                if ($key===$stageFilter) {
+                    $matching[] = ['shipment_type'=>$type] + $group->only($keys);
+                }
+            }
+        }
+        if ($stageFilter!=='') {
+            if (!$matching) $query->whereRaw('1=0');
+            else $query->where(function ($any) use ($matching) {
+                foreach ($matching as $fields) $any->orWhere(fn($row)=>$row->where($fields));
+            });
+        }
+        $orders = $query->when($cartons,fn($q)=>$q->with('cartons:id,order_id,speedaf_tracking_number,status'))
+            ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
+            ->appends($params + ['stage'=>$stageFilter]);
+
+        return response()->view('mobile.status',compact('orders','mode','search','cartons','stageFilter','params','labels','counts'))
             ->header('Cache-Control','private, no-store');
     }
 

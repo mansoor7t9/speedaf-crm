@@ -24,6 +24,8 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+    // Authenticated cards, fragments and carton scans must always come from the server.
+    if (new URL(e.request.url).pathname.replace(/\/+$/, '') === '/mobile/status') return;
     // Network first, fallback to cache
     e.respondWith(
         fetch(e.request)

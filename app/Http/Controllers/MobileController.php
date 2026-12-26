@@ -22,7 +22,7 @@ class MobileController extends Controller
     public function shipmentStatus(Request $request)
     {
         $request->validate([
-            'q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea',
+            'scans'=>'nullable|integer|min:1', 'q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea',
             'stage'=>'nullable|string|max:45','city'=>'nullable|string|max:80',
             'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
         ]);
@@ -30,9 +30,27 @@ class MobileController extends Controller
         $mode = $request->query('mode') ?: '';
         $search = trim((string) $request->query('q'));
         $cartons = SchemaGuard::hasTable('order_cartons');
+        // Keep branch and ownership filters outside the grouped tracking-number search.
+        $query = Order::query()
+            ->whereIn('shipment_type', $mode ? [$mode] : ['air','sea'])
+            ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
+            ->when($user->isSales() || $user->isSalesExecutive(), fn($q)=>$q->where(fn($own)=>
+                $own->where('assigned_to',$user->id)->orWhere('created_by',$user->id)));
+
+        if ($request->filled('scans')) {
+            abort_unless($cartons, 404);
+            $order = $query->where('shipment_type','air')->select(['id','order_number'])
+                ->findOrFail($request->integer('scans'));
+            $boxes = $order->cartons()->get(['speedaf_tracking_number','status']);
+            return response()->view('mobile.scans', compact('order','boxes'))
+                ->header('Cache-Control','private, no-store');
+        }
+
+        $orderColumns = \Illuminate\Support\Facades\Schema::getColumnListing('orders');
+        $itemColumns = \Illuminate\Support\Facades\Schema::getColumnListing('order_items');
         $fields = ['order_number', 'speedaf_tracking_number', 'customer_reference', 'container_number'];
         foreach (['sheet_job_no','cple_tracking_number','tcs_tracking_number'] as $field) {
-            if (SchemaGuard::hasColumn('orders', $field)) $fields[] = $field;
+            if (in_array($field, $orderColumns, true)) $fields[] = $field;
         }
         $columns = array_merge($fields, ['id','shipment_type','status','sea_status','updated_at']);
         $columns = array_merge($columns, [
@@ -42,11 +60,11 @@ class MobileController extends Controller
         ]);
         foreach (array_merge(SeaBilling::FEES, ['container_status','charge_unit','charge_rate',
             'carton_length_cm','carton_width_cm','carton_height_cm']) as $field) {
-            if (SchemaGuard::hasColumn('orders', $field)) $columns[] = $field;
+            if (in_array($field, $orderColumns, true)) $columns[] = $field;
         }
         $itemFields = ['id','order_id','china_tracking_number','speedaf_tracking_number','quantity','freight_amount'];
         foreach (['cartons','cbm'] as $field) {
-            if (SchemaGuard::hasColumn('order_items', $field)) $itemFields[] = $field;
+            if (in_array($field, $itemColumns, true)) $itemFields[] = $field;
         }
 
         $params = array_filter($request->only(['q','mode','city','from','to']), fn($value)=>filled($value));
@@ -67,12 +85,7 @@ class MobileController extends Controller
         };
         if (!isset($labels[$stageFilter])) $stageFilter = '';
 
-        // Keep branch and ownership filters outside the grouped tracking-number search.
-        $query = Order::select($columns)
-            ->whereIn('shipment_type', $mode ? [$mode] : ['air','sea'])
-            ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
-            ->when($user->isSales() || $user->isSalesExecutive(), fn($q)=>$q->where(fn($own)=>
-                $own->where('assigned_to',$user->id)->orWhere('created_by',$user->id)))
+        $query->select($columns)
             ->when($search !== '', function ($query) use ($search,$fields,$cartons) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $query->where(function ($match) use ($like,$fields,$cartons) {
@@ -95,23 +108,25 @@ class MobileController extends Controller
         // desktop resolver so Sea container milestones match the results exactly.
         $counts = [''=>0];
         $matching = [];
-        foreach ($mode ? [$mode] : ['air','sea'] as $type) {
-            $keys = $type==='air' ? ['status'] : ['sea_status'];
-            if ($type==='sea' && in_array('container_status',$columns,true)) $keys[]='container_status';
-            $groups = (clone $query)->where('shipment_type',$type)->select($keys)
-                ->selectRaw('COUNT(*) AS tally')->groupBy(...$keys)->get();
-            foreach ($groups as $group) {
-                $key = $type==='sea' ? TrackingApiController::resolveSeaStaffKey($group)
-                    : match ($group->status) {
-                        'shipment_inbound'=>'inbound','departed_for_tcs'=>'last_mile',
-                        default=>$group->status,
-                    };
-                $counts[''] += (int) $group->tally;
-                if (!$key) continue;
-                $counts[$key] = ($counts[$key] ?? 0) + (int) $group->tally;
-                if ($key===$stageFilter) {
-                    $matching[] = ['shipment_type'=>$type] + $group->only($keys);
-                }
+        $seaKeys = in_array('container_status',$columns,true) ? ['sea_status','container_status'] : ['sea_status'];
+        $keys = ['shipment_type'];
+        if ($mode !== 'sea') $keys[] = 'status';
+        if ($mode !== 'air') $keys = array_merge($keys, $seaKeys);
+        $groups = (clone $query)->select($keys)->selectRaw('COUNT(*) AS tally')->groupBy(...$keys)->get();
+        foreach ($groups as $group) {
+            $sea = $group->shipment_type === 'sea';
+            $key = $sea ? TrackingApiController::resolveSeaStaffKey($group)
+                : match ($group->status) {
+                    'shipment_inbound'=>'inbound','departed_for_tcs'=>'last_mile',
+                    default=>$group->status,
+                };
+            $counts[''] += (int) $group->tally;
+            if (!$key) continue;
+            $counts[$key] = ($counts[$key] ?? 0) + (int) $group->tally;
+            if ($key === $stageFilter) {
+                // Ignore unrelated status columns when matching a mixed Air/Sea list.
+                $fields = ['shipment_type'=>$group->shipment_type] + $group->only($sea ? $seaKeys : ['status']);
+                $matching[serialize($fields)] = $fields;
             }
         }
         if ($stageFilter!=='') {
@@ -121,7 +136,7 @@ class MobileController extends Controller
             });
         }
         $orders = $query->with(['customer:id,name,mobile', 'items:'.implode(',', $itemFields)])
-            ->when($cartons,fn($q)=>$q->with('cartons:id,order_id,speedaf_tracking_number,status'))
+            ->when($cartons,fn($q)=>$q->withCount('cartons'))
             ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
             ->appends($params + ['stage'=>$stageFilter]);
 
@@ -129,7 +144,7 @@ class MobileController extends Controller
             $sea = $order->shipment_type === 'sea';
             $items = $order->items;
             $count = (int) (($sea ? $items->sum('cartons') : 0) ?: $order->total_pieces
-                ?: ($cartons ? $order->cartons->count() : 0) ?: $items->sum('quantity'));
+                ?: ($cartons ? $order->cartons_count : 0) ?: $items->sum('quantity'));
             $volume = (float) $order->total_cbm;
             if ($volume <= 0 && $items->isNotEmpty() && $items->every(fn($item)=>(float) $item->cbm > 0)) {
                 $volume = (float) $items->sum('cbm');
@@ -151,7 +166,9 @@ class MobileController extends Controller
             $order->setAttribute('card_bill', $bill);
         }
 
-        return response()->view('mobile.status',compact('orders','mode','search','cartons','stageFilter','params','labels','counts'))
+        $partial = $request->header('X-CPLE-View') === 'shipments';
+        return response()->view($partial ? 'mobile._shipments' : 'mobile.status',compact('orders','mode','search','cartons','stageFilter','params','labels','counts'))
+            ->header('X-CPLE-View', $partial ? 'shipments' : 'page')
             ->header('Cache-Control','private, no-store');
     }
 

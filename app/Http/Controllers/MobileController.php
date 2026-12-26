@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Support\SchemaGuard;
+use App\Support\SeaBilling;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -34,7 +35,19 @@ class MobileController extends Controller
             if (SchemaGuard::hasColumn('orders', $field)) $fields[] = $field;
         }
         $columns = array_merge($fields, ['id','shipment_type','status','sea_status','updated_at']);
-        if (SchemaGuard::hasColumn('orders', 'container_status')) $columns[] = 'container_status';
+        $columns = array_merge($columns, [
+            'customer_id','destination_city','total_pieces','total_weight_kg','total_cbm',
+            'total_chargeable_weight','total_amount','rate_per_kg','selling_price_per_kg',
+            'invoice_id','payment_received',
+        ]);
+        foreach (array_merge(SeaBilling::FEES, ['container_status','charge_unit','charge_rate',
+            'carton_length_cm','carton_width_cm','carton_height_cm']) as $field) {
+            if (SchemaGuard::hasColumn('orders', $field)) $columns[] = $field;
+        }
+        $itemFields = ['id','order_id','china_tracking_number','speedaf_tracking_number','quantity','freight_amount'];
+        foreach (['cartons','cbm'] as $field) {
+            if (SchemaGuard::hasColumn('order_items', $field)) $itemFields[] = $field;
+        }
 
         $params = array_filter($request->only(['q','mode','city','from','to']), fn($value)=>filled($value));
         $stageFilter = (string) $request->query('stage');
@@ -107,9 +120,36 @@ class MobileController extends Controller
                 foreach ($matching as $fields) $any->orWhere(fn($row)=>$row->where($fields));
             });
         }
-        $orders = $query->when($cartons,fn($q)=>$q->with('cartons:id,order_id,speedaf_tracking_number,status'))
+        $orders = $query->with(['customer:id,name,mobile', 'items:'.implode(',', $itemFields)])
+            ->when($cartons,fn($q)=>$q->with('cartons:id,order_id,speedaf_tracking_number,status'))
             ->orderByDesc('updated_at')->orderByDesc('id')->simplePaginate(15)
             ->appends($params + ['stage'=>$stageFilter]);
+
+        foreach ($orders as $order) {
+            $sea = $order->shipment_type === 'sea';
+            $items = $order->items;
+            $count = (int) (($sea ? $items->sum('cartons') : 0) ?: $order->total_pieces
+                ?: ($cartons ? $order->cartons->count() : 0) ?: $items->sum('quantity'));
+            $volume = (float) $order->total_cbm;
+            if ($volume <= 0 && $items->isNotEmpty() && $items->every(fn($item)=>(float) $item->cbm > 0)) {
+                $volume = (float) $items->sum('cbm');
+            }
+            if (!$sea && $volume <= 0 && (int) $order->total_pieces > 0) {
+                $volume = (float) $order->carton_length_cm * (float) $order->carton_width_cm
+                    * (float) $order->carton_height_cm * (int) $order->total_pieces / 1000000;
+            }
+            if ($sea) {
+                $quote = SeaBilling::quote($order, (float) $items->sum('freight_amount'));
+                $bill = $quote['total_amount'] ?? $order->total_amount;
+            } else {
+                $weight = (float) $order->total_chargeable_weight ?: (float) $order->total_weight_kg;
+                $rate = (float) $order->rate_per_kg ?: (float) $order->selling_price_per_kg;
+                $bill = (float) $order->total_amount ?: round($weight * $rate, 2);
+            }
+            $order->setAttribute('card_cartons', $count);
+            $order->setAttribute('card_volume', $volume);
+            $order->setAttribute('card_bill', $bill);
+        }
 
         return response()->view('mobile.status',compact('orders','mode','search','cartons','stageFilter','params','labels','counts'))
             ->header('Cache-Control','private, no-store');

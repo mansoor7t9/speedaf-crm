@@ -64,6 +64,19 @@ label{display:block;font-size:12px;font-weight:bold;color:#655246;min-width:0}
 :focus-visible{outline:2px solid #b94600;outline-offset:1px}
 article{box-shadow:0 3px 10px #43210805}
 @media(max-width:365px){.wrap,main{padding:12px}.head h1{font-size:18px}.dates{grid-template-columns:1fr}.search{gap:2px}.search button{padding-inline:10px}}
+.contact{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;border-block:1px solid #f1e9e3;margin:11px 0;padding:7px 0}
+.contact b{font-size:14px;min-width:0}
+.contact a{color:#a64100;font-size:13px;gap:6px;min-height:36px}
+.info{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:baseline;gap:8px}
+.info span:last-child{color:#362e28;font-weight:700;user-select:text}
+.measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #f1e8df;background:#fcfaf8;border-radius:10px;margin:13px 0 0;padding:10px 0}
+.measures div{text-align:center;padding:0 4px}
+.measures div+div{border-left:1px solid #e8ded4}
+.measures dt{font-size:11px;color:#716359}
+.measures dd{font-size:14px;font-weight:700;margin:3px 0 0}
+.bill{margin:12px 0 10px;padding:10px 12px;background:#fff0e3;color:#893800;border-radius:9px;font-weight:700;font-size:13px}
+.bill strong{text-align:right;font-size:16px;color:#803100}
+.mode{flex:none}
 </style>
 </head>
 <body>
@@ -130,17 +143,45 @@ Filters{{ count($extra) ? ' ('.count($extra).')' : '' }}</button>
     $stage = $sea ? \App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order) : $order->status;
     $label = $sea ? \App\Http\Controllers\TrackingApiController::seaStatusLabel($stage) : $order->status_label;
     $job = $order->sheet_job_no ?: $order->order_number;
-    $numbers = collect(['CPLE'=>$order->cple_tracking_number, 'Job'=>$order->order_number,
-        'PK'=>$order->speedaf_tracking_number,'TCS'=>$order->tcs_tracking_number,
-        'Container'=>$order->container_number,'Mark'=>$order->customer_reference])
-        ->filter(fn($number)=>filled($number) && $number!==$job)->unique();
+    $phone = trim((string) $order->customer?->mobile);
+    $dial = preg_replace('/[^0-9+]/','',$phone);
+    $split = fn($values) => $values->filter()->flatMap(fn($v)=>preg_split('/[\s,;|]+/',trim($v),-1,PREG_SPLIT_NO_EMPTY))->unique()->values();
+    $china = $split($order->items->pluck('china_tracking_number'));
+    $pk = $split($order->items->pluck('speedaf_tracking_number')->prepend($order->speedaf_tracking_number));
+    $numbers = collect([
+        'CPLE'=>$order->cple_tracking_number !== $job ? $order->cple_tracking_number : null,
+        'Job'=>$order->order_number !== $job && $order->order_number !== $order->cple_tracking_number ? $order->order_number : null,
+        'China'=>$china->join(', '), 'PK'=>$pk->join(', '),'TCS'=>$order->tcs_tracking_number,
+        'Container'=>$order->container_number,'Mark'=>$order->customer_reference,
+        'Destination'=>$order->destination_city,
+    ])->filter(fn($number)=>filled($number));
+    $gross = (float) $order->total_weight_kg;
+    $chargeable = (float) $order->total_chargeable_weight;
+    $bill = $order->card_bill;
 @endphp
 <article>
-<div class="row"><strong>{{ $job }}</strong><span class="mode {{ $sea?'sea':'' }}">{{ $sea?'SEA':'AIR' }}</span></div>
-@foreach($numbers as $key=>$number)
-<div class="info">{{ $key }} · {{ $number }}</div>
-@endforeach
+<div class="row"><strong><small>{{ $job === $order->cple_tracking_number ? 'CPLE' : 'Job' }}</small> {{ $job }}</strong><span class="mode {{ $sea?'sea':'' }}">{{ $sea?'SEA':'AIR' }}</span></div>
 <div class="state {{ $stage==='delivered'?'done':'' }}">{{ $label ?: 'Awaiting update' }}</div>
+<div class="contact">
+<b>{{ $order->customer?->name ?: 'Customer unavailable' }}</b>
+@if($dial)
+<a href="tel:{{ $dial }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 3h4l2 5-3 2c1 3 4 6 7 7l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 2 5c0-1 1-2 2-2Z"/></svg>{{ $phone }}</a>
+@else
+<small>No phone on file</small>
+@endif
+</div>
+@foreach($numbers as $key=>$number)
+<div class="info"><span>{{ $key }}</span><span>{{ $number }}</span></div>
+@endforeach
+<dl class="measures">
+<div><dt>Gross kg</dt><dd>{{ $gross > 0 ? number_format($gross,2) : '—' }}</dd></div>
+<div><dt>Cartons</dt><dd>{{ $order->card_cartons ?: '—' }}</dd></div>
+<div><dt>CBM</dt><dd>{{ $order->card_volume > 0 ? ($order->card_volume < 0.001 ? '<0.001' : number_format($order->card_volume,3)) : '—' }}</dd></div>
+</dl>
+@if(!$sea && $chargeable > 0 && $chargeable !== $gross)
+<div class="info"><span>Chargeable</span><span>{{ number_format($chargeable,2) }} kg</span></div>
+@endif
+<div class="row bill"><span>Total bill</span><strong>{{ $bill === null ? '—' : 'PKR '.number_format($bill, (float) $bill == round((float) $bill) ? 0 : 2) }}</strong></div>
 <small>Record updated {{ $order->updated_at?->timezone('Asia/Karachi')->format('d M Y · g:i A') }} PKT</small>
 @if(!$sea && $cartons && $order->cartons->isNotEmpty())
 <details><summary>Carton scans ({{ $order->cartons->count() }})</summary>

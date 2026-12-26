@@ -57,6 +57,10 @@ class SeaOrderController extends Controller
 
     public function index(Request $request)
     {
+        $request->validate([
+            'date_from'=>'nullable|date_format:Y-m-d', 'date_to'=>'nullable|date_format:Y-m-d',
+            'status'=>'nullable|string|max:60',
+        ]);
         Order::ensureChargeUnitColumn();
         Order::ensureContainerDispatchColumns();
         Order::ensureIndexes();
@@ -92,8 +96,8 @@ class SeaOrderController extends Controller
                 }
             });
         }
-        if ($f = $request->get('date_from')) $query->whereDate('created_at', '>=', $f);
-        if ($f = $request->get('date_to'))   $query->whereDate('created_at', '<=', $f);
+        if ($f = $request->get('date_from')) $query->where('created_at', '>=', $f.' 00:00:00');
+        if ($f = $request->get('date_to'))   $query->where('created_at', '<', \Carbon\CarbonImmutable::parse($f)->addDay());
         if ($f = $request->get('container_number')) $query->where('container_number', $f);
         if ($f = $request->get('vessel_name'))     $query->where('vessel_name', $f);
         if ($f = $request->get('employee_id')) {
@@ -105,17 +109,29 @@ class SeaOrderController extends Controller
         $selected = $request->get('status');
         $stats = ['total'=>0];
         $matching = [];
-        foreach ((clone $query)->select('id','sea_status','container_status')->withoutEagerLoads()->cursor() as $row) {
+        // Group raw milestones first so the resolver sees each combination just once.
+        $groups = (clone $query)->withoutEagerLoads()->select('sea_status','container_status')
+            ->selectRaw('COUNT(*) AS tally')->groupBy('sea_status','container_status')->get();
+        foreach ($groups as $row) {
             $key = TrackingApiController::resolveSeaStaffKey($row);
-            $stats[$key] = ($stats[$key] ?? 0) + 1;
-            $stats['total']++;
-            if ($selected && $key === $selected) $matching[] = $row->id;
+            $stats[$key] = ($stats[$key] ?? 0) + (int) $row->tally;
+            $stats['total'] += (int) $row->tally;
+            if ($selected && $key === $selected) {
+                $matching[] = $row->only(['sea_status','container_status']);
+            }
         }
-        if ($selected) $query->whereIntegerInRaw('id', $matching);
+        $count = $stats['total'];
+        if ($selected) {
+            $count = $matching ? $stats[$selected] : 0;
+            if (!$matching) $query->whereRaw('1=0');
+            else $query->where(function ($any) use ($matching) {
+                foreach ($matching as $pair) $any->orWhere(fn($q) => $q->where($pair));
+            });
+        }
 
         $perPage = (int) $request->get('per_page', 20);
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
-        $orders = (clone $query)->latest()->paginate($perPage)->withQueryString();
+        $orders = (clone $query)->latest()->orderByDesc('id')->paginate($perPage, total: $count)->withQueryString();
 
         // When each shipment reached Karachi (or anything after it): the "Transit days" counter stops there.
         $arrivedStatuses = ['khi_warehouse', 'payment_received', 'last_mile', 'delivered'];
@@ -167,11 +183,11 @@ class SeaOrderController extends Controller
             ->orderBy('vessel_name')->distinct()->pluck('vessel_name');
 
         $statuses   = self::$seaStatuses;
-        $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get();
+        $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get(['id','name']);
         $customers  = $request->ajax() ? collect() : Customer::where('status','active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('created_by',$user->id))
-            ->get();
+            ->get(['id','name','mobile','company_name','customer_code']);
         $costingTeams = Order::$seaCostingTeams;
 
         if ($request->ajax()) {

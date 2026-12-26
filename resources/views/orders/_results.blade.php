@@ -158,12 +158,12 @@ $spdTracking= $order->speedaf_tracking_number ?: $items->first()?->speedaf_track
 $goods      = $order->cargo_description ?: $items->pluck('product_name')->filter()->unique()->join("\n");
 $ctns       = (int) ($order->total_pieces ?: $items->sum('quantity'));
 $gw         = (float) $order->total_weight_kg;
-$cw         = (float) ($order->total_chargeable_weight ?: $gw);
+$cw         = (float) $order->total_chargeable_weight ?: $gw;
 $L = $order->carton_length_cm; $W = $order->carton_width_cm; $H = $order->carton_height_cm;
 if (!$L) { $fi = $items->first(); $L = $fi?->length_cm; $W = $fi?->width_cm; $H = $fi?->height_cm; }
 $sizeTxt    = ($L && $W && $H) ? rtrim(rtrim(number_format($L,1),'0'),'.').'×'.rtrim(rtrim(number_format($W,1),'0'),'.').'×'.rtrim(rtrim(number_format($H,1),'0'),'.') : '';
 $vw         = ($L && $W && $H) ? round($L * $W * $H / 6000 * max($ctns, 1), 2) : null;
-$rate       = (float) ($order->rate_per_kg ?: $order->selling_price_per_kg);
+$rate       = (float) $order->rate_per_kg ?: (float) $order->selling_price_per_kg;
 $bill       = (float) $order->total_amount ?: round($cw * $rate, 2);
 $costRate   = (float) $order->cost_price_per_kg;
 $totalCost  = $costRate > 0 ? round($cw * $costRate, 2) : null;

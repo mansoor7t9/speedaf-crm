@@ -119,7 +119,7 @@ input[type=number] { -moz-appearance:textfield; }
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
 <link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=4">
 @include('orders._results')
-<script src="{{ asset('js/air-ledger.js') }}?v=4"></script>
+<script src="{{ asset('js/air-ledger.js') }}?v=5"></script>
 
 
 {{-- Inbound Modal --}}
@@ -310,11 +310,13 @@ let activeShipType = 'air';
 let inboundOrderItems = [];
 
 // ── keep the Air page in step with Speedaf (and with what customers see on the website) ──
+let airRefreshing = false;
 function airLiveRefresh() {
-    if (!window.cpSheetIdle()) return;
+    if (airRefreshing || !window.cpSheetIdle()) return;
+    airRefreshing = true;
     $.post(@json(route('orders.refresh-live')), function (r) {
         if (r?.updated > 0 && window.cpSheetIdle()) ordersAjaxNav(window.cpSheetUrl());
-    });
+    }).always(() => { airRefreshing = false; });
 }
 setTimeout(airLiveRefresh, 1200);
 setInterval(airLiveRefresh, 5 * 60 * 1000);

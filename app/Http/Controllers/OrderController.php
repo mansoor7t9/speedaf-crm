@@ -40,26 +40,47 @@ class OrderController extends Controller
             ->when(!$user->seesAllBranches(),fn($q)=>$q->where('branch_id',$user->branch_id))
             ->orderBy('name')->get(['id','name']) : collect();
         // Each stage shares the same search, date, staff and visibility filters.
-        $stats = (clone $query)->toBase()->selectRaw('status, COUNT(*) as stage_count')
-            ->groupBy('status')->pluck('stage_count', 'status')->all();
-        if ($f = $request->get('status')) $query->where('status', $f);
+        $groups = (clone $query)->toBase()->select('status')->selectRaw(
+            'COUNT(*) AS stage_count, SUM('.AirSheet::WEIGHT.') AS weight, SUM('.AirSheet::BILL.') AS amount,
+             SUM(CASE WHEN COALESCE(total_amount,0)=0 THEN 1 ELSE 0 END) AS zero_bills'
+        )->groupBy('status')->get();
+        $stats = $groups->pluck('stage_count','status')->all();
+        $selected = $request->query('status');
+        if (!is_string($selected)) $selected = null;
+        if ($selected) $query->where('status', $selected);
+        $filtered = $selected ? $groups->whereStrict('status', $selected) : $groups;
+        $count = $filtered->sum('stage_count');
+        $totals = ['weight'=>$filtered->sum('weight'), 'amount'=>$filtered->sum('amount')];
         $sort = $request->get('sort') === 'asc' ? 'asc' : 'desc';
         $query->orderByRaw(AirSheet::DATE.' '.$sort)->orderBy('id', $sort);
 
         $perPage = (int) $request->get('per_page', 15);
         $perPage = in_array($perPage, [10,15,20,25,50,100], true) ? $perPage : 15;
-        $orders = (clone $query)->paginate($perPage)->withQueryString();
-        // Recalculate totals for orders with zero amount
-        foreach ($orders as $o) {
-            if ($o->total_amount == 0 && $o->items->count() > 0) $o->recalculateTotals();
+        $orders = (clone $query)->paginate($perPage, total: (int) $count)->withQueryString();
+        // Include legacy zero bills across the entire selection so totals never
+        // depend on which page was opened. Never save derived values on a GET.
+        if ($filtered->sum('zero_bills')) {
+            $legacy = (clone $query)->reorder()->withoutEagerLoads()
+                ->where(fn($q) => $q->whereNull('total_amount')->orWhere('total_amount',0))
+                ->withSum('items','weight_kg')->withCount('items');
+            foreach ($legacy->cursor() as $o) {
+                if (!$o->items_count) continue;
+                $rate = (float) $o->rate_per_kg ?: (float) $o->selling_price_per_kg;
+                $before = (float) $o->total_chargeable_weight ?: (float) $o->total_weight_kg;
+                $o->previewTotals((float) $o->items_sum_weight_kg);
+                $after = (float) $o->total_chargeable_weight ?: (float) $o->total_weight_kg;
+                $totals['weight'] += $after - $before;
+                $totals['amount'] += ((float) $o->total_amount ?: round($after * $rate, 2)) - round($before * $rate, 2);
+            }
+            foreach ($orders as $o) {
+                if ((float) $o->total_amount === 0.0 && $o->items->isNotEmpty()) $o->previewTotals();
+            }
         }
-        $totals = (array) (clone $query)->toBase()->reorder()
-            ->selectRaw('SUM('.AirSheet::WEIGHT.') as weight, SUM('.AirSheet::BILL.') as amount')->first();
         // Orders shipped as several cartons: how many cartons sit at each step (for the PK Tracking cell)
         $cartonMix = [];
         $multiCartons = \App\Models\OrderCarton::countsFor($orders->pluck('id'));
         if ($multiCartons) {
-            foreach (\App\Models\OrderCarton::whereIn('order_id', array_keys($multiCartons))->get()->groupBy('order_id') as $oid => $rows) {
+            foreach (\App\Models\OrderCarton::whereIn('order_id', array_keys($multiCartons))->get(['order_id','speedaf_tracking_number','status'])->groupBy('order_id') as $oid => $rows) {
                 $cartonMix[$oid] = ['nums' => $rows->pluck('speedaf_tracking_number')->all(), 'total' => $rows->count(), 'mix' => $rows->groupBy(fn ($c) => $c->status ?: 'none')->map->count()->all()];
             }
         }
@@ -71,10 +92,10 @@ class OrderController extends Controller
         $customers = Customer::where('status', 'active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
-            ->get();
+            ->get(['id','name','mobile','company_name','customer_code']);
         $employees = User::where('status', 'active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->get();
+            ->get(['id','name']);
 
         return view('orders.index', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'customers', 'employees', 'cartonMix'));
     }
@@ -271,7 +292,7 @@ public function show(Order $order)
     {
         $this->authorizeRecord($order);
         $order->load(['customer', 'items', 'history.changedBy', 'assignedTo', 'createdBy', 'invoice']);
-        if ($order->total_amount == 0 && $order->items->count() > 0) $order->recalculateTotals();
+        if ($order->total_amount == 0 && $order->items->count() > 0) $order->previewTotals();
         \App\Models\OrderCarton::ensureTable();
         $cartons = $order->shipment_type === 'air' ? \App\Models\OrderCarton::where('order_id', $order->id)->orderBy('id')->get() : collect();
         return view('orders.show', compact('order', 'cartons'));

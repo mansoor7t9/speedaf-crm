@@ -497,13 +497,12 @@ class Order extends Model {
         ]) && !$this->invoice_id;
     }
 
-    public function recalculateTotals(): void {
+    public function previewTotals(?float $itemWeight = null): void {
         if ($this->air_pricing) {
-            $this->update(\App\Support\AirRates::fields($this->air_pricing,$this->shipmentExtras()));
+            $this->fill(\App\Support\AirRates::fields($this->air_pricing,$this->shipmentExtras()));
             return;
         }
-        $items = $this->items()->get();
-        $tw    = $items->sum('weight_kg');
+        $tw = $itemWeight ?? $this->items->sum('weight_kg');
 
         // "All In" is a single flat price for the whole order — it must never
         // be multiplied by weight (or any other basis). Every other charge
@@ -519,7 +518,7 @@ class Order extends Model {
             + floatval($this->customs_charges ?? 0)
             + floatval($this->handling_charges ?? 0)
             + floatval($this->delivery_charges ?? 0);
-        $this->update([
+        $this->fill([
             'total_weight_kg'  => $tw,
             'freight_amount'   => $freight,
             'total_amount'     => $total,

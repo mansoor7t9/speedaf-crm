@@ -4,6 +4,9 @@
 <div class="card mb-3 p-3 filter-form">
     <form method="GET" action="{{ route('invoices.index') }}" class="filter-grid" id="invoicesFilterForm">
         <input type="hidden" name="tab" value="{{ $tab }}">
+        @foreach(['per_page','branch_id','service'] as $field)
+        @if(request()->filled($field))<input type="hidden" name="{{ $field }}" value="{{ request($field) }}">@endif
+        @endforeach
         <div class="filter-field" style="grid-column:span 2;">
             <label>Search</label>
             <div class="input-group">
@@ -15,7 +18,7 @@
             <label>Status</label>
             <select name="status" class="form-select">
                 <option value="">All</option>
-                @foreach(['draft'=>'Draft','sent'=>'Sent','partial'=>'Partially Paid','paid'=>'Paid','overdue'=>'Overdue','cancelled'=>'Void'] as $v=>$l)
+                @foreach(['draft'=>'Draft','created'=>'Created','sent'=>'Sent','partial'=>'Partially Paid','paid'=>'Paid','overdue'=>'Overdue','cancelled'=>'Void'] as $v=>$l)
                 <option value="{{ $v }}" {{ request('status')===$v?'selected':'' }}>{{ $l }}</option>
                 @endforeach
             </select>
@@ -49,15 +52,14 @@
         <div class="filter-field filter-actions">
             <label>&nbsp;</label>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-outline-secondary" style="height:34px;white-space:nowrap;"><i class="bi bi-layout-three-columns me-1"></i>Columns</button>
                 <div class="dropdown">
-                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" style="height:34px;">
-                        <i class="bi bi-download me-1"></i>Export
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="{{ route('invoices.index') }}?{{ request()->getQueryString() }}"><i class="bi bi-file-earmark-excel me-2" style="color:#10b981;"></i>Excel</a></li>
-                    </ul>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown" data-bs-auto-close="outside">Columns</button>
+                    <div class="dropdown-menu p-2" data-invoice-columns style="max-height:55vh;overflow:auto"></div>
                 </div>
+                @if(auth()->user()->isAdmin() || auth()->user()->isFinance())
+                <a class="btn btn-outline-secondary" target="_blank" rel="noopener" download
+                   href="{{ route('invoices.index',['export'=>'csv'] + request()->except(['page','export'])) }}">Export CSV</a>
+                @endif
             </div>
         </div>
     </form>
@@ -78,7 +80,7 @@
         $pipes = [
             ['all',            'All',            $tabCounts['all']],
             ['draft',          'Draft',          $tabCounts['draft']],
-            ['unpaid',         'Sent',           $tabCounts['unpaid']],
+            ['unpaid',         'Unpaid',           $tabCounts['unpaid']],
             ['partially_paid', 'Partially Paid', $tabCounts['partially_paid']],
             ['paid',           'Paid',           $tabCounts['paid']],
             ['overdue',        'Overdue',        $tabCounts['overdue']],
@@ -88,7 +90,7 @@
         ];
         @endphp
         @foreach($pipes as [$key,$label,$count])
-        <a href="{{ route('invoices.index') }}?tab={{ $key }}" class="oa-tab {{ $tab === $key ? 'active' : '' }}">
+        <a href="{{ route('invoices.index', ['tab'=>$key] + request()->only(['search','date_from','date_to','employee_id','branch_id','service','per_page'])) }}" class="oa-tab {{ $tab === $key ? 'active' : '' }}">
             {{ $label }} <span class="cnt">{{ $count }}</span>
         </a>
         @endforeach
@@ -161,7 +163,7 @@ $statusColors = [
     'paid'=>'#10b981','overdue'=>'#ef4444','cancelled'=>'#94a3b8',
 ];
 $sColor = $statusColors[$invoice->status] ?? '#94a3b8';
-$firstOrder = $invoice->order ?? $invoice->orders()->first();
+$firstOrder = $invoice->order ?? $invoice->orders->first();
 $orderRef = $firstOrder?->speedaf_tracking_number ?: ($firstOrder?->order_number ?? '—');
 @endphp
         <tr>

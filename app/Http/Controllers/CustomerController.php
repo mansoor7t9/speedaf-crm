@@ -49,16 +49,14 @@ class CustomerController extends Controller
         if ($f = $request->get('assigned_to'))  $query->where('assigned_to', $f);
 
         // ── Summary stats (reflect current filter scope, same pattern as Orders) ──
-        $statsBase = clone $query;
-        $totalCustomers  = (clone $statsBase)->count();
-        $activeCustomers = (clone $statsBase)->where('status', 'active')->count();
-        $totalRevenue    = 0;
-        try {
-            $custIds = (clone $statsBase)->pluck('id');
-            $totalRevenue = \App\Models\Order::whereIn('customer_id', $custIds)->sum('total_amount');
-        } catch (\Throwable $e) {}
+        $summary = (clone $query)->toBase()
+            ->selectRaw("COUNT(*) AS tally, COUNT(CASE WHEN status='active' THEN 1 END) AS active_total")->first();
+        $totalCustomers = (int) $summary->tally;
+        $activeCustomers = (int) $summary->active_total;
+        $totalRevenue = \App\Models\Order::whereIn('customer_id', (clone $query)->select('id'))->sum('total_amount');
 
-        $customers = $query->withCount('orders')->latest()->paginate(20)->withQueryString();
+        $customers = $query->withCount('orders')->latest()->orderByDesc('id')
+            ->paginate(20, total: $totalCustomers)->withQueryString();
         $employees = User::where('status', 'active')->get();
 
         return view('customers.index', compact(

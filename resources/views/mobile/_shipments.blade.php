@@ -66,6 +66,13 @@ Filters{{ count($extra) ? ' ('.count($extra).')' : '' }}</button>
     $split = fn($values) => $values->filter()->flatMap(fn($v)=>preg_split('/[\s,;|]+/',trim($v),-1,PREG_SPLIT_NO_EMPTY))->unique()->values();
     $china = $split($order->items->pluck('china_tracking_number'));
     $pk = $split($order->items->pluck('speedaf_tracking_number')->prepend($order->speedaf_tracking_number));
+    $goods = trim((string) $order->cargo_description);
+    if ($goods === '' || strcasecmp($goods, 'Shipment') === 0) {
+        $goods = $order->items->pluck('product_name')
+            ->map(fn($name) => trim((string) $name))
+            ->reject(fn($name) => $name === '' || strcasecmp($name, 'Shipment') === 0)
+            ->uniqueStrict()->join(', ');
+    }
     $numbers = collect([
         'CPLE'=>$order->cple_tracking_number !== $job ? $order->cple_tracking_number : null,
         'Job'=>$order->order_number !== $job && $order->order_number !== $order->cple_tracking_number ? $order->order_number : null,
@@ -88,6 +95,7 @@ Filters{{ count($extra) ? ' ('.count($extra).')' : '' }}</button>
 <small>No phone on file</small>
 @endif
 </div>
+<div class="info"><span>Goods</span><span>{{ $goods === '' ? '—' : $goods }}</span></div>
 @foreach($numbers as $key=>$number)
 <div class="info"><span>{{ $key }}</span><span>{{ $number }}</span></div>
 @endforeach

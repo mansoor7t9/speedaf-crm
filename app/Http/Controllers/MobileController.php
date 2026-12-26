@@ -54,7 +54,7 @@ class MobileController extends Controller
         }
         $columns = array_merge($fields, ['id','shipment_type','status','sea_status','updated_at']);
         $columns = array_merge($columns, [
-            'customer_id','destination_city','total_pieces','total_weight_kg','total_cbm',
+            'customer_id','destination_city','cargo_description','total_pieces','total_weight_kg','total_cbm',
             'total_chargeable_weight','total_amount','rate_per_kg','selling_price_per_kg',
             'invoice_id','payment_received',
         ]);
@@ -62,7 +62,7 @@ class MobileController extends Controller
             'carton_length_cm','carton_width_cm','carton_height_cm']) as $field) {
             if (in_array($field, $orderColumns, true)) $columns[] = $field;
         }
-        $itemFields = ['id','order_id','china_tracking_number','speedaf_tracking_number','quantity','freight_amount'];
+        $itemFields = ['id','order_id','product_name','china_tracking_number','speedaf_tracking_number','quantity','freight_amount'];
         foreach (['cartons','cbm'] as $field) {
             if (in_array($field, $itemColumns, true)) $itemFields[] = $field;
         }

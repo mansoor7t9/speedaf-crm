@@ -162,6 +162,7 @@
         </div>
 
         <div class="modal-footer" style="border-top:1px solid #f1f5f9;padding:16px 24px;">
+          <button type="button" class="btn btn-outline-danger me-auto" id="em_reset_password_btn" style="display:none" onclick="openEmployeePasswordReset()">Reset Password</button>
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-crm" id="employeeModalSubmit">Create Employee</button>
         </div>
@@ -169,3 +170,43 @@
     </div>
   </div>
 </div>
+
+<div class="modal fade" id="employeePasswordResetModal" tabindex="-1" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+ <form id="employeePasswordResetForm" method="POST">
+ @csrf
+ <div class="modal-header"><h5 class="modal-title">Reset Employee Password</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+ <div class="modal-body">
+ <p id="employeePasswordResetName"></p>
+ <label class="form-label" for="resetEmployeePassword">New Password</label>
+ <input class="form-control mb-3" type="password" id="resetEmployeePassword" name="password" required minlength="8" autocomplete="new-password">
+ <label class="form-label" for="resetEmployeePasswordConfirm">Confirm Password</label>
+ <input class="form-control" type="password" id="resetEmployeePasswordConfirm" name="password_confirmation" required minlength="8" autocomplete="new-password">
+ <label class="mt-2"><input type="checkbox" id="resetEmployeeShowPassword"> Show passwords</label>
+ <p class="small text-muted mt-2">Minimum 8 characters. Employee will be required to change the password.</p>
+ </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-crm" type="submit">Save Password</button></div>
+ </form></div></div>
+</div>
+<script>
+function openEmployeePasswordReset(){
+ const id=document.getElementById('em_employee_id').value;
+ if(!/^\d+$/.test(id))return;
+ const form=document.getElementById('employeePasswordResetForm');
+ form.reset();
+ const a=document.getElementById('resetEmployeePassword'),b=document.getElementById('resetEmployeePasswordConfirm');
+ a.type=b.type='password'; b.setCustomValidity('');
+ form.action=@json(route('employees.reset-password',['employee'=>'__ID__'])).replace('__ID__',id);
+ document.getElementById('employeePasswordResetName').textContent=document.getElementById('em_name').value;
+ const modal=document.getElementById('employeeModal');
+ modal.addEventListener('hidden.bs.modal',()=>bootstrap.Modal.getOrCreateInstance(document.getElementById('employeePasswordResetModal')).show(),{once:true});
+ bootstrap.Modal.getOrCreateInstance(modal).hide();
+}
+document.getElementById('resetEmployeeShowPassword').addEventListener('change',function(){
+ document.getElementById('resetEmployeePassword').type=document.getElementById('resetEmployeePasswordConfirm').type=this.checked?'text':'password';
+});
+for(const id of ['resetEmployeePassword','resetEmployeePasswordConfirm'])document.getElementById(id).addEventListener('input',()=>{
+ const a=document.getElementById('resetEmployeePassword'),b=document.getElementById('resetEmployeePasswordConfirm');b.setCustomValidity(a.value===b.value?'':'Passwords must match.');
+});
+document.getElementById('employeePasswordResetModal').addEventListener('hidden.bs.modal',()=>document.getElementById('employeePasswordResetForm').reset());
+document.getElementById('employeeModal').addEventListener('show.bs.modal',()=>{document.getElementById('em_reset_password_btn').style.display=document.getElementById('em_employee_id').value?'':'none';});
+</script>

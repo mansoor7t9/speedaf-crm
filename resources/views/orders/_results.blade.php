@@ -190,7 +190,6 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="sticky-l3 l">
                 <a href="{{ route('orders.show', $order) }}" class="job order-num">{{ $order->sheet_job_no ?: $order->order_number }}</a>
                 <div class="sub">{{ $order->inbound_date?->format('d M Y') ?? 'Not inbound' }}</div>
-                <div class="sub">{{ $stages[$order->status] ?? $order->status_label }}</div>
                 @if($order->branch)<span class="air-branch" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>

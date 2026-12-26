@@ -623,7 +623,7 @@ body {
                     <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
                     <a href="{{ route('customers.index') }}"><i class="bi bi-people-fill"></i> Customers</a>
                     <a href="{{ route('emails.index') }}"><i class="bi bi-envelope-fill"></i> Email settings</a>
-                    @if($u->isHQ() || $u->isAdmin())
+                    @if($u->isSuperAdmin())
                     <a href="{{ route('employees.index') }}"><i class="bi bi-person-badge-fill"></i> Employees</a>
                     <a href="{{ route('settings.index') }}"><i class="bi bi-gear-fill"></i> Settings</a>
                     <a href="{{ route('branches.index') }}"><i class="bi bi-diagram-3-fill"></i> Branches</a>
@@ -637,7 +637,7 @@ body {
                 <div class="nav-flyout">
                     <a href="{{ route('orders.index') }}"><i class="bi bi-airplane-fill"></i> Air orders</a>
                     <a href="{{ route('sea.index') }}"><i class="bi bi-water"></i> Sea orders</a>
-                    @if($u->isAdmin())
+                    @if($u->isSuperAdmin())
                     <a href="{{ route('sheet-sync.index') }}"><i class="bi bi-table"></i> Air Sheet Sync</a>
                     @endif
                 </div>
@@ -664,7 +664,9 @@ body {
                 <div class="nav-flyout">
                     <a href="{{ route('expenses.index') }}"><i class="bi bi-cash-stack"></i> Expenses</a>
                     <a href="{{ route('invoices.index') }}"><i class="bi bi-receipt-cutoff"></i> Invoices</a>
+@if(!$u->isSalesHead())
                     <a href="{{ route('invoices.settings') }}"><i class="bi bi-sliders"></i> Invoice Settings</a>
+@endif
                 </div>
             </div>
             @endif

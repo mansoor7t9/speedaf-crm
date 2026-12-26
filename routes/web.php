@@ -131,6 +131,10 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 */
 Route::middleware(['auth', 'active.user'])->group(function () {
 
+    Route::get('/my-bookings/new', [\App\Http\Controllers\SalesBookingController::class, 'create'])->name('booking.new');
+    Route::post('/my-bookings', [\App\Http\Controllers\SalesBookingController::class, 'store'])->name('booking.store');
+    Route::post('/employees/apply-sales-roles', [EmployeeController::class, 'applySalesRoles'])->name('employees.sales-roles');
+
     // Dashboard
     Route::get('/', [DashboardController::class, 'index'])->middleware(\App\Http\Middleware\MobileRedirect::class)->name('dashboard');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(\App\Http\Middleware\MobileRedirect::class)->name('dashboard.index');

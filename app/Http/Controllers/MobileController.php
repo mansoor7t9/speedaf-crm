@@ -27,7 +27,7 @@ class MobileController extends Controller
             'from'=>'nullable|date_format:Y-m-d','to'=>'nullable|date_format:Y-m-d',
         ]);
         $user = $request->user();
-        if ($user->isSalesExecutive() && app()->environment('production')) {
+        if (($user->isSalesExecutive() || $user->isSalesManager()) && app()->environment('production')) {
             app()->terminating(static fn() => \App\Support\SalesParcelIndex::ensure());
         }
         $mode = $request->query('mode') === 'sea' ? 'sea' : 'air';
@@ -51,7 +51,7 @@ class MobileController extends Controller
         // Keep branch and ownership filters outside the grouped tracking-number search.
         $query = Order::query()
             ->where('shipment_type', $mode)
-            ->when(!$user->seesAllBranches(), fn($q)=>$q->where('branch_id',$user->branch_id))
+            ->when(!$user->seesAllBranches() && !$user->isSalesManager(), fn($q)=>$q->where('branch_id',$user->branch_id))
             ->when($user->isSales(), fn($q)=>$q->where(fn($own)=>
                 $own->where('assigned_to',$user->id)->orWhere('created_by',$user->id)));
 

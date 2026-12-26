@@ -4,6 +4,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Customer extends Model {
     use SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('salesCustomer', static function ($query) {
+            $user = auth()->user();
+            if ($user?->isSalesManager()) {
+                $query->where('customers.assigned_to', $user->getKey());
+            }
+        });
+    }
     protected $fillable = ['customer_code','name','company_name','name_chinese','mobile','whatsapp','email','city','address','service_type','source','notes','assigned_to','status','created_by','branch_id','contract_start_date','contract_end_date','customer_label','customer_category'];
     protected $casts = ['contract_start_date' => 'date', 'contract_end_date' => 'date'];
 

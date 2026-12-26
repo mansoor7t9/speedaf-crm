@@ -1,7 +1,11 @@
 <header>
 <div class="wrap">
 <div class="row"><img class="brand" src="{{ asset('images/branding/cple-logo.png') }}" width="103" height="32" alt="CPLE">
+@if(auth()->user()->isSalesManager())
+<a style="color:#a33e00;font-weight:bold" href="{{ route('booking.new',['mode'=>$mode]) }}">+ New {{ ucfirst($mode) }} order</a>
+@else
 <h1>Shipment status</h1>
+@endif
 <form action="{{ route('logout') }}" method="POST">@csrf<button>Sign out</button></form></div>
 @php
     $extra = array_intersect_key($params,array_flip(['from','to','city']));
@@ -123,8 +127,11 @@
 @if($orders->previousPageUrl())<a href="{{ $orders->previousPageUrl() }}">← Previous</a>@endif
 @if($orders->nextPageUrl())<a style="margin-left:auto" href="{{ $orders->nextPageUrl() }}">Next →</a>@endif
 </div>
+@if(session('success'))<p role="status">{{ session('success') }}</p>@endif
+@if(!auth()->user()->isSalesManager())
 <footer class="row">
 <span>Read-only view</span>
 <form method="POST" action="{{ route('tracking.view') }}">@csrf<button name="view" value="full">Full CRM ↗</button></form>
 </footer>
+@endif
 </main>

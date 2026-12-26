@@ -18,15 +18,36 @@ class EmployeeController extends Controller
     /** Roles the current user is allowed to hand out. */
     protected function assignableRoles(): array
     {
-        $roles = [
-            'admin', 'accounts', 'costing_team', 'customer_service', 'finance', 'office_boy',
-            'operations', 'operations_executive', 'operations_manager',
-            'sales', 'sales_executive', 'sales_manager', 'viewer',
-        ];
-        if (auth()->user()?->isSuperAdmin()) {
-            $roles[] = 'super_admin';
-        }
-        return $roles;
+        return auth()->user()?->isSuperAdmin() ? ['sales_manager','sales_head','super_admin'] : [];
+    }
+
+    public function applySalesRoles(Request $request)
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        $data = $request->validate([
+            'heads'=>'required|array|size:2',
+            'heads.*'=>'required|integer|distinct|min:1',
+        ]);
+        $ids = array_map('intval', array_values($data['heads']));
+        $count = \Illuminate\Support\Facades\DB::transaction(function () use ($ids) {
+            $staff = User::where('role', '!=', 'super_admin')->orderBy('id')->lockForUpdate()->get();
+            if ($staff->whereIn('id', $ids)->where('status','active')->count() !== 2) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['heads'=>'Choose two different active employees.']);
+            }
+            foreach ($staff as $person) {
+                $head = in_array((int)$person->id, $ids, true);
+                $values = ['role'=>$head ? 'sales_head' : 'sales_manager', 'sales_visibility'=>$head ? 'all' : 'own'];
+                $before = $person->only(array_keys($values));
+                if ($before === $values) continue;
+                $person->forceFill($values)->saveOrFail();
+                if ($person->refresh()->role !== $values['role']) {
+                    throw new \RuntimeException('Role storage verification failed');
+                }
+                AuditLog::log('sales_role_changed', $person, $before, $values);
+            }
+            return $staff->count()-2;
+        });
+        return redirect()->route('employees.index')->with('success', "Verified 2 Sales Heads and $count Sales Managers. Super Admin accounts unchanged.");
     }
 
     /**
@@ -78,7 +99,7 @@ class EmployeeController extends Controller
         $totalEmployees = (clone $statsBase)->count();
         $activeEmployees = (clone $statsBase)->where('status', 'active')->count();
         $onLeaveSuspended = (clone $statsBase)->whereIn('employee_status', ['on_leave', 'suspended'])->count();
-        $salesTeam = (clone $statsBase)->whereIn('role', ['sales_manager', 'sales_executive', 'sales'])->count();
+        $salesTeam = (clone $statsBase)->whereIn('role', ['sales_manager', 'sales_head'])->count();
 
         $employees = $query->with(['branch', 'reportingManager'])->latest()->paginate(20)->withQueryString();
 
@@ -124,11 +145,7 @@ class EmployeeController extends Controller
             // Login
             'username' => 'nullable|string|max:50',
             // Role — must be one of the known roles; only HQ super admins may create other super admins
-            'role' => ['required', 'string', \Illuminate\Validation\Rule::in(array_filter(array_merge(
-                $this->assignableRoles(),
-                // keep an existing legacy role valid when editing other fields
-                $isUpdate ? [$request->route('employee')?->role] : []
-            )))],
+            'role' => ['required', 'string', \Illuminate\Validation\Rule::in($this->assignableRoles())],
             // Sales assignment
             'sales_team'           => 'nullable|string|max:100',
             'sales_manager_id'     => 'nullable|exists:users,id',
@@ -146,7 +163,9 @@ class EmployeeController extends Controller
             $rules['password'] = 'required|min:8|confirmed';
         }
 
-        return $request->validate($rules);
+        $data = $request->validate($rules);
+        $data['sales_visibility'] = $data['role'] === 'sales_manager' ? 'own' : 'all';
+        return $data;
     }
 
     public function store(Request $request)

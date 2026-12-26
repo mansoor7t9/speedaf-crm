@@ -12,7 +12,7 @@ trait ScopesSalesParcels
         static::addGlobalScope('salesParcel', static function (Builder $query): void {
             // Resolve per query. Workers and tests may change users after model boot.
             $user = auth()->user();
-            if (!$user?->isSalesExecutive()) {
+            if (!$user?->isSalesExecutive() && !$user?->isSalesManager()) {
                 return;
             }
 

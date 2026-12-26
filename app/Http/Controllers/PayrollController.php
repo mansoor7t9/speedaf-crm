@@ -21,7 +21,7 @@ class PayrollController extends Controller
     private function scoped($query)
     {
         $me=auth()->user();
-        return $me->isHQ() ? $query : $query->where('branch_id',$me->branch_id);
+        return ($me->isHQ() || $me->isSalesHead()) ? $query : $query->where('branch_id',$me->branch_id);
     }
 
     private function staff()
@@ -94,7 +94,7 @@ class PayrollController extends Controller
         DB::transaction(function () use($r,$id,$month,$action,$data) {
             $employee=$this->staff()->lockForUpdate()->findOrFail($id);
             $run=PayrollRun::where('employee_id',$id)->where('period',$month)->lockForUpdate()->first();
-            if ($run) abort_unless(auth()->user()->isHQ() || (string)$run->branch_id===(string)auth()->user()->branch_id,403);
+            if ($run) abort_unless(auth()->user()->isHQ() || auth()->user()->isSalesHead() || (string)$run->branch_id===(string)auth()->user()->branch_id,403);
             if (($run?->version ?? 0)!==(int)$r->input('version')) $this->invalid('This record changed. Reload it before continuing.');
             $state=$run?->state ?? 'new';
             $allowed=['new'=>['save'],'draft'=>['save','approve'],'approved'=>['reopen','paid'],'paid'=>[]];

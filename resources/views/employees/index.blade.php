@@ -63,6 +63,29 @@
 .crm-table-empty { padding:56px 20px;text-align:center; }
 </style>
 
+@if(auth()->user()->isSuperAdmin())
+<details class="card p-3 mb-3" @if($errors->has('heads') || $errors->has('heads.*')) open @endif>
+    <summary style="cursor:pointer;font-weight:700">Assign sales roles</summary>
+    <p class="mt-2">Select two Sales Heads for all branches, including finance and payroll. All other employees will become Sales Managers with assigned parcels only. Super Admin accounts stay unchanged.</p>
+    @php
+        $candidates = \App\Models\User::where('role','!=','super_admin')->where('status','active')->orderBy('name')->get(['id','name','employee_code','email']);
+    @endphp
+    <form method="post" action="{{ route('employees.sales-roles') }}" class="row g-2" onsubmit="return confirm('Apply these roles to all employees across every branch?')">
+        @csrf
+        @foreach([0,1] as $slot)
+        <label class="col-md-5">Sales Head {{ $slot+1 }}
+            <select name="heads[]" class="form-select" required>
+                <option value="">Select employee</option>
+                @foreach($candidates as $candidate)
+                <option value="{{ $candidate->id }}">{{ $candidate->name }} · {{ $candidate->employee_code }} · {{ $candidate->email }}</option>
+                @endforeach
+            </select>
+        </label>
+        @endforeach
+        <div class="col-md-2 align-self-end"><button class="btn btn-dark">Apply roles</button></div>
+    </form>
+</details>
+@endif
 {{-- Filters --}}
 <div class="card mb-3">
     <div class="card-body py-3 px-4">
@@ -84,7 +107,7 @@
                 <label>Role</label>
                 <select name="role" class="form-select">
                     <option value="">All</option>
-                    @foreach(['admin'=>'Admin','sales_manager'=>'Sales Manager','sales_executive'=>'Sales Executive','operations_manager'=>'Operations Manager','operations_executive'=>'Operations Executive','customer_service'=>'Customer Service Agent','costing_team'=>'Costing Team','accounts'=>'Accounts','viewer'=>'Viewer','office_boy'=>'Office Boy'] as $val=>$label)
+                    @foreach(['sales_manager'=>'Sales Manager','sales_head'=>'Sales Head'] as $val=>$label)
                     <option value="{{ $val }}" {{ request('role')==$val?'selected':'' }}>{{ $label }}</option>
                     @endforeach
                 </select>

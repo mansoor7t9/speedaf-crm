@@ -59,7 +59,7 @@ function openEditEmployeeModal(emp) {
     document.getElementById('em_designation').value = emp.designation || '';
     document.getElementById('em_reporting_manager_id').value = emp.reporting_manager_id || '';
     document.getElementById('em_employee_status').value = emp.employee_status || 'active';
-    document.getElementById('em_role').value = emp.role || 'sales_executive';
+    document.getElementById('em_role').value = emp.role || 'sales_manager';
     document.getElementById('em_username').value = emp.username || '';
     document.getElementById('em_status').checked = emp.status === 'active';
     document.getElementById('em_status_label').textContent = emp.status === 'active' ? 'Active' : 'Inactive';
@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('em_designation').value = @json(old('designation'));
     document.getElementById('em_reporting_manager_id').value = @json(old('reporting_manager_id'));
     document.getElementById('em_employee_status').value = @json(old('employee_status', 'active'));
-    document.getElementById('em_role').value = @json(old('role', 'sales_executive'));
+    document.getElementById('em_role').value = @json(old('role', 'sales_manager'));
     document.getElementById('em_username').value = @json(old('username'));
     document.getElementById('em_status').checked = @json(old('status', 'active')) === 'active';
 

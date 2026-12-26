@@ -126,6 +126,7 @@ class User extends Authenticatable
     public function subordinates()     { return $this->hasMany(User::class, 'reporting_manager_id'); }
     public function salesTeamMembers() { return $this->hasMany(User::class, 'sales_manager_id'); }
 
+    public function isSalesHead(): bool        { return $this->role === 'sales_head'; }
     public function isSalesManager(): bool     { return $this->role === 'sales_manager'; }
     public function isSalesExecutive(): bool   { return $this->role === 'sales_executive'; }
     public function isOperationsManager(): bool{ return $this->role === 'operations_manager'; }
@@ -135,12 +136,12 @@ class User extends Authenticatable
     // Sales visibility scope - own/team/all
     public function canSeeAllSales(): bool
     {
-        return in_array($this->role, ['super_admin','admin','sales_manager']) || $this->sales_visibility === 'all';
+        return $this->isAdmin() || (!$this->isSalesManager() && $this->sales_visibility === 'all');
     }
 
     public function canSeeTeamSales(): bool
     {
-        return $this->sales_visibility === 'team' || $this->isSalesManager();
+        return !$this->isSalesManager() && ($this->isSalesHead() || $this->sales_visibility === 'team');
     }
 
     // 7-digit numeric employee ID starting with 92, e.g. 9200001, 9200002, ...
@@ -165,27 +166,27 @@ class User extends Authenticatable
 
     public function isFinance(): bool
     {
-        return in_array($this->role, ['super_admin', 'admin', 'finance']);
+        return in_array($this->role, ['super_admin', 'sales_head', 'admin', 'finance']);
     }
 
     public function isSales(): bool
     {
-        return $this->role === 'sales';
+        return $this->isSalesManager() || $this->role === 'sales';
     }
 
     public function isOperationsRole(): bool
     {
-        return in_array($this->role, ['super_admin', 'admin', 'operations']);
+        return in_array($this->role, ['super_admin', 'sales_head', 'admin', 'operations']);
     }
 
     public function canViewAllData(): bool
     {
-        return in_array($this->role, ['super_admin', 'admin', 'finance', 'operations']);
+        return in_array($this->role, ['super_admin', 'sales_head', 'admin', 'finance', 'operations']);
     }
 
     public function isAdmin(): bool
     {
-        return in_array($this->role, ['super_admin', 'admin']);
+        return in_array($this->role, ['super_admin', 'sales_head', 'admin']);
     }
 
     public function isOfficeBoy(): bool
@@ -206,35 +207,35 @@ class User extends Authenticatable
     // Department site checks - cross-branch visibility for specific domains
     public function isFinanceDept(): bool
     {
-        return $this->branch?->type === 'finance';
+        return !$this->isSalesHead() && !$this->isSalesManager() && $this->branch?->type === 'finance';
     }
 
     public function isCustomerServiceDept(): bool
     {
-        return $this->branch?->type === 'customer_service';
+        return !$this->isSalesHead() && !$this->isSalesManager() && $this->branch?->type === 'customer_service';
     }
 
     // Should this user see data across ALL branches for operational modules (Orders/Customers/Invoices/Expenses)?
     public function seesAllBranches(): bool
     {
-        return $this->isHQ() || $this->isFinanceDept();
+        return $this->isSuperAdmin() || $this->isSalesHead() || $this->isFinanceDept();
     }
 
     public function isOperations(): bool
     {
-        return in_array($this->role, ['super_admin', 'admin', 'operations'])
-            || $this->can_manage_operations;
+        return in_array($this->role, ['super_admin', 'sales_head', 'admin', 'operations'])
+            || !$this->isSalesManager() && $this->can_manage_operations;
     }
 
     public function canEditOrders(): bool
     {
-        return $this->isAdmin() || $this->can_edit_orders;
+        return $this->isAdmin() || !$this->isSalesManager() && $this->can_edit_orders;
     }
 
 
     public function canManageCrmTickets(): bool
     {
-        return $this->isAdmin() || $this->can_manage_crm_tickets;
+        return $this->isAdmin() || !$this->isSalesManager() && $this->can_manage_crm_tickets;
     }
 
     public function canManageOperations(): bool
@@ -246,7 +247,9 @@ class User extends Authenticatable
     public function getRoleLabelAttribute(): string
     {
         return match($this->role) {
-            'super_admin' => '👑 Super Admin',
+            'super_admin' => 'Super Admin',
+            'sales_head' => 'Sales Head',
+            'sales_manager' => 'Sales Manager',
             'admin'       => '🔧 Admin',
             'operations'  => '📦 Operations',
             'sales'       => '💼 Sales',

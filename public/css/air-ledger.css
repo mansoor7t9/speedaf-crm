@@ -147,3 +147,19 @@
 /* Internal costing group */
 :is(#ordersResults,#seaResults).air-ledger .sheet-table :is(th,td):is([data-col=cost],[data-col=totalCost],[data-col=profit]){background:color-mix(in srgb,#22a06b 10%,var(--surface))!important}
 :is(#ordersResults,#seaResults).air-ledger .sheet-table :is(thead,tfoot) :is([data-col=cost],[data-col=totalCost],[data-col=profit]){background:color-mix(in srgb,#22a06b 22%,var(--surface))!important}
+
+/* Keep the search field usable while the rows refresh. */
+:is(#ordersResults,#seaResults).air-ledger{position:relative}
+.air-ledger .cp-wait.sheet-pending{
+ position:absolute!important;left:0;right:0;bottom:0;z-index:20;display:flex;
+ justify-content:center;align-items:center;gap:8px;background:var(--surface);
+ color:inherit;overflow:hidden;animation:sheet-show .15s ease-out;
+}
+.air-ledger .sheet-pending:before{
+ content:"";position:absolute;inset:0;opacity:.105;pointer-events:none;
+ background:repeating-linear-gradient(90deg,currentColor 0 8%,transparent 8% 10%);
+ mask-image:repeating-linear-gradient(180deg,transparent 0 15px,#000 15px 27px,transparent 27px 44px);
+}
+.air-ledger .sheet-pending span{position:relative;background:var(--surface);padding:8px;font-weight:600}
+@keyframes sheet-show{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.air-ledger .sheet-pending{animation:none!important}}

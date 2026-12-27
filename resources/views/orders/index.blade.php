@@ -117,9 +117,9 @@ input[type=number] { -moz-appearance:textfield; }
 </style>
 
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
-<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=6">
+<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=7">
 @include('orders._results')
-<script src="{{ asset('js/air-ledger.js') }}?v=6"></script>
+<script src="{{ asset('js/air-ledger.js') }}?v=7"></script>
 
 
 {{-- Inbound Modal --}}
@@ -315,7 +315,7 @@ function airLiveRefresh() {
     if (airRefreshing || !window.cpSheetIdle()) return;
     airRefreshing = true;
     $.post(@json(route('orders.refresh-live')), function (r) {
-        if (r?.updated > 0 && window.cpSheetIdle()) ordersAjaxNav(window.cpSheetUrl());
+        if (r?.updated > 0 && window.cpSheetIdle()) window.cpLoadSheet(window.cpSheetUrl(),{silent:true});
     }).always(() => { airRefreshing = false; });
 }
 setTimeout(airLiveRefresh, 1200);

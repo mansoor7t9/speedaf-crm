@@ -118,9 +118,9 @@
 
 <link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
 {{-- Filters --}}
-<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=6">
+<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=7">
 @include('sea._results')
-<script src="{{ asset('js/air-ledger.js') }}?v=5"></script>
+<script src="{{ asset('js/air-ledger.js') }}?v=7"></script>
 <script>
 function seaAjaxNav(url) { window.cpLoadSheet(url); }
 

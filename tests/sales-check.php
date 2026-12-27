@@ -77,3 +77,24 @@ require __DIR__.'/freight-invoice-check.php';
 require __DIR__.'/leaderboard-check.php';
 
 require __DIR__.'/submission-check.php';
+
+foreach (['orders/index','sea/index'] as $view) {
+    token_get_all($blade->compileString(file_get_contents("$root/resources/views/$view.blade.php")),TOKEN_PARSE);
+}
+token_get_all(file_get_contents(app_path('Http/Controllers/SeaOrderController.php')),TOKEN_PARSE);
+config(['cache.default'=>'array']);
+$sheetLoads = 0;
+$loadOptions = function () use (&$sheetLoads) { return [++$sheetLoads]; };
+$operator = (new User)->forceFill(['id'=>81,'role'=>'sales_head','branch_id'=>1]);
+$restricted = (new User)->forceFill(['id'=>82,'role'=>'sales_manager','branch_id'=>1]);
+foreach ([[$operator,'air',1],[$operator,'air',1],[$operator,'sea',2],
+          [$restricted,'air',3],[$restricted,'air',4]] as [$person,$mode,$expected]) {
+    if (\App\Support\SheetOptions::remember($person,$mode,$loadOptions) !== [$expected]) {
+        throw new RuntimeException('Order sheet cache isolation failed');
+    }
+}
+$operator->branch_id=2;
+if (\App\Support\SheetOptions::remember($operator,'air',$loadOptions) !== [5]) {
+    throw new RuntimeException('Order sheet branch isolation failed');
+}
+echo "CPLE sheet options and template checks passed\n";

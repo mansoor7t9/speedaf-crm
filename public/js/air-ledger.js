@@ -201,13 +201,43 @@
     const visible=()=>!document.hidden && (!window.frameElement || window.frameElement.getClientRects().length>0) && root()?.getClientRects().length && location.pathname===path;
     let current=location.href, request;
     window.cpSheetUrl=()=>current;
-    window.cpLoadSheet=function(url){
+    let timer;
+    function cancelSearch(){
+        clearTimeout(timer);
+        if(request?.instant || request?.silent){
+            request.abort();
+            request=null;
+            root()?.removeAttribute('aria-busy');
+            root()?.querySelector('.cp-wait')?.remove();
+        }
+    }
+    document.addEventListener('input',event=>{
+        const field=event.target, form=field.closest('#ordersFilterForm');
+        if(!form || !root()?.contains(form))return;
+        cancelSearch();
+        if(field.name!=='search' || event.isComposing)return;
+        const term=field.value.trim();
+        // Keep batch entry explicit so a partial list is never searched.
+        if((term.length>0 && term.length<3) || /[\r\n]/.test(field.value))return;
+        timer=setTimeout(()=>{
+            if(!form.isConnected || !form.checkValidity() || !visible() ||
+                document.querySelector('.modal.show, .order-check:checked') ||
+                (document.activeElement!==field && document.activeElement!==document.body))return;
+            const url=new URL(form.action,current);
+            url.search=new URLSearchParams(new FormData(form));
+            if(url.href!==current)window.cpLoadSheet(url.href,{instant:true});
+        },400);
+    });
+    window.cpLoadSheet=function(url,{instant=false,silent=false}={}){
+        clearTimeout(timer);
         if(!root())return;
         const target=new URL(url,current);
         if(target.origin!==location.origin || target.pathname!==path)return;
         if(request?.url===target.href)return;
         request?.abort();
         const owner=new AbortController();
+        owner.instant=instant;
+        owner.silent=silent;
         owner.url=target.href;
         request=owner;
         const results=root();
@@ -217,7 +247,12 @@
         overlay.innerHTML='<div class="cp-ring"></div><span>Loading…</span>';
         results.querySelector('.cp-wait')?.remove();
         results.setAttribute('aria-busy','true');
-        results.append(overlay);
+        if(!silent){
+            overlay.classList.add('sheet-pending');
+            const grid=results.querySelector('.sheet-wrap');
+            if(grid)overlay.style.top=(grid.getBoundingClientRect().top-results.getBoundingClientRect().top)+'px';
+            results.append(overlay);
+        }
         const timeout=setTimeout(()=>owner.abort(),45000);
         fetch(target.href,{signal:owner.signal,headers:{'X-Requested-With':'XMLHttpRequest','Accept':'text/html'}})
         .then(async response=>{
@@ -231,13 +266,26 @@
             if(request!==owner || root()!==results)return;
             const fresh=temp.querySelector('#'+rootId);
             if(!fresh)throw Error('Missing sheet');
+            const active=document.activeElement;
+            if(silent && (results.contains(active) || results.querySelector('.order-check:checked, [data-dirty]') || document.querySelector('.modal.show')))return;
+            const cursor=instant && active===results.querySelector('[name=search]') ?
+                [active.selectionStart,active.selectionEnd] : null;
+            if(instant && !cursor && results.contains(active))return;
             results.replaceWith(fresh);
             current=target.href;
             if(window!==window.top || !window.cpPaneChanged)history.replaceState(null,'',current);
             window.top.cpPaneChanged?.(window,current);
             document.dispatchEvent(new Event('air:updated'));
+            if(cursor){
+                const input=fresh.querySelector('[name=search]');
+                input.focus({preventScroll:true});
+                input.setSelectionRange(...cursor);
+            }
         }).catch(()=>{
             if(request!==owner)return;
+            if(silent)return;
+            overlay.classList.remove('sheet-pending');
+            overlay.style.removeProperty('top');
             overlay.replaceChildren();
             overlay.textContent='Could not load orders. ';
             for(const [label,action] of [['Retry',()=>window.cpLoadSheet(target.href)],['Dismiss',()=>overlay.remove()]]){
@@ -260,7 +308,7 @@
             const response=await fetch('/orders/refresh-courier',{method:'POST',headers:{
                 'Accept':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content
             }});
-            if(response.ok && (await response.json()).updated>0 && clean())window.cpLoadSheet(current);
+            if(response.ok && (await response.json()).updated>0 && clean())window.cpLoadSheet(current,{silent:true});
         }catch{/* Optional status refresh never blocks order entry. */}
         finally{refreshing=false}
     }

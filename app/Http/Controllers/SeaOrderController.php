@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Support\SeaBilling;
 use App\Models\Order;
+use App\Support\SheetOptions;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -138,7 +139,9 @@ class SeaOrderController extends Controller
         $khiDates = [];
         try {
             $rows = \App\Models\OrderHistory::whereIn('order_id', $orders->pluck('id'))
-                ->whereIn('new_status', $arrivedStatuses)->orderBy('created_at')->get(['order_id', 'new_status', 'created_at']);
+                ->whereIn('new_status', $arrivedStatuses)->select('order_id','new_status')
+                ->selectRaw('MIN(created_at) as created_at')
+                ->groupBy('order_id','new_status')->orderBy('created_at')->get();
             foreach ($rows as $r) {
                 $isKhi = $r->new_status === 'khi_warehouse';
                 if (!isset($khiDates[$r->order_id]) || ($isKhi && empty($khiDates[$r->order_id]['khi']))) {
@@ -162,26 +165,28 @@ class SeaOrderController extends Controller
             $totals['amount'] += $quote['total_amount'] ?? (float) $row->total_amount;
         }
 
-        // Distinct container numbers
-        $containerNumbers = Order::where('shipment_type','sea')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id',$user->branch_id))
-            ->whereNotNull('container_number')
-            ->where('container_number','!=','')
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
-            )
-            ->orderBy('container_number')->distinct()->pluck('container_number');
+        [$containerNumbers, $vesselNames] = SheetOptions::remember($user, 'sea', function () use ($user) {
+            // Distinct container numbers
+            $containerNumbers = Order::where('shipment_type','sea')
+                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id',$user->branch_id))
+                ->whereNotNull('container_number')
+                ->where('container_number','!=','')
+                ->when($user->isSales(), fn($q) =>
+                    $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+                )
+                ->orderBy('container_number')->distinct()->pluck('container_number');
 
-        // Distinct vessel/shipping line names
-        $vesselNames = Order::where('shipment_type','sea')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id',$user->branch_id))
-            ->whereNotNull('vessel_name')
-            ->where('vessel_name','!=','')
-            ->when($user->isSales(), fn($q) =>
-                $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
-            )
-            ->orderBy('vessel_name')->distinct()->pluck('vessel_name');
-
+            // Distinct vessel/shipping line names
+            $vesselNames = Order::where('shipment_type','sea')
+                ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id',$user->branch_id))
+                ->whereNotNull('vessel_name')
+                ->where('vessel_name','!=','')
+                ->when($user->isSales(), fn($q) =>
+                    $q->where(fn($q2) => $q2->where('assigned_to',$user->id)->orWhere('created_by',$user->id))
+                )
+                ->orderBy('vessel_name')->distinct()->pluck('vessel_name');
+            return [$containerNumbers, $vesselNames];
+        });
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get(['id','name']);
         $customers  = $request->ajax() ? collect() : Customer::where('status','active')

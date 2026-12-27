@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Support\SheetOptions;
 use App\Support\AirSheet;
 use App\Support\AirRates;
 use Illuminate\Validation\ValidationException;
@@ -34,11 +35,14 @@ class OrderController extends Controller
         \App\Models\Order::ensureIndexes();
         $user  = auth()->user();
         $query = AirSheet::filtered($request)->with(['customer','items','assignedTo','branch','invoice']);
-        $options = AirSheet::options();
-        $staffOptions = $user->canViewAllData() ? User::where('status','active')
-            ->where('role','!=','super_admin')
-            ->when(!$user->seesAllBranches(),fn($q)=>$q->where('branch_id',$user->branch_id))
-            ->orderBy('name')->get(['id','name']) : collect();
+        [$options, $staffOptions] = SheetOptions::remember($user, 'air', function () use ($user) {
+            $options = AirSheet::options();
+            $staffOptions = $user->canViewAllData() ? User::where('status','active')
+                ->where('role','!=','super_admin')
+                ->when(!$user->seesAllBranches(),fn($q)=>$q->where('branch_id',$user->branch_id))
+                ->orderBy('name')->get(['id','name']) : collect();
+            return [$options, $staffOptions];
+        });
         // Each stage shares the same search, date, staff and visibility filters.
         $groups = (clone $query)->toBase()->select('status')->selectRaw(
             'COUNT(*) AS stage_count, SUM('.AirSheet::WEIGHT.') AS weight, SUM('.AirSheet::BILL.') AS amount,
@@ -78,9 +82,13 @@ class OrderController extends Controller
         }
         // Orders shipped as several cartons: how many cartons sit at each step (for the PK Tracking cell)
         $cartonMix = [];
-        $multiCartons = \App\Models\OrderCarton::countsFor($orders->pluck('id'));
-        if ($multiCartons) {
-            foreach (\App\Models\OrderCarton::whereIn('order_id', array_keys($multiCartons))->get(['order_id','speedaf_tracking_number','status'])->groupBy('order_id') as $oid => $rows) {
+        if ($orders->isNotEmpty()) {
+            \App\Models\OrderCarton::ensureTable();
+            $cartons = !\App\Support\SchemaGuard::hasTable('order_cartons') ? collect()
+                : \App\Models\OrderCarton::whereIn('order_id', $orders->pluck('id'))
+                ->get(['order_id','speedaf_tracking_number','status'])->groupBy('order_id');
+            foreach ($cartons as $oid => $rows) {
+                if ($rows->count() < 2) continue;
                 $cartonMix[$oid] = ['nums' => $rows->pluck('speedaf_tracking_number')->all(), 'total' => $rows->count(), 'mix' => $rows->groupBy(fn ($c) => $c->status ?: 'none')->map->count()->all()];
             }
         }

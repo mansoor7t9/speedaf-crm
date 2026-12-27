@@ -67,10 +67,11 @@ class SpeedafTrackingService
         $out = array_fill_keys($mailNos, null);
 
         try {
-            $response = Http::timeout($this->timeout)
+            $response = \App\Support\CourierCircuit::request('speedaf', fn()=>Http::connectTimeout(min(4, max(1,$this->timeout)))->timeout($this->timeout)
                 ->when($this->retries > 0, fn ($h) => $h->retry($this->retries, 500))
                 ->acceptJson()
-                ->post($this->endpoint, ['mailNoList' => $mailNos]);
+                ->post($this->endpoint, ['mailNoList' => $mailNos]));
+            if ($response === null) return $out;
 
             if (!$response->successful()) {
                 Log::warning('Speedaf tracking API returned a non-2xx response', [

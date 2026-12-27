@@ -10,6 +10,11 @@ final class SystemHealthController extends Controller
     public function __invoke(Request $request)
     {
         abort_unless($request->user()?->isSuperAdmin(),403);
+        $paused=\App\Support\CourierCircuit::paused();
+        if ($request->boolean('pulse')) {
+            return response()->json(['errorSeconds'=>CrmMonitor::alertSeconds(),'paused'=>$paused])
+                ->header('Cache-Control','private, no-store');
+        }
         $hours = (int)$request->query('hours')===1 ? 1 : 24;
         $checks = [
             'Application'=>fn()=>true,
@@ -28,7 +33,8 @@ final class SystemHealthController extends Controller
             $health[$name]=['ok'=>$ok,'ms'=>round((hrtime(true)-$start)/1000000,1)];
         }
         $report=CrmMonitor::report(time(),$hours);
-        return response()->view('system-health',compact('report','health','hours'))
+        $view = $request->boolean('fragment') ? 'health-report' : 'system-health';
+        return response()->view($view,compact('report','health','hours','paused'))
             ->header('Cache-Control','private, no-store');
     }
 }

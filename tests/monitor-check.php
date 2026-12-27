@@ -1,5 +1,6 @@
 <?php
 use App\Support\CrmMonitor;
+use App\Support\CourierCircuit;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Middleware\MeasureCrm;
 use Illuminate\Http\Request;
@@ -46,6 +47,39 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
         $compiler=new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem(),sys_get_temp_dir());
         token_get_all($compiler->compileString(file_get_contents(resource_path('views/system-health.blade.php'))),TOKEN_PARSE);
         if (!app('router')->getRoutes()->getByName('system.health')) throw new RuntimeException('Monitor route missing');
+        foreach (['Speedaf','Tcs'] as $service) {
+            token_get_all(file_get_contents(app_path("Services/{$service}TrackingService.php")),TOKEN_PARSE);
+        }
+        $bad=fn()=>new Illuminate\Http\Client\Response(new GuzzleHttp\Psr7\Response(503));
+        $good=fn()=>new Illuminate\Http\Client\Response(new GuzzleHttp\Psr7\Response(200,[], '{"responseData":null,"data":[]}'));
+        $blocked=fn()=>throw new RuntimeException('Circuit allowed a blocked call');
+        for ($i=0;$i<3;$i++) CourierCircuit::request('tcs',$bad);
+        if (!isset(CourierCircuit::paused()['TCS']) || CourierCircuit::request('tcs',$blocked)!==null)
+            throw new RuntimeException('Circuit did not pause');
+        if (!CourierCircuit::request('speedaf',$good)?->ok()) throw new RuntimeException('Carrier isolation failed');
+        $pulse=Request::create('/system-health?pulse=1');
+        $pulse->setUserResolver(fn()=>(new \App\Models\User)->forceFill(['role'=>'super_admin']));
+        $result=(new SystemHealthController())($pulse)->getData(true);
+        if (!isset($result['paused']['TCS']) || !$result['errorSeconds']) throw new RuntimeException('Alert pulse failed');
+        $path=CrmMonitor::directory().'/tcs.json';
+        $state=json_decode(file_get_contents($path),true);
+        $state['until']=time()-1;
+        file_put_contents($path,json_encode($state));
+        CourierCircuit::request('tcs',function () use ($good,$blocked) {
+            CourierCircuit::request('tcs',$blocked);
+            return $good();
+        });
+        if (CourierCircuit::paused()) throw new RuntimeException('Recovery probe failed');
+        $health=['Application'=>['ok'=>true,'ms'=>0]];
+        $report=$r;
+        $paused=['TCS'=>30];
+        $html=view('health-report',compact('health','report','paused'))->render();
+        foreach (['TCS tracking paused','orders.index','healthReport'] as $needle) {
+            if (!str_contains($html,$needle)) throw new RuntimeException('Incomplete monitoring fragment');
+        }
+        if (app('router')->getRoutes()->match(Request::create('/up'))->uri()!=='up')
+            throw new RuntimeException('Deployment health route missing');
+        echo "CPLE circuit, recovery, alert and readiness checks passed\n";
         echo "CPLE monitoring checks passed\n";
     } finally {
         $app->useStoragePath($original);

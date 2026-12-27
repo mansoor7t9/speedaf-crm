@@ -74,7 +74,7 @@ class TcsTrackingService
         if ($cn === '') return null;
 
         try {
-            $res = Http::timeout($this->timeout)->retry($this->retries, 500, throw: false)
+            $res = \App\Support\CourierCircuit::request('tcs', fn()=>Http::connectTimeout(min(4, max(1,$this->timeout)))->timeout($this->timeout)->retry($this->retries, 500, throw: false)
                 ->withHeaders([
                     'Origin'     => 'https://www.tcsexpress.com',
                     'Referer'    => 'https://www.tcsexpress.com/track',
@@ -84,8 +84,8 @@ class TcsTrackingService
                 ->post(self::ENDPOINT, ['body' => [
                     'url' => 'trackapinew', 'type' => 'GET', 'headers' => new \stdClass(), 'payload' => new \stdClass(),
                     'param' => 'consignee=' . $cn,
-                ]]);
-            if (!$res->ok()) return null;
+                ]]));
+            if (!$res || !$res->ok()) return null;
             $json = $res->json();
         } catch (\Throwable $e) {
             Log::warning('TCS tracking request failed', ['cn' => $cn, 'error' => $e->getMessage()]);

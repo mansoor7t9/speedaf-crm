@@ -700,28 +700,8 @@ body {
         <button class="cp-icon" id="cpLang" type="button" title="Navigation language" aria-label="Navigation language">中</button>
         <button class="cp-icon" id="cpTheme" type="button" aria-label="Dark mode" title="Dark mode"><i class="bi bi-moon-stars"></i></button>
         @if($u->isSuperAdmin())
-            <a class="cp-icon text-danger" id="crmErrorAlert" style="display:none" href="{{ route('system.health') }}" title="Server error in the last 15 minutes" aria-label="Recent server error"><i class="bi bi-exclamation-triangle-fill"></i></a>
-            <script>
-            (() => {
-                const remaining = {{ \App\Support\CrmMonitor::alertSeconds() }};
-                if (window.self !== window.top) {
-                    window.top.postMessage({type:'cple-health',remaining},location.origin);
-                    return;
-                }
-                const icon = document.getElementById('crmErrorAlert');
-                let timer;
-                function update(seconds) {
-                    clearTimeout(timer);
-                    icon.style.display = seconds > 0 ? '' : 'none';
-                    if (seconds > 0) timer = setTimeout(()=>update(0),seconds*1000);
-                }
-                update(remaining);
-                window.addEventListener('message', e=>{
-                    if (e.origin===location.origin && e.data?.type==='cple-health' && Number.isInteger(e.data.remaining))
-                        update(e.data.remaining);
-                });
-            })();
-            </script>
+            <a class="cp-icon text-danger" id="crmErrorAlert" style="display:{{ \App\Support\CrmMonitor::alertSeconds() ? 'inline-flex' : 'none' }}" href="{{ route('system.health') }}" title="Server error in the last 15 minutes" aria-label="Recent server error"><i class="bi bi-exclamation-triangle-fill"></i></a>
+            <script defer src="{{ asset('js/crm-health.js') }}?v=1"></script>
         @endif
         <a class="cp-icon" href="{{ route('notifications.index') }}" aria-label="Notifications" title="Notifications"><i class="bi bi-bell"></i></a>
         {{-- Profile Dropdown --}}

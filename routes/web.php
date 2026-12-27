@@ -366,6 +366,7 @@ Route::middleware(['auth', 'auth.session', 'active.user'])->group(function () {
         Route::post('/settings/branding', [SettingsController::class, 'updateBranding'])->name('settings.branding');
         Route::post('/settings/backup', [SettingsController::class, 'backup'])->name('settings.backup');
 
+        Route::get('/system-health', \App\Http\Controllers\SystemHealthController::class)->name('system.health');
         // Audit Logs
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });

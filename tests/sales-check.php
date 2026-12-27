@@ -98,3 +98,5 @@ if (\App\Support\SheetOptions::remember($operator,'air',$loadOptions) !== [5]) {
     throw new RuntimeException('Order sheet branch isolation failed');
 }
 echo "CPLE sheet options and template checks passed\n";
+
+require __DIR__.'/monitor-check.php';

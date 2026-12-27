@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Support\SubmissionGuard;
+use Illuminate\Validation\ValidationException;
 use App\Models\InvoiceItem;
 use App\Models\InvoicePayment;
 use App\Models\InvoiceSetting;
@@ -480,32 +482,48 @@ class InvoiceController extends Controller
     public function addPayment(Request $request, Invoice $invoice)
     {
         $this->authorizeRecord($invoice);
-        $request->validate([
-            'amount'         => 'required|numeric|min:0.01',
-            'payment_method' => 'required|in:cash,bank_transfer,jazzcash,easypaisa,cheque,other',
-            'payment_date'   => 'required|date',
-            'reference_number' => 'nullable|string|max:100',
-            'notes'          => 'nullable|string',
+        $data = $request->validate([
+            'amount'=>'required|numeric|decimal:0,2|min:0.01',
+            'payment_method'=>'required|in:cash,bank_transfer,jazzcash,easypaisa,cheque,other',
+            'payment_date'=>'required|date',
+            'reference_number'=>'nullable|string|max:100',
+            'notes'=>'nullable|string',
+            'payment_token'=>'nullable|uuid',
         ]);
-
-        InvoicePayment::create([
-            'invoice_id'       => $invoice->id,
-            'amount'           => $request->amount,
-            'payment_method'   => $request->payment_method,
-            'payment_date'     => $request->payment_date,
-            'reference_number' => $request->reference_number,
-            'notes'            => $request->notes,
-            'created_by'       => auth()->id(),
-        ]);
-
-        // Update paid amount
-        $invoice->update([
-            'paid_amount' => $invoice->payments()->sum('amount'),
-        ]);
-        $invoice->load('items');
-        $invoice->recalculate();
-
-        AuditLog::log('invoice_payment_added', $invoice);
+        $token = $data['payment_token'] ?? null;
+        unset($data['payment_token']);
+        $scope = 'invoice:'.$invoice->id;
+        $save = function () use ($invoice, $data) {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($invoice, $data) {
+                $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+                $this->authorizeRecord($locked);
+                $ref = trim((string)($data['reference_number'] ?? ''));
+                if ($ref !== '' && $locked->payments()->where('reference_number',$ref)->exists()) {
+                    throw ValidationException::withMessages(['reference_number'=>'This reference has already been recorded for this invoice.']);
+                }
+                $recorded = (float)$locked->payments()->sum('amount');
+                $paid = max($recorded,(float)$locked->paid_amount);
+                if (!SubmissionGuard::paymentAllowed((string)$locked->status,(float)$locked->total_amount,$paid,(float)$data['amount'])) {
+                    throw ValidationException::withMessages(['amount'=>'This invoice is closed or the payment exceeds its remaining balance. Refresh the invoice.']);
+                }
+                if (round($paid-$recorded,2)>0) {
+                    throw ValidationException::withMessages(['amount'=>'The invoice and payment records differ. Reconcile them before adding a payment.']);
+                }
+                InvoicePayment::create($data + ['invoice_id'=>$locked->id,'created_by'=>auth()->id()]);
+                $locked->update(['paid_amount'=>$locked->payments()->sum('amount')]);
+                $locked->load('items');
+                $locked->recalculate();
+                AuditLog::log('invoice_payment_added',$locked);
+            });
+        };
+        $fingerprint = [number_format((float)$data['amount'],2,'.',''),$data['payment_method'],
+            $data['payment_date'],$data['reference_number'] ?? ''];
+        $submit = fn()=> SubmissionGuard::run($scope,$fingerprint,60,$save);
+        if ($token) {
+            SubmissionGuard::run($scope.':token',[$token],86400,$submit);
+        } else {
+            $submit();
+        }
         return back()->with('success', 'Payment of ' . number_format($request->amount) . ' ' . $invoice->currency . ' recorded!');
     }
 

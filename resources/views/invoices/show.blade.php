@@ -1,6 +1,9 @@
 @extends('layouts.app')
 @section('title', $invoice->invoice_number)
 @section('content')
+@if($errors->any())
+<div role="alert" class="alert alert-warning">{{ $errors->first() }}</div>
+@endif
 
 <div class="page-header">
     <div>
@@ -282,6 +285,7 @@
             </div>
             <form action="{{ route('invoices.payment', $invoice) }}" method="POST">
             @csrf
+            <input type="hidden" name="payment_token" value="{{ \Illuminate\Support\Str::uuid() }}">
             <div class="modal-body px-4 py-3">
                 <div class="mb-3">
                     <label class="form-label fw-600">Amount ({{ $invoice->currency }})</label>

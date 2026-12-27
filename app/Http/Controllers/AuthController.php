@@ -35,7 +35,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'email'    => 'required|email',
-            'password' => 'required|min:6',
+            'password' => 'required|string|min:6|max:1024',
         ]);
 
         // Brute-force protection: max 5 failed attempts per email+IP per minute.
@@ -46,10 +46,15 @@ class AuthController extends Controller
             return back()->withErrors(['email' => "Too many login attempts. Please try again in {$seconds} seconds."])->withInput($request->only('email'));
         }
 
+        $accountKey = 'login-account:'.hash('sha256', strtolower(trim($request->email)));
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($accountKey, 20)) {
+            return back()->withErrors(['email'=>'Too many attempts. Try again in a few minutes.'])->withInput($request->only('email'));
+        }
         $user = User::where('email', $request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
+            \Illuminate\Support\Facades\RateLimiter::hit($accountKey, 300);
             return back()->withErrors(['email' => 'Invalid credentials.'])->withInput($request->only('email'));
         }
 
@@ -58,6 +63,7 @@ class AuthController extends Controller
         }
 
         \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+        \Illuminate\Support\Facades\RateLimiter::clear($accountKey);
         Auth::login($user, $request->boolean('remember'));
         // New session id on login — prevents session fixation.
         $request->session()->regenerate();
@@ -120,7 +126,12 @@ class AuthController extends Controller
             return back()->withErrors(['current_password' => 'Current password is incorrect.']);
         }
 
-        auth()->user()->update(['password' => Hash::make($request->password)]);
+        auth()->user()->forceFill([
+            'password' => Hash::make($request->password),
+            'remember_token' => \Illuminate\Support\Str::random(60),
+            'force_password_change' => false,
+        ])->save();
+        $request->session()->regenerate();
         AuditLog::log('password_changed', auth()->user());
         return back()->with('success', 'Password changed successfully.');
     }

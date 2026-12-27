@@ -75,3 +75,5 @@ echo "CPLE role schema tests passed\n";
 require __DIR__.'/freight-invoice-check.php';
 
 require __DIR__.'/leaderboard-check.php';
+
+require __DIR__.'/submission-check.php';

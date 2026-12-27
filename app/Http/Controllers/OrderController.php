@@ -889,7 +889,9 @@ public function show(Order $order)
     public function recordPayment(Request $request, Order $order)
     {
         $this->authorizeRecord($order);
-        $order->update(['payment_received' => true, 'payment_received_at' => now()]);
+        Order::whereKey($order->id)
+            ->where(fn($q) => $q->whereNull('payment_received')->orWhere('payment_received', false))
+            ->update(['payment_received' => true, 'payment_received_at' => now()]);
         return response()->json(['success' => true, 'message' => 'Payment recorded!']);
     }
 

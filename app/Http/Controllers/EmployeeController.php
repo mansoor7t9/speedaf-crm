@@ -254,10 +254,11 @@ class EmployeeController extends Controller
     {
         $this->authorizeEmployee($employee);
         $request->validate(['password' => 'required|min:8|confirmed']);
-        $employee->update([
+        $employee->forceFill([
             'password' => Hash::make($request->password),
+            'remember_token' => \Illuminate\Support\Str::random(60),
             'force_password_change' => true,
-        ]);
+        ])->save();
         AuditLog::log('employee_password_reset', $employee);
         return back()->with('success', 'Password reset successfully.');
     }

@@ -39,6 +39,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
                 if ($e->getStatusCode()!==403) throw $e;
             }
         }
+        $layout=file_get_contents(resource_path('views/layouts/app.blade.php'));
+        foreach (['id="topNav"', "@yield('content')", "route('system.health')"] as $required) {
+            if (!str_contains($layout,$required)) throw new RuntimeException('Incomplete CRM layout');
+        }
         $compiler=new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem(),sys_get_temp_dir());
         token_get_all($compiler->compileString(file_get_contents(resource_path('views/system-health.blade.php'))),TOKEN_PARSE);
         if (!app('router')->getRoutes()->getByName('system.health')) throw new RuntimeException('Monitor route missing');

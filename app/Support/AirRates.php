@@ -19,13 +19,38 @@ final class AirRates
             if ($g < 1 || $w < 1 || min($s,$c) < 0) {
                 throw new \DomainException('Check shipment weights and rates.');
             }
-            $bill = intdiv($w * $s + 50,100);
+            $mode = $row['mode'] ?? 'kg';
+            $cartons = (int) ($row['cartons'] ?? 1);
+            $size = trim($row['size'] ?? '');
+            $volume = null;
+            if ($size !== '') {
+                $dims = preg_split('/\s*[xX×*,]\s*|\s+/u', $size);
+                if (count($dims) !== 3 || array_filter($dims, fn($n) =>
+                    !preg_match('/^\d{1,4}(?:\.\d{1,2})?$/D', $n) || (float)$n <= 0 || (float)$n > 9999)) {
+                    throw ValidationException::withMessages(["lines.$i.size" => 'Check carton dimensions in cm.']);
+                }
+                $volume = round(array_product($dims) * $cartons / 6000, 2);
+                if ($volume > 999999.99) {
+                    throw ValidationException::withMessages(["lines.$i.size" => 'Volume weight is too large.']);
+                }
+                $w = max($g, (int) round($volume * 100));
+            }
+            $pieces = (int) ($row['pieces'] ?? 0);
+            $units = match ($mode) {
+                'piece' => $pieces * 100,
+                'all_in' => 100,
+                default => $w,
+            };
+            $bill = intdiv($units * $s + 50,100);
             $expense = intdiv($w * $c + 50,100);
             $gross += $g;
             $weight += $w;
             $sale += $bill;
             $cost += $expense;
             $lines[] = [
+                'mode'=>$mode, 'pieces'=>$mode==='piece' ? $pieces : null,
+                'size'=>$size, 'cartons'=>$cartons, 'volume'=>$volume,
+                'cn'=>$row['cn'] ?? '', 'carrier'=>$row['carrier'] ?? '',
                 'name'=>trim($row['name'] ?? '') ?: 'Shipment '.($i+1),
                 'gross'=>$g/100, 'kg'=>$w/100, 'sell'=>$s/100, 'cost'=>$c/100,
                 'bill'=>$bill/100, 'expense'=>$expense/100, 'profit'=>($bill-$expense)/100,
@@ -57,6 +82,14 @@ final class AirRates
             $rules['lines.*.'.$key]=['required','numeric','decimal:0,2',
                 in_array($key,['gross','kg']) ? 'min:0.01' : 'min:0','max:999999.99'];
         }
+        $rules += [
+            'lines.*.mode'=>'nullable|in:kg,all_in,piece',
+            'lines.*.pieces'=>'required_if:lines.*.mode,piece|nullable|integer|min:1|max:999999',
+            'lines.*.cartons'=>'nullable|integer|min:1|max:9999',
+            'lines.*.size'=>'nullable|string|max:40',
+            'lines.*.cn'=>'nullable|string|max:200',
+            'lines.*.carrier'=>'nullable|string|max:5000',
+        ];
         $validated=validator($data,$rules)->validate();
         $result=self::calculate($validated['lines']);
         if (max($result['bill'],$result['expense'])>999999999.99 || max($result['gross'],$result['kg'])>999999.99) {

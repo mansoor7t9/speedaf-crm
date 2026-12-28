@@ -160,6 +160,12 @@ if (!$L) { $fi = $items->first(); $L = $fi?->length_cm; $W = $fi?->width_cm; $H 
 $sizeTxt    = ($L && $W && $H) ? rtrim(rtrim(number_format($L,1),'0'),'.').'×'.rtrim(rtrim(number_format($W,1),'0'),'.').'×'.rtrim(rtrim(number_format($H,1),'0'),'.') : '';
 $vw         = ($L && $W && $H) ? round($L * $W * $H / 6000 * max($ctns, 1), 2) : null;
 $rate       = (float) $order->rate_per_kg ?: (float) $order->selling_price_per_kg;
+$unit = $order->charge_unit ?? 'kg';
+if ($order->air_pricing) {
+    $rows = collect($order->air_pricing['lines']);
+    $unit = $rows->count() === 1 ? ($rows->first()['mode'] ?? 'kg') : 'kg';
+    if ($unit !== 'kg') $rate = (float) $rows->first()['sell'];
+}
 $bill       = (float) $order->total_amount ?: round($cw * $rate, 2);
 $costRate   = (float) $order->cost_price_per_kg;
 $totalCost  = $costRate > 0 ? round($cw * $costRate, 2) : null;
@@ -211,7 +217,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             </td>
             <td data-col="gross" class="r">{{ $fmt($gw, 2) }}</td>
             <td data-col="weight"><b>{{ number_format($cw,2) }}</b><small>{{ $ctns }} {{ $ctns===1?'carton':'cartons' }}</small></td>
-            <td data-col="unit">{{ ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'][$order->air_pricing ? 'kg' : ($order->charge_unit ?? 'kg')] ?? '—' }}</td>
+            <td data-col="unit">{{ ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'][$unit] ?? '—' }}</td>
             <td data-col="rate">{{ $fmt($rate, floor($rate)==$rate?0:2) }}
                 @if(count($order->air_pricing['lines'] ?? [])>1)<small>Avg · {{ count($order->air_pricing['lines']) }} shipments</small>@endif
             </td>

@@ -244,7 +244,19 @@ class OrderController extends Controller
             $grossWeight=$rates['gross'];
         }
         $order->save();
-        $items = $request->items ?: [[
+        $items = $request->items;
+        if ($rates && $request->has('lines.0.mode')) {
+            $items = array_map(static function ($line) {
+                $cn = preg_split('/[\s,;|]+/', $line['cn'], -1, PREG_SPLIT_NO_EMPTY);
+                return [
+                    'product_name' => $line['name'],
+                    'china_tracking_number' => $cn ? implode(',', array_unique($cn)) : null,
+                    'quantity' => $line['cartons'],
+                    'weight_kg' => $line['gross'],
+                ];
+            }, $rates['lines']);
+        }
+        $items = $items ?: [[
             'product_name' => 'Shipment',
             'quantity'     => $numCartons ?: 1,
             'weight_kg'    => $grossWeight,
@@ -1077,10 +1089,16 @@ public function show(Order $order)
         $s = 0;
         if ($order->air_pricing) {
             foreach ($order->air_pricing['lines'] as $line) {
+                $mode = $line['mode'] ?? 'kg';
+                $quantity = match ($mode) {
+                    'piece' => $line['pieces'],
+                    'all_in' => 1,
+                    default => $line['kg'],
+                };
                 InvoiceItem::create([
-                    'invoice_id'=>$invoice->id, 'description'=>$line['name'], 'quantity'=>$line['kg'],
-                    'unit'=>'kg', 'unit_price'=>$line['sell'], 'total'=>$line['bill'],
-                    'pricing_basis'=>'kg', 'sort_order'=>$s++,
+                    'invoice_id'=>$invoice->id, 'description'=>$line['name'], 'quantity'=>$quantity,
+                    'unit'=>$mode === 'kg' ? 'kg' : 'pcs', 'unit_price'=>$line['sell'], 'total'=>$line['bill'],
+                    'pricing_basis'=>$mode === 'kg' ? 'kg' : 'piece', 'sort_order'=>$s++,
                 ]);
             }
             if ($order->additional_charges>0) {

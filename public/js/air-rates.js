@@ -8,23 +8,54 @@
             const w=cents(row.kg);
             kg+=w;
             gross+=cents(row.gross||row.kg);
-            sale+=Math.floor((w*cents(row.sell)+50)/100);
+            const units=row.mode==='all_in'?100:row.mode==='piece'?100*Number(row.pieces):w;
+            sale+=Math.floor((units*cents(row.sell)+50)/100);
             cost+=Math.floor((w*cents(row.cost)+50)/100);
         }
         return {kg:kg/100,gross:gross/100,bill:(sale+cents(extra))/100,cost:cost/100,profit:(sale-cost)/100};
     }
     function editor(container,refresh){
+        const creating=container.id==='newRates';
+        const field=(row,key)=>row.querySelector('[data-rate="'+key+'"]');
         const data=row=>{
-            const line={};
-            for(const field of row.querySelectorAll('[data-rate]'))line[field.dataset.rate]=field.value.trim();
+            const line={mode:row.dataset.mode};
+            for(const input of row.querySelectorAll('[data-rate]')){
+                line[input.dataset.rate]=input.disabled?'':input.value.trim();
+            }
             line.gross=line.gross||line.kg;
             return line;
         };
+        function compute(row){
+            const mode=row.dataset.mode;
+            const pieces=field(row,'pieces'),size=field(row,'size'),kg=field(row,'kg'),gross=field(row,'gross');
+            for(const button of row.querySelectorAll('[data-mode]')){
+                button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+            }
+            pieces.parentElement.hidden=pieces.disabled=mode!=='piece';
+            pieces.required=!pieces.disabled;
+            row.querySelector('.sell-label').textContent={kg:'Sell / kg (Rs)',piece:'Sell / piece (Rs)',all_in:'All in amount (Rs)'}[mode];
+            const dims=size.value.trim().split(/\s*[xX×*,]\s*|\s+/);
+            const valid=dims.length===3&&dims.every(n=>/^\d+(\.\d{1,2})?$/.test(n)&&+n>0&&+n<=9999);
+            size.setCustomValidity(size.value.trim()&&!valid?'Enter three positive dimensions, e.g. 50 × 40 × 35.':'');
+            const volume=valid?dims.reduce((a,n)=>a*Number(n),Number(field(row,'cartons').value||1))/6000:0;
+            const rounded=Math.round(volume*100+1e-8)/100;
+            row.querySelector('.volume').value=valid?rounded.toFixed(2):'';
+            if(creating||size.value.trim()||row.dataset.autoWeight){
+                kg.readOnly=true;
+                gross.required=true;
+                kg.value=gross.value||rounded?Math.max(Number(gross.value),rounded).toFixed(2):'';
+                row.dataset.autoWeight='1';
+            }
+            gross.setCustomValidity(rounded>999999.99?'Check carton size and quantity.':'');
+            const count=field(row,'cn').value.split(/[\s,;|]+/).filter(Boolean).length;
+            row.querySelector('.cn-field small').textContent=count?count+' number'+(count===1?'':'s'):'';
+        }
         function update(){
             [...container.children].forEach((row,i)=>{
+                compute(row);
                 const sums=summary([data(row)],0);
                 row.querySelector('strong').textContent='Shipment '+(i+1);
-                row.querySelector('button').hidden=container.childElementCount===1||row.dataset.locked==='1';
+                row.querySelector('.freight-remove').hidden=container.childElementCount===1||row.dataset.locked==='1';
                 row.querySelector('.freight-sub').textContent='Bill '+money(sums.bill)+'  ·  Cost '+money(sums.cost)+'  ·  Profit '+money(sums.profit);
             });
             refresh();
@@ -37,7 +68,19 @@
                 input.value=values[input.dataset.rate]??'';
                 input.readOnly=locked;
             }
-            row.querySelector('button').onclick=()=>{row.remove();update()};
+            row.querySelector('.freight-remove').onclick=()=>{row.remove();update()};
+            row.dataset.mode=values.mode||'kg';
+            for(const button of row.querySelectorAll('[data-mode]')){
+                button.disabled=locked;
+                button.onclick=()=>{row.dataset.mode=button.dataset.mode;update()};
+            }
+            const carrier=field(row,'carrier');
+            carrier.disabled=creating&&!id('no_markInbound').checked;
+            row.querySelector('.auto-code').onclick=()=>{
+                const code='SPD-AIR-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*9000)+1000);
+                carrier.value=[carrier.value.trim(),code].filter(Boolean).join(', ');
+                update();
+            };
             container.append(row);
             update();
             if(focus)row.querySelector('input').focus();

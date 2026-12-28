@@ -19,3 +19,46 @@
 .freight-card :is(td,th){padding:8px;text-align:right;border-bottom:1px solid var(--edge)}
 .freight-card :is(td,th):first-child{text-align:left}
 @media(max-width:650px){.freight-grid{grid-template-columns:1fr 1fr}}
+
+#newOrderModal .modal-dialog{max-width:min(96vw,1440px)}
+#newOrderModal .modal-header{background:var(--surface)!important}
+#newOrderModal .air-columns{grid-template-columns:minmax(285px,28%) minmax(0,1fr)}
+#newOrderModal .air-columns>div+div{background:var(--surface)}
+#newOrderModal .air-modes{display:flex;gap:16px;background:none;border:0;border-bottom:1px solid var(--edge);padding:0}
+#newOrderModal .air-modes button{padding:8px 0}
+#newOrderModal #no_selectedCard button,.auto-code{font-size:12px;color:var(--accent);font-weight:700}
+#newOrderModal #no_selectedCard{border:1px solid #219566;background:var(--surface);padding:12px}
+#no_existingSection:has(#no_selectedCard[style*="flex"]) > :is(label,input){display:none}
+#newOrderModal .freight-add,.auto-code{background:none;border:0;padding:0}
+#newOrderModal .freight-add{font-size:14px}
+.auto-code,.cn-field small{float:right}
+#newOrderModal .freight-list .freight-row{padding:15px;border-radius:14px;margin-bottom:14px}
+#newOrderModal .freight-remove{color:var(--dim)}
+.rate-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 10px;align-items:end}
+.rate-fields>*{grid-column:span 2;min-width:0}
+.rate-fields .short{grid-column:span 1}
+.rate-type{font-size:12px;font-weight:560;margin-top:11px}
+.rate-type>div{display:flex;padding:3px;border-radius:7px;margin-top:5px;background:var(--paper);border:1px solid var(--edge)}
+.rate-type button{flex:1;border:none;font:inherit;color:inherit;background:none;border-radius:5px;padding:6px 0}
+.rate-type button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px #0002;font-weight:700}
+.rate-fields:has([data-mode=piece][aria-pressed=true]) .rate-type{grid-column:1/-1}
+#newOrderModal :is(.form-control,.form-select){border:1px solid #dc5555!important;transition:border-color .12s}
+#newOrderModal :is(.form-control,.form-select).has-value{border-color:#219566!important}
+#newOrderModal :is(.form-control,.form-select):focus{outline:2px solid #f5893355;outline-offset:1px}
+#newOrderModal [data-rate=kg]{background:var(--tint);color:var(--accent);font-weight:700}
+#newOrderModal .freight-sub{border-top:1px solid var(--edge);padding-top:9px;text-align:right;font-size:13px}
+#newOrderModal.booking-only .carrier-field,#existingRates :is(.auto-code,.carrier-field,.cn-field){display:none}
+#newOrderModal.booking-only .cn-field{grid-column:span 4}
+#existingRates .rate-fields>label:first-child{grid-column:1/-1}
+@media(max-width:1050px){
+ #newOrderModal .air-columns{grid-template-columns:1fr}
+ #newOrderModal .air-columns>div+div{border-left:none;border-top:1px solid var(--edge)}
+}
+@media(max-width:760px){
+ .rate-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #newOrderModal.booking-only .cn-field{grid-column:span 2}
+ .rate-fields>label:nth-child(5){grid-row:4;grid-column:2;font-size:11px}
+ #newOrderModal.booking-only .rate-fields>label:nth-child(5){grid-row:3}
+ #existingRates .rate-fields>label:nth-child(5){grid-row:2}
+ #newOrderModal .air-columns>div{padding:12px}
+}

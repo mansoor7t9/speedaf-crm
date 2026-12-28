@@ -7,7 +7,7 @@
    <div class="modal-body">
     <div class="freight-list" id="existingRates"></div>
     <button class="freight-add" id="addExistingRate" type="button">+ Add shipment</button>
-    <div class="freight-sub mt-2">Rates are in PKR per chargeable kg. All shipments share this order’s waybill and tracking status.</div>
+    <div class="freight-sub mt-2">Costs are in PKR per chargeable kg. All shipments share this order’s waybill and tracking status.</div>
    </div>
    <div class="modal-footer">
     <div id="shipmentError" class="alert alert-danger w-100" role="alert" hidden></div>

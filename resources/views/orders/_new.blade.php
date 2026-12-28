@@ -4,11 +4,7 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
         <div class="modal-content">
             <div class="modal-header">
-                <i class="bi bi-airplane-fill" aria-hidden="true"></i>
-                <div>
-                    <h2 id="airCreateTitle">New Air Order</h2>
-                    <div class="air-hint">China to Pakistan · Waybill assigned on creation</div>
-                </div>
+                <h2 id="airCreateTitle">New air order</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="newOrderModalErrorsWrap">
@@ -17,7 +13,7 @@
                         <section>
                             <h3>Customer</h3>
                             <div class="air-modes">
-                                <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" aria-pressed="true">Existing customer</button>
+                                <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" aria-pressed="true">Existing</button>
                                 <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" aria-pressed="false">New customer</button>
                             </div>
                             <div id="no_existingSection">
@@ -27,7 +23,7 @@
                                 <div id="no_selectedCard" style="display:none">
                                     <span id="no_selAvatar"></span>
                                     <div><b id="no_selName"></b><div id="no_selInfo"></div></div>
-                                    <button type="button" aria-label="Clear customer" onclick="clearNewOrderCustomer()">&times;</button>
+                                    <button type="button" aria-label="Clear customer" onclick="clearNewOrderCustomer()">Change</button>
                                 </div>
                                 <label for="no_customerAccount">Account number</label>
                                 <input id="no_customerAccount" class="form-control" placeholder="Filled when you select a customer" readonly>
@@ -40,41 +36,31 @@
                                     <label>Company<input id="no_nc_company" class="form-control" placeholder="Optional"></label>
                                 </div>
                             </div>
-                            <label for="no_assignedTo">Assigned staff *</label>
+                            <label for="no_assignedTo">Sales person *</label>
                             <select id="no_assignedTo" class="form-select">
                                 @foreach($employees ?? [] as $emp)
                                     <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>{{ $emp->name }}{{ $emp->id === auth()->id() ? ' (Me)' : '' }}</option>
                                 @endforeach
                             </select>
+                            <label>Shipping mark<input id="no_customerReference" class="form-control" maxlength="100" placeholder="e.g. HT-MUL"></label>
                         </section>
                         <section>
-                            <h3>Warehouse receipt</h3>
-                            <label class="air-check"><input type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked> Mark as inbound now</label>
-                            <div id="no_inboundFields">
-                                <label for="no_inb_speedaf">Carrier tracking numbers *</label>
-                                <div class="air-track">
-                                    <textarea id="no_inb_speedaf" rows="2" class="form-control" placeholder="One tracking number per carton" oninput="updateAirCartons()"></textarea>
-                                    <button type="button" onclick="autoNewOrderSpd()" title="Generate a tracking number">Auto</button>
-                                </div>
-                                <div class="air-hint" id="airCartons" aria-live="polite"></div>
-                            </div>
+                            <h3>Receiving</h3>
+                            <label class="air-check"><input type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked> Goods already received</label>
                             <div id="airBooking" class="air-hint" hidden>Save as booked until the warehouse receives the goods.</div>
+                            <label><span id="airDateLabel">Inbound date *</span><input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}"></label>
+                        </section>
+                        <section>
+                            <h3>Extra charges</h3>
+                            <label>Amount (Rs)<input type="number" min="0" step="0.01" id="no_additionalCharges" class="form-control" placeholder="0" oninput="recalcNewOrderTotal()"></label>
+                            <label>Reason<input id="no_reason" class="form-control" maxlength="200" placeholder="e.g. packing, local delivery"></label>
                         </section>
                     </div>
                     <div>
                         <section>
-                            <h3>Shipment details</h3>
-                            <label>Goods<input id="no_goods" class="form-control" placeholder="e.g. LED lights" autocomplete="off"></label>
-                            <div class="air-pair">
-                                <label>Customer mark<input id="no_customerReference" class="form-control" placeholder="Mark or waybill no."></label>
-                                <label><span id="airDateLabel">Inbound date *</span><input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}"></label>
-                            </div>
-                        </section>
-                        <section>
-                            <h3>Shipments <small>PKR</small></h3>
+                            <h3>Shipments</h3>
                             <div id="newRates" class="freight-list"></div>
                             <button type="button" class="freight-add" id="addNewRate">+ Add shipment</button>
-                            <label>Additional charges<input type="number" min="0" step="0.01" id="no_additionalCharges" class="form-control" placeholder="0.00" oninput="recalcNewOrderTotal()"></label>
                             <div class="air-equation" id="airEquation"></div>
                         </section>
                     </div>
@@ -115,12 +101,12 @@ function resetNewOrderForm() {
     document.getElementById('no_nc_company').value = '';
     document.getElementById('no_customerReference').value = '';
     document.getElementById('no_orderDate').value = '{{ now()->format("Y-m-d") }}';
-    document.getElementById('no_goods').value = '';
+    document.getElementById('no_reason').value = '';
     AirRates.reset();
     document.getElementById('no_additionalCharges').value = '';
     recalcNewOrderTotal();
     document.getElementById('no_markInbound').checked = true;
-    document.getElementById('no_inb_speedaf').value = '';
+    paintAirFields();
     toggleNewOrderInbound();
     const btn = document.getElementById('no_submitBtn');
     btn.disabled = false;
@@ -141,6 +127,7 @@ function searchNewOrderCustomers(q) {
     search.dataset.customerId = '';
     document.getElementById('no_customerAccount').value = '';
     document.getElementById('no_selectedCard').style.display = 'none';
+    paintAirFields();
     const dd = document.getElementById('no_customerDropdown');
     dd.replaceChildren();
     const term = q.trim().toLowerCase();
@@ -173,6 +160,7 @@ function selectNewOrderCustomer(id) {
     document.getElementById('no_selName').textContent = c.name;
     document.getElementById('no_selInfo').textContent = (c.mobile||'') + (c.company ? ' - ' + c.company : '');
     document.getElementById('no_selectedCard').style.display = 'flex';
+    paintAirFields();
 }
 
 function clearNewOrderCustomer() {
@@ -181,6 +169,7 @@ function clearNewOrderCustomer() {
     document.getElementById('no_customerDropdown').style.display = 'none';
     document.getElementById('no_customerAccount').value = '';
     document.getElementById('no_selectedCard').style.display = 'none';
+    paintAirFields();
 }
 
 document.addEventListener('click', e => {
@@ -191,37 +180,27 @@ document.addEventListener('click', e => {
 });
 
 function recalcNewOrderTotal() {
+    paintAirFields();
     const totals=AirRates.totals();
     document.getElementById('airEquation').textContent=AirRates.money(totals.kg)+' kg · Cost '+AirRates.money(totals.cost)+' · Freight profit '+AirRates.money(totals.profit);
     document.getElementById('no_totalAmount').textContent='PKR '+AirRates.money(totals.bill);
 }
 
-function updateAirCartons() {
-    const codes = document.getElementById('no_inb_speedaf').value.split(/[\s,;|]+/).filter(Boolean);
-    document.getElementById('airCartons').textContent = codes.length ? codes.length+' tracking number'+(codes.length===1?'':'s') : 'Paste one tracking number per line.';
-    return codes;
+function paintAirFields() {
+    document.querySelectorAll('#newOrderModal :is(.form-control,.form-select)').forEach(el=>{
+        el.classList.toggle('has-value', Boolean(el.value.trim()));
+    });
 }
-
+const createAirModal=document.getElementById('newOrderModal');
+for(const event of ['input','change']) createAirModal.addEventListener(event,paintAirFields);
 function toggleNewOrderInbound() {
     const checked = document.getElementById('no_markInbound').checked;
-    document.getElementById('no_inboundFields').hidden = !checked;
     document.getElementById('airBooking').hidden = checked;
     document.getElementById('airDateLabel').textContent = checked?'Inbound date *':'Booking date *';
-    updateAirCartons();
+    createAirModal.classList.toggle('booking-only',!checked);
+    createAirModal.querySelectorAll('[data-rate="carrier"]').forEach(el=>el.disabled=!checked);
 }
 
-function autoNewOrderSpd() {
-    const field=document.getElementById('no_inb_speedaf');
-    const code='SPD-AIR-' + new Date().getFullYear() + '-' + String(Math.floor(Math.random()*9000)+1000);
-    field.value = [field.value.trim(),code].filter(Boolean).join('\n');
-    updateAirCartons();
-}
-
-// "10*1*13", "10x1x13", "10×1×13", "10 1 13" or "10,1,13" -> ['10','1','13'] (blank when not three numbers)
-function parseCartonSize(v) {
-    const n = String(v || '').replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || [];
-    return n.length === 3 ? n : ['', '', ''];
-}
 function submitNewOrder() {
     if (document.getElementById('no_submitBtn').disabled) return;
     const errBox = document.getElementById('newOrderModalErrors');
@@ -247,11 +226,13 @@ function submitNewOrder() {
     if(!AirRates.valid())return;
     if(!input('no_additionalCharges').reportValidity())return;
     const markInbound = input('no_markInbound').checked;
-    const codes = markInbound ? updateAirCartons() : [];
-    if (markInbound && !codes.length) return fail('no_inb_speedaf','Enter the carrier tracking number for inbound cargo.');
-    if (new Set(codes).size !== codes.length) return fail('no_inb_speedaf','Remove duplicate tracking numbers.');
     const lines=AirRates.lines();
-    if(!lines[0].name)lines[0].name=input('no_goods').value.trim().slice(0,140);
+    const codes=lines.flatMap(l=>l.carrier.toUpperCase().split(/[\s,;|]+/).filter(Boolean));
+    if(markInbound && (!codes.length || new Set(codes).size!==codes.length || codes.some(c=>c.length>50))){
+        errBox.textContent='Enter unique 3PL tracking numbers, up to 50 characters each.';
+        errBox.classList.remove('d-none');
+        return;
+    }
     const totals=AirRates.totals();
     const grossWeight=totals.gross,chargeableWeight=totals.kg,sellRate=lines[0].sell;
 
@@ -265,10 +246,11 @@ function submitNewOrder() {
         customer_id: customerId,
         customer_reference: document.getElementById('no_customerReference').value || '',
         order_date: document.getElementById('no_orderDate').value || '',
-        cargo_description: document.getElementById('no_goods').value.trim() || lines.map(l=>l.name).filter(Boolean).join(', ').slice(0,200),
+        cargo_description: lines.map(l=>l.name).filter(Boolean).join(', ').slice(0,200),
         gross_weight_kg: grossWeight,
         chargeable_weight_kg: chargeableWeight,
-        num_cartons: Math.max(1,codes.length),
+        num_cartons: lines.reduce((sum,l)=>sum+Number(l.cartons||1),0),
+        additional_charges_note: input('no_reason').value.trim(),
         sell_rate: sellRate,
         cost_rate: lines[0].cost,
         additional_charges: document.getElementById('no_additionalCharges').value || 0,

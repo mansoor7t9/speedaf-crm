@@ -15,17 +15,40 @@ final class SheetOptions
         }
         $scope = [$sheet, $user->getKey(), $user->role, $user->branch_id,
             $user->sales_visibility, $user->seesAllBranches()];
-        $key = 'sheet-options:v1:'.hash('sha256', serialize($scope));
+        $key = 'sheet-options:v2:'.hash('sha256', serialize($scope));
         try {
             CacheTables::ensure();
             $cached = Cache::get($key);
-            if (is_array($cached)) return $cached;
+            if (is_array($cached)) {
+                if ($sheet === 'air') {
+                    [$companies, $cities, $staff] = $cached;
+                    return [
+                        ['companies' => collect($companies), 'cities' => collect($cities)],
+                        collect($staff)->map(static fn (array $row) => (object) $row),
+                    ];
+                }
+                if ($sheet === 'sea') {
+                    return [collect($cached[0]), collect($cached[1])];
+                }
+            }
         } catch (\Throwable $e) {
             return $load();
         }
         $data = $load();
         try {
-            Cache::put($key, $data, 30);
+            // The cache disallows PHP classes. Store only plain dropdown values.
+            if ($sheet === 'air') {
+                [$options, $staff] = $data;
+                Cache::put($key, [
+                    $options['companies']->all(),
+                    $options['cities']->all(),
+                    $staff->map(static fn ($user) => [
+                        'id' => $user->id, 'name' => $user->name,
+                    ])->all(),
+                ], 30);
+            } elseif ($sheet === 'sea') {
+                Cache::put($key, [$data[0]->all(), $data[1]->all()], 30);
+            }
         } catch (\Throwable $e) {
             // A cache outage should not prevent a search.
         }

@@ -591,12 +591,12 @@ body {
     <a class="cp-logo" href="{{ route('dashboard') }}"><img src="{{ asset('images/branding/cple-logo.png') }}" alt="CPLE"></a>
     <div id="cpModules" class="top-nav-links" aria-label="Workspace">
         @if($u->isOfficeBoy())
-            {{-- OFFICE BOY: Only Expenses --}}
+            <div class="nav-pill"><a href="{{ route('tracking.phone',['mode'=>'attendance']) }}" target="_self"><i class="bi bi-calendar-check"></i> Attendance</a></div>
             <div class="nav-pill {{ request()->routeIs('expenses*') ? 'active' : '' }}">
                 <a href="{{ route('expenses.index') }}"><i class="bi bi-cash-stack"></i> My Expenses</a>
             </div>
         @elseif($u->isCustomerServiceDept())
-            {{-- CS DEPARTMENT --}}
+            <div class="nav-pill"><a href="{{ route('tracking.phone',['mode'=>'attendance']) }}" target="_self"><i class="bi bi-calendar-check"></i> Attendance</a></div>
             <div class="nav-pill {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Home</a>
             </div>

@@ -41,11 +41,12 @@
 </header>
 <main>
 @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
-<nav class="modes" aria-label="Shipment type">
+<nav class="modes" aria-label="Mobile sections">
 @foreach(['air'=>'Air','sea'=>'Sea'] as $key=>$label)
 <a href="{{ route('tracking.phone', ['mode'=>$key ?: null]+$params) }}" @if($mode===$key) aria-current="page" @endif>{{ $label }}</a>
 @endforeach
 <a href="{{ route('tracking.phone',['mode'=>'leaderboard']) }}">Leaderboard</a>
+<a href="{{ route('tracking.phone',['mode'=>'attendance']) }}">Attendance</a>
 </nav>
 <nav class="stages" aria-label="Filter by shipment status">
 @foreach($labels as $key=>$name)

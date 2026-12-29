@@ -10,10 +10,11 @@
 </div></div>
 </header>
 <main id="sales-board">
-<nav class="modes" aria-label="Shipment type">
+<nav class="modes" aria-label="Mobile sections">
 <a href="{{ route('tracking.phone',['mode'=>'air']) }}">Air</a>
 <a href="{{ route('tracking.phone',['mode'=>'sea']) }}">Sea</a>
 <a href="{{ $url($period) }}" aria-current="page">Leaderboard</a>
+<a href="{{ route('tracking.phone',['mode'=>'attendance']) }}">Attendance</a>
 </nav>
 <nav class="periods" aria-label="Order period">
 @foreach($periods as $key=>$label)

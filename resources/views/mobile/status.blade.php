@@ -108,7 +108,40 @@ article{box-shadow:0 3px 10px #43210805}
 .invoice-actions:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff8f1;padding:5px 11px;color:#753000;font-size:12px}
 .invoice-actions button,.invoice-actions a{min-height:38px;background:#ffead9;color:#783500;border-radius:8px;padding:0 10px}
 .airperson a[aria-busy=true]{opacity:.5;cursor:wait}
-.modes a:last-child{flex:1.35}
+.modes a:nth-last-child(-n+2){flex:1.85}
+.modes a{min-height:35px;font-size:clamp(10px,3.05vw,12px)}
+#phone-attendance{font-variant-numeric:tabular-nums}
+.pa-date,.pa-date form,.pa-totals,.pa-times{display:flex;align-items:center;gap:6px}
+.pa-date{margin:10px 0}
+.pa-date form{flex:1;min-width:0}
+.pa-date input,.pa-date a,.pa-date button,.pa-month a{min-height:38px;background:white;border-radius:9px;border:1px solid #eee3db}
+.pa-date input{flex:1;width:0;min-width:0;font-size:13px;padding:4px}
+.pa-date a,.pa-month a{font-size:22px;width:34px}
+.pa-date .pa-refresh,.pa-date button,.pa-back{font-size:12px;color:#8c3800;width:auto;padding:0 8px}
+.pa-date button{background:#ffe8d7}
+.pa-back{min-height:32px}
+.pa-current{background:white;border:1px solid #eee3db;padding:14px;border-radius:14px}
+.pa-current p,.pa-line,.pa-times,.pa-current details{font-size:12px;color:#726357;margin:4px 0}
+.pa-times{border-top:1px solid #ede6df;margin-top:12px;padding-top:10px}
+.pa-times div,.pa-totals div{flex:1;min-width:0}
+.pa-times b{display:block;color:#211c17;font-size:clamp(12px,3.6vw,16px)}
+.pa-current summary{cursor:pointer;padding-top:6px;color:#943e06}
+.pa-scan{display:inline-block;padding:4px 7px;background:#f9f4ef;border-radius:6px;margin:5px 3px 0 0}
+.pa-month{margin:10px 0}
+.pa-totals{background:#201c19;color:white;gap:0;border-radius:13px;text-align:center;padding:13px 0}
+.pa-totals div+div{border-left:1px solid #4a433d}
+.pa-totals small{display:block;color:#ede1d9;font-size:clamp(10px,2.9vw,12px)}
+.pa-totals strong{display:block;font-size:22px;line-height:1.25;margin-top:4px}
+.pa-totals div:nth-child(3) strong{color:#ffa365}
+#pa-find{width:calc(100% - 24px);background:#faf8f6;margin:0 12px 8px;border:1px solid #eee3db}
+.pa-item{display:block;padding:12px;border-top:1px solid #eee9e5;font-weight:400}
+.pa-item[hidden]{display:none}
+.pa-item:active{background:#fff6ef}
+.pa-item b,.pa-current b{overflow-wrap:anywhere}
+.pa-tag{background:#f4f2f0;color:#615952;border-radius:7px;padding:5px 8px;font-size:11px;white-space:nowrap;font-weight:bold}
+.pa-tag[data-state="On time"]{background:#e4f6eb;color:#17613b}
+.pa-tag[data-state="Late"]{background:#fff0e2;color:#953d00}
+.pa-tag[data-state="Absent"]{background:#ffeded;color:#932b29}
 #sales-board{font-variant-numeric:tabular-nums;line-height:1.35}
 .periods{display:flex;gap:2px;padding:5px 0;border:none;background:none}
 .periods a{flex:auto;font-size:11px;min-height:34px;border-radius:7px;color:#625950;text-align:center}
@@ -144,13 +177,22 @@ article{box-shadow:0 3px 10px #43210805}
 </head>
 <body>
 <div id="results">
-@include($mode === 'leaderboard' ? 'mobile._leaderboard' : 'mobile._shipments')
+@include($mode === 'attendance' ? 'mobile._attendance' : ($mode === 'leaderboard' ? 'mobile._leaderboard' : 'mobile._shipments'))
 </div>
 <div id="wait" role="status" hidden><div class="cp-ring"></div>Loading…</div>
 <script>
 function initFilters(){
 const toggle=document.getElementById('filters'), more=document.getElementById('more');
-document.title = document.getElementById('sales-board') ? 'Leaderboard · CPLE' : 'Shipment status · CPLE';
+const finder=document.getElementById('pa-find');
+if(finder) finder.oninput=()=>{
+    let hits=0;
+    document.querySelectorAll('#phone-attendance .pa-item').forEach(item=>{
+        item.hidden=!item.querySelector('b').textContent.toLowerCase().includes(finder.value.trim().toLowerCase());
+        if(!item.hidden) hits++;
+    });
+    document.getElementById('pa-none').hidden=hits>0;
+};
+document.title = document.getElementById('phone-attendance') ? 'Attendance · CPLE' : document.getElementById('sales-board') ? 'Leaderboard · CPLE' : 'Shipment status · CPLE';
 if (!toggle || !more) return;
 function expand(show){more.hidden=!show;toggle.setAttribute('aria-expanded',String(show))}
 expand(false);

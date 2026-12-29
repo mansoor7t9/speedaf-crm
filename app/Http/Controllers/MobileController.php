@@ -20,8 +20,72 @@ class MobileController extends Controller
         return redirect()->route($full ? 'dashboard' : 'tracking.phone');
     }
 
+    private function attendance(Request $request)
+    {
+        $viewer = $request->user();
+        $team = $viewer->isSuperAdmin() || $viewer->isSalesHead();
+        $request->validate([
+            'day'=>['sometimes','required','date_format:Y-m-d','after_or_equal:2000-01-01','before_or_equal:2099-12-31'],
+            'employee'=>['sometimes','required','integer','min:1'],
+        ]);
+        $selected = $request->has('employee') ? $request->integer('employee') : null;
+        abort_if(!$team && $selected !== null && $selected !== (int)$viewer->getKey(), 403);
+        $now = \Carbon\CarbonImmutable::now('Asia/Karachi');
+        $date = \Carbon\CarbonImmutable::parse($request->query('day') ?? $now->toDateString(),'Asia/Karachi');
+        $day = $date->toDateString();
+        $mode = 'attendance';
+        $person = $team ? ($selected ? User::select('id','name')->findOrFail($selected) : null) : $viewer;
+        $ready = \Illuminate\Support\Facades\Schema::hasTable('attendance_punches')
+            && \Illuminate\Support\Facades\Schema::hasTable('attendance_terminals');
+        $mapping = $ready ? json_decode(DB::table('attendance_terminals')->where('id',1)->value('mapping') ?? '{}',true) : [];
+        $rows = collect();
+        $cutoff = \App\Support\AttendanceArrival::CUTOFF;
+        if ($person) {
+            // Always scope the query to the authenticated account unless the viewer can see the team.
+            $linked = isset($mapping[$person->id]);
+            $logs = $ready ? DB::table('attendance_punches')->where('user_id',$person->id)
+                ->whereBetween('punched_at',[$date->startOfMonth()->toDateTimeString(),$date->endOfMonth()->toDateTimeString()])
+                ->orderBy('punched_at')->get(['punched_at','direction'])
+                ->groupBy(fn($p)=>substr($p->punched_at,0,10)) : collect();
+            $daily = \App\Support\AttendanceArrival::summary($logs->get($day,[]),$linked,$now->gte($date->setTime(17,0)));
+            foreach ($logs as $stamp=>$items) {
+                $rows->push(\App\Support\AttendanceArrival::summary($items,true,false) + [
+                    'label'=>\Carbon\CarbonImmutable::parse($stamp)->format('D, d M'),'day'=>$stamp,
+                ]);
+            }
+            $rows = $rows->reverse()->values();
+        } else {
+            $logs = $ready ? DB::table('attendance_punches')
+                ->whereBetween('punched_at',[$day.' 00:00:00',$day.' 23:59:59'])
+                ->orderBy('punched_at')->get(['user_id','punched_at','direction'])->groupBy('user_id') : collect();
+            foreach (User::orderBy('name')->get(['id','name']) as $staff) {
+                $linked = isset($mapping[$staff->id]);
+                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($staff->id,[]),$linked,$now->gte($date->setTime(17,0)))
+                    + ['id'=>$staff->id,'label'=>$staff->name,'linked'=>$linked]);
+            }
+        }
+        $counts = $rows->countBy('status');
+        $onTime = $counts->get('On time',0);
+        $late = $counts->get('Late',0);
+        $stats = [($person ? 'Days in' : 'Checked in') => $onTime + $late, 'On time'=>$onTime, 'Late'=>$late];
+        if (!$person) {
+            $stats['Absent'] = $counts->get('Absent',0);
+        }
+        $partial = $request->header('X-CPLE-View') === 'shipments';
+        $data = compact('mode','team','person','date','day','rows','stats','cutoff','ready','now');
+        if ($person) {
+            $data += compact('daily','linked');
+        }
+        return response()->view($partial ? 'mobile._attendance' : 'mobile.status',$data)
+            ->header('X-CPLE-View',$partial ? 'shipments' : 'page')
+            ->header('Cache-Control','private, no-store');
+    }
+
     public function shipmentStatus(Request $request)
     {
+        if ($request->query('mode') === 'attendance') {
+            return $this->attendance($request);
+        }
         $request->validate([
             'scans'=>'nullable|integer|min:1', 'q'=>'nullable|string|max:100', 'mode'=>'nullable|in:air,sea,leaderboard',
             'stage'=>'nullable|string|max:45','city'=>'nullable|string|max:80',

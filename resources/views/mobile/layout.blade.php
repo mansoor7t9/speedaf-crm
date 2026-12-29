@@ -339,6 +339,7 @@ document.addEventListener('click', function(e) {
 {{-- Bottom Nav --}}
 @if(auth()->user()->isOfficeBoy())
 <nav class="bottom-nav">
+    <a href="{{ route('tracking.phone',['mode'=>'attendance']) }}" class="nav-item"><i class="bi bi-calendar-check"></i>Attendance</a>
     <a href="{{ route('mobile.officeboy') }}" class="nav-item {{ request()->routeIs('mobile.officeboy') ? 'active' : '' }}">
         <i class="bi bi-wallet2"></i>My Balance
     </a>
@@ -351,6 +352,7 @@ document.addEventListener('click', function(e) {
 </nav>
 @else
 <nav class="bottom-nav">
+    <a href="{{ route('tracking.phone',['mode'=>'attendance']) }}" class="nav-item"><i class="bi bi-calendar-check"></i>Attendance</a>
     <a href="{{ route('mobile.dashboard') }}" class="nav-item {{ request()->routeIs('mobile.dashboard') ? 'active' : '' }}">
         <i class="bi bi-grid-1x2-fill"></i>Dashboard
     </a>

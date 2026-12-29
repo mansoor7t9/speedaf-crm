@@ -11,8 +11,9 @@ class RestrictOfficeBoy
         $user = auth()->user();
 
         if ($user && $user->isOfficeBoy()) {
-            // Allow only expenses routes, logout, and profile
+            // Mobile status is restricted to the personal attendance view.
             $allowed = $request->routeIs('expenses.*')
+                    || ($request->routeIs('tracking.phone') && $request->query('mode') === 'attendance')
                     || $request->routeIs('logout')
                     || $request->routeIs('profile*');
 

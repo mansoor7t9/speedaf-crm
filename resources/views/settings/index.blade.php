@@ -3,6 +3,9 @@
 @section('content')
 <div class="page-header">
     <div><h1 class="page-title">Settings</h1><p class="page-subtitle">System configuration and preferences</p></div>
+  @if(auth()->user()->isHQ())
+    <a class="btn btn-crm" href="{{ route('hr.attendance') }}"><i class="bi bi-fingerprint me-1"></i>Hikvision attendance</a>
+  @endif
 </div>
 <div class="row g-4">
 <div class="col-lg-8">

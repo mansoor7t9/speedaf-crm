@@ -15,6 +15,9 @@
   <div><div class="eyebrow">People & finance · PKR</div><h1>HR &amp; Payroll</h1>
     <small>{{ date('F Y',strtotime($month.'-01')) }} · {{ $staff->where('status','active')->count() }} active staff · {{ $runs->count() }} payroll records</small>
   </div>
+  @if(auth()->user()->isHQ())
+    <a class="btn btn-crm" href="{{ route('hr.attendance') }}"><i class="bi bi-fingerprint me-1"></i>Attendance</a>
+  @endif
   <form class="tools" method="get" target="_self" action="{{ route('hr.index') }}">
     <input type="month" name="month" aria-label="Payroll month" value="{{ $month }}" required>
     <button class="plain">View month</button>

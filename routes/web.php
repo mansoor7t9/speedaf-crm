@@ -117,6 +117,9 @@ Route::options('/api/track/{number}', function () {
 | Authentication Routes
 |--------------------------------------------------------------------------
 */
+Route::post('/api/attendance/punch', [\App\Http\Controllers\AttendanceController::class, 'receive'])
+    ->middleware('safe.throttle:120,1,attendance')->name('attendance.receive');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -182,6 +185,8 @@ Route::middleware(['auth', 'auth.session', 'active.user'])->group(function () {
     // Admin-only routes
     Route::middleware('admin')->group(function () {
         Route::prefix('hr')->name('hr.')->group(function () {
+            Route::get('/attendance', [\App\Http\Controllers\AttendanceController::class, 'index'])->name('attendance');
+            Route::post('/attendance', [\App\Http\Controllers\AttendanceController::class, 'configure'])->name('attendance.configure');
             Route::get('/', [PayrollController::class, 'index'])->name('index');
             Route::get('/export', [PayrollController::class, 'export'])->name('export');
             Route::get('/{id}/pdf', [PayrollController::class, 'slip'])->whereNumber('id')->name('slip');

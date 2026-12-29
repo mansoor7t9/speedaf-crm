@@ -74,22 +74,48 @@ class AttendanceController extends Controller
     public function index(Request $request)
     {
         $this->setup($request);
-        $request->validate(['day'=>'sometimes|required|date_format:Y-m-d']);
+        $request->validate(['day'=>'sometimes|required|date_format:Y-m-d','employee'=>'sometimes|required|integer|min:1']);
         $day = $request->input('day', now(self::ZONE)->toDateString());
         $terminal = DB::table('attendance_terminals')->find(1);
         $feedback = $this->feedback($terminal);
         $unlinked = Schema::hasTable('attendance_unlinked')
-            ? DB::table('attendance_unlinked')->orderByDesc('received_at')->limit(10)->get()
+            ? DB::table('attendance_unlinked')->whereBetween('punched_at', [$day.' 00:00:00', $day.' 23:59:59'])
+                ->select('employee_no', DB::raw('COUNT(*) as total'), DB::raw('MAX(punched_at) as latest'))
+                ->groupBy('employee_no')->orderByDesc('latest')->get()
             : collect();
         $mapping = json_decode($terminal->mapping ?? '{}', true);
         $staff = User::orderBy('name')->get(['id','name']);
-        $punches = DB::table('attendance_punches')
-            ->whereBetween('punched_at', [$day.' 00:00:00', $day.' 23:59:59'])
-            ->orderBy('punched_at')->get()->groupBy('user_id');
-        $arrivals = $punches->map(fn($rows) => \App\Support\AttendanceArrival::forDay($rows))->filter();
-        $lateCount = $arrivals->filter(fn($row) => $row['late'] > 0)->count();
+        $now = now(self::ZONE);
+        $date = \Carbon\CarbonImmutable::parse($day, self::ZONE);
+        $person = $request->has('employee') ? $staff->firstWhere('id',$request->integer('employee')) : null;
+        abort_if($request->has('employee') && !$person, 404);
+        $query = DB::table('attendance_punches')->orderBy('punched_at');
+        $rows = collect();
+        if ($person) {
+            $logs = $query->where('user_id',$person->id)
+                ->whereBetween('punched_at',[$date->startOfMonth()->toDateTimeString(),$date->endOfMonth()->toDateTimeString()])
+                ->get()->groupBy(fn($p)=>substr($p->punched_at,0,10));
+            for ($i = 1; $i <= $date->daysInMonth; $i++) {
+                $stamp = $date->day($i)->toDateString();
+                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($stamp,[]), true, false)
+                    + ['label'=>$date->day($i)->format('D, d M'), 'date'=>$stamp, 'user'=>$person]);
+            }
+        } else {
+            $logs = $query->whereBetween('punched_at',[$day.' 00:00:00',$day.' 23:59:59'])->get()->groupBy('user_id');
+            $closed = $now->gte($date->setTime(17,0));
+            foreach ($staff as $user) {
+                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($user->id,[]),isset($mapping[$user->id]),$closed)
+                    + ['label'=>$user->name, 'date'=>$day, 'user'=>$user]);
+            }
+        }
+        $counts = $rows->countBy('status');
+        $stats = ['Checked in'=>$counts->get('On time',0)+$counts->get('Late',0),
+            'On time'=>$counts->get('On time',0), 'Late'=>$counts->get('Late',0)];
+        if (!$person) {
+            $stats += ['Absent'=>$counts->get('Absent',0), 'ID not linked'=>$rows->filter(fn($r)=>!isset($mapping[$r['user']->id]))->count()];
+        }
         $cutoff = \App\Support\AttendanceArrival::CUTOFF;
-        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches','feedback','unlinked','arrivals','lateCount','cutoff'))
+        return response()->view('hr.attendance', compact('day','date','terminal','mapping','staff','feedback','unlinked','person','stats','rows','cutoff'))
             ->header('Cache-Control','private, no-store');
     }
 

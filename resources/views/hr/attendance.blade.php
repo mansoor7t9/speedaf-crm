@@ -1,79 +1,118 @@
 @extends('layouts.app')
 @section('title','Attendance')
 @section('content')
-<div class="page-header flex-wrap gap-2">
-  <div><h1 class="page-title">Attendance</h1>
-  <p class="page-subtitle">{{ $terminal->label }} · Pakistan time · Arrival by {{ $cutoff }} AM · Office ends at 5:00 PM</p></div>
-  <form method="get" target="_self" action="{{ route('hr.attendance') }}" class="d-flex gap-2">
-    <input type="date" name="day" aria-label="Attendance date" class="form-control" required value="{{ $day }}">
-    <button class="btn btn-crm">Refresh</button>
-  </form>
-</div>
-@if(session('attendance_notice'))
-  <div class="alert alert-success">{{ session('attendance_notice') }}</div>
-@endif
-@if($unlinked->isNotEmpty())
-  <details class="alert alert-warning">
-    <summary>Unlinked scans · Latest device ID {{ $unlinked->first()->employee_no }} · Excluded from attendance</summary>
-    <p class="mt-2 mb-1">Latest 10 across all dates, Pakistan time. Verify the ID in Person Management before linking. Saving a link does not import past scans.</p>
-    @foreach($unlinked as $held)
-      <div>Device ID {{ $held->employee_no }} · {{ $held->punched_at }} · {{ $held->direction }}</div>
+@include('hr.attendance-style')
+@php
+  $urlFor = fn($d) => route('hr.attendance', array_filter(['day'=>$d->toDateString(),'employee'=>$person?->id]));
+  $tabs = ['All'=>$rows->count(),'Present'=>$stats['Checked in'],'Late'=>$stats['Late']];
+  if (!$person) $tabs += ['Absent'=>$stats['Absent'],'ID not linked'=>$stats['ID not linked']];
+@endphp
+<section id="at" data-period="{{ $person ? $date->format('Y-m') : $day }}">
+  <header class="at-head">
+    <div>
+      <h1>{{ $person ? $person->name.' · '.$date->format('F Y') : 'Attendance' }}</h1>
+      <div class="at-sub">{{ $terminal->label }} · Arrive by {{ ltrim($cutoff,'0') }} AM · Office ends 5:00 PM ·
+        {{ !$terminal->token_hash ? 'Sync off' : ($terminal->last_received ? 'Last scan received '.substr($terminal->last_received,11) : 'Waiting for first scan') }}</div>
+    </div>
+    <form class="at-actions" method="get" action="{{ route('hr.attendance') }}" target="_self">
+      @if($person)
+        <input type="hidden" name="employee" value="{{ $person->id }}">
+        <a class="at-btn" target="_self" href="{{ route('hr.attendance',['day'=>$day]) }}">Daily view</a>
+      @endif
+      <div class="at-calendar">
+        <a class="at-btn" aria-label="Previous period" target="_self" href="{{ $urlFor($person ? $date->subMonthNoOverflow() : $date->subDay()) }}"><i class="bi bi-chevron-left"></i></a>
+        <input class="at-btn" type="date" name="day" aria-label="Attendance date" value="{{ $day }}" required>
+        <a class="at-btn" aria-label="Next period" target="_self" href="{{ $urlFor($person ? $date->addMonthNoOverflow() : $date->addDay()) }}"><i class="bi bi-chevron-right"></i></a>
+      </div>
+      <button type="button" class="at-btn" data-settings="">Hikvision settings</button>
+      <button type="button" class="at-btn" id="at-export">Export</button>
+      <button class="at-btn at-orange">Refresh</button>
+    </form>
+  </header>
+  @if(session('attendance_notice'))
+    <div class="alert alert-success">{{ session('attendance_notice') }}</div>
+  @endif
+  <div class="at-stats">
+    @foreach($stats as $label=>$value)
+      <div><span>{{ $label }}</span><strong>{{ $value }}</strong></div>
     @endforeach
-  </details>
-@endif
-@if($feedback)
-  <div class="alert alert-warning" role="alert"><strong>Scan not saved</strong> · {{ $feedback }}</div>
-@endif
-@if($errors->any())
-  <div class="alert alert-danger">{{ $errors->first() }}</div>
-@endif
-<div class="card p-3 mb-3">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-    <strong>{{ $arrivals->count() }} checked in · {{ $arrivals->count() - $lateCount }} on time · {{ $lateCount }} late</strong>
-    <span class="small">{{ !$terminal->token_hash ? 'Sync off' : ($terminal->last_received ? 'Last receipt · '.$terminal->last_received : 'Waiting for first saved scan') }}</span>
   </div>
-  <div class="table-responsive mt-3">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>Employee</th><th>First in</th><th>Arrival</th><th>Last out</th><th>All scans</th></tr></thead>
+  @if(!$person && $unlinked->isNotEmpty())
+    <details class="at-note">
+      <summary><i class="bi bi-exclamation-triangle"></i>
+        <span><b>{{ $unlinked->sum('total') }} unlinked {{ $unlinked->sum('total') == 1 ? 'scan' : 'scans' }}</b>
+        @if($unlinked->count() === 1) from device ID {{ $unlinked->first()->employee_no }} @endif
+        excluded. Link the ID to count future scans.</span><b class="at-view">View</b>
+      </summary>
+      @foreach($unlinked as $held)
+        <div>Device ID {{ $held->employee_no }} · {{ $held->total }} received · Latest {{ substr($held->latest,11) }} PKT</div>
+      @endforeach
+      <button type="button" class="at-link" data-settings="">Manage device IDs</button>
+    </details>
+  @endif
+  @if($feedback)
+    <div class="alert alert-warning" role="alert">Scan not saved · {{ $feedback }}</div>
+  @endif
+  <div class="at-filter">
+    <div class="at-tabs" role="group" aria-label="Attendance filters">
+      @foreach($tabs as $label=>$value)
+        <button type="button" data-filter="{{ $label }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }} {{ $value }}</button>
+      @endforeach
+    </div>
+    <input class="at-btn" id="at-search" type="search" placeholder="{{ $person ? 'Search day' : 'Search employee' }}" aria-label="Search attendance">
+  </div>
+  <div class="at-scroll">
+    <table aria-label="Attendance">
+      <thead><tr><th>{{ $person ? 'Date' : 'Employee' }}</th><th>First in</th><th>Arrival</th><th>Last out</th><th>Hours</th><th>All scans</th><th>Action</th></tr></thead>
       <tbody>
-      @forelse($staff as $employee)
+      @foreach($rows as $row)
         @php
-          $log = $punches->get($employee->id, collect());
-          $arrival = $arrivals->get($employee->id);
-          $lastOut = $log->where('direction','out')->last();
+          $user = $row['user'];
+          $code = $mapping[$user->id] ?? null;
+          $initials = collect(preg_split('/\s+/u',trim($user->name)))->take(2)->map(fn($s)=>mb_substr($s,0,1))->implode('');
         @endphp
-        <tr><td>{{ $employee->name }}
-          @if(isset($mapping[$employee->id]))
-            <small class="d-block text-muted">Device ID {{ $mapping[$employee->id] }}</small>
-          @endif
-        </td>
-        <td>{{ $arrival['time'] ?? '—' }}</td>
-        <td>
-          @if(!$arrival)
-            <span class="text-muted">{{ isset($mapping[$employee->id]) ? 'No check-in' : '—' }}</span>
-          @elseif($arrival['late'] > 0)
-            <span class="badge rounded-pill" style="background:#ffedd5;color:#9a3412">Late · {{ $arrival['late'] }} min</span>
+        <tr data-status="{{ $row['status'] }}" data-linked="{{ $code === null ? '0' : '1' }}" data-date="{{ $row['date'] }}" data-code="{{ $code }}" data-name="{{ $user->name }}" data-label="{{ $row['label'] }}">
+          <td>
+            @if($person)
+              <b>{{ $row['label'] }}</b>
+            @else
+              <div class="at-identity"><span class="at-avatar">{{ mb_strtoupper($initials) }}</span><div><b>{{ $user->name }}</b>
+              <small class="{{ $code === null ? 'at-missing' : '' }}">Device ID {{ $code ?? 'not linked' }}</small></div></div>
+            @endif
+          </td>
+          <td>{{ $row['first'] ?? '—' }}</td>
+          <td><span class="at-badge">{{ $row['badge'] }}</span></td>
+          <td>{{ $row['last'] ?? '—' }}</td>
+          <td>{{ $row['hours'] }}</td>
+          <td><div class="at-scans">
+          @foreach($row['scans'] as $scan)
+            <span title="{{ $scan['time'] }} {{ $scan['type'] }}">{{ substr($scan['time'],0,5) }} {{ $scan['type'] }}</span>
+          @endforeach
+          @if(!$row['scans'] && ($code !== null || $person)) No scan @endif
+          </div></td>
+          <td>
+          @if($person)
+            <a class="at-link" target="_self" href="{{ route('hr.attendance',['day'=>$row['date']]) }}">View day</a>
+          @elseif($code === null)
+            <button type="button" class="at-btn" data-settings="{{ $user->id }}">Link device ID</button>
           @else
-            <span class="badge rounded-pill" style="background:#dcfce7;color:#166534">On time</span>
+            <a class="at-link" target="_self" href="{{ route('hr.attendance',['day'=>$day,'employee'=>$user->id]) }}">View month</a>
           @endif
-        </td>
-        <td>{{ $lastOut ? substr($lastOut->punched_at,11) : '—' }}</td>
-        <td>
-        @forelse($log as $scan)
-          <span class="badge bg-light text-dark">{{ substr($scan->punched_at,11) }} · {{ $scan->direction }}</span>
-        @empty
-          <small>{{ isset($mapping[$employee->id]) ? 'No scans' : 'ID not linked' }}</small>
-        @endforelse
-        </td></tr>
-      @empty
-        <tr><td colspan="5">Add employees in Users to link device IDs.</td></tr>
-      @endforelse
+          </td>
+        </tr>
+      @endforeach
+      <tr id="at-empty" @if($rows->isNotEmpty()) hidden @endif><td colspan="7">No matching records</td></tr>
       </tbody>
     </table>
   </div>
-</div>
-<details class="card p-3 mb-3" @if(!$terminal->token_hash || $errors->any()) open @endif>
-  <summary class="fw-bold">Hikvision settings</summary>
+  <footer><span id="at-total" aria-live="polite">{{ $rows->count() }}</span> of {{ $rows->count() }} {{ $person ? 'days' : 'employees' }}. First and last scans show arrival and departure. Hours show elapsed time.
+    @if(!$person) Absent means no scan by 5 PM for a linked ID. @endif
+  </footer>
+  <dialog id="at-settings" aria-labelledby="at-title">
+    <div class="at-head"><h2 id="at-title">Hikvision settings</h2><button type="button" class="at-btn" id="at-close">Close</button></div>
+    @if($errors->any())
+      <div class="alert alert-danger" id="at-error">{{ $errors->first() }}</div>
+    @endif
   <div class="row g-4 mt-1">
     <form class="col-lg-6" method="post" target="_self" action="{{ route('hr.attendance.configure') }}">
       @csrf
@@ -117,5 +156,66 @@
       </form>
     </div>
   </div>
-</details>
+  </dialog>
+</section>
+<script>
+(() => {
+  const root = document.querySelector('#at');
+  const dialog = root.querySelector('#at-settings');
+  const search = root.querySelector('#at-search');
+  const rows = [...root.querySelectorAll('tbody tr[data-status]')];
+  const tabs = [...root.querySelectorAll('[data-filter]')];
+  const day = root.querySelector('[name=day]');
+  day.addEventListener('change', () => { if(day.value && day.validity.valid) day.form.requestSubmit(); });
+  root.querySelectorAll('[data-settings]').forEach(btn => btn.addEventListener('click', () => {
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    const input = document.getElementById('code-' + btn.dataset.settings);
+    if (input) {
+      input.scrollIntoView({block:'center'});
+      input.focus();
+    }
+  }));
+  root.querySelector('#at-close').onclick = () => dialog.close();
+  if (dialog.querySelector('#at-error')) dialog.showModal();
+  function filter() {
+    const mode = tabs.find(t => t.getAttribute('aria-pressed') === 'true').dataset.filter;
+    let count = 0;
+    rows.forEach(row => {
+      const r = row.dataset;
+      const match = mode === 'All' || mode === r.status ||
+        (mode === 'Present' && ['On time','Late'].includes(r.status)) ||
+        (mode === 'ID not linked' && r.linked === '0');
+      row.hidden = !match || !(r.label+' '+r.code+' '+r.date).toLowerCase().includes(search.value.trim().toLowerCase());
+      if(!row.hidden) count++;
+    });
+    root.querySelector('#at-total').textContent = count;
+    root.querySelector('#at-empty').hidden = count > 0;
+    root.querySelector('#at-export').disabled = !count;
+  }
+  tabs.forEach(btn => btn.onclick = () => {
+    tabs.forEach(t => t.setAttribute('aria-pressed', String(t === btn)));
+    filter();
+  });
+  search.addEventListener('input', filter);
+  filter();
+  root.querySelector('#at-export').onclick = () => {
+    const data = [['Date (PKT)','Employee','Device ID','First in','Arrival','Last out','Hours','All scans']];
+    rows.filter(row => !row.hidden).forEach(row => {
+      const r = row.dataset;
+      data.push([r.date,r.name,r.code,...[1,2,3,4].map(i=>row.cells[i].textContent.trim()),
+        [...row.querySelectorAll('.at-scans span')].map(s=>s.title).join(' | ')]);
+    });
+    const quote = value => '"' + (/^\s*[=+\-@]/.test(value) ? "'" : '') + value.replaceAll('"','""') + '"';
+    const csv = data.map(line=>line.map(quote).join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.download = 'CPLE-attendance-' + root.dataset.period + '.csv';
+    link.href = URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+})();
+</script>
 @endsection

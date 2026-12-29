@@ -30,4 +30,41 @@ final class AttendanceArrival
             'late' => max(0, $minutes($first) - $minutes(self::CUTOFF)),
         ];
     }
+
+    public static function duration(int $minutes): string
+    {
+        return ($minutes >= 60 ? intdiv($minutes,60).'h ' : '').($minutes % 60).'m';
+    }
+
+    // The receiver stores plain scans separately from explicit check-ins and check-outs.
+    public static function summary(iterable $logs, bool $linked, bool $closed): array
+    {
+        $items = is_array($logs) ? $logs : iterator_to_array($logs, false);
+        $arrival = self::forDay($items);
+        $first = $arrival['time'] ?? null;
+        $last = null;
+        $scans = [];
+        foreach ($items as $p) {
+            $time = substr($p->punched_at,11,8);
+            $scans[] = ['time'=>$time,'type'=>$p->direction];
+            if ($p->direction !== 'in' && (!$first || $time > $first) && (!$last || $time > $last)) {
+                $last = $time;
+            }
+        }
+        $hours = '—';
+        if ($first && $last) {
+            $seconds = static fn($s) => (int)substr($s,0,2)*3600 + (int)substr($s,3,2)*60 + (int)substr($s,6,2);
+            $hours = self::duration((int) round(($seconds($last)-$seconds($first))/60));
+        }
+        $status = $arrival ? ($arrival['late'] ? 'Late' : 'On time')
+            : ($items ? 'No check-in' : (!$linked ? 'Not counted' : ($closed ? 'Absent' : 'No scan')));
+        $badge = $status === 'Late' ? 'Late · '.self::duration($arrival['late']) : $status;
+        foreach ($scans as &$scan) {
+            if ($scan['type'] === 'scan') {
+                $scan['type'] = $scan['time'] === $first ? 'in' : ($scan['time'] === $last ? 'out' : 'scan');
+            }
+        }
+        unset($scan);
+        return compact('first','last','hours','scans','status','badge');
+    }
 }

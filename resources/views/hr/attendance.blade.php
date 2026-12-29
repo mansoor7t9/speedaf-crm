@@ -12,6 +12,15 @@
 @if(session('attendance_notice'))
   <div class="alert alert-success">{{ session('attendance_notice') }}</div>
 @endif
+@if($unlinked->isNotEmpty())
+  <details class="alert alert-warning">
+    <summary>Unlinked scans · Latest device ID {{ $unlinked->first()->employee_no }} · Excluded from attendance</summary>
+    <p class="mt-2 mb-1">Latest 10 across all dates, Pakistan time. Verify the ID in Person Management before linking. Saving a link does not import past scans.</p>
+    @foreach($unlinked as $held)
+      <div>Device ID {{ $held->employee_no }} · {{ $held->punched_at }} · {{ $held->direction }}</div>
+    @endforeach
+  </details>
+@endif
 @if($feedback)
   <div class="alert alert-warning" role="alert"><strong>Scan not saved</strong> · {{ $feedback }}</div>
 @endif

@@ -38,6 +38,19 @@ class AttendanceController extends Controller
         DB::table('attendance_terminals')->insertOrIgnore(['id'=>1]);
     }
 
+    private function ensureUnlinked(): void
+    {
+        if (!Schema::hasTable('attendance_unlinked')) {
+            Schema::create('attendance_unlinked', function (Blueprint $table) {
+                $table->string('event_key',64)->primary();
+                $table->string('employee_no',32);
+                $table->dateTime('punched_at')->index();
+                $table->string('direction',8);
+                $table->dateTime('received_at')->index();
+            });
+        }
+    }
+
     // Short-lived, HQ-only feedback. Never cache the request, URL, credentials or picture.
     private function feedback($terminal, ?string $message = null): ?string
     {
@@ -65,12 +78,15 @@ class AttendanceController extends Controller
         $day = $request->input('day', now(self::ZONE)->toDateString());
         $terminal = DB::table('attendance_terminals')->find(1);
         $feedback = $this->feedback($terminal);
+        $unlinked = Schema::hasTable('attendance_unlinked')
+            ? DB::table('attendance_unlinked')->orderByDesc('received_at')->limit(10)->get()
+            : collect();
         $mapping = json_decode($terminal->mapping ?? '{}', true);
         $staff = User::orderBy('name')->get(['id','name']);
         $punches = DB::table('attendance_punches')
             ->whereBetween('punched_at', [$day.' 00:00:00', $day.' 23:59:59'])
             ->orderBy('punched_at')->get()->groupBy('user_id');
-        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches','feedback'))
+        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches','feedback','unlinked'))
             ->header('Cache-Control','private, no-store');
     }
 
@@ -114,7 +130,11 @@ class AttendanceController extends Controller
     public function hikvision(Request $request, string $secret)
     {
         abort_unless(Schema::hasTable('attendance_terminals'), 401);
-        return $this->record($request, hash('sha256', 'hik:'.$secret), true);
+        $hash = hash('sha256', 'hik:'.$secret);
+        $stored = DB::table('attendance_terminals')->where('id',1)->value('token_hash');
+        abort_unless($stored && hash_equals($stored,$hash),401);
+        $this->ensureUnlinked();
+        return $this->record($request, $hash, true);
     }
 
     private function deviceEvent(Request $request): array
@@ -164,10 +184,6 @@ class AttendanceController extends Controller
             $data = $validator->validated();
             $mapping = json_decode($terminal->mapping ?? '{}',true);
             $id = array_search($data['employee_no'], array_map('strval', $mapping), true);
-            if ($id === false || !User::whereKey($id)->exists()) {
-                $this->feedback($terminal, 'Device ID '.$data['employee_no'].' is not linked to an existing employee. Check Person Management, save the exact ID in Hikvision settings and scan again.');
-                return response()->json(['error'=>'Unmapped employee'],422);
-            }
             $time = (new \DateTimeImmutable($data['time']))->setTimezone(new \DateTimeZone(self::ZONE));
             if ($time->getTimestamp() > time()+300 || $time->format('Y') < 2000) {
                 $this->feedback($terminal, 'Check device clock. Scan time was '.$time->format('Y-m-d H:i:s').' PKT.');
@@ -176,10 +192,33 @@ class AttendanceController extends Controller
             $stamp = $time->format('Y-m-d H:i:s');
             $event = hash('sha256', $data['employee_no'].'|'.$stamp.'|'.$data['direction']);
             $duplicate = DB::table('attendance_punches')->where('event_key',$event)->exists();
+            if ($direct && DB::table('attendance_unlinked')->where('event_key',$event)->exists()) {
+                return response('OK',200);
+            }
+            if ($id === false || !User::whereKey($id)->exists()) {
+                if (!$direct) {
+                    return response()->json(['error'=>'Unmapped employee'],422);
+                }
+                // Acknowledge only after durable storage. Never infer a user from another ID.
+                if (!$duplicate) {
+                    DB::table('attendance_unlinked')->insert([
+                        'event_key'=>$event, 'employee_no'=>$data['employee_no'], 'punched_at'=>$stamp,
+                        'direction'=>$data['direction'], 'received_at'=>now(self::ZONE)->toDateTimeString(),
+                    ]);
+                    error_log('Attendance delivery held: unlinked ID, scan time PKT '.$stamp);
+                }
+                $this->feedback($terminal,'');
+                return response('OK',200);
+            }
             if (!$duplicate) {
                 DB::table('attendance_punches')->insert([
                     'user_id'=>$id, 'punched_at'=>$stamp, 'direction'=>$data['direction'], 'event_key'=>$event,
                 ]);
+            }
+            if ($direct) {
+                if (!$duplicate) {
+                    error_log('Attendance delivery matched: scan time PKT '.$stamp);
+                }
             }
             DB::table('attendance_terminals')->where('id',1)->update(['last_received'=>now(self::ZONE)->toDateTimeString()]);
             $this->feedback($terminal, '');

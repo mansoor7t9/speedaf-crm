@@ -1,139 +1,94 @@
 <script>
-const EMPLOYEE_STORE_URL = @json(route('employees.store'));
-const EMPLOYEE_UPDATE_URL_TEMPLATE = @json(route('employees.update', ['employee' => '__ID__']));
-const EMPLOYEE_DELETE_URL_TEMPLATE = @json(route('employees.destroy', ['employee' => '__ID__']));
-const EMPLOYEE_TOGGLE_URL_TEMPLATE = @json(route('employees.toggle', ['employee' => '__ID__']));
-
-function resetEmployeeModalForm() {
-    const form = document.getElementById('employeeModalForm');
-    form.reset();
-    document.getElementById('em_employee_id').value = '';
-    document.getElementById('employeeModalErrors').classList.add('d-none');
-    document.getElementById('employeeModalErrors').innerHTML = '';
-    document.getElementById('em_status').checked = true;
-    document.getElementById('em_status_label').textContent = 'Active';
+const staffById=id=>document.getElementById(id);
+const staffForm=staffById('employeeModalForm'),staffModal=staffById('employeeModal');
+const staffField=name=>staffForm.elements.namedItem(name);
+const staffPass=staffField('password'),staffConfirm=staffField('password_confirmation');
+function staffHint(){
+    const role=staffField('role');
+    const hint=staffById('staffRoleHint');
+    const notes={sales_manager:'Sees assigned parcels only.',sales_head:'Sees all parcels and has access to finance and payroll.',super_admin:'Full CRM access, including employees and settings.'};
+    hint.textContent='';
+    if(!role.value){hint.textContent='Select a current role before saving.';return}
+    const title=document.createElement('strong');
+    title.textContent=role.selectedOptions[0].text+' · ';
+    hint.append(title,notes[role.value]);
 }
-
-function openCreateEmployeeModal() {
-    resetEmployeeModalForm();
-    document.getElementById('employeeModalTitle').textContent = 'Add Employee';
-    document.getElementById('employeeModalSubtitle').textContent = 'Create a new employee account';
-    document.getElementById('employeeModalForm').action = EMPLOYEE_STORE_URL;
-    document.getElementById('em_method').value = 'POST';
-    document.getElementById('employeeModalSubmit').textContent = 'Create Employee';
-    document.getElementById('em_code_display').value = '';
-    document.getElementById('em_code_display').placeholder = 'Auto-generated (92xxxxx)';
-
-    document.getElementById('em_password').required = true;
-    document.getElementById('em_password_confirmation').required = true;
-    document.getElementById('em_password_wrap').style.display = '';
-    document.getElementById('em_password_confirm_wrap').style.display = '';
-    document.getElementById('em_activation_wrap').style.display = 'none';
-
-    new bootstrap.Modal(document.getElementById('employeeModal')).show();
+function staffPassword(show){
+    staffPass.type=staffConfirm.type=show?'text':'password';
+    staffById('staffReveal').textContent=show?'Hide':'Show';
+    staffById('staffReveal').setAttribute('aria-pressed',String(show));
 }
-
-function openEditEmployeeModal(emp) {
-    resetEmployeeModalForm();
-    document.getElementById('employeeModalTitle').textContent = 'Edit Employee — ' + emp.name;
-    document.getElementById('employeeModalSubtitle').textContent = 'Update this employee\'s profile';
-    document.getElementById('employeeModalForm').action = EMPLOYEE_UPDATE_URL_TEMPLATE.replace('__ID__', emp.id);
-    document.getElementById('em_method').value = 'PUT';
-    document.getElementById('em_employee_id').value = emp.id;
-    document.getElementById('employeeModalSubmit').textContent = 'Update Employee';
-    document.getElementById('em_code_display').value = emp.employee_code || '';
-    document.getElementById('em_code_display').placeholder = '';
-
-    document.getElementById('em_password').required = false;
-    document.getElementById('em_password_confirmation').required = false;
-    document.getElementById('em_password_wrap').style.display = 'none';
-    document.getElementById('em_password_confirm_wrap').style.display = 'none';
-    document.getElementById('em_activation_wrap').style.display = '';
-
-    document.getElementById('em_name').value = emp.name || '';
-    document.getElementById('em_email').value = emp.email || '';
-    document.getElementById('em_mobile').value = emp.mobile || '';
-    document.getElementById('em_branch_id').value = emp.branch_id || '';
-    document.getElementById('em_department').value = emp.department || '';
-    document.getElementById('em_employment_type').value = emp.employment_type || 'full_time';
-    document.getElementById('em_designation').value = emp.designation || '';
-    document.getElementById('em_reporting_manager_id').value = emp.reporting_manager_id || '';
-    document.getElementById('em_employee_status').value = emp.employee_status || 'active';
-    document.getElementById('em_role').value = emp.role || 'sales_manager';
-    document.getElementById('em_username').value = emp.username || '';
-    document.getElementById('em_status').checked = emp.status === 'active';
-    document.getElementById('em_status_label').textContent = emp.status === 'active' ? 'Active' : 'Inactive';
-
-    new bootstrap.Modal(document.getElementById('employeeModal')).show();
+function staffPreview(){
+    staffField('username').placeholder=staffField('name').value.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,50)||'ahmed.raza';
 }
-
-document.getElementById('em_status')?.addEventListener('change', function () {
-    document.getElementById('em_status_label').textContent = this.checked ? 'Active' : 'Inactive';
-});
-
-function openDeleteConfirm(id, name) {
-    document.getElementById('del_emp_name').textContent = name;
-    document.getElementById('deleteEmployeeForm').action = EMPLOYEE_DELETE_URL_TEMPLATE.replace('__ID__', id);
-    new bootstrap.Modal(document.getElementById('deleteEmployeeModal')).show();
-}
-
-function openPauseConfirm(id, name, isActive) {
-    document.getElementById('pause_emp_name').textContent = name;
-    document.getElementById('pauseEmployeeForm').action = EMPLOYEE_TOGGLE_URL_TEMPLATE.replace('__ID__', id);
-    if (isActive) {
-        document.getElementById('pause_title').textContent = 'Pause Employee Account';
-        document.getElementById('pause_desc').innerHTML = 'Are you sure you want to pause <strong id="pause_emp_name">' + name + '</strong>\'s account? They will be temporarily unable to log in until resumed.';
-        document.getElementById('pause_icon').className = 'bi bi-pause-circle';
-        document.getElementById('pause_submit_btn').textContent = 'Pause';
-    } else {
-        document.getElementById('pause_title').textContent = 'Resume Employee Account';
-        document.getElementById('pause_desc').innerHTML = 'Are you sure you want to resume <strong id="pause_emp_name">' + name + '</strong>\'s account? They will be able to log in again.';
-        document.getElementById('pause_icon').className = 'bi bi-play-circle';
-        document.getElementById('pause_submit_btn').textContent = 'Resume';
+function staffOpen(emp={},retry=false){
+    staffForm.reset();
+    const edit=!!emp.id;
+    staffPassword(false);
+    staffConfirm.setCustomValidity('');
+    staffById('employeeModalTitle').textContent=edit?'Edit employee':'Add employee';
+    staffById('employeeModalSubmit').textContent=edit?'Save changes':'Create employee';
+    staffById('employeeModalErrors').hidden=!retry;
+    staffById('em_employee_id').value=emp.id||'';
+    staffById('em_method').value=edit?'PUT':'POST';
+    staffForm.action=edit?@json(route('employees.update',['employee'=>'__ID__'])).replace('__ID__',emp.id):@json(route('employees.store'));
+    const code=staffById('em_code_display');
+    code.value=edit?(emp.employee_code||'Assigned') : code.dataset.next;
+    staffById('staffNew').hidden=edit;
+    staffById('staffAccess').hidden=!edit;
+    staffField('status').disabled=!edit;
+    for(const el of [staffPass,staffConfirm,staffField('send_login')])el.disabled=edit;
+    for(const opt of staffField('reporting_manager_id').options)opt.disabled=edit&&opt.value===String(emp.id);
+    for(const key of ['name','email','mobile','joining_date','branch_id','department','designation','employment_type','reporting_manager_id','employee_status','username','role','status']){
+        if(Object.hasOwn(emp,key))staffField(key).value=emp[key]??(key==='employee_status'?'active':'');
     }
-    new bootstrap.Modal(document.getElementById('pauseEmployeeModal')).show();
+    if(retry)staffField('send_login').checked=!!emp.send_login;
+    staffPreview();staffHint();
+    staffModal.querySelector('.modal-body').scrollTop=0;
+    bootstrap.Modal.getOrCreateInstance(staffModal).show();
 }
-
-// If the form was just submitted with validation errors, reopen the modal automatically
-@if($errors->any())
-document.addEventListener('DOMContentLoaded', function () {
-    const errors = @json($errors->all());
-    const box = document.getElementById('employeeModalErrors');
-    box.classList.remove('d-none');
-    box.innerHTML = '<strong>Please fix the following:</strong><ul class="mb-0 mt-1">' + errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
-
-    @if(old('_employee_id'))
-    document.getElementById('employeeModalForm').action = EMPLOYEE_UPDATE_URL_TEMPLATE.replace('__ID__', @json(old('_employee_id')));
-    document.getElementById('em_method').value = 'PUT';
-    document.getElementById('em_employee_id').value = @json(old('_employee_id'));
-    document.getElementById('employeeModalTitle').textContent = 'Edit Employee';
-    document.getElementById('employeeModalSubmit').textContent = 'Update Employee';
-    document.getElementById('em_password').required = false;
-    document.getElementById('em_password_confirmation').required = false;
-    document.getElementById('em_password_wrap').style.display = 'none';
-    document.getElementById('em_password_confirm_wrap').style.display = 'none';
-    document.getElementById('em_activation_wrap').style.display = '';
-    @else
-    document.getElementById('employeeModalForm').action = EMPLOYEE_STORE_URL;
-    document.getElementById('em_method').value = 'POST';
-    document.getElementById('employeeModalTitle').textContent = 'Add Employee';
-    document.getElementById('employeeModalSubmit').textContent = 'Create Employee';
-    @endif
-
-    document.getElementById('em_name').value = @json(old('name'));
-    document.getElementById('em_email').value = @json(old('email'));
-    document.getElementById('em_mobile').value = @json(old('mobile'));
-    document.getElementById('em_branch_id').value = @json(old('branch_id'));
-    document.getElementById('em_department').value = @json(old('department'));
-    document.getElementById('em_employment_type').value = @json(old('employment_type', 'full_time'));
-    document.getElementById('em_designation').value = @json(old('designation'));
-    document.getElementById('em_reporting_manager_id').value = @json(old('reporting_manager_id'));
-    document.getElementById('em_employee_status').value = @json(old('employee_status', 'active'));
-    document.getElementById('em_role').value = @json(old('role', 'sales_manager'));
-    document.getElementById('em_username').value = @json(old('username'));
-    document.getElementById('em_status').checked = @json(old('status', 'active')) === 'active';
-
-    new bootstrap.Modal(document.getElementById('employeeModal')).show();
+function openCreateEmployeeModal(){staffOpen()}
+function openEditEmployeeModal(emp){staffOpen(emp)}
+staffById('staffReveal').onclick=()=>staffPassword(staffPass.type==='password');
+staffField('role').onchange=staffHint;
+staffField('name').oninput=staffPreview;
+for(const el of [staffPass,staffConfirm])el.oninput=()=>staffConfirm.setCustomValidity(staffPass.value===staffConfirm.value?'':'Passwords must match.');
+staffModal.addEventListener('hidden.bs.modal',()=>{staffPass.value=staffConfirm.value='';staffPassword(false)});
+const assignment=staffById('staffAssign');
+if(assignment){
+    const toggle=staffById('assignToggle');
+    toggle.onclick=()=>assignment.open=!assignment.open;
+    assignment.ontoggle=()=>toggle.setAttribute('aria-expanded',String(assignment.open));
+}
+staffById('staff').addEventListener('click',event=>{
+    const button=event.target.closest('[data-action]');
+    if(!button)return;
+    const emp=JSON.parse(button.closest('tr').dataset.employee);
+    if(button.dataset.action==='edit')return staffOpen(emp);
+    const del=button.dataset.action==='delete',active=emp.status==='active';
+    if(del){
+        staffById('del_emp_name').textContent=emp.name;
+        staffById('deleteEmployeeForm').action=@json(route('employees.destroy',['employee'=>'__ID__'])).replace('__ID__',emp.id);
+    }else{
+        staffById('pauseEmployeeForm').action=@json(route('employees.toggle',['employee'=>'__ID__'])).replace('__ID__',emp.id);
+        const action=active?'Pause':'Resume';
+        staffById('pause_title').textContent=action+' employee account';
+        staffById('pause_desc').textContent=action+' login access for '+emp.name+'?';
+        staffById('pause_icon').className='bi bi-'+(active?'pause':'play')+'-circle';
+        staffById('pause_submit_btn').textContent=action;
+    }
+    bootstrap.Modal.getOrCreateInstance(staffById(del?'deleteEmployeeModal':'pauseEmployeeModal')).show();
 });
-@endif
+document.addEventListener('DOMContentLoaded',()=>{
+    const params=new URLSearchParams(location.search);
+    const row=Array.from(staffById('staff').querySelectorAll('tr[data-key]')).find(el=>el.dataset.key===params.get('edit'));
+    @if($errors->any() && old('_staff_form'))
+        const retry={{ Illuminate\Support\Js::from(collect(session()->getOldInput())->only(['_employee_id','name','email','mobile','joining_date','branch_id','department','designation','employment_type','reporting_manager_id','employee_status','username','role','status','send_login'])->all()) }};
+        retry.id=retry._employee_id;
+        staffOpen(retry,true);
+    @else
+        if(row)staffOpen(JSON.parse(row.dataset.employee));
+        else if(params.has('add'))staffOpen();
+    @endif
+});
 </script>

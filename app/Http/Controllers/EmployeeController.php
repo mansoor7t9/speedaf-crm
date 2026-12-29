@@ -91,28 +91,47 @@ class EmployeeController extends Controller
         if ($d = $request->get('department'))       $query->where('department', $d);
         if ($r = $request->get('role'))              $query->where('role', $r);
         if ($b = $request->get('branch_id'))         $query->where('branch_id', $b);
-        if ($st = $request->get('employee_status'))  $query->where('employee_status', $st);
-        if ($status = $request->get('status'))       $query->where('status', $status);
+        if ($type = $request->get('employment_type')) $query->where('employment_type', $type);
 
-        // ── Summary stats (reflect current filter scope) ──
-        $statsBase = clone $query;
-        $totalEmployees = (clone $statsBase)->count();
-        $activeEmployees = (clone $statsBase)->where('status', 'active')->count();
-        $onLeaveSuspended = (clone $statsBase)->whereIn('employee_status', ['on_leave', 'suspended'])->count();
-        $salesTeam = (clone $statsBase)->whereIn('role', ['sales_manager', 'sales_head'])->count();
-
-        $employees = $query->with(['branch', 'reportingManager'])->latest()->paginate(20)->withQueryString();
-
-        $branches = Branch::when(!$user->isHQ(), fn($q) => $q->where('id', $user->branch_id))->orderBy('name')->get();
-
-        return view('employees.index', compact(
-            'employees', 'branches', 'totalEmployees', 'activeEmployees', 'onLeaveSuspended', 'salesTeam'
-        ));
+        // HR milestones take priority over the account pause flag.
+        $stage = "CASE WHEN employee_status IN ('resigned','terminated') THEN 'resigned'
+            WHEN employee_status='suspended' OR status='suspended' THEN 'suspended'
+            WHEN status='inactive' THEN 'inactive'
+            WHEN employee_status='on_leave' THEN 'on_leave' ELSE 'active' END";
+        $counts = (clone $query)->selectRaw("$stage as stage_key, COUNT(*) as tally")
+            ->groupBy('stage_key')->pluck('tally','stage_key')->all();
+        $counts['all'] = array_sum($counts);
+        $salesTeam = (clone $query)->whereIn('role',['sales_manager','sales_head'])->count();
+        $tab = $request->query('tab','all');
+        if (!in_array($tab,['active','on_leave','suspended','resigned','inactive'],true)) $tab='all';
+        if ($tab!=='all') $query->whereRaw("($stage) = ?",[$tab]);
+        if ($st=$request->query('employee_status')) $query->where('employee_status',$st);
+        if ($status=$request->query('status')) $query->where('status',$status);
+        $query->select('users.*')->selectRaw("$stage as stage_key")->with('branch')->latest()->orderByDesc('id');
+        if ($request->query('export')==='csv') {
+            return response()->streamDownload(function () use ($query) {
+                $out=fopen('php://output','w');
+                fwrite($out,"\xEF\xBB\xBF");
+                fputcsv($out,['Code','Employee','Site','Department','Type','Role','Telephone','Email','Status','Last login'],',','"','');
+                foreach ($query->lazy(200) as $e) {
+                    $row=[$e->employee_code,$e->name,$e->branch?->code ?: $e->branch?->name,$e->department,
+                        $e->employment_type,$e->role,$e->mobile,$e->email,$e->stage_key,$e->last_login_at?->toDateTimeString()];
+                    fputcsv($out,array_map(fn($v)=>preg_match('/^\s*[=+@-]/u',(string)$v) ? "'".$v : $v,$row),',','"','');
+                }
+                fclose($out);
+            },'CPLE-employees.csv',['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'private, no-store']);
+        }
+        $employees=$query->paginate(20)->withQueryString();
+        $branches=Branch::when(!$user->isHQ(),fn($q)=>$q->where('id',$user->branch_id))->orderBy('name')->get();
+        $managers=User::when(!$user->isHQ(),fn($q)=>$q->where('branch_id',$user->branch_id))
+            ->orderBy('name')->get(['id','name','role','status','employee_code']);
+        $nextCode=User::generateEmployeeCode();
+        return view('employees.index',compact('employees','branches','counts','salesTeam','tab','managers','nextCode'));
     }
 
     public function create()
     {
-        return redirect()->route('employees.index');
+        return redirect()->route('employees.index',['add'=>1]);
     }
 
     protected function validatedData(Request $request, bool $isUpdate = false): array
@@ -163,6 +182,7 @@ class EmployeeController extends Controller
             $rules['password'] = 'required|min:8|confirmed';
         }
 
+        if ($isUpdate) $rules['reporting_manager_id'].='|not_in:'.$request->route('employee')->id;
         $data = $request->validate($rules);
         $data['sales_visibility'] = $data['role'] === 'sales_manager' ? 'own' : 'all';
         return $data;
@@ -174,6 +194,9 @@ class EmployeeController extends Controller
         $data = $this->scopeBranch($this->validatedData($request, false));
 
         $creator = auth()->user();
+        if (empty($data['username'])) {
+            $data['username']=substr(\Illuminate\Support\Str::slug($data['name'],'.') ?: strstr($data['email'],'@',true),0,50);
+        }
         $plainPassword = $data['password'];
         unset($data['password']);
 
@@ -188,15 +211,17 @@ class EmployeeController extends Controller
 
         AuditLog::log('employee_created', $employee);
 
-        // Email the new employee their login credentials on their own dedicated email
-        try {
-            if ($employee->email) {
-                \Illuminate\Support\Facades\Mail::to($employee->email)
-                    ->send(new \App\Mail\EmployeeWelcomeMail($employee, $plainPassword));
+        $message='Employee created · '.$employee->employee_code;
+        if ($request->boolean('send_login')) {
+            try {
+                $body="Welcome to CPLE, {$employee->name}.\n\nSign in at ".url('/login')." using {$employee->email}. Please obtain your password directly from your administrator.";
+                $sent=\Illuminate\Support\Facades\Mail::raw($body,fn($mail)=>$mail->to($employee->email)->subject('Your CPLE CRM account'));
+                $message.=$sent ? '. Sign-in instructions sent.' : '. Sign-in email was not sent.';
+            } catch (\Throwable $e) {
+                $message.='. Sign-in email failed. The account is already saved.';
             }
-        } catch (\Throwable $e) {}
-
-        return redirect()->route('employees.index')->with('success', 'Employee account created — Code: ' . $employee->employee_code . '. Login details emailed to ' . $employee->email);
+        }
+        return redirect()->route('employees.index')->with('success',$message);
     }
 
     public function show(User $employee)
@@ -213,7 +238,8 @@ class EmployeeController extends Controller
 
     public function edit(User $employee)
     {
-        return redirect()->route('employees.index');
+        $this->authorizeEmployee($employee);
+        return redirect()->route('employees.index',['edit'=>$employee->id,'search'=>$employee->email]);
     }
 
     public function update(Request $request, User $employee)
@@ -221,7 +247,7 @@ class EmployeeController extends Controller
         $this->authorizeEmployee($employee);
         User::ensureColumns();
         $data = $this->scopeBranch($this->validatedData($request, true));
-        $data['lead_auto_assignment'] = $request->boolean('lead_auto_assignment');
+        if ($request->has('lead_auto_assignment')) $data['lead_auto_assignment'] = $request->boolean('lead_auto_assignment');
         // An admin can't change their own role or deactivate themselves by accident.
         if ((int) $employee->id === (int) auth()->id()) {
             unset($data['role'], $data['status']);

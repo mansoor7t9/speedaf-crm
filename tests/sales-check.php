@@ -100,3 +100,26 @@ if (\App\Support\SheetOptions::remember($operator,'air',$loadOptions) !== [5]) {
 echo "CPLE sheet options and template checks passed\n";
 
 require __DIR__.'/monitor-check.php';
+
+// Render the directory and its modals with a synthetic row, without querying staff.
+(function () {
+    auth()->setUser((new \App\Models\User)->forceFill(['id'=>99,'role'=>'super_admin']));
+    $person=(new \App\Models\User)->forceFill(['id'=>42,'name'=>"Test O'Neil",'email'=>'test@example.test',
+        'employee_code'=>'9200042','stage_key'=>'active','status'=>'active','role'=>'sales_manager',
+        'joining_date'=>'2026-12-29','employment_type'=>'full_time','department'=>'sales','cnic'=>'never-render-this']);
+    $site=(new \App\Models\Branch)->forceFill(['id'=>1,'code'=>'MUX','name'=>'Multan']);
+    $person->setRelation('branch',$site);
+    $view=file_get_contents(resource_path('views/employees/index.blade.php'));
+    $view=str_replace(["@extends('layouts.app')","@section('title','Employees')","@section('content')",
+        '@endsection',"@push('scripts')",'@endpush'],'',$view);
+    $rendered=\Illuminate\Support\Facades\Blade::render($view,[
+        'errors'=>new \Illuminate\Support\ViewErrorBag(),'employees'=>new \Illuminate\Pagination\LengthAwarePaginator([$person],1,20),
+        'branches'=>collect([$site]),'managers'=>collect([$person]),'tab'=>'all','counts'=>['active'=>1,'all'=>1],
+        'salesTeam'=>1,'nextCode'=>'9200043',
+    ],true);
+    foreach (['employeeModalForm','9200042','9200043','2026-12-29','Assign sales roles','staffReveal','employees/42','employeePasswordResetModal'] as $part) {
+        if (!str_contains($rendered,$part)) throw new RuntimeException("Missing employee UI $part");
+    }
+    if (str_contains($rendered,'never-render-this')) throw new RuntimeException('Unexpected employee data');
+    echo "CPLE employee directory and modal checks passed\n";
+})();

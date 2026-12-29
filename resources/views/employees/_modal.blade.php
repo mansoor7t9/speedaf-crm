@@ -1,161 +1,68 @@
-{{-- Shared New/Edit Employee modal — used from employees/index.blade.php --}}
-<style>
-.em-section-label { font-size:.72rem;font-weight:800;color:var(--primary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px; }
-.em-divider { border:none;border-top:1px solid #f1f5f9;margin:22px 0; }
-#employeeModal .form-label { font-size:.8rem;font-weight:600;color:#334155; }
-#employeeModal .form-control,
-#employeeModal .form-select { border-radius:10px;border:1.5px solid #e2ddd0;font-size:.85rem; }
-#employeeModal .form-control:focus,
-#employeeModal .form-select:focus { border-color:var(--primary);box-shadow:0 0 0 4px rgba(255,106,0,.1); }
-</style>
-<div class="modal fade" id="employeeModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
-    <div class="modal-content" style="border-radius:16px;border:none;">
-      <div class="modal-header" style="border-bottom:1px solid #f1f5f9;padding:20px 24px;">
-        <div>
-          <h5 class="modal-title fw-800 mb-0" id="employeeModalTitle" style="font-size:1.1rem;">Add Employee</h5>
-          <div style="font-size:.78rem;color:#94a3b8;margin-top:2px;" id="employeeModalSubtitle">Create a new employee account</div>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <form id="employeeModalForm" method="POST" action="{{ route('employees.store') }}">
-        @csrf
-        <input type="hidden" name="_method" id="em_method" value="POST">
-        <input type="hidden" name="_employee_id" id="em_employee_id" value="">
-
-        <div class="modal-body" style="padding:24px;">
-
-          <div id="employeeModalErrors" class="alert alert-danger d-none" style="border-radius:10px;font-size:.82rem;"></div>
-
-          {{-- ── BASIC INFO ── --}}
-          <div class="em-section-label">Basic Info</div>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Full Name <span class="text-danger">*</span></label>
-              <input type="text" name="name" id="em_name" class="form-control" placeholder="e.g. Ahmed Raza" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Official Email <span class="text-danger">*</span></label>
-              <input type="email" name="email" id="em_email" class="form-control" placeholder="name@speedaf.pk" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Telephone</label>
-              <input type="text" name="mobile" id="em_mobile" class="form-control" placeholder="03XX-XXXXXXX">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Employee Code</label>
-              <input type="text" id="em_code_display" class="form-control" placeholder="Auto-generated (92xxxxx)" disabled>
-            </div>
-          </div>
-
-          <hr class="em-divider">
-
-          {{-- ── JOB DETAILS ── --}}
-          <div class="em-section-label">Job Details</div>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Related Site</label>
-              <select name="branch_id" id="em_branch_id" class="form-select">
-                <option value="">— Default —</option>
-                @foreach($branches as $br)
-                <option value="{{ $br->id }}">{{ $br->name }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Department</label>
-              <select name="department" id="em_department" class="form-select">
-                <option value="">— None —</option>
-                <option value="sales">Sales</option>
-                <option value="operations">Operations</option>
-                <option value="costing">Costing</option>
-                <option value="accounts">Accounts</option>
-                <option value="customer_support">Customer Support</option>
-                <option value="management">Management</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Employee Type</label>
-              <select name="employment_type" id="em_employment_type" class="form-select">
-                <option value="full_time">Full Time</option>
-                <option value="part_time">Part Time</option>
-                <option value="contract">Contract</option>
-                <option value="intern">Intern</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Designation</label>
-              <input type="text" name="designation" id="em_designation" class="form-control" placeholder="e.g. Sales Executive">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Reporting Manager</label>
-              <select name="reporting_manager_id" id="em_reporting_manager_id" class="form-select">
-                <option value="">— None —</option>
-                @foreach(\App\Models\User::whereNotIn('role', ['super_admin'])->orderBy('name')->get() as $mgr)
-                <option value="{{ $mgr->id }}">{{ $mgr->name }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Employee Status</label>
-              <select name="employee_status" id="em_employee_status" class="form-select">
-                <option value="active">Active</option>
-                <option value="on_leave">On Leave</option>
-                <option value="suspended">Suspended</option>
-                <option value="resigned">Resigned</option>
-                <option value="terminated">Terminated</option>
-              </select>
-            </div>
-          </div>
-
-          <hr class="em-divider">
-
-          {{-- ── ROLE & LOGIN ── --}}
-          <div class="em-section-label">Role &amp; Login</div>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Role <span class="text-danger">*</span></label>
-              <select name="role" id="em_role" class="form-select" required>
-                <option value="sales_manager" selected>Sales Manager · Assigned parcels</option>
-                <option value="sales_head">Sales Head · All parcels</option>
-                <option value="super_admin">Super Admin · Full access</option>
-              </select>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Username</label>
-              <input type="text" name="username" id="em_username" class="form-control" placeholder="e.g. ahmed.raza">
-            </div>
-            <div class="col-md-6" id="em_password_wrap">
-              <label class="form-label">Password <span class="text-danger">*</span></label>
-              <input type="password" name="password" id="em_password" class="form-control" minlength="8">
-              <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;">Login details will be emailed to the employee.</div>
-            </div>
-            <div class="col-md-6" id="em_password_confirm_wrap">
-              <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
-              <input type="password" name="password_confirmation" id="em_password_confirmation" class="form-control" minlength="8">
-            </div>
-            <div class="col-md-6" id="em_activation_wrap" style="display:none;">
-              <label class="form-label d-block">Activation Status</label>
-              <div class="form-check form-switch pt-2">
-                <input type="hidden" name="status" value="inactive">
-                <input class="form-check-input" type="checkbox" name="status" id="em_status" value="active" checked style="width:44px;height:24px;">
-                <label class="form-check-label" for="em_status" style="font-size:.82rem;color:#64748b;" id="em_status_label">Active</label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer" style="border-top:1px solid #f1f5f9;padding:16px 24px;">
-          <button type="button" class="btn btn-outline-danger me-auto" id="em_reset_password_btn" style="display:none" onclick="openEmployeePasswordReset()">Reset Password</button>
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-crm" id="employeeModalSubmit">Create Employee</button>
-        </div>
-      </form>
+<div class="modal fade" id="employeeModal" tabindex="-1" aria-labelledby="employeeModalTitle" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+<form class="modal-content" id="employeeModalForm" method="post" action="{{ route('employees.store') }}">
+@csrf
+<input type="hidden" name="_staff_form" value="1">
+<input type="hidden" name="_method" id="em_method" value="POST">
+<input type="hidden" name="_employee_id" id="em_employee_id">
+<header class="modal-header"><h2 id="employeeModalTitle">Add employee</h2><button type="button" class="btn-close" aria-label="Close" data-bs-dismiss="modal"></button></header>
+<div class="modal-body">
+<div id="employeeModalErrors" role="alert" class="alert alert-danger" hidden>{{ implode(' ', $errors->all()) }}</div>
+<section><div><h3>Basic info</h3><small>Who the person is.</small></div>
+<div class="staff-fields">
+    <label>Full name <b>*</b><input name="name" id="em_name" maxlength="100" placeholder="Ahmed Raza" required autocomplete="off"></label>
+    <label>Telephone<input type="tel" name="mobile" maxlength="20" placeholder="03XX XXXXXXX"></label>
+    <label>Employee code<input id="em_code_display" readonly data-next="{{ $nextCode }}  ·  auto" tabindex="-1"></label>
+    <label class="two">Official email <b>*</b><input type="email" name="email" placeholder="name@cple.pk" required autocomplete="off"></label>
+    <label>Joining date<input type="date" name="joining_date" value="{{ now('Asia/Karachi')->toDateString() }}"></label>
+</div></section>
+<section><div><h3>Job details</h3><small>Where they work and who they report to.</small></div>
+<div class="staff-fields">
+    @foreach(['branch_id'=>['Site',$sites],'department'=>['Department',$departments]] as $key=>$group)
+    <label>{{ $group[0] }}<select name="{{ $key }}"><option value="">Not set</option>
+    @foreach($group[1] as $value=>$label)
+        <option value="{{ $value }}" @selected($key==='branch_id' && (int)auth()->user()->branch_id===(int)$value)>{{ $label }}</option>
+    @endforeach
+    </select></label>
+    @endforeach
+    <label>Designation<input name="designation" placeholder="e.g. Sales Executive" maxlength="100"></label>
+    <label>Employee type<select name="employment_type">
+        @foreach($types as $key=>$label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+        <option value="">Not set</option>
+    </select></label>
+    <label>Reporting manager<select name="reporting_manager_id"><option value="">Not assigned</option>
+        @foreach($managers as $manager)
+        <option value="{{ $manager->id }}">{{ $manager->name }} ({{ $roles[$manager->role] ?? $titleCase($manager->role) }})</option>
+        @endforeach
+    </select></label>
+    <label>Status<select name="employee_status">
+        @foreach(['active'=>'Active','on_leave'=>'On leave','suspended'=>'Suspended','resigned'=>'Resigned','terminated'=>'Terminated'] as $key=>$label)
+        <option value="{{ $key }}">{{ $label }}</option>
+        @endforeach
+    </select></label>
+</div></section>
+<section><div><h3>Role and login</h3><small>What they can open in the CRM.</small></div>
+<div class="staff-fields">
+    <label>Role <b>*</b><select name="role" required>
+        @foreach($roles as $key=>$label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+    </select></label>
+    <label>Username<input name="username" placeholder="ahmed.raza" maxlength="50" autocomplete="off"></label>
+    <label id="staffAccess" hidden>Login access<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option></select></label>
+    <div id="staffRoleHint" class="full" role="status"></div>
+    <div class="staff-fields full" id="staffNew">
+        <label>Password <b>*</b><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+        <label>Confirm password <b>*</b><input type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required></label>
+        <button type="button" class="staff-btn" id="staffReveal" aria-pressed="false">Show</button>
+        <small class="full">Use at least 8 characters. Leave username blank to generate it from the name. Sign in with the official email.</small>
+        <label class="full staff-mail"><input type="checkbox" name="send_login" value="1" checked> Email sign-in instructions to the employee (password excluded)</label>
     </div>
-  </div>
+</div></section>
 </div>
-
+<footer class="modal-footer"><small class="me-auto">* Required</small>
+<button type="button" class="staff-btn" id="em_reset_password_btn" style="display:none" onclick="openEmployeePasswordReset()">Reset password</button>
+<button type="button" class="staff-btn" data-bs-dismiss="modal">Cancel</button>
+<button class="staff-btn orange" type="submit" id="employeeModalSubmit">Create employee</button></footer>
+</form></div></div>
 <div class="modal fade" id="employeePasswordResetModal" tabindex="-1" aria-hidden="true">
  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
  <form id="employeePasswordResetForm" method="POST">

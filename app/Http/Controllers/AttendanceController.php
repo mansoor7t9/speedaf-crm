@@ -86,7 +86,10 @@ class AttendanceController extends Controller
         $punches = DB::table('attendance_punches')
             ->whereBetween('punched_at', [$day.' 00:00:00', $day.' 23:59:59'])
             ->orderBy('punched_at')->get()->groupBy('user_id');
-        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches','feedback','unlinked'))
+        $arrivals = $punches->map(fn($rows) => \App\Support\AttendanceArrival::forDay($rows))->filter();
+        $lateCount = $arrivals->filter(fn($row) => $row['late'] > 0)->count();
+        $cutoff = \App\Support\AttendanceArrival::CUTOFF;
+        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches','feedback','unlinked','arrivals','lateCount','cutoff'))
             ->header('Cache-Control','private, no-store');
     }
 

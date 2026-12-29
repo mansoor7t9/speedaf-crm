@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-header flex-wrap gap-2">
   <div><h1 class="page-title">Attendance</h1>
-  <p class="page-subtitle">{{ $terminal->label }} · Pakistan time · Hikvision DS-K1T320MFWX</p></div>
+  <p class="page-subtitle">{{ $terminal->label }} · Pakistan time · Arrival by {{ $cutoff }} AM · Office ends at 5:00 PM</p></div>
   <form method="get" target="_self" action="{{ route('hr.attendance') }}" class="d-flex gap-2">
     <input type="date" name="day" aria-label="Attendance date" class="form-control" required value="{{ $day }}">
     <button class="btn btn-crm">Refresh</button>
@@ -29,17 +29,17 @@
 @endif
 <div class="card p-3 mb-3">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-    <strong>{{ $punches->count() }} staff with scans · {{ count($mapping) }} IDs linked</strong>
+    <strong>{{ $arrivals->count() }} checked in · {{ $arrivals->count() - $lateCount }} on time · {{ $lateCount }} late</strong>
     <span class="small">{{ !$terminal->token_hash ? 'Sync off' : ($terminal->last_received ? 'Last receipt · '.$terminal->last_received : 'Waiting for first saved scan') }}</span>
   </div>
   <div class="table-responsive mt-3">
     <table class="table align-middle mb-0">
-      <thead><tr><th>Employee</th><th>First in</th><th>Last out</th><th>All scans</th></tr></thead>
+      <thead><tr><th>Employee</th><th>First in</th><th>Arrival</th><th>Last out</th><th>All scans</th></tr></thead>
       <tbody>
       @forelse($staff as $employee)
         @php
           $log = $punches->get($employee->id, collect());
-          $firstIn = $log->firstWhere('direction','in');
+          $arrival = $arrivals->get($employee->id);
           $lastOut = $log->where('direction','out')->last();
         @endphp
         <tr><td>{{ $employee->name }}
@@ -47,7 +47,16 @@
             <small class="d-block text-muted">Device ID {{ $mapping[$employee->id] }}</small>
           @endif
         </td>
-        <td>{{ $firstIn ? substr($firstIn->punched_at,11) : '—' }}</td>
+        <td>{{ $arrival['time'] ?? '—' }}</td>
+        <td>
+          @if(!$arrival)
+            <span class="text-muted">{{ isset($mapping[$employee->id]) ? 'No check-in' : '—' }}</span>
+          @elseif($arrival['late'] > 0)
+            <span class="badge rounded-pill" style="background:#ffedd5;color:#9a3412">Late · {{ $arrival['late'] }} min</span>
+          @else
+            <span class="badge rounded-pill" style="background:#dcfce7;color:#166534">On time</span>
+          @endif
+        </td>
         <td>{{ $lastOut ? substr($lastOut->punched_at,11) : '—' }}</td>
         <td>
         @forelse($log as $scan)
@@ -57,7 +66,7 @@
         @endforelse
         </td></tr>
       @empty
-        <tr><td colspan="4">Add employees in Users to link device IDs.</td></tr>
+        <tr><td colspan="5">Add employees in Users to link device IDs.</td></tr>
       @endforelse
       </tbody>
     </table>

@@ -12,13 +12,16 @@
 @if(session('attendance_notice'))
   <div class="alert alert-success">{{ session('attendance_notice') }}</div>
 @endif
+@if($feedback)
+  <div class="alert alert-warning" role="alert"><strong>Scan not saved</strong> · {{ $feedback }}</div>
+@endif
 @if($errors->any())
   <div class="alert alert-danger">{{ $errors->first() }}</div>
 @endif
 <div class="card p-3 mb-3">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
     <strong>{{ $punches->count() }} staff with scans · {{ count($mapping) }} IDs linked</strong>
-    <span class="small">{{ !$terminal->token_hash ? 'Sync off' : ($terminal->last_received ? 'Last receipt · '.$terminal->last_received : 'Waiting for first scan') }}</span>
+    <span class="small">{{ !$terminal->token_hash ? 'Sync off' : ($terminal->last_received ? 'Last receipt · '.$terminal->last_received : 'Waiting for first saved scan') }}</span>
   </div>
   <div class="table-responsive mt-3">
     <table class="table align-middle mb-0">
@@ -30,7 +33,11 @@
           $firstIn = $log->firstWhere('direction','in');
           $lastOut = $log->where('direction','out')->last();
         @endphp
-        <tr><td>{{ $employee->name }}</td>
+        <tr><td>{{ $employee->name }}
+          @if(isset($mapping[$employee->id]))
+            <small class="d-block text-muted">Device ID {{ $mapping[$employee->id] }}</small>
+          @endif
+        </td>
         <td>{{ $firstIn ? substr($firstIn->punched_at,11) : '—' }}</td>
         <td>{{ $lastOut ? substr($lastOut->punched_at,11) : '—' }}</td>
         <td>

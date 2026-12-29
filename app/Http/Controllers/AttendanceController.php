@@ -38,18 +38,39 @@ class AttendanceController extends Controller
         DB::table('attendance_terminals')->insertOrIgnore(['id'=>1]);
     }
 
+    // Short-lived, HQ-only feedback. Never cache the request, URL, credentials or picture.
+    private function feedback($terminal, ?string $message = null): ?string
+    {
+        try {
+            $cache = \Illuminate\Support\Facades\Cache::store('file');
+            $key = 'attendance.feedback.'.hash('sha256',(string)$terminal->token_hash);
+            if ($message === null) {
+                return $cache->get($key);
+            }
+            if ($message === '') {
+                $cache->forget($key);
+            } else {
+                $cache->put($key, now(self::ZONE)->format('H:i:s').' PKT · '.$message, 1800);
+            }
+        } catch (\Throwable) {
+            // A diagnostic failure must not stop attendance.
+        }
+        return null;
+    }
+
     public function index(Request $request)
     {
         $this->setup($request);
         $request->validate(['day'=>'sometimes|required|date_format:Y-m-d']);
         $day = $request->input('day', now(self::ZONE)->toDateString());
         $terminal = DB::table('attendance_terminals')->find(1);
+        $feedback = $this->feedback($terminal);
         $mapping = json_decode($terminal->mapping ?? '{}', true);
         $staff = User::orderBy('name')->get(['id','name']);
         $punches = DB::table('attendance_punches')
             ->whereBetween('punched_at', [$day.' 00:00:00', $day.' 23:59:59'])
             ->orderBy('punched_at')->get()->groupBy('user_id');
-        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches'))
+        return response()->view('hr.attendance', compact('day','terminal','mapping','staff','punches','feedback'))
             ->header('Cache-Control','private, no-store');
     }
 
@@ -137,15 +158,19 @@ class AttendanceController extends Controller
                 'direction'=>'required|string|in:in,out,scan',
             ]);
             if ($validator->fails() || array_diff(array_keys($input), ['employee_no','time','direction'])) {
+                $this->feedback($terminal, 'Invalid scan format. Check the time and employee number on the terminal.');
                 return response()->json(['error'=>'Invalid punch'],422);
             }
             $data = $validator->validated();
-            $id = array_search($data['employee_no'], json_decode($terminal->mapping ?? '{}',true), true);
+            $mapping = json_decode($terminal->mapping ?? '{}',true);
+            $id = array_search($data['employee_no'], array_map('strval', $mapping), true);
             if ($id === false || !User::whereKey($id)->exists()) {
+                $this->feedback($terminal, 'Device ID '.$data['employee_no'].' is not linked to an existing employee. Check Person Management, save the exact ID in Hikvision settings and scan again.');
                 return response()->json(['error'=>'Unmapped employee'],422);
             }
             $time = (new \DateTimeImmutable($data['time']))->setTimezone(new \DateTimeZone(self::ZONE));
             if ($time->getTimestamp() > time()+300 || $time->format('Y') < 2000) {
+                $this->feedback($terminal, 'Check device clock. Scan time was '.$time->format('Y-m-d H:i:s').' PKT.');
                 return response()->json(['error'=>'Check device clock'],422);
             }
             $stamp = $time->format('Y-m-d H:i:s');
@@ -157,6 +182,7 @@ class AttendanceController extends Controller
                 ]);
             }
             DB::table('attendance_terminals')->where('id',1)->update(['last_received'=>now(self::ZONE)->toDateTimeString()]);
+            $this->feedback($terminal, '');
             if ($direct) {
                 return response('OK', 200);
             }

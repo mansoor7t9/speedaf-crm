@@ -9,6 +9,12 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            // Stateless, no CRM session or browser authentication on device deliveries.
+            \Illuminate\Support\Facades\Route::post('/hik/{secret}', [\App\Http\Controllers\AttendanceController::class,'hikvision'])
+                ->where('secret','[a-f0-9]{40}')->middleware('safe.throttle:120,1,hikvision')
+                ->name('attendance.hikvision');
+        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend(\App\Http\Middleware\MeasureCrm::class);

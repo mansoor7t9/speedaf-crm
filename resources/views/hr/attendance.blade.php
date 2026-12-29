@@ -66,8 +66,20 @@
       <button class="btn btn-crm mt-2">Save settings</button>
     </form>
     <div class="col-lg-6">
-      <h6>Office connector</h6>
-      <p class="small">A local connector must forward verified scans over HTTPS. Create a key only when the connector is ready. Keep the device password on site.</p>
+      <h6>Direct HTTPS · HTTP Listening</h6>
+      <p class="small">Link employee IDs first. Use the private URL only on this terminal. Anyone with the URL can submit scans. The path may appear in server logs. Turn off picture uploads before connecting. Use an office connector if images must stay on site.</p>
+      @if(!$terminal->token_hash)
+        <form method="post" target="_self" action="{{ route('hr.attendance.configure') }}">
+          @csrf
+          <input type="hidden" name="action" value="direct">
+          <button class="btn btn-crm">Create Hikvision URL</button>
+        </form>
+      @else
+        <p>Sync enabled. Revoke the existing key below to switch methods or replace a lost URL.</p>
+      @endif
+      <hr>
+      <h6>Alternative · Office connector</h6>
+      <p class="small">For this method a local connector forwards verified scans over HTTPS. Create a key only when the connector is ready. Keep the device password on site.</p>
       <code class="text-break">{{ secure_url('/api/attendance/punch') }}</code>
       <details class="my-3 small"><summary>Connector format</summary>
         POST one JSON event with bearer authentication. Use in, out or scan. Retry the same event after network errors. Resolve unmapped IDs before retrying a 422.

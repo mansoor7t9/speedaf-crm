@@ -56,7 +56,7 @@ class AttendanceController extends Controller
     public function configure(Request $request)
     {
         $this->setup($request);
-        $action = $request->validate(['action'=>'required|in:save,issue,disable'])['action'];
+        $action = $request->validate(['action'=>'required|in:save,issue,direct,disable'])['action'];
         $terminal = DB::table('attendance_terminals')->where('id',1);
         if ($action === 'save') {
             $data = $request->validate([
@@ -70,10 +70,11 @@ class AttendanceController extends Controller
                 $data['codes'], fn($v)=>$v !== null && $v !== ''
             ), JSON_THROW_ON_ERROR)]);
         } else {
-            $key = $action === 'issue' ? bin2hex(random_bytes(32)) : null;
-            $terminal->update(['token_hash'=>$key ? hash('sha256',$key) : null, 'last_received'=>null]);
+            $direct = $action === 'direct';
+            $key = $direct ? bin2hex(random_bytes(20)) : ($action === 'issue' ? bin2hex(random_bytes(32)) : null);
+            $terminal->update(['token_hash'=>$key ? hash('sha256', ($direct ? 'hik:' : '').$key) : null, 'last_received'=>null]);
             if ($key) {
-                return response()->view('hr.attendance-key', compact('key'))->header('Cache-Control','private, no-store');
+                return response()->view('hr.attendance-key', compact('key','direct'))->header('Cache-Control','private, no-store');
             }
         }
         return redirect()->route('hr.attendance')->with('attendance_notice', $action === 'save' ? 'Settings saved.' : 'Sync disabled.');
@@ -86,15 +87,56 @@ class AttendanceController extends Controller
         abort_unless($key && strlen($key) === 64 && Schema::hasTable('attendance_terminals'), 401);
         abort_unless($request->isJson(), 415);
         $hash = hash('sha256',$key);
-        return DB::transaction(function () use ($request,$hash) {
+        return $this->record($request, $hash, false);
+    }
+
+    public function hikvision(Request $request, string $secret)
+    {
+        abort_unless(Schema::hasTable('attendance_terminals'), 401);
+        return $this->record($request, hash('sha256', 'hik:'.$secret), true);
+    }
+
+    private function deviceEvent(Request $request): array
+    {
+        // Only read JSON metadata. Picture parts are never copied into application storage.
+        foreach (['event_log','AccessControllerEvent','EventNotificationAlert','event'] as $field) {
+            $file = $request->file($field);
+            if ($file instanceof \Illuminate\Http\UploadedFile && $file->isValid() && $file->getSize() <= 65536) {
+                $raw = $file->get();
+            } else {
+                $raw = $request->request->all()[$field] ?? null;
+            }
+            if (is_string($raw) && strlen($raw) <= 65536) {
+                $payload = json_decode($raw,true,24);
+                if (is_array($payload)) {
+                    return $payload;
+                }
+            }
+        }
+        $raw = $request->getContent();
+        $payload = strlen($raw) <= 65536 ? json_decode($raw,true,24) : null;
+        return is_array($payload) ? $payload : [];
+    }
+
+    private function record(Request $request, string $hash, bool $direct)
+    {
+        return DB::transaction(function () use ($request,$hash,$direct) {
             $terminal = DB::table('attendance_terminals')->lockForUpdate()->find(1);
             abort_unless($terminal && $terminal->token_hash && hash_equals($terminal->token_hash,$hash), 401);
-            $validator = Validator::make($request->json()->all(), [
+            if ($direct) {
+                $input = \App\Support\HikvisionPunch::parse($this->deviceEvent($request));
+                if (!$input) {
+                    return response('OK', 200);
+                }
+            } else {
+                $input = $request->json()->all();
+            }
+            $validator = Validator::make($input, [
                 'employee_no'=>'required|string|max:32',
                 'time'=>'required|string|date_format:Y-m-d\TH:i:sP',
                 'direction'=>'required|string|in:in,out,scan',
             ]);
-            if ($validator->fails() || array_diff(array_keys($request->json()->all()), ['employee_no','time','direction'])) {
+            if ($validator->fails() || array_diff(array_keys($input), ['employee_no','time','direction'])) {
                 return response()->json(['error'=>'Invalid punch'],422);
             }
             $data = $validator->validated();
@@ -115,6 +157,9 @@ class AttendanceController extends Controller
                 ]);
             }
             DB::table('attendance_terminals')->where('id',1)->update(['last_received'=>now(self::ZONE)->toDateTimeString()]);
+            if ($direct) {
+                return response('OK', 200);
+            }
             return response()->json(['accepted'=>true,'duplicate'=>$duplicate]);
         });
     }

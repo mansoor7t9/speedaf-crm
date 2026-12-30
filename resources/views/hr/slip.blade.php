@@ -16,6 +16,9 @@ td{padding:10px;border-bottom:1px solid #e2e9ef}td+td{text-align:right}
 @if($k==='commission' && $run->pay['rate'])
  ({{ \App\Support\Payroll::money($run->pay['rate']) }}% of {{ \App\Support\Payroll::money($run->pay['basis']) }})
 @endif
+@if($k==='commission' && !empty($run->pay['team_rate']))
+<br>Includes PKR {{ \App\Support\Payroll::money($run->pay['team_pay']) }} team incentive
+@endif
 </td><td>PKR {{ \App\Support\Payroll::money($run->pay[$k]) }}</td></tr>
 @endforeach
 </table>

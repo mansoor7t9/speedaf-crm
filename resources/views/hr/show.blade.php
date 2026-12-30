@@ -6,7 +6,7 @@
     $state=$run?->state ?? 'new';
     $edit=$employee && in_array($state,['new','draft']);
     $money=fn($n)=>\App\Support\Payroll::money($n);
-    $pay=$run?->pay ?? [];
+    $auto=!empty($pay['auto']);
     $retry=old('action')==='save' && old('month')===$month && (int)old('staff_id')===$id && (int)old('version')===($run?->version??0);
 @endphp
 <div class="hr">
@@ -25,12 +25,25 @@
   <div>
    <section class="box">
     <h2>Salary &amp; incentives</h2>
-    @if($previous)<small>Basic salary and allowances copied from {{ $previous->period }} for review. Other entries start at zero.</small>@endif
+    @if($previous)<small>Review salary, allowances and any automatic incentive rates from {{ $previous->period }} for review.</small>@endif
     @if($employee && $employee->status!=='active')<div class="alert alert-warning">Inactive account. Review eligibility before processing.</div>@endif
     <form id="salary" method="post" target="_self" action="{{ route('hr.save',compact('id')) }}">
      @csrf
      <input type="hidden" name="action" value="save">
      @include('hr.version')
+     @if($auto)
+      <div class="box mb-3">
+       <div class="eyebrow">Payment received · PKR</div>
+       <div class="line mt-2"><span>Air {{ $money($pay['air']) }}</span><span>Sea {{ $money($pay['sea']) }}</span></div>
+       @if($employee?->isSalesHead() || $pay['team_rate'])
+        <div class="line">Other sales team profit <strong>{{ $money($pay['team']) }}</strong></div>
+        <label>Team incentive %<input type="number" step=".01" min="0" max="100" required name="team_rate" value="{{ $pay['team_rate']/100 }}" @readonly(!$edit)></label>
+        <small>Team incentive · PKR <b id="team-pay">{{ $money($pay['team_pay']) }}</b></small>
+       @endif
+      </div>
+     @elseif($edit)
+       <label><input type="checkbox" name="convert" value="1"> Replace manual basis with paid order profit on save</label>
+     @endif
      <fieldset @disabled(!$edit)>
       <div class="fields">
        @foreach($inputs as $key=>$label)
@@ -38,10 +51,10 @@
          $amount=$pay[$key] ?? (in_array($key,['basic','allowance']) ? ($previous?->pay[$key] ?? 0) : 0);
          $value=\App\Support\Payroll::money($amount,'');
         @endphp
-        <label>{{ $label }}<input type="number" step="0.01" min="0" max="{{ $key==='rate'?100:9999999999.99 }}" required name="{{ $key }}" value="{{ $retry && is_numeric(old($key)) ? old($key) : $value }}"></label>
+        <label>{{ $key==='basis' && $auto ? 'Eligible own profit' : $label }}<input @readonly($key==='basis' && $auto) type="number" step="0.01" min="0" max="{{ $key==='rate'?100:9999999999.99 }}" required name="{{ $key }}" value="{{ $retry && is_numeric(old($key)) ? old($key) : $value }}"></label>
        @endforeach
       </div>
-      <small>Commission uses the eligible amount you enter for this month. Leave both amount and rate at zero for a fixed incentive only.</small>
+      <small>@if($auto)Own profit includes paid Air and Sea orders after losses. Team profit excludes own sales.@else Manual basis · Enter both amount and percentage or leave both zero.@endif</small>
       <label class="mt-3 w-100">Internal notes<textarea rows="2" name="notes" maxlength="500" placeholder="Incentive basis, deductions or expense IDs">{{ $retry && is_string(old('notes')) ? old('notes') : $run?->notes }}</textarea></label>
      </fieldset>
      @if($edit)<button class="act mt-3">Save draft</button>@endif
@@ -74,7 +87,8 @@
       @include('hr.version')
       @if($state==='draft')
        <h2>Review saved draft</h2>
-       <button class="act" id="approve" name="action" value="approve" @disabled($retry)>Approve PKR {{ $money($pay['net']) }}</button>
+       @if($stale)<p class="alert alert-warning">Estimate changed. Save again before approving.</p>@endif
+       <button class="act" id="approve" name="action" value="approve" @disabled($retry || $stale)>Approve PKR {{ $money($pay['net']) }}</button>
        <small class="mt-2">Save changes before approving. Approval unlocks the PDF payslip.</small>
       @else
        <h2>Record payment</h2>
@@ -92,6 +106,7 @@
      @foreach(array_reverse($run->history) as $event)
       <details><summary>{{ ['save'=>'Draft saved','paid'=>'Payment recorded','approve'=>'Approved','reopen'=>'Reopened'][$event['action']] }} · {{ $event['by'] }}<small>{{ $event['at'] }} · PKR {{ $money($event['pay']['net']) }}</small></summary>
        @foreach($inputs as $key=>$label)<small>{{ $label }} · {{ $money($event['pay'][$key]) }}</small>@endforeach
+       @if(!empty($event['pay']['team_rate']))<small>Team {{ $money($event['pay']['team_rate']) }}% · PKR {{ $money($event['pay']['team_pay']) }}</small>@endif
        <div class="notes">{{ $event['notes'] }}</div>
       </details>
      @endforeach
@@ -109,7 +124,9 @@
   for(const field of form.querySelectorAll('input[type=number]')){
    p[field.name]=Math.round(field.valueAsNumber*100);
   }
-  p.commission=Math.floor((p.basis*p.rate+5000)/10000);
+  const team=Math.floor(({{ $pay['team']??0 }}*(p.team_rate||0)+5000)/10000);
+  if(form.querySelector('#team-pay'))form.querySelector('#team-pay').textContent=(team/100).toFixed(2);
+  p.commission=Math.floor((p.basis*p.rate+5000)/10000)+team;
   p.incentive=p.bonus+p.commission;
   p.gross=p.basic+p.allowance+p.incentive;
   p.net=p.gross+p.refund-p.advance-p.deduction;

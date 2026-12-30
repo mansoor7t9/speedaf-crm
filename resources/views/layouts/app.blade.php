@@ -653,9 +653,9 @@ body {
                 </div>
             </div>
 
-            @if($u->isAdmin())
+            @if($u->isSuperAdmin())
             <div class="nav-pill {{ request()->routeIs('hr.*') ? 'active' : '' }}">
-                <a href="{{ route('hr.index') }}"><i class="bi bi-person-badge"></i> HR &amp; Payroll</a>
+                <a href="{{ route('hr.index') }}"><i class="bi bi-person-badge"></i> HR</a>
             </div>
             @endif
             @if($u->isAdmin() || $u->isFinance())

@@ -38,7 +38,7 @@ td,th{padding:0;vertical-align:middle;word-wrap:break-word}
     $cn = $trackings->where('type','China')->pluck('no')->join(', ');
     $number = $o->sheet_job_no ?: $o->order_number;
     $partial = !$paid && $paidAmount > 0;
-    $vol = $o->volumetric_weight_kg ?? $o->volume_weight_kg ?? $o->vol_weight_kg ?? null;
+
     $title = $isSea ? 'SEA' : 'AIR';
     $bank = ['Bank'=>$s->bank_name,'Account title'=>$s->account_title,'Account no.'=>$s->account_number,'IBAN'=>$s->iban];
     $billing = array_filter(['Customer'=>$customer->name,'Company'=>$customer->company_name,'Contact'=>$customer->mobile,'Sales person'=>$o->assignedTo?->name]);
@@ -84,7 +84,7 @@ td,th{padding:0;vertical-align:middle;word-wrap:break-word}
 @if($isSea)
 <th style="width:11%">Gross (kg)</th><th style="width:6%">CTN</th><th style="width:9%">CBM</th><th style="width:10%">Term</th><th style="width:10%">Rate</th>
 @else
-<th style="width:6%">CTN</th><th style="width:10%">Gross (kg)</th><th style="width:10%">Vol. wt (kg)</th><th style="width:11%">Charge (kg)</th><th style="width:9%">Rate / {{ $unit==='piece'?'pc':'kg' }}</th>
+<th style="width:6%">CTN</th><th style="width:13%">Gross (kg)</th><th style="width:15%">Charge wt (kg)</th><th style="width:12%">Rate</th>
 @endif
 <th style="width:13%">Amount (Rs)</th></tr></thead><tbody>
 @foreach($rows as $row)
@@ -92,18 +92,18 @@ td,th{padding:0;vertical-align:middle;word-wrap:break-word}
 @if($isSea)
 <td>{{ $kg($row[3]) }}</td><td>{{ $row[2] ?: '—' }}</td><td>{{ $row[4] ? number_format($row[4],3) : '—' }}</td><td>{{ $unitLabel }}</td>
 @else
-<td>{{ $row[2] ?: '—' }}</td><td>{{ $kg($row[3]) }}</td><td>{{ $multi?'—':$kg($vol) }}</td><td>{{ $kg($row[4]) }}</td>
+<td>{{ $row[2] ?: '—' }}</td><td>{{ $kg($row[3]) }}</td><td>{{ $kg($row[4]) }}</td>
 @endif
-<td>{{ $unit==='all_in' || !$row[5] ? '—' : $money($row[5]) }}</td><td>{{ $money($row[6]) }}</td></tr>
+<td>{{ ($row[7]??$unit)==='all_in' || !$row[5] ? '—' : $money($row[5]) }}@if(!$isSea)<br><small>{{ ['piece'=>'per pc','all_in'=>'All in','kg'=>'per kg'][$row[7]??$unit]??'' }}</small>@endif</td><td>{{ $money($row[6]) }}</td></tr>
 @endforeach
 @if($multi && $o->shipmentExtras()!=0)
-<tr><td colspan="8" class="left">Additional charges</td><td>{{ $money($o->shipmentExtras()) }}</td></tr>
+<tr><td colspan="{{ $isSea?8:7 }}" class="left">Additional charges</td><td>{{ $money($o->shipmentExtras()) }}</td></tr>
 @endif
 <tr class="total"><td></td><td class="left">Total</td><td></td>
 @if($isSea)
 <td>{{ $kg($gw) }}</td><td>{{ $ctns }}</td><td>{{ number_format($cbm,3) }}</td><td></td>
 @else
-<td>{{ $ctns }}</td><td>{{ $kg($gw) }}</td><td>{{ $kg($vol) }}</td><td>{{ $kg($cw) }}</td>
+<td>{{ $ctns }}</td><td>{{ $kg($gw) }}</td><td>{{ $kg($cw) }}</td>
 @endif
 <td></td><td>{{ $money($amount) }}</td></tr></tbody></table>
 @if($multi && $cn && !array_filter(array_column($rows,1)))

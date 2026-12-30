@@ -134,22 +134,7 @@ class SeaOrderController extends Controller
         $perPage = in_array($perPage, [10, 20, 25, 50, 100], true) ? $perPage : 20;
         $orders = (clone $query)->latest()->orderByDesc('id')->paginate($perPage, total: $count)->withQueryString();
 
-        // When each shipment reached Karachi (or anything after it): the "Transit days" counter stops there.
-        $arrivedStatuses = ['khi_warehouse', 'payment_received', 'last_mile', 'delivered'];
-        $khiDates = [];
-        try {
-            $rows = \App\Models\OrderHistory::whereIn('order_id', $orders->pluck('id'))
-                ->whereIn('new_status', $arrivedStatuses)->select('order_id','new_status')
-                ->selectRaw('MIN(created_at) as created_at')
-                ->groupBy('order_id','new_status')->orderBy('created_at')->get();
-            foreach ($rows as $r) {
-                $isKhi = $r->new_status === 'khi_warehouse';
-                if (!isset($khiDates[$r->order_id]) || ($isKhi && empty($khiDates[$r->order_id]['khi']))) {
-                    $khiDates[$r->order_id] = ['at' => $r->created_at, 'khi' => $isKhi];
-                }
-            }
-        } catch (\Throwable $e) {}
-
+        \App\Support\ShipmentTransit::attach($orders);
         // Stream just the billing columns across all filtered pages, without item N+1 queries.
         $columns = ['id','invoice_id','payment_received','status','sea_status','total_weight_kg',
             'total_cbm','charge_unit','charge_rate','total_amount'];
@@ -199,10 +184,10 @@ class SeaOrderController extends Controller
             // Partial reload — used by the sea orders page's tabs/pagination/filters
             // and after status updates, so only the results table refreshes instead
             // of the whole page (matches the By Air / general Orders page behaviour).
-            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames','khiDates'));
+            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
         }
 
-        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames','khiDates'));
+        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
     }
 
     public function create()
@@ -316,6 +301,7 @@ class SeaOrderController extends Controller
         // Add items. A row with only a tracking number takes the goods name of the first named row
         // (or the cargo description), so every tracking number typed in the popup is kept.
         if ($request->items) {
+            $hasCartons=\App\Support\SchemaGuard::hasColumn('order_items','cartons');
             $fallbackName = collect($request->items)->pluck('product_name')->filter()->first()
                 ?: ($request->cargo_description ?: 'Shipment');
             foreach ($request->items as $item) {
@@ -326,6 +312,7 @@ class SeaOrderController extends Controller
                         'mark'                 => trim((string) ($item['mark'] ?? '')) ?: null,
                         'china_tracking_number'=> $item['china_tracking_number'] ?? null,
                         'quantity'             => $item['quantity'] ?? 1,
+                        ...($hasCartons ? ['cartons'=>max(0,(int)($item['cartons']??0))] : []),
                         'weight_kg'            => isset($item['weight_each']) ? round((float) $item['weight_each'], 3) : ($item['weight_kg'] ?? 0),
                         'cbm'                  => isset($item['cbm_each']) ? round((float) $item['cbm_each'], 3) : ($item['cbm'] ?? 0),
                     ]);

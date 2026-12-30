@@ -122,7 +122,12 @@
         find('[data-clear]').onclick=()=>message.textContent=save('filters',null)?'Saved filters cleared.':'Storage unavailable.';
         const boxes=all('[data-choose]');
         const stored=read(root.id==='ordersResults'?'visible-v2':'visible');
-        if(Array.isArray(stored))boxes.forEach(b=>b.checked=stored.includes(b.dataset.choose));
+        if(Array.isArray(stored)){
+    const migrate=!read('transit-columns-v1');
+    boxes.forEach(b=>b.checked=stored.includes(b.dataset.choose)||(migrate&&['stage','days'].includes(b.dataset.choose)));
+    if(migrate)save(root.id==='ordersResults'?'visible-v2':'visible',boxes.filter(b=>b.checked).map(b=>b.dataset.choose));
+  }
+  save('transit-columns-v1',true);
         const resize=setupWidths(root);
         function columns(persist){
             const visible=new Set(boxes.filter(b=>b.checked).map(b=>b.dataset.choose));

@@ -31,19 +31,24 @@
     </a>
   </div>
   <div class="invoice-actions" hidden role="status"></div>
-  <dl class="airfields">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-bottom:1px solid #eee;background:#fff9f4;font-size:12px;font-weight:700">
+ <span>Transit days · {{ $order->card_days ?? '—' }}</span>
+ <a data-invoice data-slip download href="{{ route('orders.invoice-pdf',['order'=>$order,'document'=>'arrival']) }}" style="color:#a54300;padding:11px 0">Inbound slip ↓</a>
+</div>
+<dl class="airfields">
     <div><dt>Goods name</dt><dd>{{ $goods ?: '—' }}</dd></div>
     @if($sea)
-    <div><dt>Inbound date</dt><dd>{{ ($order->inbound_date ?? $order->order_date ?? $order->created_at)?->format('d M Y') ?: '—' }}</dd></div>
+    <div><dt>Inbound date</dt><dd>{{ ($order->inbound_date ?? $order->china_received_date)?->format('d M Y') ?: '—' }}</dd></div>
     <div><dt>China warehouse</dt><dd>{{ $order->origin_city ?: '—' }}</dd></div>
-    <div><dt>Transit days</dt><dd style="color:#994000">{{ $order->card_days === null ? '—' : $order->card_days.($order->card_days === 1 ? ' day' : ' days') }}</dd></div>
+
     <div><dt>Container no.</dt><dd>{{ $order->container_number ?: '—' }}</dd></div>
     <div><dt>Consol no.</dt><dd @if(!$order->container_code) style="color:#78736f" @endif>{{ $order->container_code ?: 'Not added' }}</dd></div>
     <div><dt>3PL tracking</dt><dd>{{ $thirdParty ?: '—' }}</dd></div>
     <div><dt>CN tracking</dt><dd>{{ $china->join(', ') ?: '—' }}</dd></div>
     @else
-    <div><dt>Inbound date</dt><dd>{{ $order->inbound_date?->format('d M Y') ?: '—' }}</dd></div>
-    <div><dt>PK tracking</dt><dd>{{ $pk->join(', ') ?: '—' }}</dd></div>
+    <div><dt>Inbound date</dt><dd>{{ ($order->inbound_date ?? $order->china_received_date)?->format('d M Y') ?: '—' }}</dd></div>
+    <div><dt>Charge weight</dt><dd>{{ number_format((float)$order->total_chargeable_weight ?: $gross,2) }} kg</dd></div>
+  <div><dt>PK tracking</dt><dd>{{ $pk->join(', ') ?: '—' }}</dd></div>
     <div><dt>3PL tracking</dt><dd>{{ $thirdParty ?: '—' }}</dd></div>
     <div style="grid-column:1/-1"><dt>CN trackings ({{ $china->count() }})</dt><dd>{{ $china->join(', ') ?: '—' }}</dd></div>
     @endif

@@ -23,6 +23,11 @@ class OrderInvoiceController extends Controller
         $s = InvoiceSetting::getSettings();
         $s->seedOrderInvoiceDefaults();
 
+        if (request()->query('document')==='arrival') {
+            abort_unless(in_array($order->shipment_type,['air','sea'],true),404);
+            return $this->arrival($order,$s);
+        }
+
         $isSea = $order->shipment_type === 'sea';
         $items = $order->items;
 
@@ -45,13 +50,27 @@ class OrderInvoiceController extends Controller
             $cw     = null;
         } else {
             $ctns   = (int) ($order->total_pieces ?: $items->sum('quantity'));
-            $cw     = (float) ($order->total_chargeable_weight ?: $gw);
-            $unit   = ($order->charge_unit ?? 'kg') === 'piece' ? 'piece' : 'kg';
-            $rate   = (float) ($order->rate_per_kg ?: $order->selling_price_per_kg ?: $order->charge_rate);
-            $basis  = $unit === 'piece' ? (float) $ctns : $cw;
+            $cw     = (float)$order->total_chargeable_weight ?: $gw;
+            $unit   = in_array($order->charge_unit,['piece','all_in'],true) ? $order->charge_unit : 'kg';
+            $rate   = (float)$order->rate_per_kg ?: (float)$order->selling_price_per_kg ?: (float)$order->charge_rate;
+            $basis  = $unit === 'piece' ? (float) $ctns : ($unit==='all_in' ? 1 : $cw);
+            if ($order->air_pricing) {
+                $ctns=(int)collect($order->air_pricing['lines'])->sum('cartons') ?: $ctns;
+            }
         }
         $amount = (float) $order->total_amount;
-        if (!$isSea && !$amount) $amount = round($basis * $rate, 2);
+        if (!$isSea) {
+            $quote=\App\Support\FreightInvoice::airQuote($order);
+            if ($quote) {
+                $cw=$basis=$quote['charge'];
+                $rate=$quote['rate'];
+                if (!$amount || (!$order->invoice_id && !$order->payment_received && !in_array($order->status,['payment_received','departed_for_tcs','delivered'],true))) {
+                    $amount=round($quote['freight']+$order->shipmentExtras(),2);
+                }
+            } elseif (!$amount) {
+                $amount=round(($order->air_pricing['bill'] ?? ($basis*$rate))+$order->shipmentExtras(),2);
+            }
+        }
 
         $unitLabel = ['kg' => 'Per KG', 'piece' => 'Per Piece', 'cbm' => 'Per CBM', 'all_in' => 'All In'][$unit] ?? $unit;
         $basisLabel = ['kg' => 'KG', 'piece' => 'Pcs', 'cbm' => 'CBM', 'all_in' => ''][$unit] ?? '';
@@ -91,6 +110,60 @@ class OrderInvoiceController extends Controller
         $pdf = Pdf::loadView('invoices.order_pdf', $data)->setOption(['font_dir' => $fontDir, 'font_cache' => $fontDir]);
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $data['invNo']);
         return $pdf->download($name . '.pdf')->header('Cache-Control', 'private, no-store');
+    }
+
+    private function arrival(Order $order, InvoiceSetting $settings)
+    {
+        $sea=$order->shipment_type==='sea';
+        $items=$order->items->sortBy('id')->values();
+        $lines=$sea ? [] : ($order->air_pricing['lines'] ?? []);
+        $rows=[];
+        $size=static fn($x,$y,$z)=>$x && $y && $z ? implode(' × ',[(float)$x,(float)$y,(float)$z]) : null;
+        $dims=$size($order->carton_length_cm,$order->carton_width_cm,$order->carton_height_cm);
+        foreach ($lines as $i=>$line) {
+            $item=count($lines)===$items->count() ? $items->get($i) : null;
+            $rows[]=[
+                $line['name']??$order->cargo_description, ($line['cn']??'') ?: $item?->china_tracking_number,
+                $line['cartons']??$item?->quantity, ($line['size']??'') ?: $dims,
+                $line['gross']??null, $line['kg']??null,
+            ];
+        }
+        if (!$lines) {
+            foreach ($items as $item) {
+                $rows[]=[
+                    $item->product_name ?: $order->cargo_description, $item->china_tracking_number,
+                    $item->cartons ?: ($sea ? null : $item->quantity),
+                    $size($item->length_cm,$item->width_cm,$item->height_cm) ?: $dims,
+                    (float)$item->actual_weight_kg ?: (float)$item->weight_kg,
+                    $sea ? $item->cbm : $item->chargeable_weight_kg,
+                ];
+            }
+        }
+        $gross=(float)$order->total_weight_kg ?: array_sum(array_column($rows,4));
+        $measure=($sea ? (float)$order->total_cbm : (float)$order->total_chargeable_weight)
+            ?: array_sum(array_column($rows,5)) ?: ($sea ? null : $gross);
+        $ctns=($lines ? array_sum(array_column($rows,2)) : $items->sum('cartons'))
+            ?: $order->total_pieces ?: $items->sum('quantity');
+        if (!$rows) $rows[]=[$order->cargo_description,null,$ctns,$dims,$gross,$measure];
+        if (count($rows)===1) {
+            $rows[0][2]=$ctns;
+            $rows[0][4]=$gross;
+            $rows[0][5]=$measure;
+        }
+        $job=$order->sheet_job_no ?: $order->order_number;
+        $inbound=$order->inbound_date??$order->china_received_date;
+        $customer=$order->customer;
+        $billing=['Customer'=>$customer->name,'Company'=>$customer->company_name,
+            'Contact'=>$customer->mobile,'Sales person'=>$order->assignedTo?->name];
+        $shipment=['Job no.'=>$job,'Shipping mark'=>$order->customer_reference ?: $items->pluck('mark')->filter()->unique()->join(', '),
+            'Warehouse'=>$order->origin_city,'Free storage'=>$inbound ? 'Till '.$inbound->copy()->addDays(5)->format('d M Y') : null];
+        $tracking=$items->pluck('china_tracking_number')->filter()->unique()->join(', ');
+        $data=compact('rows','sea','gross','measure','ctns','inbound','billing','shipment','tracking')+[
+            'invNo'=>'WAS-'.$job,'logo'=>$settings->logoUri(),'logoW'=>$settings->logoSizeMm()[0],
+            'headerLines'=>$settings->headerLines(),
+        ];
+        $filename=preg_replace('/[^A-Za-z0-9._-]+/','-',$data['invNo']).'.pdf';
+        return Pdf::loadView('invoices.arrival',$data)->download($filename)->header('Cache-Control','private, no-store');
     }
 
     public function settings()

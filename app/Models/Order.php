@@ -510,7 +510,9 @@ class Order extends Model {
         if (($this->charge_unit ?? 'kg') === 'all_in') {
             $freight = floatval($this->charge_rate ?? 0);
         } else {
-            $freight = $tw * floatval($this->rate_per_kg ?? 0);
+            $basis=$this->shipment_type==='air' && ($this->charge_unit ?: 'kg')==='kg'
+                ? ((float)$this->total_chargeable_weight ?: $tw) : $tw;
+            $freight = round($basis * floatval($this->rate_per_kg ?? 0),2);
         }
 
         $total = $freight

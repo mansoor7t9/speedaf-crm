@@ -9,7 +9,7 @@
     ];
     $progress = array_flip(array_keys($stages));
     $columns = [
-        'sales'=>'Sales','customer'=>'Customer','goods'=>'Goods / Item','cn'=>'CN Tracking',
+        'sales'=>'Sales','customer'=>'Customer','stage'=>'Parcel Status','days'=>'Transit Days','goods'=>'Goods / Item','cn'=>'CN Tracking',
         'mark'=>'Mark','pk'=>'PK Tracking','gross'=>'Gross Weight','weight'=>'Charge Weight',
         'unit'=>'Term','rate'=>'Rate','bill'=>'Bill','payment'=>'Bill Status','last'=>'Last Mile',
         'cost'=>'Cost','totalCost'=>'Total Cost','profit'=>'Profit'
@@ -195,7 +195,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="sticky-l"><input type="checkbox" class="order-check" aria-label="Select order {{ $order->order_number }}" value="{{ $order->id }}"></td>
             <td class="sticky-l3 l">
                 <a href="{{ route('orders.show', $order) }}" class="job order-num">{{ $order->sheet_job_no ?: $order->order_number }}</a>
-                <div class="sub">{{ $order->inbound_date?->format('d M Y') ?? 'Not inbound' }}</div>
+                <div class="sub">{{ ($order->inbound_date??$order->china_received_date)?->format('d M Y') ?? 'Not inbound' }}</div>
                 @if($order->branch)<span class="air-branch" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
@@ -203,7 +203,9 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td data-col="customer"><strong>{{ $order->customer->name ?? '—' }}</strong>
                 <small>{{ collect([$order->customer?->company_name,$order->customer?->mobile])->filter()->join(', ') }}</small>
             </td>
-            <td data-col="goods">{{ $goods }}</td>
+            <td data-col="stage"><span class="ledger-status">{{ $order->status_label ?: ($statusLabelsShort[$order->status] ?? '—') }}</span></td>
+        <td data-col="days" style="text-align:center;font-weight:700;color:{{ $order->transit_arrival?'#11745b':'#ad4800' }}" title="{{ $order->transit_arrival ? 'Karachi warehouse · '.$order->transit_arrival : 'Calendar days from inbound to Karachi warehouse' }}">{{ $order->card_days===null?'—':$order->card_days.' d' }}</td>
+        <td data-col="goods">{{ $goods }}</td>
             <td data-col="cn" class="multi" data-tracking>{!! $cnList->map(fn($c) => e($c))->join('<br>') !!}</td>
             <td data-col="mark">{{ $order->customer_reference }}</td>
             <td data-col="pk" data-tracking>{{ $spdTracking }}
@@ -245,7 +247,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                     @include('orders._shipment_button',['onSheet'=>true])
                     @php $airEditMeta = ['id' => $order->id, 'split'=>(bool)$order->air_pricing, 'bill'=>$bill, 'cn' => $cnList->join("\n"), 'customer_id' => $order->customer_id, 'customer_name' => $order->customer->name ?? '', 'order_number' => $order->sheet_job_no ?: $order->order_number, 'customer_reference' => $order->customer_reference, 'cargo_description' => $goods, 'assigned_to' => $order->assigned_to, 'ctns' => $ctns, 'gw' => $gw, 'cw' => $cw, 'rate' => $rate, 'cost_rate' => $costRate, 'speedaf' => !empty($cartonMix[$order->id]['nums']) ? implode("\n", $cartonMix[$order->id]['nums']) : (string) $spdTracking]; @endphp
                     <button type="button"  title="Edit" onclick="openEditAirModal({!! htmlspecialchars(json_encode($airEditMeta), ENT_QUOTES) !!})">Edit order</button>
-                    <a href="{{ route('orders.invoice-pdf', $order) }}"   title="Download invoice (PDF)">Download invoice</a>
+                    <a download href="{{ route('orders.invoice-pdf',['order'=>$order,'document'=>'arrival']) }}" title="Warehouse arrival slip (PDF)"><i class="bi bi-box-arrow-in-down"></i> Inbound slip</a>
+                <a href="{{ route('orders.invoice-pdf', $order) }}"   title="Download invoice (PDF)">Download invoice</a>
                     @if($order->invoice_id)
                     <a href="{{ route('invoices.show', $order->invoice_id) }}"   title="Invoice">View invoice</a>
                     @endif

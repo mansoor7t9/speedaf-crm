@@ -214,16 +214,18 @@ results.addEventListener('click', async event => {
     const panel = link.closest('article').querySelector('.invoice-actions');
     link.setAttribute('aria-busy','true');
     panel.hidden = false;
-    panel.textContent = 'Preparing invoice…';
+    const slip = link.hasAttribute('data-slip');
+    const label = slip ? 'Inbound slip' : 'Invoice';
+    panel.textContent = 'Preparing '+label+'…';
     try {
         const response = await fetch(link.href,{cache:'no-store', credentials:'same-origin'});
         if (!response.ok || response.redirected || !response.headers.get('Content-Type')?.includes('application/pdf')) {
-            panel.textContent = response.redirected ? 'Please sign in again.' : 'Invoice unavailable. Check the order and customer assignment.';
+            panel.textContent = response.redirected ? 'Please sign in again.' : label+' unavailable. Check the order and customer assignment.';
             return;
         }
         const pdf = await response.blob();
         if (!pdf.size || !link.isConnected) throw new Error();
-        const name = response.headers.get('Content-Disposition')?.match(/INV-[a-z0-9._-]+[.]pdf/i)?.[0] || 'CPLE-invoice.pdf';
+        const name = response.headers.get('Content-Disposition')?.match(/(?:INV|WAS)-[a-z0-9._-]+[.]pdf/i)?.[0] || (slip?'CPLE-inbound.pdf':'CPLE-invoice.pdf');
         const save = document.createElement('a');
         save.download = name;
         save.href = URL.createObjectURL(pdf);
@@ -249,7 +251,7 @@ results.addEventListener('click', async event => {
         }
         panel.append('Share from Downloads or Files.');
     } catch {
-        panel.textContent = 'Could not prepare PDF. Tap the invoice icon to retry.';
+        panel.textContent = 'Could not prepare PDF. Tap again to retry.';
     } finally {
         link.removeAttribute('aria-busy');
     }

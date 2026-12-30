@@ -65,13 +65,14 @@ $firstItem = $order->items->first();
         </div>
         <div style="text-align:right;flex-shrink:0;">
             <span style="background:{{ $color }}18;color:{{ $color }};padding:3px 8px;border-radius:20px;font-size:.65rem;font-weight:700;display:inline-block;">
-                {{ $order->status_label }}
+                {{ $order->shipment_type==='sea' ? \App\Http\Controllers\TrackingApiController::seaStatusLabel(\App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order)) : $order->status_label }}
             </span>
             <div style="font-size:.68rem;color:#94a3b8;margin-top:3px;">{{ $order->created_at->format('d M') }}</div>
         </div>
     </div>
 
-    {{-- Details --}}
+    <div style="padding:0 14px 10px;font-size:12px">Transit days · {{ $order->card_days ?? '—' }} &nbsp; <a download href="{{ route('orders.invoice-pdf',['order'=>$order,'document'=>'arrival']) }}" title="Warehouse arrival slip (PDF)"><i class="bi bi-box-arrow-in-down"></i> Inbound slip</a></div>
+        {{-- Details --}}
     <div style="padding:0 14px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span style="background:{{ $order->shipment_type==='air'?'rgba(255,131,0,.08)':'rgba(14,165,233,.08)' }};
                      color:{{ $order->shipment_type==='air'?'#2563eb':'#0ea5e9' }};

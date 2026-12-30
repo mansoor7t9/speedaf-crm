@@ -61,6 +61,7 @@ class OrderController extends Controller
         $perPage = (int) $request->get('per_page', 15);
         $perPage = in_array($perPage, [10,15,20,25,50,100], true) ? $perPage : 15;
         $orders = (clone $query)->paginate($perPage, total: (int) $count)->withQueryString();
+        \App\Support\ShipmentTransit::attach($orders);
         // Include legacy zero bills across the entire selection so totals never
         // depend on which page was opened. Never save derived values on a GET.
         if ($filtered->sum('zero_bills')) {
@@ -675,9 +676,10 @@ public function show(Order $order)
             $tw      = floatval($request->total_weight_kg ?? 0);
             $sellKg  = floatval($request->selling_price_per_kg ?? $request->rate_per_kg ?? 0);
             $costKg  = floatval($request->cost_price_per_kg ?? 0);
-            $freight = $tw * $sellKg;
+            $charge = (float)$order->total_chargeable_weight ?: $tw;
+            $freight = round($charge * $sellKg,2);
             $extra   = floatval($request->additional_charges ?? 0);
-            $profit  = ($sellKg - $costKg) * $tw;
+            $profit  = ($sellKg - $costKg) * $charge;
 
             $updateData['total_weight_kg']      = $tw;
             $updateData['rate_per_kg']          = $sellKg;
@@ -685,7 +687,7 @@ public function show(Order $order)
             $updateData['cost_price_per_kg']    = $costKg;
             $updateData['freight_amount']       = $freight;
             $updateData['additional_charges']   = $extra;
-            $updateData['total_amount']         = $freight + $extra;
+            $updateData['total_amount']         = round($freight + $extra + (float)$order->customs_charges + (float)$order->handling_charges + (float)$order->delivery_charges,2);
             $updateData['profit_amount']        = $profit > 0 ? $profit : 0;
             $updateData['loss_amount']          = $profit < 0 ? abs($profit) : 0;
             if ($order->air_pricing) {
@@ -1087,7 +1089,15 @@ public function show(Order $order)
         ]);
 
         $s = 0;
-        if ($order->air_pricing) {
+        $quote=\App\Support\FreightInvoice::airQuote($order);
+        if ($quote) {
+            InvoiceItem::create([
+                'invoice_id'=>$invoice->id,'description'=>$order->cargo_description ?: ($order->items->pluck('product_name')->filter()->unique()->join(', ') ?: 'Air freight'),
+                'tracking_number'=>$order->items->first()?->china_tracking_number,
+                'quantity'=>$quote['charge'],'unit'=>'kg','unit_price'=>$quote['rate'],
+                'total'=>$quote['freight'],'pricing_basis'=>'kg','sort_order'=>$s++,
+            ]);
+        } elseif ($order->air_pricing) {
             foreach ($order->air_pricing['lines'] as $line) {
                 $mode = $line['mode'] ?? 'kg';
                 $quantity = match ($mode) {
@@ -1101,17 +1111,12 @@ public function show(Order $order)
                     'pricing_basis'=>$mode === 'kg' ? 'kg' : 'piece', 'sort_order'=>$s++,
                 ]);
             }
-            if ($order->additional_charges>0) {
-                InvoiceItem::create(['invoice_id'=>$invoice->id,'description'=>'Additional charges',
-                    'quantity'=>1,'unit'=>'pcs','unit_price'=>$order->additional_charges,
-                    'total'=>$order->additional_charges,'sort_order'=>$s++]);
-            }
         } else {
             foreach ($order->items as $item) {
                 $basis = $item->pricing_basis ?? 'kg';
-                $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($item->weight_kg ?: 0);
+                $qty   = $basis === 'piece' ? ($item->quantity ?: 1) : ($order->shipment_type==='air' ? ((float)$item->chargeable_weight_kg ?: (float)$item->weight_kg) : (float)$item->weight_kg);
                 $rate  = $basis === 'piece' ? ($item->rate_per_piece ?? 0) : ($item->rate_per_kg ?? 0);
-                $lineTotal = $item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate);
+                $lineTotal = $order->shipment_type==='air' && $basis==='kg' && $rate>0 ? round($qty*$rate,2) : ($item->freight_amount > 0 ? $item->freight_amount : ($qty * $rate));
                 InvoiceItem::create([
                     'invoice_id'      => $invoice->id,
                     'description'     => $item->product_name,
@@ -1126,7 +1131,7 @@ public function show(Order $order)
             }
         }
 
-        foreach ([['Customs', 'customs_charges'], ['Handling', 'handling_charges'], ['Delivery', 'delivery_charges']] as [$l, $f]) {
+        foreach ([['Additional charges','additional_charges'],['Customs', 'customs_charges'], ['Handling', 'handling_charges'], ['Delivery', 'delivery_charges']] as [$l, $f]) {
             if ($order->$f > 0) InvoiceItem::create(['invoice_id' => $invoice->id, 'description' => $l, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => $order->$f, 'total' => $order->$f, 'sort_order' => $s++]);
         }
 

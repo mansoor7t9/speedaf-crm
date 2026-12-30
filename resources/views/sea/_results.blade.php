@@ -1,7 +1,7 @@
 <div id="seaResults" class="air-ledger">
 @php
     $filters=request()->only(['search','date_from','date_to','employee_id','container_number','vessel_name','destination','per_page']);
-    $columns = ['sales'=>'Sales','customer'=>'Customer','mark'=>'Mark','goods'=>'Item','cn'=>'CN tracking','warehouse'=>'Warehouse','container'=>'Container','consol'=>'Consol','date'=>'Inbound date','days'=>'Transit days','stage'=>'Status','ctns'=>'Cartons','weight'=>'Weight (kg)','cbm'=>'CBM','unit'=>'Charge unit','rate'=>'Rate','bill'=>'Bill (PKR)','cost'=>'Cost rate','totalCost'=>'Total cost','profit'=>'Profit','payment'=>'Payment'];
+    $columns = ['sales'=>'Sales','customer'=>'Customer','mark'=>'Mark','goods'=>'Item','cn'=>'CN tracking','warehouse'=>'Warehouse','container'=>'Container','consol'=>'Consol','date'=>'Inbound date','days'=>'Transit days','stage'=>'Parcel Status','ctns'=>'Cartons','weight'=>'Weight (kg)','cbm'=>'CBM','unit'=>'Charge unit','rate'=>'Rate','bill'=>'Bill (PKR)','cost'=>'Cost rate','totalCost'=>'Total cost','profit'=>'Profit','payment'=>'Payment'];
     $defaultCols=['customer','goods','container','date','days','stage','ctns','weight','cbm','unit','rate','bill','payment'];
     $stages=\App\Http\Controllers\TrackingApiController::SEA_STAFF_KEYS;
 @endphp
@@ -112,7 +112,7 @@ $sum  = ['ctns'=>0,'gw'=>0,'cbm'=>0,'bill'=>0,'cost'=>0,'profit'=>0];
             <th data-col="consol" hidden title="Consol / container code">Consol #</th>
             <th data-col="date">Inbound Date</th>
             <th data-col="days" title="Days since inbound. Stops when the shipment reaches the Karachi warehouse.">Transit Days</th>
-            <th data-col="stage">Status</th>
+            <th data-col="stage">Parcel Status</th>
             <th data-col="ctns">CTNS</th>
             <th data-col="weight">Weight (kg)</th>
             <th data-col="cbm">CBM</th>
@@ -203,27 +203,9 @@ $seaEditMeta = [
             <td data-col="warehouse" hidden>{{ $order->origin_city }}</td>
             <td data-col="container">@if($order->container_number)<span style="font-family:ui-monospace,monospace;font-size:.72rem;">{{ $order->container_number }}</span>@if($order->vessel_name)<div class="sub">{{ $order->vessel_name }}</div>@endif @endif</td>
             <td data-col="consol" hidden>{{ $order->container_code }}</td>
-            <td data-col="date">{{ ($inboundDt ?? $order->order_date ?? $order->created_at)?->format('d-M-Y') }}</td>
-            @php
-                $tStart   = ($inboundDt ?? ($order->order_date ? \Carbon\Carbon::parse($order->order_date) : $order->created_at))?->copy()->startOfDay();
-                $arrivedK = in_array($resolvedStatus, ['khi_warehouse','payment_received','last_mile','delivered'], true);
-                $cHist    = (array) ($order->container_status_history ?? []);
-                $arrAt    = null;
-                if ($arrivedK) {
-                    $raw   = $cHist['closed'] ?? ($khiDates[$order->id]['at'] ?? null);
-                    $arrAt = $raw ? \Carbon\Carbon::parse($raw)->startOfDay() : null;
-                }
-                $tEnd  = $arrivedK ? $arrAt : now()->startOfDay();
-                $tDays = ($tStart && $tEnd) ? max(0, (int) $tStart->diffInDays($tEnd)) : null;
-            @endphp
-            <td data-col="days" style="text-align:center;white-space:nowrap;" title="{{ $arrivedK ? 'Reached Karachi WH' . ($arrAt ? ' on ' . $arrAt->format('d-M-Y') : '') : 'Still in transit' }}">
-                @if($tDays !== null)
-                    <span style="font-weight:800;color:{{ $arrivedK ? '#10b981' : '#ff6a00' }};">{{ $tDays }}</span><span style="font-size:.68rem;color:#94a3b8;"> d</span>
-                @else
-                    <span style="color:#cbd5e1;">&mdash;</span>
-                @endif
-            </td>
-            <td data-col="stage"><span class="ledger-status" title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}<i style="--pct:{{ round(100 * (int) array_search($resolvedStatus,$stages,true) / max(1,count($stages)-1)) }}%"></i></span>
+            <td data-col="date">{{ ($inboundDt ?? $order->china_received_date)?->format('d-M-Y') ?? '—' }}</td>
+        <td data-col="days" style="text-align:center;font-weight:700;color:{{ $order->transit_arrival?'#11745b':'#ad4800' }}" title="{{ $order->transit_arrival ? 'Karachi warehouse · '.$order->transit_arrival : 'Calendar days from inbound to Karachi warehouse' }}">{{ $order->card_days===null?'—':$order->card_days.' d' }}</td>
+        <td data-col="stage"><span class="ledger-status" title="{{ \App\Http\Controllers\TrackingApiController::seaStatusLabel($resolvedStatus) }}">{{ \App\Http\Controllers\TrackingApiController::seaShortLabel($resolvedStatus) }}<i style="--pct:{{ round(100 * (int) array_search($resolvedStatus,$stages,true) / max(1,count($stages)-1)) }}%"></i></span>
                 @php $seaLbl = $order->order_number . ' · ' . ($order->customer->name ?? ''); @endphp
             </td>
             <td data-col="ctns">{{ $ctns ?: '' }}</td>
@@ -246,7 +228,8 @@ $seaEditMeta = [
             <td class="sticky-r">
                 <button type="button" class="ledger-update" popovertarget="sea-actions-{{ $order->id }}">Update</button>
                 <div class="ledger-pop ledger-menu" popover id="sea-actions-{{ $order->id }}">
-                    <a href="{{ route('orders.invoice-pdf', $order) }}"  style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i> Download invoice</a>
+                    <a download href="{{ route('orders.invoice-pdf',['order'=>$order,'document'=>'arrival']) }}" title="Warehouse arrival slip (PDF)"><i class="bi bi-box-arrow-in-down"></i> Inbound slip</a>
+                <a href="{{ route('orders.invoice-pdf', $order) }}"  style="color:#ea580c;border-color:rgba(234,88,12,.35);" title="Download invoice (PDF)"><i class="bi bi-file-earmark-arrow-down"></i> Download invoice</a>
                     @if($seaStatus === 'khi_warehouse')
                     <button type="button" class="advance" style="color:#059669;border-color:rgba(16,185,129,.45);" onclick="seaPayReceived({{ $order->id }}, @js($seaLbl))" title="Next step: Payment received"><i class="bi bi-arrow-right-circle"></i> Payment</button>
                     @elseif($seaStatus === 'payment_received')

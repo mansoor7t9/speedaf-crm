@@ -15,7 +15,7 @@ class OrderItem extends Model {
 
     protected $fillable = [
         'order_id','china_tracking_number','speedaf_tracking_number',
-        'product_name','product_category','quantity',
+        'product_name','product_category','quantity','cartons',
         'weight_kg','actual_weight_kg','chargeable_weight_kg',
         'rate_per_kg','rate_per_piece','freight_amount',
         'length_cm','width_cm','height_cm','cbm','mark',

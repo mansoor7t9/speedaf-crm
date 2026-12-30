@@ -7,6 +7,7 @@ use App\Support\SeaBilling;
 use App\Support\SalesLeaderboard;
 use App\Models\Customer;
 use App\Models\User;
+use App\Support\AttendanceIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -34,10 +35,12 @@ class MobileController extends Controller
         $date = \Carbon\CarbonImmutable::parse($request->query('day') ?? $now->toDateString(),'Asia/Karachi');
         $day = $date->toDateString();
         $mode = 'attendance';
-        $person = $team ? ($selected ? User::select('id','name')->findOrFail($selected) : null) : $viewer;
+        $person = $team ? ($selected ? User::select('id','name','status')->findOrFail($selected) : null) : $viewer;
         $ready = \Illuminate\Support\Facades\Schema::hasTable('attendance_punches')
             && \Illuminate\Support\Facades\Schema::hasTable('attendance_terminals');
-        $mapping = $ready ? json_decode(DB::table('attendance_terminals')->where('id',1)->value('mapping') ?? '{}',true) : [];
+        $legacy = $ready ? json_decode(DB::table('attendance_terminals')->where('id',1)->value('mapping') ?? '{}',true) : [];
+        $mapping = AttendanceIdentity::numbers($legacy,$person?->id);
+        $enrolled = $ready ? AttendanceIdentity::enrolled($legacy,$day,$person?->id) : [];
         $rows = collect();
         $cutoff = \App\Support\AttendanceArrival::CUTOFF;
         if ($person) {
@@ -47,7 +50,7 @@ class MobileController extends Controller
                 ->whereBetween('punched_at',[$date->startOfMonth()->toDateTimeString(),$date->endOfMonth()->toDateTimeString()])
                 ->orderBy('punched_at')->get(['punched_at','direction'])
                 ->groupBy(fn($p)=>substr($p->punched_at,0,10)) : collect();
-            $daily = \App\Support\AttendanceArrival::summary($logs->get($day,[]),$linked,$now->gte($date->setTime(17,0)));
+            $daily = \App\Support\AttendanceArrival::summary($logs->get($day,[]),$linked,isset($enrolled[$person->id]) && $person->status === 'active' && $now->gte($date->setTime(17,0)));
             foreach ($logs as $stamp=>$items) {
                 $rows->push(\App\Support\AttendanceArrival::summary($items,true,false) + [
                     'label'=>\Carbon\CarbonImmutable::parse($stamp)->format('D, d M'),'day'=>$stamp,
@@ -58,9 +61,9 @@ class MobileController extends Controller
             $logs = $ready ? DB::table('attendance_punches')
                 ->whereBetween('punched_at',[$day.' 00:00:00',$day.' 23:59:59'])
                 ->orderBy('punched_at')->get(['user_id','punched_at','direction'])->groupBy('user_id') : collect();
-            foreach (User::orderBy('name')->get(['id','name']) as $staff) {
+            foreach (User::orderBy('name')->get(['id','name','status']) as $staff) {
                 $linked = isset($mapping[$staff->id]);
-                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($staff->id,[]),$linked,$now->gte($date->setTime(17,0)))
+                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($staff->id,[]),$linked,isset($enrolled[$staff->id]) && $staff->status === 'active' && $now->gte($date->setTime(17,0)))
                     + ['id'=>$staff->id,'label'=>$staff->name,'linked'=>$linked]);
             }
         }
@@ -74,7 +77,7 @@ class MobileController extends Controller
         $partial = $request->header('X-CPLE-View') === 'shipments';
         $data = compact('mode','team','person','date','day','rows','stats','cutoff','ready','now');
         if ($person) {
-            $data += compact('daily','linked');
+            $data += compact('daily','linked') + ['employeeCode'=>$mapping[$person->id] ?? null];
         }
         return response()->view($partial ? 'mobile._attendance' : 'mobile.status',$data)
             ->header('X-CPLE-View',$partial ? 'shipments' : 'page')

@@ -155,7 +155,14 @@ class User extends Authenticatable
             ->max();
 
         $num = ($max ?? 0) + 1;
-        return '92' . str_pad($num, 5, '0', STR_PAD_LEFT);
+        $reserved = Schema::hasTable('attendance_terminals')
+            ? json_decode(\Illuminate\Support\Facades\DB::table('attendance_terminals')->where('id',1)->value('mapping') ?? '{}', true)
+            : [];
+        $reserved = array_map('strval', $reserved);
+        do {
+            $code = '92' . str_pad($num++, 5, '0', STR_PAD_LEFT);
+        } while (in_array($code,$reserved,true));
+        return $code;
     }
 
     // ── Role checks ────────────────────────────────────────

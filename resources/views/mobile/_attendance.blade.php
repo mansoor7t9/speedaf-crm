@@ -48,7 +48,11 @@
         <div>Last out<b>{{ $daily['last'] ?? '—' }}</b></div>
         <div>Hours<b>{{ $daily['hours'] }}</b></div>
       </div>
-      @if(!$linked)<p>Device ID not linked. Contact your administrator.</p>@endif
+      @if($linked)
+        <p>Hikvision ID · {{ $employeeCode }}</p>
+      @else
+        <p>No employee code. Contact your administrator.</p>
+      @endif
       @if($daily['scans'])
         <details><summary>All scans ({{ count($daily['scans']) }})</summary>
           @foreach($daily['scans'] as $scan)
@@ -77,7 +81,7 @@
     @forelse($rows as $item)
       <a class="pa-item" href="{{ $person ? $url($item['day'],$member) : $url($day,$item['id']) }}">
         <div class="row"><b>{{ $item['label'] }}</b>
-          <span class="pa-tag" data-state="{{ $item['status'] }}">{{ $item['status']==='Not counted' ? 'ID not linked' : $item['badge'] }}</span>
+          <span class="pa-tag" data-state="{{ $item['status'] }}">{{ $item['status']==='Not counted' ? 'No code' : $item['badge'] }}</span>
         </div>
         @if($item['first'] || $item['last'])
           <div class="pa-line">In {{ $item['first'] ? substr($item['first'],0,5) : '—' }} · Out {{ $item['last'] ? substr($item['last'],0,5) : '—' }} · {{ $item['hours'] }}</div>

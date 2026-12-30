@@ -5,7 +5,7 @@
 @php
   $urlFor = fn($d) => route('hr.attendance', array_filter(['day'=>$d->toDateString(),'employee'=>$person?->id]));
   $tabs = ['All'=>$rows->count(),'Present'=>$stats['Checked in'],'Late'=>$stats['Late']];
-  if (!$person) $tabs += ['Absent'=>$stats['Absent'],'ID not linked'=>$stats['ID not linked']];
+  if (!$person) $tabs += ['Absent'=>$stats['Absent'],'No code'=>$stats['No code']];
 @endphp
 <section id="at" data-period="{{ $person ? $date->format('Y-m') : $day }}">
   <header class="at-head">
@@ -42,12 +42,11 @@
       <summary><i class="bi bi-exclamation-triangle"></i>
         <span><b>{{ $unlinked->sum('total') }} unlinked {{ $unlinked->sum('total') == 1 ? 'scan' : 'scans' }}</b>
         @if($unlinked->count() === 1) from device ID {{ $unlinked->first()->employee_no }} @endif
-        excluded. Link the ID to count future scans.</span><b class="at-view">View</b>
+        excluded. Check that the terminal uses the exact code of an active employee.</span><b class="at-view">View</b>
       </summary>
       @foreach($unlinked as $held)
         <div>Device ID {{ $held->employee_no }} · {{ $held->total }} received · Latest {{ substr($held->latest,11) }} PKT</div>
       @endforeach
-      <button type="button" class="at-link" data-settings="">Manage device IDs</button>
     </details>
   @endif
   @if($feedback)
@@ -77,7 +76,10 @@
               <b>{{ $row['label'] }}</b>
             @else
               <div class="at-identity"><span class="at-avatar">{{ mb_strtoupper($initials) }}</span><div><b>{{ $user->name }}</b>
-              <small class="{{ $code === null ? 'at-missing' : '' }}">Device ID {{ $code ?? 'not linked' }}</small></div></div>
+              <small class="{{ $code === null ? 'at-missing' : '' }}">{{ $code !== null ? 'Device ID '.$code : 'No employee code' }}</small>
+              @if(isset($legacy[$user->id]) && (string)$legacy[$user->id] !== $code)
+                <small>Existing ID {{ $legacy[$user->id] }} also accepted</small>
+              @endif</div></div>
             @endif
           </td>
           <td>{{ $row['first'] ?? '—' }}</td>
@@ -93,8 +95,6 @@
           <td>
           @if($person)
             <a class="at-link" target="_self" href="{{ route('hr.attendance',['day'=>$row['date']]) }}">View day</a>
-          @elseif($code === null)
-            <button type="button" class="at-btn" data-settings="{{ $user->id }}">Link device ID</button>
           @else
             <a class="at-link" target="_self" href="{{ route('hr.attendance',['day'=>$day,'employee'=>$user->id]) }}">View month</a>
           @endif
@@ -106,7 +106,7 @@
     </table>
   </div>
   <footer><span id="at-total" aria-live="polite">{{ $rows->count() }}</span> of {{ $rows->count() }} {{ $person ? 'days' : 'employees' }}. First and last scans show arrival and departure. Hours show elapsed time.
-    @if(!$person) Absent means no scan by 5 PM for a linked ID. @endif
+    @if(!$person) Absent means no scan by 5 PM for an active employee with a previous scan or existing device link. @endif
   </footer>
   <dialog id="at-settings" aria-labelledby="at-title">
     <div class="at-head"><h2 id="at-title">Hikvision settings</h2><button type="button" class="at-btn" id="at-close">Close</button></div>
@@ -119,14 +119,8 @@
       <input type="hidden" name="action" value="save">
       <label class="form-label" for="terminal-label">Office name</label>
       <input class="form-control mb-3" id="terminal-label" name="label" required maxlength="80" value="{{ old('label',$terminal->label) }}">
-      <h6>Link employee IDs</h6>
-      <p class="small text-muted">Enter each person’s employee number exactly as shown on the device. Leave blank to unlink. Saved changes apply to future imports.</p>
-      @foreach($staff as $person)
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-          <label for="code-{{ $person->id }}">{{ $person->name }} <small>#{{ $person->id }}</small></label>
-          <input style="max-width:160px" class="form-control" id="code-{{ $person->id }}" name="codes[{{ $person->id }}]" maxlength="32" placeholder="Device ID" value="{{ old('codes.'.$person->id,$mapping[$person->id] ?? '') }}">
-        </div>
-      @endforeach
+      <h6>Automatic attendance</h6>
+      <p class="small text-muted">Use the employee code from Employees as the Employee ID on Hikvision. Register the face or fingerprint on the device. Existing device IDs continue to work.</p>
       <button class="btn btn-crm mt-2">Save settings</button>
     </form>
     <div class="col-lg-6">
@@ -146,7 +140,7 @@
       <p class="small">For this method a local connector forwards verified scans over HTTPS. Create a key only when the connector is ready. Keep the device password on site.</p>
       <code class="text-break">{{ secure_url('/api/attendance/punch') }}</code>
       <details class="my-3 small"><summary>Connector format</summary>
-        POST one JSON event with bearer authentication. Use in, out or scan. Retry the same event after network errors. Resolve unmapped IDs before retrying a 422.
+        POST one JSON event with bearer authentication. Use in, out or scan. Retry the same event after network errors. Check the employee code before retrying a 422.
         <code class="d-block text-break">{"employee_no":"001","time":"2026-12-01T09:00:00+05:00","direction":"in"}</code>
       </details>
       <form method="post" target="_self" action="{{ route('hr.attendance.configure') }}">
@@ -170,11 +164,7 @@
   root.querySelectorAll('[data-settings]').forEach(btn => btn.addEventListener('click', () => {
     dialog.showModal();
     dialog.scrollTop = 0;
-    const input = document.getElementById('code-' + btn.dataset.settings);
-    if (input) {
-      input.scrollIntoView({block:'center'});
-      input.focus();
-    }
+    document.getElementById('terminal-label').focus();
   }));
   root.querySelector('#at-close').onclick = () => dialog.close();
   if (dialog.querySelector('#at-error')) dialog.showModal();
@@ -185,7 +175,7 @@
       const r = row.dataset;
       const match = mode === 'All' || mode === r.status ||
         (mode === 'Present' && ['On time','Late'].includes(r.status)) ||
-        (mode === 'ID not linked' && r.linked === '0');
+        (mode === 'No code' && r.linked === '0');
       row.hidden = !match || !(r.label+' '+r.code+' '+r.date).toLowerCase().includes(search.value.trim().toLowerCase());
       if(!row.hidden) count++;
     });

@@ -12,7 +12,7 @@
 <div class="staff-fields">
     <label>Full name <b>*</b><input name="name" id="em_name" maxlength="100" placeholder="Ahmed Raza" required autocomplete="off"></label>
     <label>Telephone<input type="tel" name="mobile" maxlength="20" placeholder="03XX XXXXXXX"></label>
-    <label>Employee code<input id="em_code_display" readonly data-next="{{ $nextCode }}  ·  auto" tabindex="-1"></label>
+    <label>Employee code / Hikvision ID<input id="em_code_display" readonly data-next="{{ $nextCode }}  ·  auto" tabindex="-1"></label>
     <label class="two">Official email <b>*</b><input type="email" name="email" placeholder="name@cple.pk" required autocomplete="off"></label>
     <label>Joining date<input type="date" name="joining_date" value="{{ now('Asia/Karachi')->toDateString() }}"></label>
 </div></section>

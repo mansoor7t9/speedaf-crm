@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\AttendanceIdentity;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,8 +84,10 @@ class AttendanceController extends Controller
                 ->select('employee_no', DB::raw('COUNT(*) as total'), DB::raw('MAX(punched_at) as latest'))
                 ->groupBy('employee_no')->orderByDesc('latest')->get()
             : collect();
-        $mapping = json_decode($terminal->mapping ?? '{}', true);
-        $staff = User::orderBy('name')->get(['id','name']);
+        $legacy = json_decode($terminal->mapping ?? '{}', true);
+        $mapping = AttendanceIdentity::numbers($legacy);
+        $enrolled = AttendanceIdentity::enrolled($legacy,$day);
+        $staff = User::orderBy('name')->get(['id','name','status']);
         $now = now(self::ZONE);
         $date = \Carbon\CarbonImmutable::parse($day, self::ZONE);
         $person = $request->has('employee') ? $staff->firstWhere('id',$request->integer('employee')) : null;
@@ -104,7 +107,7 @@ class AttendanceController extends Controller
             $logs = $query->whereBetween('punched_at',[$day.' 00:00:00',$day.' 23:59:59'])->get()->groupBy('user_id');
             $closed = $now->gte($date->setTime(17,0));
             foreach ($staff as $user) {
-                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($user->id,[]),isset($mapping[$user->id]),$closed)
+                $rows->push(\App\Support\AttendanceArrival::summary($logs->get($user->id,[]),isset($mapping[$user->id]),$closed && isset($enrolled[$user->id]) && $user->status === 'active')
                     + ['label'=>$user->name, 'date'=>$day, 'user'=>$user]);
             }
         }
@@ -112,10 +115,10 @@ class AttendanceController extends Controller
         $stats = ['Checked in'=>$counts->get('On time',0)+$counts->get('Late',0),
             'On time'=>$counts->get('On time',0), 'Late'=>$counts->get('Late',0)];
         if (!$person) {
-            $stats += ['Absent'=>$counts->get('Absent',0), 'ID not linked'=>$rows->filter(fn($r)=>!isset($mapping[$r['user']->id]))->count()];
+            $stats += ['Absent'=>$counts->get('Absent',0), 'No code'=>$rows->filter(fn($r)=>!isset($mapping[$r['user']->id]))->count()];
         }
         $cutoff = \App\Support\AttendanceArrival::CUTOFF;
-        return response()->view('hr.attendance', compact('day','date','terminal','mapping','staff','feedback','unlinked','person','stats','rows','cutoff'))
+        return response()->view('hr.attendance', compact('day','date','terminal','mapping','legacy','staff','feedback','unlinked','person','stats','rows','cutoff'))
             ->header('Cache-Control','private, no-store');
     }
 
@@ -125,16 +128,8 @@ class AttendanceController extends Controller
         $action = $request->validate(['action'=>'required|in:save,issue,direct,disable'])['action'];
         $terminal = DB::table('attendance_terminals')->where('id',1);
         if ($action === 'save') {
-            $data = $request->validate([
-                'label'=>'required|string|max:80',
-                'codes'=>'required|array',
-                'codes.*'=>['nullable','string','regex:/^[a-zA-Z0-9_-]{1,32}$/D','distinct:ignore_case'],
-            ]);
-            $ids = User::pluck('id')->all();
-            abort_if(array_diff(array_keys($data['codes']), $ids) || array_diff($ids, array_keys($data['codes'])), 422);
-            $terminal->update(['label'=>$data['label'], 'mapping'=>json_encode(array_filter(
-                $data['codes'], fn($v)=>$v !== null && $v !== ''
-            ), JSON_THROW_ON_ERROR)]);
+            $data = $request->validate(['label'=>'required|string|max:80']);
+            $terminal->update(['label'=>$data['label']]);
         } else {
             $direct = $action === 'direct';
             $key = $direct ? bin2hex(random_bytes(20)) : ($action === 'issue' ? bin2hex(random_bytes(32)) : null);
@@ -212,7 +207,7 @@ class AttendanceController extends Controller
             }
             $data = $validator->validated();
             $mapping = json_decode($terminal->mapping ?? '{}',true);
-            $id = array_search($data['employee_no'], array_map('strval', $mapping), true);
+            $id = AttendanceIdentity::resolve($data['employee_no'], $mapping);
             $time = (new \DateTimeImmutable($data['time']))->setTimezone(new \DateTimeZone(self::ZONE));
             if ($time->getTimestamp() > time()+300 || $time->format('Y') < 2000) {
                 $this->feedback($terminal, 'Check device clock. Scan time was '.$time->format('Y-m-d H:i:s').' PKT.');
@@ -224,7 +219,7 @@ class AttendanceController extends Controller
             if ($direct && DB::table('attendance_unlinked')->where('event_key',$event)->exists()) {
                 return response('OK',200);
             }
-            if ($id === false || !User::whereKey($id)->exists()) {
+            if ($id === null) {
                 if (!$direct) {
                     return response()->json(['error'=>'Unmapped employee'],422);
                 }

@@ -211,7 +211,7 @@ class EmployeeController extends Controller
 
         AuditLog::log('employee_created', $employee);
 
-        $message='Employee created · '.$employee->employee_code;
+        $message='Employee created · Employee code and Hikvision ID: '.$employee->employee_code;
         if ($request->boolean('send_login')) {
             try {
                 $body="Welcome to CPLE, {$employee->name}.\n\nSign in at ".url('/login')." using {$employee->email}. Please obtain your password directly from your administrator.";

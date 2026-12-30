@@ -27,7 +27,7 @@ table.data td { padding: 6px 8px; font-size: 10px; border-bottom: 1px solid #f1f
 </div>
 
 @php
-$statusLabel = ucwords(str_replace('_',' ', $order->shipment_type === 'sea' ? ($order->sea_status ?? 'pending') : ($order->status ?? 'pending')));
+$statusLabel = $order->shipment_type==='sea' ? \App\Http\Controllers\TrackingApiController::seaStatusLabel(\App\Http\Controllers\TrackingApiController::resolveSeaStaffKey($order)) : $order->status_label;
 $totalCharges = ($order->freight_amount ?? 0) + ($order->customs_charges ?? 0) + ($order->handling_charges ?? 0) + ($order->delivery_charges ?? 0) + ($order->additional_charges ?? 0);
 @endphp
 
@@ -78,5 +78,9 @@ $totalCharges = ($order->freight_amount ?? 0) + ($order->customs_charges ?? 0) +
     </tbody>
 </table>
 
+@if(!empty($print))
+<script>window.addEventListener('load',()=>window.print());</script>
+@endif
 </body>
 </html>
+

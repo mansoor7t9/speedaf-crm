@@ -87,7 +87,7 @@
 <div class="scn-scan-card">
     <div class="scn-icon-circle"><i class="bi bi-upc-scan"></i></div>
     <div class="scn-input-wrap">
-        <input type="text" id="scnInput" placeholder="Scan or type tracking number... (e.g. PKS20269675)" autocomplete="off" autofocus>
+        <input type="text" id="scnInput" value="{{ is_string(request('waybill')) ? request('waybill') : '' }}" placeholder="Scan or type tracking number... (e.g. PKS20269675)" autocomplete="off" autofocus>
         <div class="scn-hint" id="scnHint">Works with any USB/Bluetooth barcode scanner (keyboard-wedge) or manual entry — press Enter to scan</div>
     </div>
 </div>
@@ -124,6 +124,12 @@ function scnSetType(t) {
 }
 
 const scnInput = document.getElementById('scnInput');
+if (scnInput.value) {
+    const initialNumber = scnInput.value;
+    scnSetType(@json(request('mode') === 'sea' ? 'sea' : 'air'));
+    scnInput.value = initialNumber;
+    scnInput.select();
+}
 scnInput.addEventListener('keydown', function(e) {
     if (e.key === 'Enter' && scnInput.value.trim()) {
         e.preventDefault();
@@ -417,3 +423,4 @@ function scnAddRecent(r) {
 </script>
 
 @endsection
+

@@ -2,7 +2,7 @@
 @section('title','Track shipment')
 @section('content')
 @include('tracking.style')
-<div class="cp-track">
+<div class="cple-shipment-tracker">
  <form class="tk-search" action="{{ route('tracking.search') }}" method="post" target="_self">
   @csrf
   <h1>Track shipment</h1>
@@ -171,7 +171,7 @@
   </dl>
  </details>
  <script>
- const tkSteps=document.querySelector('.cp-track .tk-steps');
+ const tkSteps=document.querySelector('.cple-shipment-tracker .tk-steps');
  const tkCurrent=tkSteps.querySelector('[aria-current="step"]');
  if(tkCurrent)requestAnimationFrame(()=>{
    tkSteps.scrollLeft=tkCurrent.getBoundingClientRect().left-tkSteps.getBoundingClientRect().left+(tkCurrent.offsetWidth-tkSteps.clientWidth)/2;

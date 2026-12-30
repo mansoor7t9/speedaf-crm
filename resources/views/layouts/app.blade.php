@@ -676,10 +676,7 @@ body {
             <div class="nav-pill">
                 <button type="button">Sales &amp; service <i class="bi bi-chevron-down"></i></button>
                 <div class="nav-flyout">
-                    <a href="{{ route('webquotes.index') }}"><i class="bi bi-globe"></i> Website quotes</a>
-                    <a href="{{ route('inquiries.index') }}"><i class="bi bi-chat-left-text"></i> Inquiries</a>
                     <a href="{{ route('sea-costing.index') }}"><i class="bi bi-calculator"></i> Sea costing</a>
-                    <a href="{{ route('quotations.index') }}"><i class="bi bi-file-text"></i> Quotations</a>
                     <a href="{{ route('whatsapp.index') }}"><i class="bi bi-whatsapp"></i> WhatsApp</a>
                     <a href="{{ route('reports.index') }}"><i class="bi bi-bar-chart"></i> Reports</a>
                 </div>

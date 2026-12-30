@@ -304,62 +304,6 @@ class MobileController extends Controller
         return $this->volume($request);
     }
 
-    /** Previous colourful dashboard, no longer routed. */
-    public function legacyDashboard()
-    {
-        $user = auth()->user();
-
-        $base = Order::when($user->isSales(), fn($q) =>
-            $q->where(fn($q2) => $q2->where('created_by',$user->id)->orWhere('assigned_to',$user->id))
-        );
-        $baseAir = (clone $base)->where('shipment_type','air');
-        $baseSea = (clone $base)->where('shipment_type','sea');
-        $baseInv = \App\Models\Invoice::when($user->isSales(), fn($q) => $q->where('created_by',$user->id));
-
-        // Air stats
-        $airStats = [
-            'pending'   => (clone $baseAir)->where('status','pending')->count(),
-            'inbound'   => (clone $baseAir)->where('status','shipment_inbound')->count(),
-            'transit'   => (clone $baseAir)->whereIn('status',['clearance_in_process','delivery_to_airport','flight_departed','flight_arrived'])->count(),
-            'customs'   => (clone $baseAir)->where('status','customs')->count(),
-            'khi'       => (clone $baseAir)->where('status','khi_warehouse')->count(),
-            'payment'   => (clone $baseAir)->where('status','payment_received')->count(),
-            'tcs'       => (clone $baseAir)->where('status','departed_for_tcs')->count(),
-            'delivered' => (clone $baseAir)->where('status','delivered')->count(),
-            'total'     => (clone $baseAir)->count(),
-            'active'    => (clone $baseAir)->whereNotIn('status',['pending','delivered','cancelled'])->count(),
-        ];
-
-        // Sea stats
-        $seaStats = [
-            'pending'      => (clone $baseSea)->where('sea_status','pending')->count(),
-            'inbound'      => (clone $baseSea)->where('sea_status','inbound')->count(),
-            'loading'      => (clone $baseSea)->where('sea_status','loading')->count(),
-            'arrived'      => (clone $baseSea)->where('sea_status','arrived')->count(),
-            'customs'      => (clone $baseSea)->where('sea_status','customs')->count(),
-            'khi_warehouse'=> (clone $baseSea)->where('sea_status','khi_warehouse')->count(),
-            'last_mile'    => (clone $baseSea)->where('sea_status','last_mile')->count(),
-            'delivered'    => (clone $baseSea)->where('sea_status','delivered')->count(),
-            'total'        => (clone $baseSea)->count(),
-            'active'       => (clone $baseSea)->whereNotIn('sea_status',['pending','delivered'])->count(),
-        ];
-
-        // KPIs
-        $kpi = [
-            'total_orders'   => (clone $base)->count(),
-            'active_orders'  => (clone $base)->whereNotIn('status',['delivered','cancelled','pending'])->count(),
-            'total_invoiced' => (clone $baseInv)->sum('total_amount'),
-            'outstanding'    => (clone $baseInv)->whereIn('status',['created','unpaid'])->sum('balance_due'),
-            'collected'      => (clone $baseInv)->where('status','paid')->sum('total_amount'),
-            'air_invoiced'   => \App\Models\Invoice::whereHas('order',fn($q)=>$q->where('shipment_type','air'))->sum('total_amount'),
-            'sea_invoiced'   => \App\Models\Invoice::whereHas('order',fn($q)=>$q->where('shipment_type','sea'))->sum('total_amount'),
-        ];
-
-        $recentOrders = (clone $base)->with('customer')->latest()->limit(5)->get();
-
-        return view('mobile.dashboard', compact('airStats','seaStats','kpi','recentOrders','user'));
-    }
-
     /**
      * "My volume": orders / kg / CBM / revenue / profit for a period, status-wise and customer-wise.
      * Sales see only their own shipments; admins and sales managers see everyone and can drill into one person.

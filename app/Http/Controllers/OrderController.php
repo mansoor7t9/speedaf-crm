@@ -97,16 +97,26 @@ class OrderController extends Controller
             return view('orders._results', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'cartonMix'));
         }
 
-        // Data for the "New Order" popup (kept lightweight — no items/relations loaded)
-        $customers = Customer::where('status', 'active')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
-            ->get(['id','name','mobile','company_name','customer_code']);
+        // The customer directory is only needed when a create/edit dialog opens.
+        // Do not serialize the entire directory into every initial list response.
+        $customers = collect();
         $employees = User::where('status', 'active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->get(['id','name']);
 
         return view('orders.index', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'customers', 'employees', 'cartonMix'));
+    }
+
+    public function customerDirectory(Request $request)
+    {
+        $user = $request->user();
+        $customers = Customer::where('status', 'active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
+            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
+            ->get(['id','name','mobile','company_name','customer_code'])
+            ->map(fn($c) => ['id'=>$c->id, 'name'=>$c->name, 'mobile'=>$c->mobile,
+                'company'=>$c->company_name, 'code'=>$c->customer_code])->values();
+        return response()->json($customers)->header('Cache-Control', 'private, no-store');
     }
 
     public function create()

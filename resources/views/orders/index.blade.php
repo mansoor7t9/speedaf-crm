@@ -332,6 +332,10 @@ function openEditAirModal(o) {
     document.getElementById('ea_orderNum').textContent = '— ' + o.order_number;
     document.getElementById('ea_assignedTo').value = o.assigned_to || '';
     ensureCustomerOption(document.getElementById('ea_customer'), o.customer_id, o.customer_name);
+    loadAirCustomerDirectory().catch(() => {
+        const select = document.getElementById('ea_customer');
+        select.title = 'Customer list unavailable. Reopen the order to retry.';
+    });
     document.getElementById('ea_mark').value = o.customer_reference || '';
     document.getElementById('ea_goods').value = o.cargo_description || '';
     document.getElementById('ea_speedaf').value = o.speedaf || '';

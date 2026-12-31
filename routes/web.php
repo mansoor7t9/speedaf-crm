@@ -396,6 +396,7 @@ Route::middleware(['auth', 'auth.session', 'active.user'])->group(function () {
     });
 
 // Orders
+    Route::get('/orders/customer-directory', [OrderController::class, 'customerDirectory'])->name('orders.customer-directory');
     Route::resource('orders', OrderController::class);
     Route::put('/orders/{order}/air-shipments', [OrderController::class, 'saveAirShipments'])->name('orders.air-shipments');
     Route::get('/bulk-scan', [\App\Http\Controllers\BulkScanController::class, 'index'])->name('bulk-scan.index');

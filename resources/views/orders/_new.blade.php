@@ -83,6 +83,11 @@ AirRates.setup();
 
 function openNewOrderModal() {
     resetNewOrderForm();
+    loadAirCustomerDirectory().catch(() => {
+        const dd = document.getElementById('no_customerDropdown');
+        dd.textContent = 'Customer list could not load. Type to retry.';
+        dd.style.display = 'block';
+    });
     const modal = document.getElementById('newOrderModal');
     bootstrap.Modal.getOrCreateInstance(modal).show();
     document.getElementById('newOrderModalErrorsWrap').scrollTop = 0;
@@ -132,6 +137,16 @@ function searchNewOrderCustomers(q) {
     dd.replaceChildren();
     const term = q.trim().toLowerCase();
     if (!term) { dd.style.display='none'; return; }
+    if (!airDirectoryReady) {
+        dd.textContent = 'Loading customers…';
+        dd.style.display = 'block';
+        loadAirCustomerDirectory().then(() => {
+            if (search.value.trim() === term || search.value.trim().toLowerCase() === term) {
+                searchNewOrderCustomers(search.value);
+            }
+        }).catch(() => { dd.textContent = 'Customer list could not load. Type to retry.'; });
+        return;
+    }
     const matches = noCustomers.filter(c => [c.name,c.mobile,c.company,c.code]
         .some(value => String(value ?? '').toLowerCase().includes(term))).slice(0,30);
     for (const customer of matches) {

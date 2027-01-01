@@ -46,7 +46,7 @@
     <div class="ledger-filter-row ledger-filter-secondary">
     <label>Payment<select name="payment">
         <option value="">All payments</option>
-        @foreach(['paid'=>'Paid','partial'=>'Part paid','unpaid'=>'Unpaid'] as $value=>$label)
+        @foreach(['paid'=>'Paid','partial'=>'Partial','unpaid'=>'Unpaid'] as $value=>$label)
             <option value="{{ $value }}" @selected(request('payment')===$value)>{{ $label }}</option>
         @endforeach
     </select></label>
@@ -146,8 +146,8 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
         <th class="sticky-l"><input type="checkbox" aria-label="Select page"></th>
         <th class="sticky-l3">Job Number <a class="quick-date-btn" title="Reverse inbound date order" href="{{ route('orders.index',array_merge($filters,['sort'=>request('sort')==='asc'?'desc':'asc'])) }}">{{ request('sort')==='asc'?'↑':'↓' }}</a></th>
         @foreach($columns as $key=>$label)
-            <th data-col="{{ $key }}" @if(!in_array($key,$defaultCols)) hidden @endif>
-            {{ $label }}
+            <th data-col="{{ $key }}" data-pref-label="{{ $label }}" @if(!in_array($key,$defaultCols)) hidden @endif>
+            @if($key==='weight')<abbr class="ledger-field-name" title="{{ $label }}">Weight</abbr>@elseif($key==='gross')<abbr class="ledger-field-name" title="{{ $label }}">Gross</abbr>@else{{ $label }}@endif
             </th>
         @endforeach
         <th class="sticky-r">Action</th>
@@ -202,7 +202,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td class="sticky-l"><input type="checkbox" class="order-check" aria-label="Select order {{ $order->order_number }}" value="{{ $order->id }}"></td>
             <td class="sticky-l3 l">
                 <a href="{{ route('orders.show', $order) }}" class="job order-num">{{ $order->sheet_job_no ?: $order->order_number }}</a>
-                <div class="sub">{{ ($order->inbound_date??$order->china_received_date)?->format('d M Y') ?? 'Not inbound' }}</div>
+                @php $inboundDate = $order->inbound_date ?? $order->china_received_date; @endphp
+                <div class="sub ledger-date">@if($inboundDate)<time datetime="{{ $inboundDate->format('Y-m-d') }}" title="{{ $inboundDate->format('d M Y') }}">{{ $inboundDate->format('d M') }}</time>@else Not inbound @endif</div>
                 @if($order->branch)<span class="air-branch" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
@@ -231,7 +232,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                 @if(count($order->air_pricing['lines'] ?? [])>1)<small>Avg · {{ count($order->air_pricing['lines']) }} shipments</small>@endif
             </td>
             <td data-col="bill" @if(!in_array('bill',$defaultCols)) hidden @endif><b>{{ number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
-            <td data-col="payment" @if(!in_array('payment',$defaultCols)) hidden @endif><span class="ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Part paid'][$payState] ?? '—' }}</span></td>
+            <td data-col="payment" @if(!in_array('payment',$defaultCols)) hidden @endif><span class="ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Partial'][$payState] ?? '—' }}</span></td>
             <td data-col="last" @if(!in_array('last',$defaultCols)) hidden @endif class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td data-col="cost" @if(!in_array('cost',$defaultCols)) hidden @endif class="r">{{ $fmt($costRate,2) }}@if(count($order->air_pricing['lines']??[])>1)<small>Avg</small>@endif</td>
             <td data-col="totalCost" @if(!in_array('totalCost',$defaultCols)) hidden @endif class="r">{{ $fmt($totalCost,2) }}</td>

@@ -66,6 +66,11 @@ label{display:block;font-size:12px;font-weight:bold;color:#655246;min-width:0}
 .stages a[aria-current]{background:#ffe6cf;color:#8b3400;box-shadow:inset 0 -2px #ff7419}
 .stages a[aria-current] b{color:inherit}
 .stages a:focus-visible{outline-offset:-2px}
+/* Air has exactly 12 existing stage filters: keep all 12 in a 4 × 3 grid. */
+.stages-air{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(44px,auto);gap:1px}
+.stages-air a{min-height:44px;padding:4px 2px;font-size:11px}
+.stages-air b{font-size:12px}
+.search button,.modes a{min-height:44px}
 .caption{margin:1px 0;flex-wrap:wrap;gap:4px;font-size:11px}
 .caption span{margin-right:auto}
 .chosen{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}

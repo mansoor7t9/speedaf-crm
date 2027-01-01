@@ -228,3 +228,20 @@
     :is(#ordersResults,#seaResults).air-ledger .sheet-table tbody .sticky-r {position:static;right:auto}
     :is(#ordersResults,#seaResults).air-ledger .sheet-table thead .sticky-r {right:auto}
 }
+
+/* Air ledger readability: preserve user column order and widths while keeping
+   critical fields legible, including when an older saved width is too small. */
+#ordersResults.air-ledger .sheet-table .ledger-field-name {text-decoration:none;cursor:help}
+#ordersResults.air-ledger .sheet-table .ledger-date {white-space:nowrap;overflow-wrap:normal}
+#ordersResults.air-ledger .sheet-table [data-col=payment] span {white-space:nowrap}
+#ordersResults.air-ledger .sheet-table:not(.manual-widths) [data-col=weight] {min-width:100px}
+#ordersResults.air-ledger .sheet-table:not(.manual-widths) [data-col=payment] {min-width:100px}
+#ordersResults.air-ledger .sheet-table [data-col=rate] {text-align:right}
+#ordersResults.air-ledger .sheet-table.manual-widths :is([data-col=gross],[data-col=weight],[data-col=rate],[data-col=payment]) {text-overflow:clip;overflow-wrap:normal;word-break:normal}
+@media(min-width:1050px){
+  #ordersResults .ledger-filter-primary {display:grid;grid-template-columns: minmax(160px,1.15fr) repeat(4,minmax(0,1fr));align-items:end}
+  #ordersResults .ledger-filter-primary>label {min-width:0}
+}
+@media(max-width:768px){
+  #ordersResults #ordersFilterForm :is(input:not([type=checkbox]),select,textarea) {font-size:16px}
+}

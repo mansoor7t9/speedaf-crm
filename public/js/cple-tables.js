@@ -43,7 +43,7 @@
             if(rows.some(r=>r.cells.length!==n)) continue;
             const cols=rows.map(r=>[...r.cells]);
             const fixed=i=>heads[i].className.includes('sticky') || !!heads[i].querySelector('input');
-            const key='columns.'+heads.map(h=>h.textContent.trim()).join('|');
+            const key='columns.'+heads.map(h=>h.dataset.prefLabel || h.textContent.trim()).join('|');
             let order=heads.map((_,i)=>i);
             const saved=read(key);
             function apply(){cols.forEach((cells,j)=>rows[j].append(...order.map(i=>cells[i])));}

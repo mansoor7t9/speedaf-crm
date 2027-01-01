@@ -24,11 +24,13 @@ jobs:
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui/ledger-layout.cjs
+      - run: node tests/ui/air-readability.cjs
   blade:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
       APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       CACHE_STORE: array
       SESSION_DRIVER: array
       DB_CONNECTION: sqlite
@@ -45,3 +47,4 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-scripts
       - run: php artisan view:cache
       - run: find storage/framework/views -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - run: php artisan test

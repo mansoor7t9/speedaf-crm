@@ -7,6 +7,21 @@ use Illuminate\Support\Facades\{Cache,DB};
 
 final class SystemHealthController extends Controller
 {
+    public function timing(Request $request)
+    {
+        $data = $request->validate([
+            'page'=>['required','string','max:80','regex:/^[a-zA-Z0-9_.-]+$/D'],
+            'load'=>['required','integer','between:1,120000'],
+            'first'=>['required','integer','between:0,120000','lte:load'],
+        ]);
+        $route = app('router')->getRoutes()->getByName($data['page']);
+        abort_unless($route && in_array('GET', $route->methods(), true), 422);
+        $now = time();
+        CrmMonitor::record('client.load.'.$data['page'], 200, (int)$data['load'], $now);
+        CrmMonitor::record('client.ttfb.'.$data['page'], 200, (int)$data['first'], $now);
+        return response()->noContent();
+    }
+
     public function __invoke(Request $request)
     {
         abort_unless($request->user()?->isSuperAdmin(),403);

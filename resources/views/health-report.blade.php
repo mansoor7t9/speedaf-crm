@@ -29,6 +29,17 @@
         <div class="box">Server errors<strong class="value {{ $report['errors']?'bad':'' }}">{{ number_format($report['errors']) }}</strong><small>HTTP 5xx responses</small></div>
     </div>
     <div class="box">
+        <h2>Browser load by page</h2>
+        <small>Full pages and CRM tabs, slowest P95 first. First byte includes network time. Background updates are excluded.</small>
+        <div class="scroll"><table><thead><tr><th>Page</th><th>Loads</th><th>Avg first byte</th><th>Avg load</th><th>P95 load</th></tr></thead><tbody>
+        @forelse($report['browser'] as $page=>$row)
+            <tr><td><strong>{{ $page }}</strong></td><td>{{ number_format($row['count']) }}</td><td>{{ number_format($row['first']) }} ms</td><td>{{ number_format($row['avg']) }} ms</td><td class="{{ $row['p95']>=2000?'bad':'' }}">{{ number_format($row['p95']) }} ms</td></tr>
+        @empty
+            <tr><td colspan="5">Waiting for a browser to finish loading a CRM page.</td></tr>
+        @endforelse
+        </tbody></table></div>
+    </div>
+    <div class="box">
         <h2>Recent incidents</h2>
         <div class="scroll"><table><thead><tr><th>Route</th><th>Time (PKT)</th><th>HTTP</th><th>Duration</th></tr></thead><tbody>
         @forelse($report['events'] as $event)

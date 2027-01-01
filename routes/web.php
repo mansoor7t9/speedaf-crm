@@ -134,6 +134,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 */
 Route::middleware(['auth', 'auth.session', 'active.user'])->group(function () {
 
+    Route::post('/browser-timing', [\App\Http\Controllers\SystemHealthController::class, 'timing'])
+        ->middleware('safe.throttle:60,1,browser-timing')->name('browser.timing');
+
     Route::get('/my-bookings/new', [\App\Http\Controllers\SalesBookingController::class, 'create'])->name('booking.new');
     Route::post('/my-bookings', [\App\Http\Controllers\SalesBookingController::class, 'store'])->name('booking.store');
     Route::post('/employees/apply-sales-roles', [EmployeeController::class, 'applySalesRoles'])->name('employees.sales-roles');

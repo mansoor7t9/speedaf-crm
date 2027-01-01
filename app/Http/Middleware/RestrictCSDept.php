@@ -24,6 +24,7 @@ class RestrictCSDept
                     || $request->routeIs('tracking.*')
                     || $request->routeIs('customer-lookup.*')
                     || $request->routeIs('dashboard')
+                    || $request->routeIs('browser.timing')
                     || $request->routeIs('logout')
                     || $request->routeIs('profile*');
 

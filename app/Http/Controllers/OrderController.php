@@ -19,13 +19,9 @@ use Illuminate\Http\Request;
 class OrderController extends Controller
 {
     // Carrier network calls must never delay rendering a list or changing a filter.
-    public function refreshCourier()
+    public function refreshCourier(Request $request)
     {
-        if (!\Illuminate\Support\Facades\Cache::add('cple-courier-refresh', 1, 60)) {
-            return response()->json(['updated'=>0]);
-        }
-        $updated = app(\App\Services\TcsTrackingService::class)->refreshStale(12);
-        return response()->json(['updated'=>$updated]);
+        return response()->json(\App\Support\SheetRefresh::request(false, $request->boolean('poll')));
     }
 
     public function index(Request $request)
@@ -320,19 +316,9 @@ public function show(Order $order)
     }
 
     /** Background refresh used by the Air Orders page: pulls fresh Speedaf statuses, then the page reloads its rows. */
-    public function refreshLive()
+    public function refreshLive(Request $request)
     {
-        // one refresh at a time (several staff may have the page open)
-        if (!\Illuminate\Support\Facades\Cache::add('air-live-refresh', 1, 45)) {
-            return response()->json(['busy' => true, 'updated' => 0]);
-        }
-        try {
-            $r = app(\App\Services\SpeedafStatusUpdater::class)->refreshStaleBatch(40, 10);
-            return response()->json(['checked' => $r['checked'], 'updated' => $r['updated']]);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Air live refresh failed: ' . $e->getMessage());
-            return response()->json(['error' => true, 'updated' => 0]);
-        }
+        return response()->json(\App\Support\SheetRefresh::request(true, $request->boolean('poll')));
     }
 
     /** Set the full list of Speedaf numbers (one per carton) of an Air order. */

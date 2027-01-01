@@ -30,7 +30,8 @@ button,input,select{font:inherit}button{cursor:pointer;border:none;background:tr
 #newOrderModal .air-total strong{font-size:16px;color:var(--accent)}
 #newOrderModal .modal-footer button{flex:1}
 #newOrderModal .air-equation{overflow-wrap:anywhere}
-</style></head>
+</style>@include('layouts.browser_timing')
+</head>
 <body>
 <main>
 @include('orders._new',['phoneAir'=>true])

@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://code.jquery.com">
 <title>@yield('title','Dashboard')</title>
 <script>
 // Page is open inside a CRM tab (iframe): hide the outer chrome (nav + tab bar) — the shell has it.
@@ -581,6 +583,7 @@ body {
 <link rel="icon" href="{{ asset('pwa/icon-192.png') }}">
 <link rel="preload" href="{{ asset('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+@include('layouts.browser_timing')
 </head>
 <body data-cp-user="{{ auth()->id() }}">
 
@@ -588,7 +591,7 @@ body {
 <nav class="top-nav" id="topNav" aria-label="Main navigation">
     @php $u = auth()->user(); @endphp
     <button id="cpMenu" class="cp-icon" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="cpModules"><i class="bi bi-list"></i></button>
-    <a class="cp-logo" href="{{ route('dashboard') }}"><img src="{{ asset('images/branding/cple-logo.png') }}" alt="CPLE"></a>
+    <a class="cp-logo" href="{{ route('dashboard') }}"><img loading="lazy" decoding="async" src="{{ asset('images/branding/cple-logo.png') }}" alt="CPLE"></a>
     <div id="cpModules" class="top-nav-links" aria-label="Workspace">
         @if($u->isOfficeBoy())
             <div class="nav-pill"><a href="{{ route('tracking.phone',['mode'=>'attendance']) }}" target="_self"><i class="bi bi-calendar-check"></i> Attendance</a></div>

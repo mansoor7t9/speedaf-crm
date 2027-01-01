@@ -176,6 +176,7 @@ article{box-shadow:0 3px 10px #43210805}
 .wrap .phone-book-air{display:flex;align-items:center;justify-content:center;min-height:42px;padding:7px 12px;border-radius:10px;background:#ff7416;color:#24170e;font-size:13px;font-weight:700;text-align:center;text-decoration:none}
 @media(max-width:355px){.wrap .phone-book-air{padding-inline:6px;font-size:12px}}
 </style>
+@include('layouts.browser_timing')
 </head>
 <body>
 <div id="results">

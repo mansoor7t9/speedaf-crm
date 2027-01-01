@@ -64,7 +64,7 @@ final class CrmMonitor
     {
         $end = intdiv($now,3600);
         $start = $end-min(24,max(1,$hours))+1;
-        $bins = $pages = $events = $rates = [];
+        $samples = $browser = $bins = $pages = $events = $rates = [];
         $errors = $slow = 0;
         $limited = false;
         for ($hour=$start;$hour<=$end;$hour++) {
@@ -76,6 +76,11 @@ final class CrmMonitor
                 while (($line=fgets($file)) !== false) {
                     if (!preg_match('/^(\d+) ([a-zA-Z0-9_.-]+) (\d{3}) (\d+)\n$/D',$line,$m)) continue;
                     [, $at, $route, $status, $ms] = $m;
+                    if (preg_match('/^client\.(load|ttfb)\.(.+)$/D', $route, $parts)) {
+                        [, $metric, $page] = $parts;
+                        $samples[$page][$metric][$ms] = ($samples[$page][$metric][$ms] ?? 0)+1;
+                        continue;
+                    }
                     $bins[$ms] = ($bins[$ms] ?? 0)+1;
                     $rates[$route][$ms] = ($rates[$route][$ms] ?? 0)+1;
                     $pages[$route] ??= ['slow'=>0,'errors'=>0];
@@ -88,9 +93,14 @@ final class CrmMonitor
                 }
             } finally { fclose($file); }
         }
+        foreach ($samples as $page=>$metrics) {
+            if (empty($metrics['load'])) continue;
+            $browser[$page] = self::stats($metrics['load']) + ['first'=>self::stats($metrics['ttfb'] ?? [])['avg']];
+        }
+        uasort($browser,fn($a,$b)=>$b['p95']<=>$a['p95']);
         foreach ($rates as $route=>$data) $pages[$route]+=self::stats($data);
         uasort($pages,fn($a,$b)=>$b['p95']<=>$a['p95']);
-        return self::stats($bins)+compact('pages','slow','errors','limited')+
+        return self::stats($bins)+compact('browser','pages','slow','errors','limited')+
             ['events'=>array_reverse($events),'from'=>$start*3600];
     }
 }

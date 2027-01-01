@@ -305,18 +305,35 @@
     const clean=()=>visible() && !request && !document.querySelector('.modal.show, .order-check:checked, #ordersFilterForm[data-dirty], .air-ledger :focus, .air-ledger .cp-wait')
         && !(window.CSS?.supports('selector(:popover-open)') && document.querySelector('.air-ledger [popover]:popover-open'));
     window.cpSheetIdle=clean;
-    let refreshing=false;
+    const endpoint=rootId==='seaResults'?'/orders/refresh-courier':'/orders/refresh-live';
+    let version, next=0, queueAt=0, busy=false, dirty=false;
     async function refresh(){
-        if(refreshing || !clean())return;
-        refreshing=true;
+        if(busy || !clean())return;
+        if(dirty){
+            dirty=false;
+            window.cpLoadSheet(current,{silent:true});
+            return;
+        }
+        if(Date.now()<next)return;
+        busy=true;
         try{
-            const response=await fetch('/orders/refresh-courier',{method:'POST',headers:{
+            const poll=Date.now()<queueAt;
+            const response=await fetch(endpoint+(poll?'?poll=1':''),{method:'POST',headers:{
                 'Accept':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content
             }});
-            if(response.ok && (await response.json()).updated>0 && clean())window.cpLoadSheet(current,{silent:true});
-        }catch{/* Optional status refresh never blocks order entry. */}
-        finally{refreshing=false}
+            if(!response.ok)throw Error();
+            const data=await response.json();
+            if(!poll)queueAt=Date.now()+300000;
+            next=data.pending?Date.now()+45000:queueAt;
+            if(version!==undefined && version!==data.version)dirty=true;
+            version=data.version;
+            if(dirty && clean()){
+                dirty=false;
+                window.cpLoadSheet(current,{silent:true});
+            }
+        }catch{next=Date.now()+60000}
+        finally{busy=false}
     }
     setTimeout(refresh,3500);
-    setInterval(refresh,300000);
+    setInterval(refresh,15000);
 })();

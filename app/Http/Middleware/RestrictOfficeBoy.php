@@ -14,6 +14,7 @@ class RestrictOfficeBoy
             // Mobile status is restricted to the personal attendance view.
             $allowed = $request->routeIs('expenses.*')
                     || ($request->routeIs('tracking.phone') && $request->query('mode') === 'attendance')
+                    || $request->routeIs('browser.timing')
                     || $request->routeIs('logout')
                     || $request->routeIs('profile*');
 

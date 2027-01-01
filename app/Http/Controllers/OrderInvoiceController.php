@@ -107,9 +107,37 @@ class OrderInvoiceController extends Controller
             $fontDir = sys_get_temp_dir() . '/dompdf-fonts';
             if (!is_dir($fontDir)) { @mkdir($fontDir, 0775, true); }
         }
-        $pdf = Pdf::loadView('invoices.order_pdf', $data)->setOption(['font_dir' => $fontDir, 'font_cache' => $fontDir]);
+        // Recheck permissions and render current data before looking up a PDF.
+        $html = view('invoices.order_pdf', $data)->render();
+        $hash = hash('sha256', $html);
+        $slot = 'invoice-pdf-v1-'.((int)$order->getKey() % 128);
+        $bytes = null;
+        try {
+            $entry = \Illuminate\Support\Facades\Cache::store('file')->get($slot);
+            if (($entry['hash'] ?? '') === $hash) {
+                $bytes = \Illuminate\Support\Facades\Crypt::decryptString($entry['pdf']);
+            }
+        } catch (\Throwable) {
+            // A missing cache or rotated key must not prevent downloads.
+        }
+        if ($bytes === null) {
+            $bytes = Pdf::loadHTML($html)->setOption(['font_dir'=>$fontDir, 'font_cache'=>$fontDir])->output();
+            if (strlen($bytes) <= 1048576) {
+                try {
+                    \Illuminate\Support\Facades\Cache::store('file')->put($slot, [
+                        'hash'=>$hash, 'pdf'=>\Illuminate\Support\Facades\Crypt::encryptString($bytes),
+                    ], 600);
+                } catch (\Throwable) {
+                    // Return the freshly rendered PDF even if the cache is unavailable.
+                }
+            }
+        }
         $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', $data['invNo']);
-        return $pdf->download($name . '.pdf')->header('Cache-Control', 'private, no-store');
+        return response($bytes, 200, [
+            'Content-Type'=>'application/pdf',
+            'Content-Disposition'=>'attachment; filename="'.$name.'.pdf"',
+            'Cache-Control'=>'private, no-store',
+        ]);
     }
 
     private function arrival(Order $order, InvoiceSetting $settings)

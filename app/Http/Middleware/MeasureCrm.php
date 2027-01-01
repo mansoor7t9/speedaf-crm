@@ -19,7 +19,7 @@ final class MeasureCrm
             $start = $request->attributes->get('_crmStart');
             $name = $request->route()?->getName();
             $code = $response->getStatusCode();
-            if (!$start || (!$name && $code<500) || ($name==='system.health' && $code<500)) return;
+            if ($name==='browser.timing' || !$start || (!$name && $code<500) || ($name==='system.health' && $code<500)) return;
             $ms = max(0,(int)round((hrtime(true)-$start)/1000000));
             CrmMonitor::record($name ?: 'other',$code,$ms,time());
         } catch (\Throwable) {

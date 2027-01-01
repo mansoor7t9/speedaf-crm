@@ -1,4 +1,5 @@
 <div id="ordersResults">
+<header class="crm-page-heading"><div><nav aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Home</a> › Finance › Invoices</nav><h1>Invoices</h1></div></header>
 
 {{-- Filters --}}
 <div class="card mb-3 p-3 filter-form">

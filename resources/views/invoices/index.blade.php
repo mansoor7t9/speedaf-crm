@@ -63,7 +63,7 @@
 .icon-btn:hover { background:var(--bg-tint);color:var(--dark);border-color:#ffd8ad; }
 .crm-table-empty { padding:56px 20px;text-align:center; }
 #ordersResults { position:relative; }
-#ordersResults.oa-loading > *:not(.oa-spinner-overlay) { opacity:.35; filter:blur(1px); pointer-events:none; transition:opacity .2s,filter .2s; }
+#ordersResults.oa-loading > *:not(.oa-spinner-overlay) { opacity:.35;  pointer-events:none; transition:opacity .2s,filter .2s; }
 .oa-spinner-overlay {
     position:absolute; inset:0; z-index:20; min-height:160px;
     display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px;
@@ -327,7 +327,7 @@ async function ordersAjaxNav(url, push = true) {
     const overlay = document.createElement('div');
     overlay.className = 'cp-wait';
     overlay.setAttribute('role','status');
-    overlay.innerHTML = '<div class="cp-ring"></div>Loading…';
+    overlay.innerHTML = '<div class="crm-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>Loading…';
     results.style.position = 'relative';
     results.append(overlay);
     const timeout = setTimeout(() => owner.abort(), 30000);
@@ -533,7 +533,7 @@ document.addEventListener('click', e => {
 function loadNiTrackings() {
     if (!niSelectedCustomerId) return;
     const tbody = document.getElementById('ni_trackTbody');
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">Loading…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;"><div class="crm-skeleton mx-auto" aria-hidden="true"><i></i><i></i><i></i></div>Loading…</td></tr>';
     const params = { customer_id: niSelectedCustomerId };
     if (document.getElementById('ni_trackService').value) params.service = document.getElementById('ni_trackService').value;
     const dr = document.getElementById('ni_trackDateRange').value;

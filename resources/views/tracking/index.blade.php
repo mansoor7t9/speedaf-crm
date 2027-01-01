@@ -5,7 +5,7 @@
 <div class="cple-shipment-tracker">
  <form class="tk-search" action="{{ route('tracking.search') }}" method="post" target="_self">
   @csrf
-  <h1>Track shipment</h1>
+  <div class="tk-heading"><nav aria-label="Breadcrumb" class="small"><a href="{{ route('dashboard') }}">Home</a> › Tracking</nav><h1>Track shipment</h1></div>
   <select name="kind" aria-label="Search type">
    @foreach(['any'=>'Waybill / Job no.','job'=>'Job / CPLE no.','cn'=>'CN tracking','pk'=>'PK tracking','third'=>'3PL tracking','container'=>'Container no.'] as $key=>$name)
     <option value="{{ $key }}" @selected(($kind??'any')===$key)>{{ $name }}</option>

@@ -1,0 +1,47 @@
+name: CPLE UI verification
+on:
+  pull_request:
+    paths:
+      - 'resources/views/**'
+      - 'public/css/**'
+      - 'public/js/**'
+      - 'tests/ui/**'
+      - '.github/workflows/cple-ui-check.yml'
+  push:
+    branches: ['ui/cple-crm-priority-polish']
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ui/static-check.cjs
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui/ledger-layout.cjs
+  blade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      APP_ENV: testing
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: sync
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, pdo_sqlite, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-scripts
+      - run: php artisan view:cache
+      - run: find storage/framework/views -name '*.php' -print0 | xargs -0 -r -n1 php -l

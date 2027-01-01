@@ -69,6 +69,7 @@
 .icon-btn.del-icon:hover { background:rgba(239,68,68,.12); }
 .crm-table-empty { padding:56px 20px;text-align:center; }
 </style>
+<header class="crm-page-heading"><div><nav aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Home</a> › Customers</nav><h1>Customers</h1></div></header>
 
 {{-- Filters --}}
 <div class="card mb-3">

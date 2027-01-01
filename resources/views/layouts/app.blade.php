@@ -706,12 +706,12 @@ body {
         <a class="cp-icon" href="{{ route('notifications.index') }}" aria-label="Notifications" title="Notifications"><i class="bi bi-bell"></i></a>
         {{-- Profile Dropdown --}}
         <div class="dropdown">
-            <button class="dropdown-toggle profile-avatar-btn" aria-label="Account"
-                    data-bs-toggle="dropdown"
-                    style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff6a00,#ff8a3d);border:none;padding:0;cursor:pointer;color:#fff;font-weight:800;font-size:.75rem;display:flex;align-items:center;justify-content:center;">
-                {{ strtoupper(substr(auth()->user()->name,0,2)) }}
+            <button type="button" class="dropdown-toggle profile-avatar-btn" aria-label="Account" data-bs-toggle="dropdown">
+                <span class="profile-avatar">{{ strtoupper(substr(auth()->user()->name,0,2)) }}</span>
+                <span class="profile-identity"><strong>{{ auth()->user()->name }}</strong><small>{{ auth()->user()->email }}</small></span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end mt-1" style="font-size:.82rem;border-radius:12px;border:1px solid #f1f5f9;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.1);min-width:180px;padding:6px;">
+            <ul class="dropdown-menu dropdown-menu-end mt-1" style="font-size:.82rem;border-radius:12px;border:1px solid #f1f5f9;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.1);min-width:220px;padding:8px 0;">
                 <li>
                     <div style="padding:10px 14px 8px;border-bottom:1px solid #f8fafc;margin-bottom:4px;">
                         <div style="font-weight:700;font-size:.83rem;color:#0f172a;">{{ auth()->user()->name }}</div>
@@ -741,14 +741,38 @@ body {
     </div>
 </nav>
 <form id="lf" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
-<script src="{{ \App\Support\PublicAssets::url('js/cple.js') }}"></script>
+<script defer src="{{ \App\Support\PublicAssets::url('js/cple.js') }}"></script>
 {{-- ── MAIN ── --}}
 <div class="main-content">
 
     {{-- Recent Pages History Bar --}}
     <div class="history-bar-wrap">
         <a href="{{ route('dashboard') }}" class="history-home-btn" id="historyHomeBtn" title="Home"><i class="bi bi-house-door-fill"></i></a>
-        <div class="history-bar" id="historyBar"></div>
+        <div class="history-bar" id="historyBar" aria-label="Recent pages"></div>
+        <script>
+        (() => {
+            if (window.self !== window.top) return;
+            const bar = document.getElementById('historyBar'), current = location.pathname;
+            const home = new URL(@json(route('dashboard')), location.origin).pathname;
+            let tabs = [];
+            try { tabs = JSON.parse(localStorage.getItem('cpleTabs.v3.' + document.body.dataset.cpUser) || '[]'); } catch {}
+            if (!Array.isArray(tabs)) tabs = [];
+            const valid = tabs.filter((t,i,a) => {
+                try { const url = new URL(t.url, location.origin); return url.origin === location.origin && url.pathname === t.path && t.path !== home && !t.path.startsWith('//') && a.findIndex(x=>x?.path===t.path)===i; } catch { return false; }
+            }).slice(-10);
+            if (current !== home && !valid.some(t=>t.path===current)) valid.push({path:current,url:current+location.search,title:document.title});
+            for (const t of valid.slice(-10)) {
+                const link = document.createElement('a');
+                link.href = new URL(t.url, location.origin).href;
+                link.className = 'history-tab' + (t.path === current ? ' current-page' : '');
+                if (t.path === current) link.setAttribute('aria-current','page');
+                const icon = document.createElement('i'); icon.className = 'bi bi-file-earmark tab-ico';
+                const title = document.createElement('span'); title.className = 'tab-title'; title.textContent = t.title || t.path;
+                link.append(icon,title); bar.append(link);
+            }
+            document.getElementById('historyHomeBtn').classList.toggle('active-home', current === home);
+        })();
+        </script>
         <button type="button" class="history-clear-btn" id="historyClearBtn" title="Close other tabs" onclick="closeAllHistoryTabs()" style="display:none;"><i class="bi bi-x-lg me-1"></i>Close others</button>
     </div>
 
@@ -756,6 +780,7 @@ body {
     <div class="page-content" id="originPane">
 
         {{-- Flash messages --}}
+        <div class="crm-flash-stack" aria-live="polite">
         @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show mb-4 flash-alert" role="alert" style="border-radius:12px;">
             <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
@@ -775,15 +800,24 @@ body {
         </div>
         @endif
 
+        </div>
         @yield('content')
     </div>
     <div id="tabFrames" style="display:contents;"></div>
-    <div id="tabLoading" role="status"><div class="cp-ring"></div><span>Loading…</span></div>
+    <div id="tabLoading" role="status"><div class="crm-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span>Loading…</span></div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+// Bootstrap owns body overflow and restoration. Lock scrollable workspace regions
+// for the entire modal lifecycle, including transitions, without disabling modal-body scrolling.
+document.addEventListener('show.bs.modal', e => {
+    queueMicrotask(() => { if (!e.defaultPrevented) document.documentElement.classList.add('crm-modal-open'); });
+});
+document.addEventListener('hidden.bs.modal', () => {
+    if (!document.querySelector('.modal.show')) document.documentElement.classList.remove('crm-modal-open');
+});
 // CSRF for AJAX
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 
@@ -1222,6 +1256,27 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
 @stack('scripts')
 <script>
 if(window!==window.top) document.addEventListener('DOMContentLoaded',()=>window.parent.postMessage('cp-pane-ready',location.origin),{once:true});
+// Show preparation feedback without intercepting existing PDF downloads or opening new tabs.
+document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || !/(?:[-/])(?:invoice-pdf|pdf)(?:\/|$)/i.test(url.pathname)) return;
+    const notice = document.createElement('div');
+    notice.className = 'crm-download-notice'; notice.setAttribute('role','status');
+    notice.innerHTML = '<div class="crm-skeleton" aria-hidden="true"><i></i><i></i><i></i></div><span>Preparing PDF…</span>';
+    document.querySelector('.crm-download-notice')?.remove(); document.body.append(notice);
+    setTimeout(() => notice.remove(), 5000);
+});
+document.addEventListener('submit', e => {
+    if (!e.target.matches('.cple-shipment-tracker form')) return;
+    queueMicrotask(() => {
+        if (e.defaultPrevented) return;
+        const panel = document.querySelector('.cple-shipment-tracker .tk-panel');
+        if (panel) { panel.setAttribute('aria-busy','true'); panel.classList.add('crm-tracking-pending'); }
+    });
+});
+window.addEventListener('pageshow', () => document.querySelectorAll('.crm-tracking-pending').forEach(el => {el.classList.remove('crm-tracking-pending');el.removeAttribute('aria-busy');}));
 // Show the same progress cue for slow interactive saves. Ignore polling and quick responses.
 (function(){
     const pending=new Set();

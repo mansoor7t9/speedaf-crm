@@ -5,7 +5,7 @@
 .filter-form .quick-date-btn { padding:6px 12px; }
 .oa-toolbar { justify-content:space-between !important; padding:7px 16px !important; }
 /* Sheet-style Air Orders table (same look as the KX Ships "Air" sheet) */
-.sheet-wrap { overflow:auto; height:calc(100vh - 330px); min-height:260px; border-top:1px solid #e2e8f0; }   /* exact height is set by sheetFit() */
+.sheet-wrap { overflow:auto; max-height:calc(100dvh - 220px); min-height:0; border-top:1px solid #e2e8f0; }   /* remaining viewport height is set by the ledger flex layout */
 .sheet-table { border-collapse:separate; border-spacing:0; font-size:.76rem; width:max-content; min-width:100%; }
 .sheet-table thead th {
     position:sticky; top:0; z-index:3; background:#0f2a4a; color:#fff; font-weight:600; font-size:.68rem;

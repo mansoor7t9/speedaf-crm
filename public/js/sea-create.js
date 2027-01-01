@@ -33,10 +33,17 @@
         if(customer) search.value=customer.name;
     }
     get('clear').onclick=()=>{choose(null); search.value=''; search.focus()};
-    search.oninput=()=>{
+    search.oninput=async()=>{
         choose(null);
         const query=search.value.trim().toLowerCase();
         if(!query)return;
+        dropdown.replaceChildren();
+        dropdown.textContent='Loading customers…';dropdown.hidden=false;
+        try{await loadOrderDirectory()}catch{
+            if(search.value.trim().toLowerCase()===query)dropdown.textContent='Could not load customers. Type again to retry.';
+            return;
+        }
+        if(search.value.trim().toLowerCase()!==query || fields.customer_id.value || fields.is_new_customer.value==='1')return;
         dropdown.replaceChildren();
         for (const c of noCustomers) {
             if(![c.name,c.mobile,c.company,c.code].some(v=>String(v??'').toLowerCase().includes(query)))continue;

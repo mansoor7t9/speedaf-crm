@@ -249,8 +249,8 @@ body.leaving .content { opacity:.35; transition:opacity .15s; }
 body{font-family:system-ui,sans-serif;background:#f5f7fb}
 .topbar{background:#18243b}.topbar-title{font-weight:750}
 .topbar-inner{gap:12px}.topbar-inner>div:first-of-type{flex:1}
-</style><link rel="preload" href="{{ asset('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+</style><link rel="preload" href="{{ \App\Support\PublicAssets::url('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/workspace.css') }}">
 @include('layouts.browser_timing')
 </head>
 <body>

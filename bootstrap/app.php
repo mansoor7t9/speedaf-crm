@@ -10,6 +10,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
+            \Illuminate\Support\Facades\Route::get('/_crm-static/{version}/{file}', \App\Http\Controllers\PublicAssetController::class)
+                ->where(['version'=>'[a-f0-9]{24}','file'=>'.+']);
             // Stateless, no CRM session or browser authentication on device deliveries.
             \Illuminate\Support\Facades\Route::post('/hik/{secret}', [\App\Http\Controllers\AttendanceController::class,'hikvision'])
                 ->where('secret','[a-f0-9]{40}')->middleware('safe.throttle:120,1,hikvision')

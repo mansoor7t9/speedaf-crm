@@ -116,10 +116,10 @@ input[type=number] { -moz-appearance:textfield; }
 .no-total-box .val { font-size:1.3rem; font-weight:800; color:#ff6a00; }
 </style>
 
-<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
-<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=7">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/air-orders.css') }}">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/air-ledger.css') }}">
 @include('orders._results')
-<script src="{{ asset('js/air-ledger.js') }}?v=9"></script>
+<script src="{{ \App\Support\PublicAssets::url('js/air-ledger.js') }}"></script>
 
 
 {{-- Inbound Modal --}}
@@ -320,6 +320,7 @@ function openEditAirModal(o) {
     document.getElementById('ea_orderNum').textContent = '— ' + o.order_number;
     document.getElementById('ea_assignedTo').value = o.assigned_to || '';
     ensureCustomerOption(document.getElementById('ea_customer'), o.customer_id, o.customer_name);
+    fillOrderCustomerSelect(document.getElementById('ea_customer'));
     document.getElementById('ea_mark').value = o.customer_reference || '';
     document.getElementById('ea_goods').value = o.cargo_description || '';
     document.getElementById('ea_speedaf').value = o.speedaf || '';

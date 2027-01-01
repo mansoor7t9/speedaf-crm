@@ -122,7 +122,7 @@ function setNewOrderMode(mode) {
     if (mode === 'new') clearNewOrderCustomer();
 }
 
-function searchNewOrderCustomers(q) {
+async function searchNewOrderCustomers(q) {
     const search = document.getElementById('no_customerSearch');
     search.dataset.customerId = '';
     document.getElementById('no_customerAccount').value = '';
@@ -132,6 +132,13 @@ function searchNewOrderCustomers(q) {
     dd.replaceChildren();
     const term = q.trim().toLowerCase();
     if (!term) { dd.style.display='none'; return; }
+    dd.textContent='Loading customers…';dd.style.display='block';
+    try{await loadOrderDirectory()}catch{
+        if(search.value===q)dd.textContent='Could not load customers. Type again to retry.';
+        return;
+    }
+    if(search.value!==q || search.dataset.customerId || noMode!=='existing')return;
+    dd.replaceChildren();
     const matches = noCustomers.filter(c => [c.name,c.mobile,c.company,c.code]
         .some(value => String(value ?? '').toLowerCase().includes(term))).slice(0,30);
     for (const customer of matches) {

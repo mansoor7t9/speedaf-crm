@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="CPLE Status">
 <link rel="apple-touch-icon" href="{{ asset('pwa/apple-touch-icon.png') }}">
 <title>Shipment status · CPLE</title>
-<link rel="preload" href="{{ asset('fonts/Comfortaa-Bold.ttf') }}" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+<link rel="preload" href="{{ \App\Support\PublicAssets::url('fonts/Comfortaa-Bold.ttf') }}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/workspace.css') }}">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf8f6;color:#28241f;font-size:14px;line-height:1.5}
 header{border-top:4px solid #ff710f;border-bottom:1px solid #eee4db;background:#ffffff;color:#261c17;padding-top:env(safe-area-inset-top)}

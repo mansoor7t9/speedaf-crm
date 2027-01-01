@@ -94,15 +94,13 @@ class OrderController extends Controller
         }
 
         // Data for the "New Order" popup (kept lightweight — no items/relations loaded)
-        $customers = Customer::where('status', 'active')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->when($user->isSales(), fn($q) => $q->where('created_by', $user->id))
-            ->get(['id','name','mobile','company_name','customer_code']);
+        $customers = collect(); // Directory is fetched only when a booking or edit needs it.
+        $lazyDirectory = true;
         $employees = User::where('status', 'active')
             ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
             ->get(['id','name']);
 
-        return view('orders.index', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'customers', 'employees', 'cartonMix'));
+        return view('orders.index', compact('orders', 'stats', 'staffOptions', 'options', 'totals', 'customers', 'employees', 'cartonMix', 'lazyDirectory'));
     }
 
     public function create()

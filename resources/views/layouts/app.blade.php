@@ -579,10 +579,10 @@ body {
    ::before pseudo-elements, which this selector doesn't touch, so Bootstrap Icons keep working. */
 
 </style>
-<link rel="stylesheet" href="{{ asset('css/cple.css') }}?v=orange3">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/cple.css') }}">
 <link rel="icon" href="{{ asset('pwa/icon-192.png') }}">
-<link rel="preload" href="{{ asset('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="{{ asset('css/workspace.css') }}?v=1">
+<link rel="preload" href="{{ \App\Support\PublicAssets::url('fonts/Comfortaa-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/workspace.css') }}">
 @include('layouts.browser_timing')
 </head>
 <body data-cp-user="{{ auth()->id() }}">
@@ -591,7 +591,7 @@ body {
 <nav class="top-nav" id="topNav" aria-label="Main navigation">
     @php $u = auth()->user(); @endphp
     <button id="cpMenu" class="cp-icon" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="cpModules"><i class="bi bi-list"></i></button>
-    <a class="cp-logo" href="{{ route('dashboard') }}"><img loading="lazy" decoding="async" src="{{ asset('images/branding/cple-logo.png') }}" alt="CPLE"></a>
+    <a class="cp-logo" href="{{ route('dashboard') }}"><img loading="lazy" decoding="async" src="{{ \App\Support\PublicAssets::url('images/branding/cple-logo.png') }}" alt="CPLE"></a>
     <div id="cpModules" class="top-nav-links" aria-label="Workspace">
         @if($u->isOfficeBoy())
             <div class="nav-pill"><a href="{{ route('tracking.phone',['mode'=>'attendance']) }}" target="_self"><i class="bi bi-calendar-check"></i> Attendance</a></div>
@@ -701,7 +701,7 @@ body {
         <button class="cp-icon" id="cpTheme" type="button" aria-label="Dark mode" title="Dark mode"><i class="bi bi-moon-stars"></i></button>
         @if($u->isSuperAdmin())
             <a class="cp-icon text-danger" id="crmErrorAlert" style="display:{{ \App\Support\CrmMonitor::alertSeconds() ? 'inline-flex' : 'none' }}" href="{{ route('system.health') }}" title="Server error in the last 15 minutes" aria-label="Recent server error"><i class="bi bi-exclamation-triangle-fill"></i></a>
-            <script defer src="{{ asset('js/crm-health.js') }}?v=1"></script>
+            <script defer src="{{ \App\Support\PublicAssets::url('js/crm-health.js') }}"></script>
         @endif
         <a class="cp-icon" href="{{ route('notifications.index') }}" aria-label="Notifications" title="Notifications"><i class="bi bi-bell"></i></a>
         {{-- Profile Dropdown --}}
@@ -741,7 +741,7 @@ body {
     </div>
 </nav>
 <form id="lf" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
-<script src="{{ asset('js/cple.js') }}?v=header2"></script>
+<script src="{{ \App\Support\PublicAssets::url('js/cple.js') }}"></script>
 {{-- ── MAIN ── --}}
 <div class="main-content">
 
@@ -928,17 +928,18 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         delete panes[path];
     }
 
-    function makeFrame(path, url) {
+    function makeFrame(path, url, warm=false) {
         const f = document.createElement('iframe');
         f.className = 'tab-pane-frame';
         f.dataset.path = path;
         f.title = tabs.find(t=>t.path===path)?.title || 'CRM';
         f.dataset.busy = '1';
         f.dataset.url = url;
-        f.src = url;
+        if(warm)f.style.display='none';
         f.addEventListener('load', () => onFrameLoad(f));
-        frames.appendChild(f);
         panes[path] = f;
+        f.src = url;
+        frames.appendChild(f);
         return f;
     }
 
@@ -1096,6 +1097,30 @@ setTimeout(() => { document.querySelectorAll('.flash-alert').forEach(a => { try 
         bar.querySelector('.current-page')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     }
 
+    // Warm only previously opened tab links when the user pauses over them.
+    // Existing live panes stay mounted, including unsaved edits and scroll position.
+    let warmTimer;
+    function warmPreviousTab(link) {
+        clearTimeout(warmTimer);
+        if(!link || navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType||''))return;
+        const url=new URL(link.href,location.origin);
+        if(url.origin!==location.origin || !['/','/orders','/sea','/tracking','/customers','/hr','/hr/attendance','/employees'].includes(url.pathname))return;
+        const path=url.pathname;
+        if(panes[path] || pending.has(path) || (path!==HOME_PATH && !tabs.some(t=>t.path===path)))return;
+        warmTimer=setTimeout(()=>{
+            if(document.hidden || panes[path] || pending.has(path) || (path!==HOME_PATH && !tabs.some(t=>t.path===path)))return;
+            const tab=tabs.find(t=>t.path===path);
+            makeFrame(path,tab?.url||path,true);
+        },250);
+    }
+    document.getElementById('historyBar')?.addEventListener('pointerover',e=>{
+        if(e.pointerType==='mouse')warmPreviousTab(e.target.closest('a.history-tab'));
+    });
+    document.getElementById('historyBar')?.addEventListener('pointerout',()=>clearTimeout(warmTimer));
+    document.getElementById('historyHomeBtn')?.addEventListener('pointerenter',e=>{
+        if(e.pointerType==='mouse')warmPreviousTab(e.currentTarget);
+    });
+    document.getElementById('historyHomeBtn')?.addEventListener('pointerleave',()=>clearTimeout(warmTimer));
     // tab bar clicks (no page reload)
     const bar = document.getElementById('historyBar');
     bar?.addEventListener('click', e => {
@@ -1217,6 +1242,6 @@ if(window!==window.top) document.addEventListener('DOMContentLoaded',()=>window.
     });
 })();
 </script>
-<script src="{{ asset('js/cple-tables.js') }}"></script>
+<script src="{{ \App\Support\PublicAssets::url('js/cple-tables.js') }}"></script>
 </body>
 </html>

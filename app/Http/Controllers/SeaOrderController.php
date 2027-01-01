@@ -174,20 +174,18 @@ class SeaOrderController extends Controller
         });
         $statuses   = self::$seaStatuses;
         $employees  = User::where('status','active')->whereNotIn('role',['super_admin'])->get(['id','name']);
-        $customers  = $request->ajax() ? collect() : Customer::where('status','active')
-            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id))
-            ->when($user->isSales(), fn($q) => $q->where('created_by',$user->id))
-            ->get(['id','name','mobile','company_name','customer_code']);
+        $customers = collect(); // Directory is fetched only when a booking or edit needs it.
+        $lazyDirectory = true;
         $costingTeams = Order::$seaCostingTeams;
 
         if ($request->ajax()) {
             // Partial reload — used by the sea orders page's tabs/pagination/filters
             // and after status updates, so only the results table refreshes instead
             // of the whole page (matches the By Air / general Orders page behaviour).
-            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
+            return view('sea._results', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames','lazyDirectory'));
         }
 
-        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames'));
+        return view('sea.index', compact('orders','stats','statuses','employees','customers','costingTeams','totals','containerNumbers','vesselNames','lazyDirectory'));
     }
 
     public function create()

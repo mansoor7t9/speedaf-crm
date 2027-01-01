@@ -1,5 +1,5 @@
 @once
-<link rel="stylesheet" href="{{ asset('css/air-rates.css') }}?v=air6">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/air-rates.css') }}">
 <template id="airRateRow">
     <section class="freight-row">
         <div class="freight-head"><strong></strong><button type="button" class="freight-remove">Remove</button></div>
@@ -24,5 +24,5 @@
         <div class="freight-sub"></div>
     </section>
 </template>
-<script src="{{ asset('js/air-rates.js') }}?v=air6"></script>
+<script src="{{ \App\Support\PublicAssets::url('js/air-rates.js') }}"></script>
 @endonce

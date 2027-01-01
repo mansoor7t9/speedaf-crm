@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>New Air Order · CPLE</title>
-<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/air-orders.css') }}">
 <style>
 :root{--surface:white;--paper:#f7f7f8;--edge:#e7e5e4;--dim:#66615e;--ink:#251f1a;--tint:#fff4e9;--brand:#ff7216;--accent:#a54100}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.45}

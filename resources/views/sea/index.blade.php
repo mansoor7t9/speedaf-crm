@@ -116,11 +116,11 @@
 .crm-table tbody td .row-actions { justify-content:center; }
 </style>
 
-<link rel="stylesheet" href="{{ asset('css/air-orders.css') }}?v=freight4">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/air-orders.css') }}">
 {{-- Filters --}}
-<link rel="stylesheet" href="{{ asset('css/air-ledger.css') }}?v=7">
+<link rel="stylesheet" href="{{ \App\Support\PublicAssets::url('css/air-ledger.css') }}">
 @include('sea._results')
-<script src="{{ asset('js/air-ledger.js') }}?v=9"></script>
+<script src="{{ \App\Support\PublicAssets::url('js/air-ledger.js') }}"></script>
 <script>
 function seaAjaxNav(url) { window.cpLoadSheet(url); }
 
@@ -300,6 +300,7 @@ function openEditSeaModal(order) {
     document.getElementById('es_orderNum').textContent = '— ' + order.order_number;
     document.getElementById('es_assignedTo').value = order.assigned_to || '';
     ensureCustomerOption(document.getElementById('es_customer'), order.customer_id, order.customer_name);
+    fillOrderCustomerSelect(document.getElementById('es_customer'));
     document.getElementById('es_originCity').value = order.origin_city || '';
     document.getElementById('es_destinationCity').value = order.destination_city || 'Karachi';
     document.getElementById('es_etaDate').value = order.eta_date || '';

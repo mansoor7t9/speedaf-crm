@@ -48,3 +48,29 @@ jobs:
       - run: php artisan view:cache
       - run: find storage/framework/views -name '*.php' -print0 | xargs -0 -r -n1 php -l
       - run: php artisan test
+
+  php-baseline:
+    # Compare the untouched PR base using the identical isolated test settings.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: sync
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, pdo_sqlite, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-scripts
+      - run: php artisan test

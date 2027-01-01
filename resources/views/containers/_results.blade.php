@@ -25,7 +25,7 @@ $ctnHistory      = $containerMeta['container_status_history'] ?? [];
                 <div class="eta-sm">ETA {{ $row['eta_date'] ? \Carbon\Carbon::parse($row['eta_date'])->format('d M Y') : '—' }}</div>
             </a>
             @empty
-            <div style="padding:30px 16px;text-align:center;color:#94a3b8;font-size:.8rem;">No containers found.</div>
+            <div class="crm-table-empty"><i class="bi bi-box-seam"></i><strong>No containers found</strong><p>Try clearing your filters or create a dispatch.</p><button type="button" class="btn btn-crm" data-bs-toggle="modal" data-bs-target="#newContainerModal">New dispatch</button></div>
             @endforelse
         </div>
     </div>

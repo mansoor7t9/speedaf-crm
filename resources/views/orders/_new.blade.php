@@ -132,7 +132,7 @@ async function searchNewOrderCustomers(q) {
     dd.replaceChildren();
     const term = q.trim().toLowerCase();
     if (!term) { dd.style.display='none'; return; }
-    dd.textContent='Loading customers…';dd.style.display='block';
+    dd.innerHTML='<div role="status"><div class="crm-skeleton" aria-hidden="true"><i></i><i></i><i></i></div>Loading customers…</div>';dd.style.display='block';
     try{await loadOrderDirectory()}catch{
         if(search.value===q)dd.textContent='Could not load customers. Type again to retry.';
         return;

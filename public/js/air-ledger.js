@@ -123,9 +123,7 @@
         const boxes=all('[data-choose]');
         const stored=read(root.id==='ordersResults'?'visible-v2':'visible');
         if(Array.isArray(stored)){
-    const migrate=!read('transit-columns-v1');
-    boxes.forEach(b=>b.checked=stored.includes(b.dataset.choose)||(migrate&&['stage','days'].includes(b.dataset.choose)));
-    if(migrate)save(root.id==='ordersResults'?'visible-v2':'visible',boxes.filter(b=>b.checked).map(b=>b.dataset.choose));
+    boxes.forEach(b=>b.checked=stored.includes(b.dataset.choose));
   }
   save('transit-columns-v1',true);
         const resize=setupWidths(root);
@@ -171,7 +169,7 @@
         master.onchange=()=>{checks.forEach(c=>c.checked=master.checked);selected()};
         checks.forEach(c=>c.onchange=selected);
         selected();
-        const current=find('nav [aria-current]');
+        const current=find('.ledger-strip nav [aria-current]');
         if(current)current.parentNode.scrollLeft=Math.max(0,current.offsetLeft-current.parentNode.clientWidth/2);
         all('[popovertarget]').forEach(btn=>{
             const menu=document.getElementById(btn.getAttribute('popovertarget'));
@@ -249,7 +247,7 @@
         const overlay=document.createElement('div');
         overlay.className='cp-wait';
         overlay.setAttribute('role','status');
-        overlay.innerHTML='<div class="cp-ring"></div><span>Loading…</span>';
+        overlay.innerHTML='<div class="crm-skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span>Loading…</span>';
         results.querySelector('.cp-wait')?.remove();
         results.setAttribute('aria-busy','true');
         if(!silent){

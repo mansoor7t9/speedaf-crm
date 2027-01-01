@@ -100,6 +100,7 @@
 .ctn-list-row .metrics .cbm { font-size:.68rem; color:#94a3b8; }
 .ctn-sel-count { font-size:.76rem; font-weight:700; color:#ff8300; margin-top:8px; }
 </style>
+<header class="crm-page-heading"><div><nav aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Home</a> › Operations › Containers</nav><h1>Containers</h1></div></header>
 
 <form method="GET" class="card mb-3 p-3" id="ctnFilterForm" onsubmit="return ctnSubmitFilters(event)">
     <div class="filter-grid">
@@ -217,7 +218,7 @@
         <hr class="my-3">
         <div style="font-size:.68rem;font-weight:800;color:#ff8300;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Select Shipments to Dispatch (Inbound only)</div>
         <div class="ctn-list-card" id="ctnListCard">
-            <div style="padding:30px;text-align:center;color:#94a3b8;"><span class="spinner-border spinner-border-sm me-2"></span>Loading Inbound shipments...</div>
+            <div style="padding:30px;text-align:center;color:#94a3b8;"><div class="crm-skeleton mx-auto" aria-hidden="true"><i></i><i></i><i></i></div>Loading Inbound shipments…</div>
         </div>
         <div class="ctn-sel-count" id="ctnSelCount">0 shipments selected</div>
       </div>
@@ -553,14 +554,16 @@ function ctnDeleteContainer() {
 // ── AJAX partial reload for filters / container selection ──
 function ctnAjaxNav(url) {
     const results = document.getElementById('containersResults');
-    results.style.opacity = '.5';
+    results.classList.add('crm-tracking-pending');
+    results.setAttribute('aria-busy','true');
     $.ajax({
         url: url,
         method: 'GET',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         success: function (html) {
             results.innerHTML = html;
-            results.style.opacity = '1';
+            results.classList.remove('crm-tracking-pending');
+            results.removeAttribute('aria-busy');
             window.history.pushState({}, '', url);
         },
         error: function () { window.location = url; }
@@ -582,7 +585,7 @@ document.getElementById('newContainerModal').addEventListener('show.bs.modal', f
     ctnSelected = new Set();
     document.getElementById('ctn_packing_list').value = '';
     ['ctn_carrier','ctn_hbl','ctn_code','ctn_load_date','ctn_so'].forEach(function(id) { document.getElementById(id).value = ''; });
-    document.getElementById('ctnListCard').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;"><span class="spinner-border spinner-border-sm me-2"></span>Loading Inbound shipments...</div>';
+    document.getElementById('ctnListCard').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;"><div class="crm-skeleton mx-auto" aria-hidden="true"><i></i><i></i><i></i></div>Loading Inbound shipments…</div>';
     $.get('{{ route('containers.inbound-orders') }}', function(res) {
         ctnInboundOrders = res.orders || [];
         ctnRenderList();

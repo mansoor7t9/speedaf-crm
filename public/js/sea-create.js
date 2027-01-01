@@ -38,7 +38,7 @@
         const query=search.value.trim().toLowerCase();
         if(!query)return;
         dropdown.replaceChildren();
-        dropdown.textContent='Loading customers…';dropdown.hidden=false;
+        dropdown.innerHTML='<div role="status"><div class="crm-skeleton" aria-hidden="true"><i></i><i></i><i></i></div>Loading customers…</div>';dropdown.hidden=false;
         try{await loadOrderDirectory()}catch{
             if(search.value.trim().toLowerCase()===query)dropdown.textContent='Could not load customers. Type again to retry.';
             return;

@@ -274,6 +274,10 @@ function submitNewOrder() {
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating...';
 
+    @if(!empty($phoneAir))
+    savePhoneAir(payload,btn,errBox);
+    return;
+    @endif
     $.ajax({
         url: '{{ route("orders.store") }}',
         method: 'POST',

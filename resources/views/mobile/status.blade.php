@@ -173,6 +173,8 @@ article{box-shadow:0 3px 10px #43210805}
 .ranking p,.board-note{font-size:11px;color:#71665c;margin:9px 4px}
 .ranking p{padding:10px;text-align:center}
 @media(max-width:380px){.ranking table{font-size:11px}.periods a{font-size:10px}.score>div{padding:9px}.ranking td{padding-inline:3px}}
+.wrap .phone-book-air{display:flex;align-items:center;justify-content:center;min-height:42px;padding:7px 12px;border-radius:10px;background:#ff7416;color:#24170e;font-size:13px;font-weight:700;text-align:center;text-decoration:none}
+@media(max-width:355px){.wrap .phone-book-air{padding-inline:6px;font-size:12px}}
 </style>
 </head>
 <body>

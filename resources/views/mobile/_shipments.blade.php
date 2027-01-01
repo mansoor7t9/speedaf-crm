@@ -1,7 +1,9 @@
 <header>
 <div class="wrap">
 <div class="row"><img class="brand" src="{{ asset('images/branding/cple-logo.png') }}" width="103" height="32" alt="CPLE">
-@if(auth()->user()->isSalesManager())
+@if(auth()->user()->isAdmin() && $mode==='air')
+<a class="phone-book-air" href="{{ route('mobile.air.create') }}">+ New Air Order</a>
+@elseif(auth()->user()->isSalesManager())
 <a style="color:#a33e00;font-weight:bold" href="{{ route('booking.new',['mode'=>$mode]) }}">+ New {{ ucfirst($mode) }} order</a>
 @else
 <h1>Shipment status</h1>
@@ -90,7 +92,7 @@
 </div>
 @if(!auth()->user()->isSalesManager())
 <footer class="row">
-<span>Read-only view</span>
+<span>{{ auth()->user()->isAdmin() && $mode==='air' ? 'Air orders' : 'Read-only view' }}</span>
 <form method="POST" action="{{ route('tracking.view') }}">@csrf<button name="view" value="full">Full CRM ↗</button></form>
 </footer>
 @endif

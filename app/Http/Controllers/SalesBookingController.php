@@ -7,6 +7,52 @@ use Illuminate\Support\Facades\DB;
 
 class SalesBookingController extends Controller
 {
+    private function activeForBranch($query, $user)
+    {
+        return $query->where('status', 'active')
+            ->when(!$user->seesAllBranches(), fn($q) => $q->where('branch_id', $user->branch_id));
+    }
+
+    public function airForm(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->isAdmin(), 403);
+        $customers = $this->activeForBranch(Customer::query(), $user)
+            ->orderBy('name')->get(['id','name','mobile','company_name','customer_code']);
+        $employees = $this->activeForBranch(\App\Models\User::query(), $user)
+            ->orderBy('name')->get(['id','name']);
+        return response()->view('mobile.air_booking', compact('customers','employees'))
+            ->header('Cache-Control','private, no-store');
+    }
+
+    public function airStore(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->isAdmin(), 403);
+        $request->validate([
+            'shipment_type'=>'required|in:air',
+            'assigned_to'=>'required|integer|min:1',
+            'is_new_customer'=>'required|boolean',
+            'customer_id'=>'nullable|required_if:is_new_customer,0|integer|min:1',
+            'customer_reference'=>'nullable|string|max:100',
+            'lines'=>'required|array|list|min:1|max:100',
+            'order_date'=>'required|date_format:Y-m-d',
+            'mark_inbound'=>'required|boolean',
+            'additional_charges_note'=>'nullable|string|max:200',
+        ]);
+        abort_unless($this->activeForBranch(\App\Models\User::query(), $user)
+            ->whereKey($request->integer('assigned_to'))->exists(), 403);
+        if (!$request->boolean('is_new_customer')) {
+            abort_unless($this->activeForBranch(Customer::query(), $user)
+                ->whereKey($request->integer('customer_id'))->exists(), 403);
+        }
+        if ($request->boolean('mark_inbound')) {
+            $request->validate(['inbound_speedaf_tracking'=>'required|string']);
+        }
+        // Use the same pricing, customer creation and inbound workflow as the desktop form.
+        return DB::transaction(fn() => app(OrderController::class)->store($request));
+    }
+
     public function create(Request $request)
     {
         abort_unless($request->user()->isSalesManager(), 403);

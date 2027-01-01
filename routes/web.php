@@ -419,6 +419,8 @@ Route::middleware(['auth', 'auth.session', 'active.user'])->group(function () {
     Route::get('/mobile/status', [\App\Http\Controllers\MobileController::class, 'shipmentStatus'])->name('tracking.phone');
     Route::post('/mobile/view', [\App\Http\Controllers\MobileController::class, 'switchView'])->name('tracking.view');
     Route::get('/mobile', [\App\Http\Controllers\MobileController::class, 'dashboard'])->name('mobile.dashboard');
+    Route::get('/mobile/air-booking', [\App\Http\Controllers\SalesBookingController::class, 'airForm'])->name('mobile.air.create');
+    Route::post('/mobile/air-booking', [\App\Http\Controllers\SalesBookingController::class, 'airStore'])->name('mobile.air.store');
     Route::get('/mobile/new-order', [\App\Http\Controllers\MobileController::class, 'newOrder'])->name('mobile.new-order');
     Route::get('/mobile/officeboy', [\App\Http\Controllers\MobileController::class, 'officeBoyDashboard'])->name('mobile.officeboy');
     Route::get('/mobile/volume', [\App\Http\Controllers\MobileController::class, 'volume'])->name('mobile.volume');

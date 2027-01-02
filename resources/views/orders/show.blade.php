@@ -34,7 +34,7 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
             <span style="background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:700;"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>
             @endif
         </div>
-        <p class="page-subtitle">{{ $order->customer->name }} &nbsp;·&nbsp; {{ $order->created_at->format('d M Y') }}</p>
+        <p class="page-subtitle">{{ ($order->customer?->name ?? 'Client pending') }} &nbsp;·&nbsp; {{ $order->created_at->format('d M Y') }}</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         @if($order->invoice_id)
@@ -117,13 +117,14 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
         @foreach($order->air_pricing['lines'] as $line)
             <tr><td>{{ $line['name'] }}</td>
             @foreach(['gross','kg','sell','cost','bill','expense','profit'] as $field)
-                <td>{{ number_format($line[$field],2) }}</td>
+                <td>{{ $order->pendingAirRates() && !in_array($field,['gross','kg'],true) ? 'Pending' : number_format($line[$field],2) }}</td>
             @endforeach
             </tr>
         @endforeach
         </tbody></table>
         </div>
-        <div class="freight-sub">Total freight PKR {{ number_format($order->air_pricing['bill'],2) }} · Cost {{ number_format($order->air_pricing['expense'],2) }} · Profit {{ number_format($order->air_pricing['profit'],2) }}</div>
+        @if($order->pendingAirRates())<div class="freight-sub">Rates pending — set selling and cost rates from shipment editor.</div>@else
+        <div class="freight-sub">Total freight PKR {{ number_format($order->air_pricing['bill'],2) }} · Cost {{ number_format($order->air_pricing['expense'],2) }} · Profit {{ number_format($order->air_pricing['profit'],2) }}</div>@endif
         @else
         <small>Current order uses a single rate.</small>
         @endif
@@ -277,13 +278,13 @@ $statusLabelShort = ['pending'=>'Book Parcel','shipment_inbound'=>'Inbound','cle
         {{-- Customer --}}
         <div style="padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff7ed,#fff);">
             <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#ff8300,#ffb347);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <span style="font-weight:800;color:#fff;font-size:.9rem;">{{ strtoupper(substr($order->customer->name,0,2)) }}</span>
+                <span style="font-weight:800;color:#fff;font-size:.9rem;">{{ strtoupper(substr(($order->customer?->name ?? 'Client pending'),0,2)) }}</span>
             </div>
             <div style="flex:1;min-width:0;">
-                <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ $order->customer->name }}</div>
+                <div style="font-weight:800;font-size:.9rem;color:#0f172a;">{{ ($order->customer?->name ?? 'Client pending') }}</div>
                 <div style="font-size:.75rem;color:#94a3b8;margin-top:1px;">
-                    <i class="bi bi-phone me-1" style="color:#ff8300;"></i>{{ $order->customer->mobile }}
-                    @if($order->customer->city) &nbsp;·&nbsp; <i class="bi bi-geo-alt me-1" style="color:#ff8300;"></i>{{ $order->customer->city }}@endif
+                    <i class="bi bi-phone me-1" style="color:#ff8300;"></i>{{ $order->customer?->mobile }}
+                    @if($order->customer?->city) &nbsp;·&nbsp; <i class="bi bi-geo-alt me-1" style="color:#ff8300;"></i>{{ $order->customer?->city }}@endif
                 </div>
             </div>
         </div>

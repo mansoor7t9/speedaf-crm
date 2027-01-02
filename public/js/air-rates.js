@@ -27,6 +27,10 @@
         };
         function compute(row){
             const mode=row.dataset.mode;
+            if(creating){
+                const pending=id('no_deferRates')?.checked;
+                for(const key of ['sell','cost']) {const input=field(row,key);input.disabled=!!pending;input.required=!pending;}
+            }
             const pieces=field(row,'pieces'),size=field(row,'size'),kg=field(row,'kg'),gross=field(row,'gross');
             for(const button of row.querySelectorAll('[data-mode]')){
                 button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
@@ -56,7 +60,7 @@
                 const sums=summary([data(row)],0);
                 row.querySelector('strong').textContent='Shipment '+(i+1);
                 row.querySelector('.freight-remove').hidden=container.childElementCount===1||row.dataset.locked==='1';
-                row.querySelector('.freight-sub').textContent='Bill '+money(sums.bill)+'  ·  Cost '+money(sums.cost)+'  ·  Profit '+money(sums.profit);
+                row.querySelector('.freight-sub').textContent=creating&&id('no_deferRates')?.checked?'Rates pending':'Bill '+money(sums.bill)+'  ·  Cost '+money(sums.cost)+'  ·  Profit '+money(sums.profit);
             });
             refresh();
         }
@@ -87,7 +91,7 @@
         }
         container.oninput=update;
         return {
-            add, lines:()=>[...container.children].map(data),
+            add, refresh:update, lines:()=>[...container.children].map(data),
             valid:()=>[...container.querySelectorAll('input')].every(field=>field.reportValidity()),
             load(lines,locked=false){
                 container.replaceChildren();
@@ -102,6 +106,7 @@
             id('addNewRate').onclick=()=>current.add({},true);
         },
         reset(){current.load([{}])},
+        refresh(){current.refresh()},
         lines(){return current.lines()},
         valid(){return current.valid()},
         totals(){return summary(current.lines(),id('no_additionalCharges').value)},
@@ -121,7 +126,7 @@
             const btn=e.target.closest('[data-open-rates]');
             if(!btn||save.disabled)return;
             record=JSON.parse(btn.dataset.openRates);
-            id('shipmentOrder').textContent=record.job+' · Current bill PKR '+money(record.current);
+            id('shipmentOrder').textContent=record.job+' · '+(record.pendingRates?'Rates pending':'Current bill PKR '+money(record.current));
             save.hidden=id('addExistingRate').hidden=!record.editable;
             err.hidden=true;
             edit.load(record.lines,!record.editable);

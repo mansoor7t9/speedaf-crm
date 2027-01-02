@@ -17,18 +17,30 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node tests/ui/static-check.cjs
+      - run: node tests/ui/air-edit-repeat.cjs
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui/ledger-layout.cjs
+      - run: node tests/ui/air-readability.cjs
+      - run: node tests/ui/air-desktop-polish.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: air-polish-before-after
+          path: test-artifacts/air-polish/
+          retention-days: 7
   blade:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
       APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       CACHE_STORE: array
       SESSION_DRIVER: array
       DB_CONNECTION: sqlite
@@ -45,3 +57,30 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-scripts
       - run: php artisan view:cache
       - run: find storage/framework/views -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - run: php artisan test
+
+  php-baseline:
+    # Compare the untouched PR base using the identical isolated test settings.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: sync
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, pdo_sqlite, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-scripts
+      - run: php artisan test

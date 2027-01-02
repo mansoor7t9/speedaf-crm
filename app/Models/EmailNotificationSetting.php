@@ -146,7 +146,7 @@ class EmailNotificationSetting extends Model
             '{gross_weight}'            => $order->total_weight_kg ? number_format($order->total_weight_kg, 2) : '',
             '{charge_weight}'           => $order->total_chargeable_weight ? number_format($order->total_chargeable_weight, 2) : '',
             '{total_cbm}'               => $order->total_cbm ? number_format($order->total_cbm, 3) : '',
-            '{rate}'                    => $order->rate_per_kg ? number_format($order->rate_per_kg, 2) : ($order->rate_per_cbm ? number_format($order->rate_per_cbm, 2) : ''),
+            '{rate}'                    => $order->pendingAirRates() ? 'Pending' : ($order->rate_per_kg ? number_format($order->rate_per_kg, 2) : ($order->rate_per_cbm ? number_format($order->rate_per_cbm, 2) : '')),
             '{container_number}'        => $order->container_number ?? '',
             '{vessel_name}'             => $order->vessel_name ?? '',
             '{flight_number}'           => $order->flight_number ?? '',
@@ -154,8 +154,8 @@ class EmailNotificationSetting extends Model
             '{eta_date}'                => $order->eta_date ? \Carbon\Carbon::parse($order->eta_date)->format('d M Y') : '',
             '{received_name}'           => $order->received_name ?? '',
             '{delivery_date}'           => $order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('d M Y') : '',
-            '{invoice_amount}'          => $invoice ? number_format($invoice->total_amount, 2) : number_format($order->total_amount ?? 0, 2),
-            '{balance_due}'             => $invoice ? number_format($invoice->balance_due, 2) : '',
+            '{invoice_amount}'          => $order->pendingAirRates() ? 'Pending' : ($invoice ? number_format($invoice->total_amount, 2) : number_format($order->total_amount ?? 0, 2)),
+            '{balance_due}'             => $order->pendingAirRates() ? 'Pending' : ($invoice ? number_format($invoice->balance_due, 2) : ''),
         ];
     }
 

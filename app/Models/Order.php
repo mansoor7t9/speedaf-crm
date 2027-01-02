@@ -21,10 +21,26 @@ class Order extends Model {
         }
     }
 
+    public function pendingAirRates(): bool
+    {
+        return $this->shipment_type==='air' && !empty($this->air_pricing['pending_rates']);
+    }
+
+    public function pendingAirClient(): bool
+    {
+        return $this->shipment_type==='air' && !$this->customer_id && !empty($this->air_pricing['pending_client']);
+    }
+
+    public function pendingAirDetails(): bool
+    {
+        return $this->pendingAirClient() || $this->pendingAirRates();
+    }
+
     public function canPriceAir(): bool
     {
         return $this->shipment_type==='air' && !$this->invoice_id && !$this->payment_received
-            && !in_array($this->status,['payment_received','departed_for_tcs','delivered','cancelled'],true);
+            && (!in_array($this->status,['payment_received','departed_for_tcs','delivered','cancelled'],true)
+                || ($this->status==='delivered' && $this->pendingAirRates()));
     }
 
     public function shipmentExtras(): float
@@ -492,7 +508,7 @@ class Order extends Model {
     }
 
     public function canGenerateInvoice(): bool {
-        return in_array($this->status, [
+        return !$this->pendingAirDetails() && in_array($this->status, [
             'khi_warehouse','payment_received','departed_for_tcs','delivered'
         ]) && !$this->invoice_id;
     }

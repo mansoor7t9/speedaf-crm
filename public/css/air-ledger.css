@@ -228,3 +228,101 @@
     :is(#ordersResults,#seaResults).air-ledger .sheet-table tbody .sticky-r {position:static;right:auto}
     :is(#ordersResults,#seaResults).air-ledger .sheet-table thead .sticky-r {right:auto}
 }
+
+/* Air ledger readability: preserve user column order and widths while keeping
+   critical fields legible, including when an older saved width is too small. */
+#ordersResults.air-ledger .sheet-table .ledger-field-name {text-decoration:none;cursor:help}
+#ordersResults.air-ledger .sheet-table .ledger-date {white-space:nowrap;overflow-wrap:normal}
+#ordersResults.air-ledger .sheet-table [data-col=payment] span {white-space:nowrap}
+#ordersResults.air-ledger .sheet-table:not(.manual-widths) [data-col=weight] {min-width:100px}
+#ordersResults.air-ledger .sheet-table:not(.manual-widths) [data-col=payment] {min-width:100px}
+#ordersResults.air-ledger .sheet-table [data-col=rate] {text-align:right}
+#ordersResults.air-ledger .sheet-table.manual-widths :is([data-col=gross],[data-col=weight],[data-col=rate],[data-col=payment]) {text-overflow:clip;overflow-wrap:normal;word-break:normal}
+@media(min-width:1050px){
+  #ordersResults .ledger-filter-primary {display:grid;grid-template-columns: minmax(160px,1.15fr) repeat(4,minmax(0,1fr));align-items:end}
+  #ordersResults .ledger-filter-primary>label {min-width:0;align-self:end}
+  #ordersResults #ordersFilterForm .ledger-filter-primary :is(input,select,textarea) {display:block;box-sizing:border-box;flex:none;min-height:36px}
+  #ordersResults .ledger-filter-primary>.ledger-search {grid-row:auto}
+}
+@media(max-width:768px){
+  #ordersResults #ordersFilterForm :is(input:not([type=checkbox]),select,textarea) {font-size:16px}
+}
+
+/* Air Orders — compact readable ledger, retaining all existing column keys. */
+#ordersResults.air-ledger .sheet-table:not(.manual-widths) :is([data-col=gross],[data-col=weight],[data-col=payment]) {min-width:110px}
+#ordersResults.air-ledger .sheet-table:not(.manual-widths) .sticky-l3 {min-width:140px}
+#ordersResults.air-ledger .sheet-table thead :is([data-col=gross],[data-col=weight],[data-col=payment],.sticky-l3) {white-space:nowrap;overflow-wrap:normal}
+#ordersResults.air-ledger .sheet-table :is([data-col=gross],[data-col=weight]) {font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+#ordersResults.air-ledger .sheet-table .ledger-weight-value,
+#ordersResults.air-ledger .sheet-table .ledger-weight-cartons {display:block;white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+#ordersResults.air-ledger .sheet-table .ledger-weight-cartons {font-size:.88em;color:var(--muted)}
+#ordersResults.air-ledger .sheet-table :is(th,td):is([data-col=unit],[data-col=rate],[data-col=payment]) {background:var(--surface)!important}
+#ordersResults.air-ledger .sheet-table :is(th,td)[data-col=bill] {background:color-mix(in srgb,var(--brand) 5%,var(--surface))!important}
+#ordersResults.air-ledger .sheet-table tbody tr:nth-child(even) td:is([data-col=unit],[data-col=rate],[data-col=payment]) {background:color-mix(in srgb,var(--ink) 3%,var(--surface))!important}
+#ordersResults.air-ledger .sheet-table :is(th,td)[data-col=payment] {text-align:center;vertical-align:middle}
+#ordersResults.air-ledger .sheet-table .ledger-payment-pill {display:inline-flex;align-items:center;justify-content:center;min-width:65px;min-height:24px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.25;white-space:nowrap}
+#ordersResults.air-ledger .ledger-payment-pill.ledger-paid {background:color-mix(in srgb,#16a34a 12%,var(--surface))}
+#ordersResults.air-ledger .ledger-payment-pill.ledger-unpaid {background:color-mix(in srgb,#dc2626 9%,var(--surface))}
+#ordersResults.air-ledger .ledger-payment-pill.ledger-partial {background:color-mix(in srgb,#e9a115 15%,var(--surface))}
+#ordersResults.air-ledger .ledger-carton-line {display:block;margin-top:3px;line-height:1}
+#ordersResults.air-ledger .ledger-carton-badge {max-width:100%;white-space:nowrap;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--warm);padding:3px 7px;font:600 10.5px/1.2 var(--font);color:var(--muted);cursor:pointer}
+#ordersResults.air-ledger .ledger-carton-detail {white-space:normal;overflow-wrap:anywhere;max-width:min(300px,calc(100vw - 24px));inset:0;margin:auto;height:max-content}
+#ordersResults.air-ledger .ledger-carton-detail p {margin-top:8px}
+#ordersResults.air-ledger .sheet-table tfoot tr td:is([data-col],.sticky-l,.sticky-l3,.sticky-r) {background:color-mix(in srgb,var(--ink) 7%,var(--surface))!important;border-top:1px solid var(--line);font-weight:650;box-sizing:border-box}
+#ordersResults.air-ledger .sheet-table tfoot .sticky-l3 {white-space:nowrap;text-align:left}
+#ordersResults.air-ledger .ledger-job-sort {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#ordersResults.air-ledger .ledger-job-sort .quick-date-btn {padding:0 3px;margin:0;line-height:1;white-space:nowrap;flex:none}
+#ordersResults .ledger-strip {flex-wrap:wrap;gap:5px 10px}
+#ordersResults .ledger-strip nav {flex:1 1 320px;min-width:0;max-width:100%}
+#ordersResults .ledger-strip .ledger-summary {display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:4px 10px;white-space:normal;margin-left:auto;max-width:100%;padding:4px 9px;border-radius:7px;background:var(--warm);border:1px solid var(--line)}
+#ordersResults .ledger-summary>span {white-space:nowrap}
+@media(min-width:1050px){
+  #ordersResults .ledger-filter-secondary {display:flex;align-items:end;justify-content:space-between}
+  #ordersResults .ledger-filter-secondary>label {flex:1 1 110px;min-width:100px}
+  #ordersResults .ledger-filter-secondary>.ledger-tools {flex:0 1 auto;justify-content:flex-end;margin-left:auto;gap:5px}
+  #ordersResults .ledger-filter-secondary>.ledger-tools>.ledger-btn.shipment-picker {margin-left:0}
+  #ordersResults #ordersFilterForm .ledger-search textarea {height:36px;min-height:36px;flex:none}
+}
+@media(max-width:1049px){
+  #ordersResults .ledger-filter-secondary>.ledger-tools {justify-content:flex-end}
+}
+@media(max-width:768px){
+  #ordersResults .ledger-carton-badge {min-height:32px}
+  #ordersResults .ledger-strip .ledger-summary {margin-left:0;justify-content:flex-start}
+}
+
+/* Air-only compact search bar. Keep multi-number paste/search semantics. */
+#ordersResults .ledger-heading-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#ordersResults .ledger-heading-actions .shipment-picker {margin-left:0}
+#ordersResults .ledger-heading-actions .create {margin-left:0}
+#ordersResults .ledger-heading-actions #shipmentJob {display:block;width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:5px 8px}
+#ordersResults #ordersFilterForm.ledger-filters {padding:6px 0;gap:0}
+#ordersResults #ordersFilterForm .ledger-compact-row {display:grid;align-items:center;grid-template-columns:minmax(135px,1.4fr) repeat(2,minmax(110px,1fr)) repeat(2,minmax(90px,1fr)) auto;gap:6px;min-width:0}
+#ordersResults #ordersFilterForm .ledger-compact-row>label {min-width:0;align-self:center;gap:0;grid-row:auto;margin:0}
+#ordersResults #ordersFilterForm .ledger-compact-row>label> :is(input,select,textarea) {height:36px;min-height:36px;max-height:36px;line-height:1.2;padding:5px 7px;box-sizing:border-box;display:block}
+#ordersResults #ordersFilterForm .ledger-compact-row .ledger-search textarea {resize:none;overflow:auto;white-space:pre;line-height:24px;padding-block:5px}
+#ordersResults #ordersFilterForm .ledger-compact-tools {display:flex;justify-content:flex-end;align-items:center;flex-wrap:nowrap;gap:5px;min-width:0}
+#ordersResults #ordersFilterForm .ledger-compact-tools .ledger-btn {height:36px;min-height:36px;padding-inline:8px;line-height:1;white-space:nowrap;flex:none;font-size:11px}
+#ordersResults .ledger-more-filters {width:min(340px,calc(100vw - 20px))}
+#ordersResults .ledger-extra-fields {display:grid;gap:9px;margin:10px 0}
+#ordersResults .ledger-extra-fields label {display:flex;flex-direction:column;gap:4px}
+#ordersResults .ledger-active-filter-dot {display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand);flex:none}
+#ordersResults.air-ledger .sheet-table .ledger-weight-pair {display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 5px;white-space:normal}
+#ordersResults.air-ledger .sheet-table .ledger-weight-pair .ledger-weight-cartons {margin:0;font-size:.78em;white-space:nowrap}
+#ordersResults.air-ledger .sheet-table :is(th,td)[data-col=payment] {background:color-mix(in srgb,var(--brand) 4%,var(--surface))!important}
+#ordersResults.air-ledger .sheet-table tbody tr:nth-child(even) td[data-col=payment] {background:color-mix(in srgb,var(--brand) 5%,var(--surface))!important}
+#ordersResults.air-ledger .sheet-table tfoot tr td[data-col=payment] {background:color-mix(in srgb,var(--ink) 7%,var(--surface))!important}
+@media(max-width:999px){
+  #ordersResults #ordersFilterForm .ledger-compact-row {grid-template-columns:minmax(135px,1.4fr) repeat(2,minmax(110px,1fr)) repeat(2,minmax(90px,1fr))}
+  #ordersResults #ordersFilterForm .ledger-compact-tools {grid-column:1/-1;justify-content:flex-end}
+}
+@media(max-width:768px){
+  #ordersResults #ordersFilterForm .ledger-compact-row {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ordersResults #ordersFilterForm .ledger-compact-row .ledger-search {grid-column:1/-1}
+  #ordersResults #ordersFilterForm .ledger-compact-row>label> :is(input,select,textarea) {height:44px;min-height:44px;max-height:44px;font-size:16px}
+  #ordersResults #ordersFilterForm .ledger-compact-row .ledger-search textarea {line-height:32px}
+  #ordersResults #ordersFilterForm .ledger-compact-tools {flex-wrap:wrap;justify-content:flex-start}
+  #ordersResults #ordersFilterForm .ledger-compact-tools .ledger-btn {height:44px;min-height:44px}
+  #ordersResults .ledger-heading-actions {gap:6px}
+  #ordersResults .ledger-heading-actions .ledger-btn {min-height:44px}
+}

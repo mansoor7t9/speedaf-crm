@@ -11,13 +11,15 @@
         const heads=[...table.tHead.rows[0].cells];
         const getKey=th=>th.dataset.col||(th.classList.contains('sticky-l3')?'job':th.classList.contains('sticky-r')?'actions':'check');
         const fallback={job:136,date:80,customer:190,goods:136,city:115,pk:151,stage:150,weight:105,rate:96,bill:106,payment:102,actions:86};
-        const minimum=th=>getKey(th)==='stage'?110:64;
+        // Keep existing user preferences, but prevent unreadably narrow critical Air columns.
+        const airMinimum={job:140,gross:110,weight:135,rate:88,payment:110};
+        const minimum=th=>getKey(th)==='stage'?110:(root.id==='ordersResults' ? (airMinimum[getKey(th)]||64) : 64);
         let widths=read('widths')||{};
         function apply(){
             let total=0;
             for(const th of heads){
                 const id=getKey(th);
-                const width=id==='check'?32:Number.isFinite(widths[id])?Math.max(minimum(th),Math.min(800,widths[id])):fallback[id]||125;
+                const width=id==='check'?32:Math.max(minimum(th),Number.isFinite(widths[id])?Math.min(800,widths[id]):(fallback[id]||125));
                 th.style.width=width+'px';
                 if(!th.hidden)total+=width;
                 th.querySelector('.air-grip')?.setAttribute('aria-valuenow',String(width));
@@ -231,12 +233,12 @@
             if(url.href!==current)window.cpLoadSheet(url.href,{instant:true});
         },400);
     });
-    window.cpLoadSheet=function(url,{instant=false,silent=false}={}){
+    window.cpLoadSheet=function(url,{instant=false,silent=false,preserveScroll=false,force=false}={}){
         clearTimeout(timer);
         if(!root())return;
         const target=new URL(url,current);
         if(target.origin!==location.origin || target.pathname!==path)return;
-        if(request?.url===target.href)return;
+        if(request?.url===target.href && !force)return;
         request?.abort();
         const owner=new AbortController();
         owner.instant=instant;
@@ -274,11 +276,17 @@
             const cursor=instant && active===results.querySelector('[name=search]') ?
                 [active.selectionStart,active.selectionEnd] : null;
             if(instant && !cursor && results.contains(active))return;
+            const oldGrid=preserveScroll && results.querySelector('.sheet-wrap');
+            const scroll=oldGrid ? [oldGrid.scrollLeft,oldGrid.scrollTop] : null;
             results.replaceWith(fresh);
             current=target.href;
             if(window!==window.top || !window.cpPaneChanged)history.replaceState(null,'',current);
             window.top.cpPaneChanged?.(window,current);
             document.dispatchEvent(new Event('air:updated'));
+            if(scroll){
+                const grid=fresh.querySelector('.sheet-wrap');
+                if(grid){grid.scrollLeft=scroll[0];grid.scrollTop=scroll[1]}
+            }
             if(cursor){
                 const input=fresh.querySelector('[name=search]');
                 input.focus({preventScroll:true});

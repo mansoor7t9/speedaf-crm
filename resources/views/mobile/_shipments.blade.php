@@ -50,7 +50,7 @@
 <a href="{{ route('tracking.phone',['mode'=>'leaderboard']) }}">Leaderboard</a>
 <a href="{{ route('tracking.phone',['mode'=>'attendance']) }}">Attendance</a>
 </nav>
-<nav class="stages" aria-label="Filter by shipment status">
+<nav class="{{ $mode==='air' ? 'stages stages-air' : 'stages' }}" aria-label="Filter by shipment status">
 @foreach($labels as $key=>$name)
 <a href="{{ route('tracking.phone',$params+['stage'=>$stageFilter===$key ? null : $key]) }}" @if($stageFilter===$key) aria-current="page" @endif>{{ $name }} <b>{{ number_format($counts[$key] ?? 0) }}</b></a>
 @endforeach

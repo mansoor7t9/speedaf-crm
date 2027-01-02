@@ -9,7 +9,7 @@ for (const [dir,fields] of [
   const source=read('resources/views/'+dir+'/_results.blade.php');
   const form=source.match(/<form id="ordersFilterForm"[\s\S]*?<\/form>/)[0];
   for(const field of fields) assert.equal((form.match(new RegExp('name="'+field+'"','g'))||[]).length,1,dir+' field '+field);
-  assert.equal((form.match(/class="ledger-filter-row/g)||[]).length,2);
+  assert.equal((form.match(/class="ledger-filter-row/g)||[]).length,dir==='orders'?1:2);
   assert.match(source,/class="sheet-wrap table-scroll"/);
   assert.match(source,/class="ledger-heading"/);
   assert.match(source,/auth\(\)->user\(\)->canViewAllData\(\)/);

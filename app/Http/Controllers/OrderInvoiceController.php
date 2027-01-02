@@ -18,7 +18,12 @@ class OrderInvoiceController extends Controller
             $this->authorizeRecord($order);
         }
         $order->load(['customer', 'items', 'assignedTo']);
-        abort_unless($order->customer, 404, 'Customer unavailable for this invoice.');
+        if (request()->query('document')==='arrival') {
+            abort_unless($order->customer || $order->pendingAirClient(),404,'Customer unavailable for this arrival slip.');
+        } else {
+            abort_if($order->pendingAirDetails(),422,'Complete client details and rates before invoicing.');
+            abort_unless($order->customer,404,'Customer unavailable for this invoice.');
+        }
         InvoiceSetting::ensureColumns();
         $s = InvoiceSetting::getSettings();
         $s->seedOrderInvoiceDefaults();
@@ -181,8 +186,8 @@ class OrderInvoiceController extends Controller
         $job=$order->sheet_job_no ?: $order->order_number;
         $inbound=$order->inbound_date??$order->china_received_date;
         $customer=$order->customer;
-        $billing=['Customer'=>$customer->name,'Company'=>$customer->company_name,
-            'Contact'=>$customer->mobile,'Sales person'=>$order->assignedTo?->name];
+        $billing=['Customer'=>$customer?->name ?? 'Client details pending','Company'=>$customer?->company_name,
+            'Contact'=>$customer?->mobile,'Sales person'=>$order->assignedTo?->name];
         $shipment=['Job no.'=>$job,'Shipping mark'=>$order->customer_reference ?: $items->pluck('mark')->filter()->unique()->join(', '),
             'Warehouse'=>$order->origin_city,'Free storage'=>$inbound ? 'Till '.$inbound->copy()->addDays(5)->format('d M Y') : null];
         $tracking=$items->pluck('china_tracking_number')->filter()->unique()->join(', ');

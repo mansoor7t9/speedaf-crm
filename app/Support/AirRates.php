@@ -70,7 +70,7 @@ final class AirRates
             'total_weight_kg'=>$rates['gross'], 'total_chargeable_weight'=>$rates['kg'],
             'rate_per_kg'=>$rates['sell'], 'selling_price_per_kg'=>$rates['sell'],
             'cost_price_per_kg'=>$rates['cost'], 'freight_amount'=>$rates['bill'],
-            'total_amount'=>round($rates['bill']+$extra,2),
+            'total_amount'=>!empty($rates['pending_rates']) ? 0 : round($rates['bill']+$extra,2),
             'profit_amount'=>max(0,$rates['profit']), 'loss_amount'=>max(0,-$rates['profit']),
         ];
     }

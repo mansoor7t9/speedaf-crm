@@ -211,6 +211,9 @@ class InvoiceController extends Controller
             'order_ids.*'   => 'exists:orders,id',
         ]);
 
+        if ($request->filled('order_ids') && \App\Models\Order::whereIn('id',$request->order_ids)->get()->contains(fn($o)=>$o->pendingAirDetails())) {
+            throw ValidationException::withMessages(['order_ids'=>'Complete client details and rates before invoicing.']);
+        }
         $settings = InvoiceSetting::getSettings();
 
         $invoice = Invoice::create([
@@ -310,7 +313,7 @@ class InvoiceController extends Controller
 
         $orders = $query->latest()->limit(200)->get();
 
-        $rows = $orders->map(function ($o) {
+        $rows = $orders->reject(fn($o)=>$o->pendingAirDetails())->map(function ($o) {
             $o = \App\Support\SeaBilling::display($o);
             $tracking = $o->speedaf_tracking_number ?: ($o->cple_tracking_number ?: $o->order_number);
             $goods    = $o->items->pluck('product_name')->filter()->unique()->implode(', ') ?: '—';

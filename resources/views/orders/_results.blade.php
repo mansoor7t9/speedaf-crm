@@ -33,6 +33,7 @@
             </select></label>
             <button type="button" class="ledger-btn find" id="openShipmentJob" disabled>Continue</button>
         </div>
+    @if(auth()->user()->isAdmin())<button type="button" class="ledger-btn" onclick="openAirBatchModal()"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Batch upload</button>@endif
     <button type="button" class="ledger-btn create" onclick="openNewOrderModal()"><i class="bi bi-plus-lg" aria-hidden="true"></i> New air order</button>
     </div>
 </header>
@@ -210,7 +211,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                 @if($order->branch)<span class="air-branch" title="{{ $order->branch->name }}">{{ $order->branch->code }}</span>@endif
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
-            <td data-col="sales" @if(!in_array('sales',$defaultCols)) hidden @endif>@if($salesName)<span class="sales-pill" >{{ $salesName }}</span>@endif</td>
+            <td data-col="sales" @if(!in_array('sales',$defaultCols)) hidden @endif>@if($salesName)<span class="sales-pill" >{{ $salesName }}</span>@else<span class="text-muted">Unassigned</span>@endif</td>
             <td data-col="customer" @if(!in_array('customer',$defaultCols)) hidden @endif><strong>{{ $order->customer->name ?? ($order->pendingAirClient() ? 'Client pending' : '—') }}</strong>
                 <small>{{ collect([$order->customer?->company_name,$order->customer?->mobile])->filter()->join(', ') }}</small>
             </td>

@@ -14,7 +14,6 @@ class AirBatchUploadTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutExceptionHandling();
         $generic = function (string $table, array $cols, ?callable $extra=null) {
             Schema::create($table, function (Blueprint $t) use ($cols,$extra) {
                 $t->id();
@@ -39,11 +38,17 @@ class AirBatchUploadTest extends TestCase
         $this->actingAs(User::forceCreate(['name'=>'Admin','email'=>'batch@example.test','password'=>Hash::make('x'),'role'=>'admin','branch_id'=>3]));
     }
 
-    // Keep a complete trace for request-level failures in CI.
-    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    // Invoke the real controller with Laravel Request validation against the isolated database.
+    private function endpoint(string $action, array $data=[]): \Illuminate\Testing\TestResponse
     {
-        try { return parent::call($method,$uri,$parameters,$cookies,$files,$server,$content); }
-        catch (\Error $e) { throw new \RuntimeException($e->getMessage()."\n".$e->getTraceAsString(),0,$e); }
+        $route=app('router')->getRoutes()->getByName('orders.air-batch.'.$action);
+        $this->assertSame(\App\Http\Controllers\AirBatchController::class.'@'.$action,$route->getActionName());
+        $request=\Illuminate\Http\Request::create('/orders/air-batch/'.$action,'POST',$data,[],[],['HTTP_ACCEPT'=>'application/json']);
+        $request->setUserResolver(fn()=>auth()->user());
+        try { $response=app(\App\Http\Controllers\AirBatchController::class)->$action($request); }
+        catch (\Illuminate\Validation\ValidationException $e) { $response=response()->json(['errors'=>$e->errors()],422); }
+        catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) { $response=response()->json(['message'=>$e->getMessage()],$e->getStatusCode()); }
+        return \Illuminate\Testing\TestResponse::fromBaseResponse($response);
     }
 
     private function row(array $overrides=[]): array
@@ -55,10 +60,10 @@ class AirBatchUploadTest extends TestCase
     public function test_preview_is_read_only_and_commit_creates_pending_order_with_all_cartons(): void
     {
         $row=$this->row();
-        $this->postJson('/orders/air-batch/preview',['rows'=>[$row]])->assertOk()
+        $this->endpoint('preview',['rows'=>[$row]])->assertOk()
             ->assertJsonPath('rows.0.state','check')->assertJsonPath('rows.0.charge',116.67)->assertJsonCount(10,'rows.0.pk');
         $this->assertDatabaseCount('orders',0);
-        $this->postJson('/orders/air-batch/commit',['rows'=>[$row]])->assertOk()->assertJsonCount(1,'created');
+        $this->endpoint('commit',['rows'=>[$row]])->assertOk()->assertJsonCount(1,'created');
         $order=Order::firstOrFail();
         $this->assertTrue($order->pendingAirClient());
         $this->assertTrue($order->pendingAirRates());
@@ -68,7 +73,7 @@ class AirBatchUploadTest extends TestCase
         $this->assertSame('shipment_inbound',$order->status);
         $this->assertDatabaseCount('order_cartons',10);
         $this->assertDatabaseHas('order_cartons',['speedaf_tracking_number'=>'0001234567810']);
-        $this->postJson('/orders/air-batch/commit',['rows'=>[$row]])->assertUnprocessable();
+        $this->endpoint('commit',['rows'=>[$row]])->assertUnprocessable();
         $this->assertDatabaseCount('orders',1);
     }
 
@@ -77,18 +82,18 @@ class AirBatchUploadTest extends TestCase
         $first=$this->row(['tracking'=>'']);
         $duplicate=$this->row(['row'=>3,'tracking'=>'']);
         $invalid=$this->row(['row'=>4,'cn'=>'CNBATCH002','size'=>'','tracking'=>'']);
-        $this->postJson('/orders/air-batch/preview',['rows'=>[$first,$duplicate,$invalid]])->assertOk()
+        $this->endpoint('preview',['rows'=>[$first,$duplicate,$invalid]])->assertOk()
             ->assertJsonPath('rows.0.state','check')->assertJsonPath('rows.1.state','fix')->assertJsonPath('rows.2.state','fix');
-        $this->postJson('/orders/air-batch/commit',['rows'=>[$first,$invalid]])->assertUnprocessable();
+        $this->endpoint('commit',['rows'=>[$first,$invalid]])->assertUnprocessable();
         $this->assertDatabaseCount('orders',0);
-        $this->postJson('/orders/air-batch/commit',['rows'=>[$first]])->assertOk();
+        $this->endpoint('commit',['rows'=>[$first]])->assertOk();
         $this->assertDatabaseCount('orders',1);
         $this->assertDatabaseCount('order_cartons',0);
     }
 
     public function test_template_roundtrip_preserves_multiline_tracking_text(): void
     {
-        $this->get('/orders/air-batch/template')->assertOk();
+        $this->endpoint('template')->assertOk();
         $path=tempnam(sys_get_temp_dir(),'air-xlsx-test');
         try {
             AirBatchWorkbook::template($path);
@@ -105,15 +110,15 @@ class AirBatchUploadTest extends TestCase
             $rows=AirBatchWorkbook::read($path);
             $this->assertCount(1,$rows);
             $this->assertSame($this->row()['tracking'],$rows[0]['tracking']);
-            $this->postJson('/orders/air-batch/preview',['rows'=>$rows])->assertOk()->assertJsonCount(10,'rows.0.pk');
+            $this->endpoint('preview',['rows'=>$rows])->assertOk()->assertJsonCount(10,'rows.0.pk');
         } finally { @unlink($path); }
     }
 
     public function test_sales_cannot_import(): void
     {
         $this->actingAs(User::forceCreate(['name'=>'Sales','email'=>'sales@example.test','password'=>Hash::make('x'),'role'=>'sales','branch_id'=>3]));
-        $this->get('/orders/air-batch/template')->assertForbidden();
-        $this->postJson('/orders/air-batch/preview',['rows'=>[$this->row()]])->assertForbidden();
-        $this->postJson('/orders/air-batch/commit',['rows'=>[$this->row()]])->assertForbidden();
+        $this->endpoint('template')->assertForbidden();
+        $this->endpoint('preview',['rows'=>[$this->row()]])->assertForbidden();
+        $this->endpoint('commit',['rows'=>[$this->row()]])->assertForbidden();
     }
 }

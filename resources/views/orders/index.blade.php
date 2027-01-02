@@ -254,8 +254,18 @@ input[type=number] { -moz-appearance:textfield; }
           <div class="col-12">
             <label class="field-label">Client Name</label>
             <select name="customer_id" id="ea_customer" class="form-select">
+              <option value="">Client details pending / select customer</option>
               @foreach($customers ?? [] as $cu)<option value="{{ $cu->id }}">{{ $cu->name }}@if($cu->company_name) — {{ $cu->company_name }}@endif @if($cu->mobile) ({{ $cu->mobile }})@endif</option>@endforeach
             </select>
+            <div id="ea_newClientWrap" hidden class="mt-2">
+              <label><input type="checkbox" id="ea_createClient" onchange="toggleEditAirClient()"> Create new client</label>
+              <div id="ea_newClientFields" hidden class="row g-2 mt-1">
+                <div class="col-6"><label>Name<input class="form-control" id="ea_clientName" name="new_customer[name]" maxlength="200"></label></div>
+                <div class="col-6"><label>Mobile<input class="form-control" id="ea_clientMobile" name="new_customer[mobile]" type="tel" maxlength="20"></label></div>
+                <div class="col-6"><label>Company<input class="form-control" name="new_customer[company_name]" maxlength="200"></label></div>
+                <div class="col-6"><label>City<input class="form-control" name="new_customer[city]" maxlength="100"></label></div>
+              </div>
+            </div>
           </div>
           <div class="col-md-6">
             <label class="field-label">Sales Person</label>
@@ -311,7 +321,7 @@ let inboundOrderItems = [];
 
 // ── AJAX partial reload for filters / pipeline tabs / per-page / pagination ──
 function ensureCustomerOption(sel, id, name) {
-    if (!id) return;
+    if (!id) { sel.value = ''; return; }
     if (![...sel.options].some(o => o.value == id)) { sel.add(new Option(name || ('Customer #' + id), id), 0); }
     sel.value = id;
 }
@@ -320,6 +330,11 @@ function resetEditAirSaveButton() {
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
 }
+function toggleEditAirClient() {
+    const creating = document.getElementById('ea_createClient').checked;
+    document.getElementById('ea_newClientFields').hidden = !creating;
+    document.getElementById('ea_customer').disabled = creating;
+}
 function openEditAirModal(o) {
     // Do not change the target order while a save is in flight.
     if (document.getElementById('ea_saveBtn').disabled) return;
@@ -327,6 +342,10 @@ function openEditAirModal(o) {
     document.getElementById('ea_orderId').value = o.id;
     document.getElementById('ea_orderNum').textContent = '— ' + o.order_number;
     document.getElementById('ea_assignedTo').value = o.assigned_to || '';
+    document.getElementById('ea_newClientWrap').hidden = !!o.customer_id;
+    document.getElementById('ea_createClient').checked = false;
+    document.getElementById('ea_newClientFields').querySelectorAll('input').forEach(field=>field.value='');
+    toggleEditAirClient();
     ensureCustomerOption(document.getElementById('ea_customer'), o.customer_id, o.customer_name);
     fillOrderCustomerSelect(document.getElementById('ea_customer'));
     document.getElementById('ea_mark').value = o.customer_reference || '';
@@ -360,12 +379,20 @@ function submitEditAirOrder(e) {
     const id = document.getElementById('ea_orderId').value;
     const btn = document.getElementById('ea_saveBtn');
     if (btn.disabled) return false;
+    const data = new FormData(document.getElementById('ea_form'));
+    if (!data.get('customer_id')) data.delete('customer_id');
+    if (document.getElementById('ea_createClient').checked) {
+        if (!data.get('new_customer[name]')?.trim() || !data.get('new_customer[mobile]')?.trim()) { alert('Enter client name and mobile.'); return false; }
+        data.set('complete_new_customer','1');
+    } else {
+        for (const key of ['name','mobile','company_name','city']) data.delete('new_customer['+key+']');
+    }
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
     fetch('{{ url("/orders") }}/' + id, {
         method: 'POST',
         headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-        body: new FormData(document.getElementById('ea_form'))
+        body: data
     })
     .then(r => r.json().catch(() => ({success: false})))
     .then(res => {

@@ -5,7 +5,7 @@ const page = fs.readFileSync('resources/views/orders/index.blade.php','utf8');
 const source = page.slice(page.indexOf('function ensureCustomerOption'),page.indexOf("document.addEventListener('click', function (e)"));
 const elements = new Map();
 const el = id => {
-    if (!elements.has(id)) elements.set(id,{value:'',disabled:false,innerHTML:'',textContent:'',options:[],add(o){this.options.push(o)}});
+    if (!elements.has(id)) elements.set(id,{value:'',disabled:false,innerHTML:'',textContent:'',querySelectorAll(){return []},options:[],add(o){this.options.push(o)}});
     return elements.get(id);
 };
 const requests=[], refreshes=[], alerts=[];
@@ -16,7 +16,7 @@ const context = vm.createContext({
     bootstrap:{Modal:{getOrCreateInstance:()=>modal,getInstance:()=>modal}},
     window:{cpSheetUrl:()=>'/orders?company=CPLE&page=2',cpLoadSheet:(url,options)=>refreshes.push([url,options])},
     Option:class {constructor(text,value){this.text=text;this.value=value}},
-    FormData:class {},
+    FormData:class {get(){return null} delete(){} set(){}},
     fillOrderCustomerSelect(){},
     AirRates:{money:String},
     alert:message=>alerts.push(message),

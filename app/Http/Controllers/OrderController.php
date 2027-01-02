@@ -131,6 +131,7 @@ class OrderController extends Controller
             if (!hash_equals($current->pricingVersion(),$request->input('version'))) {
                 throw ValidationException::withMessages(['version'=>'Pricing changed. Refresh the order before saving.']);
             }
+            if ($current->pendingAirClient()) $rates['pending_client']=true;
             $current->air_pricing=$rates;
             $current->fill(AirRates::fields($rates,$current->shipmentExtras()))->save();
         });
@@ -149,17 +150,38 @@ class OrderController extends Controller
             'items.*.product_name' => 'required_with:items|string',
         ]);
 
+        $request->validate(['defer_client'=>'sometimes|boolean','defer_rates'=>'sometimes|boolean']);
+        $deferClient=$request->boolean('defer_client');
+        $deferRates=$request->boolean('defer_rates');
+        if ($deferClient || $deferRates) {
+            $request->validate(['shipment_type'=>'in:air','lines'=>'required|array|min:1']);
+        }
+        if ($deferClient) {
+            // No placeholder customer or schema modification during booking.
+            $column=collect(\Illuminate\Support\Facades\Schema::getColumns('orders'))->firstWhere('name','customer_id');
+            if (!($column['nullable'] ?? false)) {
+                throw ValidationException::withMessages(['defer_client'=>'Client-later booking needs a nullable orders.customer_id column. Contact the administrator.']);
+            }
+        }
         $rates=null;
         if ($request->has('lines')) {
             $request->validate(['shipment_type'=>'in:air','additional_charges'=>'nullable|numeric|decimal:0,2|min:0']);
-            $rates=AirRates::validate($request->all());
+            $data=$request->all();
+            if ($deferRates) {
+                $data['lines']=array_map(static fn($line)=>is_array($line) ? array_replace($line,['sell'=>0,'cost'=>0]) : $line,$data['lines']);
+            }
+            $rates=AirRates::validate($data);
+            if ($deferRates) $rates['pending_rates']=true;
+            if ($deferClient) $rates['pending_client']=true;
             Order::ensureAirPricing();
         }
 
         $customerId  = null;
         $newCustomer = null;
 
-        if ($request->is_new_customer == '1') {
+        if ($deferClient) {
+            // Keep the relationship genuinely unassigned until an authorized edit.
+        } elseif ($request->is_new_customer == '1') {
             $request->validate([
                 'new_customer.name'   => 'required|string|max:200',
                 'new_customer.mobile' => 'required|string|max:20',
@@ -353,9 +375,30 @@ public function show(Order $order)
         Order::ensureShipperColumns();
         Order::ensureNewOrderColumns();   // customer_reference ("Mark")
         $request->validate([
-            'customer_id' => 'sometimes|exists:customers,id',
+            'customer_id' => 'sometimes|required|exists:customers,id',
             'assigned_to' => 'nullable|exists:users,id',
+            'complete_new_customer' => 'sometimes|boolean',
         ]);
+        if ($order->pendingAirClient()) {
+            if ($request->boolean('complete_new_customer')) {
+                $request->validate(['new_customer.name'=>'required|string|max:200','new_customer.mobile'=>'required|string|max:20','new_customer.company_name'=>'nullable|string|max:200','new_customer.city'=>'nullable|string|max:100']);
+                $customer=Customer::create([
+                    'name'=>$request->input('new_customer.name'),'mobile'=>$request->input('new_customer.mobile'),
+                    'whatsapp'=>$request->input('new_customer.mobile'),'company_name'=>$request->input('new_customer.company_name'),
+                    'city'=>$request->input('new_customer.city'),'status'=>'active','source'=>'offline',
+                    'assigned_to'=>$order->assigned_to ?: auth()->id(),'created_by'=>auth()->id(),
+                    'branch_id'=>$order->branch_id,'customer_code'=>Customer::generateCode($order->branch_id),
+                ]);
+                $request->merge(['customer_id'=>$customer->id]);
+            } elseif ($request->filled('customer_id')) {
+                $user=auth()->user();
+                abort_unless(Customer::where('status','active')->where('branch_id',$order->branch_id)
+                    ->when($user->isSales(),fn($q)=>$q->where('created_by',$user->id))
+                    ->whereKey($request->input('customer_id'))->exists(),403);
+            }
+        } elseif ($request->boolean('complete_new_customer')) {
+            throw ValidationException::withMessages(['complete_new_customer'=>'This order already has a customer.']);
+        }
         if ($order->air_pricing) {
             // Only the shipment editor can change split freight.
             foreach (['rate_per_kg','total_weight_kg','shipment_type','additional_charges','customs_charges','handling_charges','delivery_charges'] as $field) {
@@ -575,6 +618,9 @@ public function show(Order $order)
 
         $old = $order->status;
         $new = $request->status;
+        if ($order->pendingAirDetails() && in_array($new,['payment_received','departed_for_tcs','delivered'],true)) {
+            return back()->with('error','Complete client details and rates before payment or final delivery.');
+        }
         if ($old === $new) {
             return back()->with('success', 'Status pehle se ' . $order->status_label . ' hi hai.');
         }
@@ -611,6 +657,9 @@ public function show(Order $order)
 
         $newStatus = $request->status;
         $old       = $order->status;
+        if ($order->pendingAirDetails() && in_array($newStatus,['payment_received','departed_for_tcs','delivered'],true)) {
+            return response()->json(['success'=>false,'error'=>'Complete client details and rates before payment or final delivery.'],422);
+        }
 
         // Delivered always requires who received it. Self pickup (customer collected it from our
         // Karachi warehouse, no courier) also needs the receiver's phone number.
@@ -1046,6 +1095,7 @@ public function show(Order $order)
         if ($order->invoice_id) {
             return redirect()->route('invoices.show', $order->invoice_id)->with('info', 'Invoice already exists.');
         }
+        if ($order->pendingAirDetails()) return back()->with('error','Complete client details and rates before invoicing.');
         if (!$order->canGenerateInvoice()) {
             return back()->with('error', 'Invoice only from Karachi Warehouse stage.');
         }

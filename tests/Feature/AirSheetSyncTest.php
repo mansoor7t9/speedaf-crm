@@ -947,6 +947,46 @@ CSV;
         $this->assertSame('departed_for_tcs', $o->fresh()->status);
     }
 
+
+    public function test_air_order_defers_client_and_rates_independently(): void
+    {
+        $admin=User::where('name','Mansoor Ahmed')->first();
+        $client=Customer::forceCreate(['name'=>'Known Client','mobile'=>'03001234567','branch_id'=>3,'status'=>'active']);
+        $base=['shipment_type'=>'air','origin_city'=>'China','assigned_to'=>$admin->id,
+            'customer_id'=>$client->id,'is_new_customer'=>'0','additional_charges'=>75,
+            'lines'=>[['name'=>'Goods','mode'=>'kg','gross'=>10,'kg'=>10,'sell'=>500,'cost'=>400,'cn'=>'CN123','cartons'=>1]]];
+        $this->actingAs($admin);
+        foreach ([[false,false],[true,false],[false,true],[true,true]] as [$clientLater,$ratesLater]) {
+            $payload=array_replace($base,['defer_client'=>$clientLater,'defer_rates'=>$ratesLater]);
+            $response=$this->postJson(route('orders.store'),$payload)->assertOk();
+            $order=Order::findOrFail($response->json('order_id'));
+            $this->assertSame($clientLater,$order->pendingAirClient());
+            $this->assertSame($ratesLater,$order->pendingAirRates());
+            $this->assertSame($clientLater ? null : (int)$client->id,$order->customer_id===null ? null : (int)$order->customer_id);
+            $this->assertSame($ratesLater ? 0.0 : 5075.0,(float)$order->total_amount);
+            $this->assertSame(10.0,(float)$order->total_chargeable_weight);
+            $this->assertNotEmpty($order->cple_tracking_number);
+            $this->assertSame('CN123',$order->items()->first()->china_tracking_number ?? null);
+            if ($clientLater || $ratesLater) {
+                $this->patchJson('/orders/'.$order->id.'/status',['status'=>'payment_received'])->assertStatus(422);
+                $this->get(route('orders.invoice-pdf',$order))->assertStatus(422);
+            }
+            if ($clientLater && $ratesLater) {
+                $this->putJson(route('orders.air-shipments',$order),['version'=>$order->pricingVersion(),'lines'=>$base['lines']])->assertOk();
+                $order->refresh();
+                $this->assertFalse($order->pendingAirRates());
+                $this->assertTrue($order->pendingAirClient());
+                $this->assertSame(5075.0,(float)$order->total_amount);
+                $this->putJson('/orders/'.$order->id,['customer_id'=>$client->id])->assertOk();
+                $order->refresh();
+                $this->assertFalse($order->pendingAirDetails());
+                $this->assertSame((int)$client->id,(int)$order->customer_id);
+            }
+        }
+        $this->assertSame(1,Customer::count(),'Deferred bookings must not create placeholder customers');
+        $this->postJson(route('orders.store'),array_replace($base,['defer_rates'=>true,'shipment_type'=>'sea']))->assertStatus(422);
+    }
+
     public function test_new_air_order_date_is_the_inbound_date_shown_in_the_table(): void
     {
         $admin = User::where('name', 'Mansoor Ahmed')->first();

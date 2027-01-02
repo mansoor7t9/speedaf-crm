@@ -190,7 +190,7 @@ if ($order->air_pricing) {
 $inv        = $order->invoice;
 $received   = $inv ? (float) $inv->paid_amount : ($order->payment_received ? $bill : 0.0);
 $balance    = $inv ? (float) $inv->balance_due : ($bill - $received);
-$payState   = $bill <= 0 ? null : ($balance <= 0.5 ? 'paid' : ($received > 0 ? 'partial' : 'unpaid'));
+$payState   = $order->pendingAirDetails() ? 'pending' : ($bill <= 0 ? null : ($balance <= 0.5 ? 'paid' : ($received > 0 ? 'partial' : 'unpaid')));
 $nextStatus = $order->next_status;
 $nextLabel  = $order->next_status_label;
 $salesName  = $order->assignedTo?->name;
@@ -211,7 +211,7 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                 @if($order->cple_tracking_number && $order->cple_tracking_number !== ($order->sheet_job_no ?: $order->order_number))<div class="sub">{{ $order->cple_tracking_number }}</div>@endif
             </td>
             <td data-col="sales" @if(!in_array('sales',$defaultCols)) hidden @endif>@if($salesName)<span class="sales-pill" >{{ $salesName }}</span>@endif</td>
-            <td data-col="customer" @if(!in_array('customer',$defaultCols)) hidden @endif><strong>{{ $order->customer->name ?? '—' }}</strong>
+            <td data-col="customer" @if(!in_array('customer',$defaultCols)) hidden @endif><strong>{{ $order->customer->name ?? ($order->pendingAirClient() ? 'Client pending' : '—') }}</strong>
                 <small>{{ collect([$order->customer?->company_name,$order->customer?->mobile])->filter()->join(', ') }}</small>
             </td>
             <td data-col="stage" @if(!in_array('stage',$defaultCols)) hidden @endif><span class="ledger-status">{{ $order->status_label ?: ($statusLabelsShort[$order->status] ?? '—') }}</span></td>
@@ -239,8 +239,8 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td data-col="rate" @if(!in_array('rate',$defaultCols)) hidden @endif>{{ $fmt($rate, floor($rate)==$rate?0:2) }}
                 @if(count($order->air_pricing['lines'] ?? [])>1)<small>Avg · {{ count($order->air_pricing['lines']) }} shipments</small>@endif
             </td>
-            <td data-col="bill" @if(!in_array('bill',$defaultCols)) hidden @endif><b>{{ number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
-            <td data-col="payment" @if(!in_array('payment',$defaultCols)) hidden @endif><span class="ledger-payment-pill ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Partial'][$payState] ?? '—' }}</span></td>
+            <td data-col="bill" @if(!in_array('bill',$defaultCols)) hidden @endif><b>{{ $order->pendingAirRates() ? 'Pending' : number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
+            <td data-col="payment" @if(!in_array('payment',$defaultCols)) hidden @endif><span class="ledger-payment-pill ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Partial','pending'=>'Details pending'][$payState] ?? '—' }}</span></td>
             <td data-col="last" @if(!in_array('last',$defaultCols)) hidden @endif class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td data-col="cost" @if(!in_array('cost',$defaultCols)) hidden @endif class="r">{{ $fmt($costRate,2) }}@if(count($order->air_pricing['lines']??[])>1)<small>Avg</small>@endif</td>
             <td data-col="totalCost" @if(!in_array('totalCost',$defaultCols)) hidden @endif class="r">{{ $fmt($totalCost,2) }}</td>
@@ -264,7 +264,9 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
                     @php $airEditMeta = ['id' => $order->id, 'split'=>(bool)$order->air_pricing, 'bill'=>$bill, 'cn' => $cnList->join("\n"), 'customer_id' => $order->customer_id, 'customer_name' => $order->customer->name ?? '', 'order_number' => $order->sheet_job_no ?: $order->order_number, 'customer_reference' => $order->customer_reference, 'cargo_description' => $goods, 'assigned_to' => $order->assigned_to, 'ctns' => $ctns, 'gw' => $gw, 'cw' => $cw, 'rate' => $rate, 'cost_rate' => $costRate, 'speedaf' => !empty($cartonMix[$order->id]['nums']) ? implode("\n", $cartonMix[$order->id]['nums']) : (string) $spdTracking]; @endphp
                     <button type="button"  title="Edit" onclick="openEditAirModal({!! htmlspecialchars(json_encode($airEditMeta), ENT_QUOTES) !!})">Edit order</button>
                     <a download href="{{ route('orders.invoice-pdf',['order'=>$order,'document'=>'arrival']) }}" title="Warehouse arrival slip (PDF)"><i class="bi bi-box-arrow-in-down"></i> Inbound slip</a>
-                <a href="{{ route('orders.invoice-pdf', $order) }}"   title="Download invoice (PDF)">Download invoice</a>
+                @if(!$order->pendingAirDetails())
+                <a href="{{ route('orders.invoice-pdf', $order) }}" title="Download invoice (PDF)">Download invoice</a>
+                @endif
                     @if($order->invoice_id)
                     <a href="{{ route('invoices.show', $order->invoice_id) }}"   title="Invoice">View invoice</a>
                     @endif

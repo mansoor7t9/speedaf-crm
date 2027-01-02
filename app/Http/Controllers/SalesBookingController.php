@@ -33,7 +33,8 @@ class SalesBookingController extends Controller
             'shipment_type'=>'required|in:air',
             'assigned_to'=>'required|integer|min:1',
             'is_new_customer'=>'required|boolean',
-            'customer_id'=>'nullable|required_if:is_new_customer,0|integer|min:1',
+            'defer_client'=>'sometimes|boolean','defer_rates'=>'sometimes|boolean',
+            'customer_id'=>'nullable|integer|min:1',
             'customer_reference'=>'nullable|string|max:100',
             'lines'=>'required|array|list|min:1|max:100',
             'order_date'=>'required|date_format:Y-m-d',
@@ -42,7 +43,8 @@ class SalesBookingController extends Controller
         ]);
         abort_unless($this->activeForBranch(\App\Models\User::query(), $user)
             ->whereKey($request->integer('assigned_to'))->exists(), 403);
-        if (!$request->boolean('is_new_customer')) {
+        if (!$request->boolean('defer_client') && !$request->boolean('is_new_customer')) {
+            $request->validate(['customer_id'=>'required|integer|min:1']);
             abort_unless($this->activeForBranch(Customer::query(), $user)
                 ->whereKey($request->integer('customer_id'))->exists(), 403);
         }

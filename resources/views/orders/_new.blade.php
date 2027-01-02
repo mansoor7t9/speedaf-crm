@@ -12,6 +12,9 @@
                     <div>
                         <section>
                             <h3>Customer</h3>
+                            <label class="air-check"><input type="checkbox" id="no_deferClient" onchange="toggleDeferredClient()"> Add client information later</label>
+                            <div id="no_clientHint" class="air-hint" hidden>Book and track now; assign the client from Edit order later.</div>
+                            <div id="no_clientDetails">
                             <div class="air-modes">
                                 <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" aria-pressed="true">Existing</button>
                                 <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" aria-pressed="false">New customer</button>
@@ -36,6 +39,7 @@
                                     <label>Company<input id="no_nc_company" class="form-control" placeholder="Optional"></label>
                                 </div>
                             </div>
+                            </div>
                             <label for="no_assignedTo">Sales person *</label>
                             <select id="no_assignedTo" class="form-select">
                                 @foreach($employees ?? [] as $emp)
@@ -59,6 +63,8 @@
                     <div>
                         <section>
                             <h3>Shipments</h3>
+                            <label class="air-check"><input type="checkbox" id="no_deferRates" onchange="AirRates.refresh()"> Decide cost &amp; selling rate later</label>
+                            <div id="no_ratesHint" class="air-hint" hidden>Save shipment weights and tracking now. Finalize rates before invoicing.</div>
                             <div id="newRates" class="freight-list"></div>
                             <button type="button" class="freight-add" id="addNewRate">+ Add shipment</button>
                             <div class="air-equation" id="airEquation"></div>
@@ -93,6 +99,9 @@ function resetNewOrderForm() {
     document.getElementById('newOrderModalErrors').innerHTML = '';
     const staff = document.getElementById('no_assignedTo');
     staff.selectedIndex = Math.max(0, Array.from(staff.options).findIndex(opt=>opt.defaultSelected));
+    document.getElementById('no_deferClient').checked = false;
+    document.getElementById('no_deferRates').checked = false;
+    toggleDeferredClient();
     setNewOrderMode('existing');
     clearNewOrderCustomer();
     document.getElementById('no_nc_name').value = '';
@@ -111,6 +120,13 @@ function resetNewOrderForm() {
     const btn = document.getElementById('no_submitBtn');
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Create Order';
+}
+
+function toggleDeferredClient() {
+    const defer = document.getElementById('no_deferClient').checked;
+    document.getElementById('no_clientDetails').hidden = defer;
+    document.getElementById('no_clientHint').hidden = !defer;
+    if (defer) document.getElementById('no_customerDropdown').style.display = 'none';
 }
 
 function setNewOrderMode(mode) {
@@ -137,7 +153,7 @@ async function searchNewOrderCustomers(q) {
         if(search.value===q)dd.textContent='Could not load customers. Type again to retry.';
         return;
     }
-    if(search.value!==q || search.dataset.customerId || noMode!=='existing')return;
+    if(search.value!==q || search.dataset.customerId || noMode!=='existing' || document.getElementById('no_deferClient').checked)return;
     dd.replaceChildren();
     const matches = noCustomers.filter(c => [c.name,c.mobile,c.company,c.code]
         .some(value => String(value ?? '').toLowerCase().includes(term))).slice(0,30);
@@ -189,8 +205,10 @@ document.addEventListener('click', e => {
 function recalcNewOrderTotal() {
     paintAirFields();
     const totals=AirRates.totals();
-    document.getElementById('airEquation').textContent=AirRates.money(totals.kg)+' kg · Cost '+AirRates.money(totals.cost)+' · Freight profit '+AirRates.money(totals.profit);
-    document.getElementById('no_totalAmount').textContent='PKR '+AirRates.money(totals.bill);
+    const pending = document.getElementById('no_deferRates').checked;
+    document.getElementById('no_ratesHint').hidden = !pending;
+    document.getElementById('airEquation').textContent=AirRates.money(totals.kg)+' kg · '+(pending?'Rates pending':'Cost '+AirRates.money(totals.cost)+' · Freight profit '+AirRates.money(totals.profit));
+    document.getElementById('no_totalAmount').textContent=pending?'Pending':'PKR '+AirRates.money(totals.bill);
 }
 
 function paintAirFields() {
@@ -213,11 +231,13 @@ function submitNewOrder() {
     const errBox = document.getElementById('newOrderModalErrors');
     errBox.classList.add('d-none'); errBox.innerHTML = '';
 
-    const customerId = document.getElementById('no_customerSearch').dataset.customerId || '';
-    if (noMode === 'existing' && !customerId) {
+    const deferClient = document.getElementById('no_deferClient').checked;
+    const deferRates = document.getElementById('no_deferRates').checked;
+    const customerId = deferClient?'':(document.getElementById('no_customerSearch').dataset.customerId || '');
+    if (!deferClient && noMode === 'existing' && !customerId) {
         errBox.textContent = 'Please select a customer!'; errBox.classList.remove('d-none'); return;
     }
-    if (noMode === 'new') {
+    if (!deferClient && noMode === 'new') {
         if (!document.getElementById('no_nc_name').value.trim() || !document.getElementById('no_nc_mobile').value.trim()) {
             errBox.textContent = 'Please enter customer name and mobile!'; errBox.classList.remove('d-none'); return;
         }
@@ -233,7 +253,7 @@ function submitNewOrder() {
     if(!AirRates.valid())return;
     if(!input('no_additionalCharges').reportValidity())return;
     const markInbound = input('no_markInbound').checked;
-    const lines=AirRates.lines();
+    const lines=AirRates.lines().map(line=>deferRates?{...line,sell:0,cost:0}:line);
     const codes=lines.flatMap(l=>l.carrier.toUpperCase().split(/[\s,;|]+/).filter(Boolean));
     if(markInbound && (!codes.length || new Set(codes).size!==codes.length || codes.some(c=>c.length>50))){
         errBox.textContent='Enter unique 3PL tracking numbers, up to 50 characters each.';
@@ -249,7 +269,9 @@ function submitNewOrder() {
         origin_city: 'China',
         destination_city: 'Pakistan',
         assigned_to: document.getElementById('no_assignedTo').value,
-        is_new_customer: noMode === 'new' ? '1' : '0',
+        defer_client: deferClient ? '1' : '0',
+        defer_rates: deferRates ? '1' : '0',
+        is_new_customer: !deferClient && noMode === 'new' ? '1' : '0',
         customer_id: customerId,
         customer_reference: document.getElementById('no_customerReference').value || '',
         order_date: document.getElementById('no_orderDate').value || '',
@@ -268,7 +290,7 @@ function submitNewOrder() {
         inbound_additional_charges: document.getElementById('no_additionalCharges').value || 0,
         inbound_speedaf_tracking: codes.join('\n'),
     };
-    if (noMode === 'new') {
+    if (!deferClient && noMode === 'new') {
         payload.new_customer = {
             name: document.getElementById('no_nc_name').value.trim(),
             mobile: document.getElementById('no_nc_mobile').value.trim(),

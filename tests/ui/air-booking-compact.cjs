@@ -29,7 +29,7 @@ const fixture='<!doctype html><html><head><meta name="viewport" content="width=d
     await row.locator('[data-rate=cartons]').fill('2');
    }
    const codes=Array.from({length:20},(_,i)=>'PK'+(100000+i));
-   await p.locator('#no_orderCarrier').fill(codes.join(', '));
+   await p.locator('#no_orderCarrier').fill(codes.slice(0,10).join(', ')+ '\n'+codes.slice(10).join('\n'));
    assert.equal(await p.locator('#no_orderCarrier').count(),1);
    assert.equal(await p.locator('#newRates [data-rate=carrier]:visible').count(),0);
    assert.match(await p.locator('#airTrackingCount').innerText(),/20 numbers/);

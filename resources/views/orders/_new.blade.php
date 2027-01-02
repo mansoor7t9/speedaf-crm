@@ -4,23 +4,28 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="airCreateTitle">New air order</h2>
+                <h2 id="airCreateTitle">New air order <span class="air-kind">AIR</span></h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="newOrderModalErrorsWrap">
-                <div class="air-columns">
-                    <div>
-                        <section>
-                            <h3>Customer</h3>
-                            <label class="air-check"><input type="checkbox" id="no_deferClient" onchange="toggleDeferredClient()"> Add client information later</label>
-                            <div id="no_clientHint" class="air-hint" hidden>Book and track now; assign the client from Edit order later.</div>
-                            <div id="no_clientDetails">
-                            <div class="air-modes">
-                                <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" aria-pressed="true">Existing</button>
-                                <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" aria-pressed="false">New customer</button>
+                <div class="air-booking-layout">
+                    <section class="air-booking-section">
+                        <div class="air-section-heading">
+                            <h3><span class="air-step">1</span> Customer</h3>
+                            <div class="air-customer-actions">
+                                <div class="air-modes">
+                                    <button type="button" id="no_btn_existing" onclick="setNewOrderMode('existing')" aria-pressed="true">Existing customer</button>
+                                    <button type="button" id="no_btn_new" onclick="setNewOrderMode('new')" aria-pressed="false">+ New customer</button>
+                                </div>
+                                <label class="air-check air-switch"><input type="checkbox" id="no_deferClient" aria-label="Add client information later" onchange="toggleDeferredClient()"> Add customer later</label>
                             </div>
+                        </div>
+                        <div class="air-customer-grid">
+                            <div class="air-customer-slot">
+                                <div id="no_clientHint" class="air-hint" hidden>Book and track now; assign the client from Edit order later.</div>
+                                <div id="no_clientDetails">
                             <div id="no_existingSection">
-                                <label for="no_customerSearch">Find customer *</label>
+                                <label for="no_customerSearch">Customer *</label>
                                 <input type="search" id="no_customerSearch" class="form-control" placeholder="Name, phone, company or account number" autocomplete="off" oninput="searchNewOrderCustomers(this.value)">
                                 <div id="no_customerDropdown" style="display:none"></div>
                                 <div id="no_selectedCard" style="display:none">
@@ -28,8 +33,7 @@
                                     <div><b id="no_selName"></b><div id="no_selInfo"></div></div>
                                     <button type="button" aria-label="Clear customer" onclick="clearNewOrderCustomer()">Change</button>
                                 </div>
-                                <label for="no_customerAccount">Account number</label>
-                                <input id="no_customerAccount" class="form-control" placeholder="Filled when you select a customer" readonly>
+                                <input id="no_customerAccount" type="hidden">
                             </div>
                             <div id="no_newSection" style="display:none">
                                 <div class="air-pair">
@@ -39,42 +43,50 @@
                                     <label>Company<input id="no_nc_company" class="form-control" placeholder="Optional"></label>
                                 </div>
                             </div>
+
+                                </div>
                             </div>
-                            <label for="no_assignedTo">Sales person *</label>
+                            <div><label for="no_assignedTo">Sales person *</label>
                             <select id="no_assignedTo" class="form-select">
                                 @foreach($employees ?? [] as $emp)
                                     <option value="{{ $emp->id }}" {{ $emp->id === auth()->id() ? 'selected' : '' }}>{{ $emp->name }}{{ $emp->id === auth()->id() ? ' (Me)' : '' }}</option>
                                 @endforeach
                             </select>
-                            <label>Shipping mark<input id="no_customerReference" class="form-control" maxlength="100" placeholder="e.g. HT-MUL"></label>
-                        </section>
-                        <section>
-                            <h3>Receiving</h3>
-                            <label class="air-check"><input type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked> Goods already received</label>
-                            <div id="airBooking" class="air-hint" hidden>Save as booked until the warehouse receives the goods.</div>
-                            <label><span id="airDateLabel">Inbound date *</span><input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}"></label>
-                        </section>
-                        <section>
-                            <h3>Extra charges</h3>
-                            <label>Amount (Rs)<input type="number" min="0" step="0.01" id="no_additionalCharges" class="form-control" placeholder="0" oninput="recalcNewOrderTotal()"></label>
-                            <label>Reason<input id="no_reason" class="form-control" maxlength="200" placeholder="e.g. packing, local delivery"></label>
-                        </section>
-                    </div>
-                    <div>
-                        <section>
-                            <h3>Shipments</h3>
-                            <label class="air-check"><input type="checkbox" id="no_deferRates" onchange="AirRates.refresh()"> Decide cost &amp; selling rate later</label>
-                            <div id="no_ratesHint" class="air-hint" hidden>Save shipment weights and tracking now. Finalize rates before invoicing.</div>
-                            <div id="newRates" class="freight-list"></div>
-                            <button type="button" class="freight-add" id="addNewRate">+ Add shipment</button>
-                            <div class="air-equation" id="airEquation"></div>
-                        </section>
-                    </div>
+                            </div>
+                            <div><label>Shipping mark<input id="no_customerReference" class="form-control" maxlength="100" placeholder="e.g. HT-MUL"></label></div>
+                        </div>
+                        <div class="air-receiving">
+                            <div><label class="air-check air-switch"><input type="checkbox" id="no_markInbound" onchange="toggleNewOrderInbound()" checked> Goods already received</label>
+                            <div id="airBooking" class="air-hint" hidden>Save as booked until the warehouse receives the goods.</div></div>
+                            <label class="air-date"><span id="airDateLabel">Inbound date *</span><input type="date" id="no_orderDate" class="form-control" value="{{ now()->format('Y-m-d') }}"></label>
+                        </div>
+                    </section>
+                    <section class="air-booking-section">
+                        <div class="air-section-heading">
+                            <h3><span class="air-step">2</span> Shipments</h3>
+                            <label class="air-check air-switch"><input type="checkbox" id="no_deferRates" aria-label="Decide cost &amp; selling rate later" onchange="AirRates.refresh()"> Rates later</label>
+                        </div>
+                        <div id="no_ratesHint" class="air-hint" hidden>Save shipment weights and tracking now. Finalize rates before invoicing.</div>
+                        <div id="newRates" class="freight-list"></div>
+                        <button type="button" class="freight-add" id="addNewRate">+ Add shipment</button>
+                        <div class="air-order-tracking" id="airOrderTracking">
+                            <div class="air-tracking-head"><label for="no_orderCarrier">3PL tracking <span id="airTrackingCount"></span></label><button type="button" class="auto-code" id="no_autoCarrier">Auto</button></div>
+                            <input id="no_orderCarrier" class="form-control" placeholder="One per carton, separate with commas" autocomplete="off" oninput="updateOrderCarrierCount()">
+                        </div>
+                        <details id="airExtraCharges" class="air-extra">
+                            <summary>Extra charges</summary>
+                            <div class="air-pair">
+                                <label>Amount (Rs)<input type="number" min="0" step="0.01" id="no_additionalCharges" class="form-control" placeholder="0" oninput="recalcNewOrderTotal()"></label>
+                                <label>Reason<input id="no_reason" class="form-control" maxlength="200" placeholder="e.g. packing, local delivery"></label>
+                            </div>
+                        </details>
+                    </section>
                 </div>
             </div>
             <div class="modal-footer">
                 <div class="alert alert-danger d-none" role="alert" id="newOrderModalErrors"></div>
-                <div class="air-total">Customer total<strong id="no_totalAmount" aria-live="polite">PKR 0.00</strong></div>
+                <div class="air-total">Customer pays<strong id="no_totalAmount" aria-live="polite">PKR 0.00</strong></div>
+                <div class="air-footer-stats" id="airEquation" aria-live="polite"><span id="airTotalKg"></span><span id="airShipmentCount"></span><span id="airTotalProfit" class="air-profit"></span></div>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-crm" id="no_submitBtn" onclick="submitNewOrder()">Create Order</button>
             </div>
@@ -111,6 +123,9 @@ function resetNewOrderForm() {
     document.getElementById('no_customerReference').value = '';
     document.getElementById('no_orderDate').value = '{{ now()->format("Y-m-d") }}';
     document.getElementById('no_reason').value = '';
+    document.getElementById('airExtraCharges').open = false;
+    document.getElementById('no_orderCarrier').value='';
+    updateOrderCarrierCount();
     AirRates.reset();
     document.getElementById('no_additionalCharges').value = '';
     recalcNewOrderTotal();
@@ -126,6 +141,7 @@ function toggleDeferredClient() {
     const defer = document.getElementById('no_deferClient').checked;
     document.getElementById('no_clientDetails').hidden = defer;
     document.getElementById('no_clientHint').hidden = !defer;
+    for(const key of ['no_btn_existing','no_btn_new']) document.getElementById(key).disabled=defer;
     if (defer) document.getElementById('no_customerDropdown').style.display = 'none';
 }
 
@@ -181,7 +197,7 @@ function selectNewOrderCustomer(id) {
     document.getElementById('no_customerAccount').value = c.code || '';
     document.getElementById('no_selAvatar').textContent = String(c.name || '').substring(0,2).toUpperCase();
     document.getElementById('no_selName').textContent = c.name;
-    document.getElementById('no_selInfo').textContent = (c.mobile||'') + (c.company ? ' - ' + c.company : '');
+    document.getElementById('no_selInfo').textContent = [c.company,c.code ? 'Acc '+c.code : '',c.mobile].filter(Boolean).join(' · ');
     document.getElementById('no_selectedCard').style.display = 'flex';
     paintAirFields();
 }
@@ -207,7 +223,13 @@ function recalcNewOrderTotal() {
     const totals=AirRates.totals();
     const pending = document.getElementById('no_deferRates').checked;
     document.getElementById('no_ratesHint').hidden = !pending;
-    document.getElementById('airEquation').textContent=AirRates.money(totals.kg)+' kg · '+(pending?'Rates pending':'Cost '+AirRates.money(totals.cost)+' · Freight profit '+AirRates.money(totals.profit));
+    document.getElementById('airTotalKg').textContent=AirRates.money(totals.kg)+' kg';
+    const count=AirRates.lines().length;
+    document.getElementById('airShipmentCount').textContent=count+' shipment'+(count===1?'':'s');
+    const profit=document.getElementById('airTotalProfit');
+    profit.textContent=pending?'Rates pending':'Profit PKR '+AirRates.money(totals.profit);
+    profit.classList.toggle('is-loss',!pending&&totals.profit<0);
+    profit.classList.toggle('is-pending',pending);
     document.getElementById('no_totalAmount').textContent=pending?'Pending':'PKR '+AirRates.money(totals.bill);
 }
 
@@ -218,12 +240,27 @@ function paintAirFields() {
 }
 const createAirModal=document.getElementById('newOrderModal');
 for(const event of ['input','change']) createAirModal.addEventListener(event,paintAirFields);
+function orderCarrierCodes() {
+    return document.getElementById('no_orderCarrier').value.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
+}
+function updateOrderCarrierCount() {
+    const count=orderCarrierCodes().length;
+    document.getElementById('airTrackingCount').textContent=count?' · '+count+' number'+(count===1?'':'s'):' · all shipments';
+}
+document.getElementById('no_autoCarrier').onclick=()=>{
+    const carrier=document.getElementById('no_orderCarrier');
+    const code='SPD-AIR-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*9000)+1000);
+    carrier.value=[carrier.value.trim(),code].filter(Boolean).join(', ');
+    updateOrderCarrierCount();
+    paintAirFields();
+};
 function toggleNewOrderInbound() {
     const checked = document.getElementById('no_markInbound').checked;
     document.getElementById('airBooking').hidden = checked;
     document.getElementById('airDateLabel').textContent = checked?'Inbound date *':'Booking date *';
     createAirModal.classList.toggle('booking-only',!checked);
-    createAirModal.querySelectorAll('[data-rate="carrier"]').forEach(el=>el.disabled=!checked);
+    document.getElementById('airOrderTracking').hidden=!checked;
+    document.getElementById('no_orderCarrier').disabled=!checked;
 }
 
 function submitNewOrder() {
@@ -251,10 +288,10 @@ function submitNewOrder() {
     if (!input('no_assignedTo').value) return fail('no_assignedTo','Select the assigned staff member.');
     if (!input('no_orderDate').value) return fail('no_orderDate','Select an order date.');
     if(!AirRates.valid())return;
-    if(!input('no_additionalCharges').reportValidity())return;
+    if(!input('no_additionalCharges').validity.valid){input('airExtraCharges').open=true;input('no_additionalCharges').reportValidity();return;}
     const markInbound = input('no_markInbound').checked;
     const lines=AirRates.lines().map(line=>deferRates?{...line,sell:0,cost:0}:line);
-    const codes=lines.flatMap(l=>l.carrier.toUpperCase().split(/[\s,;|]+/).filter(Boolean));
+    const codes=markInbound?orderCarrierCodes():[];
     if(markInbound && (!codes.length || new Set(codes).size!==codes.length || codes.some(c=>c.length>50))){
         errBox.textContent='Enter unique 3PL tracking numbers, up to 50 characters each.';
         errBox.classList.remove('d-none');

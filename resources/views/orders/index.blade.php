@@ -315,7 +315,15 @@ function ensureCustomerOption(sel, id, name) {
     if (![...sel.options].some(o => o.value == id)) { sel.add(new Option(name || ('Customer #' + id), id), 0); }
     sel.value = id;
 }
+function resetEditAirSaveButton() {
+    const btn = document.getElementById('ea_saveBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
+}
 function openEditAirModal(o) {
+    // Do not change the target order while a save is in flight.
+    if (document.getElementById('ea_saveBtn').disabled) return;
+    resetEditAirSaveButton();
     document.getElementById('ea_orderId').value = o.id;
     document.getElementById('ea_orderNum').textContent = '— ' + o.order_number;
     document.getElementById('ea_assignedTo').value = o.assigned_to || '';
@@ -336,7 +344,7 @@ function openEditAirModal(o) {
         document.getElementById('ea_total').value='PKR '+AirRates.money(o.bill);
         document.getElementById('ea_hint').textContent='Use Update → Add / edit shipments to change individual weights and rates.';
     }
-    new bootstrap.Modal(document.getElementById('editAirOrderModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editAirOrderModal')).show();
 }
 function eaCalc() {
     const cw = parseFloat(document.getElementById('ea_cw').value) || 0;
@@ -351,6 +359,7 @@ function submitEditAirOrder(e) {
     e.preventDefault();
     const id = document.getElementById('ea_orderId').value;
     const btn = document.getElementById('ea_saveBtn');
+    if (btn.disabled) return false;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
     fetch('{{ url("/orders") }}/' + id, {
@@ -362,18 +371,17 @@ function submitEditAirOrder(e) {
     .then(res => {
         if (res.success) {
             bootstrap.Modal.getInstance(document.getElementById('editAirOrderModal'))?.hide();
-            ordersAjaxNav(window.cpSheetUrl());
+            ordersAjaxNav(window.cpSheetUrl(), {preserveScroll: true, force: true});
         } else { throw new Error(res.message || 'Could not save changes.'); }
     })
     .catch(err => {
         alert(err.message || 'Could not save changes.');
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Save Changes';
-    });
+    })
+    .finally(resetEditAirSaveButton);
     return false;
 }
 
-function ordersAjaxNav(url) { window.cpLoadSheet(url); }
+function ordersAjaxNav(url, options) { window.cpLoadSheet(url, options); }
 
 document.addEventListener('click', function (e) {
     if(e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button!==0)return;

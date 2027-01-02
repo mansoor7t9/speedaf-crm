@@ -233,12 +233,12 @@
             if(url.href!==current)window.cpLoadSheet(url.href,{instant:true});
         },400);
     });
-    window.cpLoadSheet=function(url,{instant=false,silent=false}={}){
+    window.cpLoadSheet=function(url,{instant=false,silent=false,preserveScroll=false,force=false}={}){
         clearTimeout(timer);
         if(!root())return;
         const target=new URL(url,current);
         if(target.origin!==location.origin || target.pathname!==path)return;
-        if(request?.url===target.href)return;
+        if(request?.url===target.href && !force)return;
         request?.abort();
         const owner=new AbortController();
         owner.instant=instant;
@@ -276,11 +276,17 @@
             const cursor=instant && active===results.querySelector('[name=search]') ?
                 [active.selectionStart,active.selectionEnd] : null;
             if(instant && !cursor && results.contains(active))return;
+            const oldGrid=preserveScroll && results.querySelector('.sheet-wrap');
+            const scroll=oldGrid ? [oldGrid.scrollLeft,oldGrid.scrollTop] : null;
             results.replaceWith(fresh);
             current=target.href;
             if(window!==window.top || !window.cpPaneChanged)history.replaceState(null,'',current);
             window.top.cpPaneChanged?.(window,current);
             document.dispatchEvent(new Event('air:updated'));
+            if(scroll){
+                const grid=fresh.querySelector('.sheet-wrap');
+                if(grid){grid.scrollLeft=scroll[0];grid.scrollTop=scroll[1]}
+            }
             if(cursor){
                 const input=fresh.querySelector('[name=search]');
                 input.focus({preventScroll:true});

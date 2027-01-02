@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/ui/static-check.cjs
+      - run: node tests/ui/air-edit-repeat.cjs
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui/ledger-layout.cjs

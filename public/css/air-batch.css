@@ -1,0 +1,63 @@
+#airBatchModal{font-family:Comfortaa,system-ui,sans-serif;color:var(--ink)}
+#airBatchModal .modal-dialog{max-width:min(96vw,1460px)}
+#airBatchModal .modal-content{border:0;border-radius:16px;background:var(--surface);color:var(--ink);overflow:hidden}
+#airBatchModal .modal-header,#airBatchModal .modal-footer{padding:16px 22px;border-color:var(--edge)}
+#airBatchModal h2{margin:0;font-size:20px;font-weight:800;display:flex;gap:10px;align-items:center}
+#airBatchModal h2 span{font-size:11px;background:var(--tint);color:var(--accent);padding:4px 8px;border-radius:5px}
+#airBatchModal .modal-body{padding:16px 22px;min-height:220px}
+#airBatchModal [hidden]{display:none!important}
+.air-batch-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.air-batch-step{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;border:1px solid var(--edge);border-radius:12px;padding:12px;background:var(--surface)}
+.air-batch-step.active{border-color:var(--brand);background:var(--tint)}
+.air-batch-step>div{flex:1;min-width:100px;overflow-wrap:anywhere}
+.air-batch-step strong{font-size:13px;font-weight:800;display:block}
+.air-batch-step small{font-size:11px;color:var(--dim);display:block;margin-top:4px}
+.air-batch-number{width:27px;height:27px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--surface);background:var(--ink);font-size:12px;font-weight:800}
+.air-batch-step.active .air-batch-number{background:var(--brand);color:#211600}
+#airBatchModal .btn{min-height:36px;border-radius:8px;font-size:12px;white-space:nowrap}
+.air-batch-file{position:relative;overflow:hidden;cursor:pointer}
+.air-batch-file input{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:pointer}
+.air-batch-file:focus-within{outline:2px solid var(--brand)}
+.air-batch-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
+.air-batch-toolbar>small{color:var(--dim);font-size:11px}
+.air-batch-counts{display:flex;gap:7px;flex-wrap:wrap}
+.air-batch-counts span,.air-batch-badge{font-size:11px;font-weight:800;padding:5px 9px;border-radius:20px;white-space:nowrap}
+.air-batch-counts .ready,.air-batch-badge.ready{color:#126b48;background:#e2f5eb}
+.air-batch-counts .check,.air-batch-badge.check{color:#8c5b04;background:#fff1d6}
+.air-batch-counts .fix,.air-batch-badge.fix{color:#ab4316;background:#ffe8df}
+.air-batch-message{padding:10px 12px;margin-top:12px;background:var(--tint);color:var(--ink);border:1px solid var(--edge);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+.air-batch-message.error{background:#ffe8df;color:#842f16}
+.air-batch-empty{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border:1px dashed var(--edge);border-radius:10px;color:var(--dim);padding:20px}
+.air-batch-empty i{font-size:30px;color:var(--accent)}
+.air-batch-empty strong{color:var(--ink);font-size:15px}
+.air-batch-empty span{font-size:12px}
+.air-batch-scroll{overflow:auto;max-height:48vh;border:1px solid var(--edge);border-radius:11px;overscroll-behavior:contain}
+.air-batch-table{width:100%;min-width:1100px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px;font-variant-numeric:tabular-nums}
+.air-batch-table thead{position:sticky;top:0;z-index:2}
+.air-batch-table th{background:var(--paper);padding:9px 7px;text-align:left;line-height:1.3}
+.air-batch-table th small{display:block;color:var(--dim);font-weight:500;font-size:10px}
+.air-batch-table th:nth-child(1){width:40px;text-align:center}.air-batch-table th:nth-child(2){width:105px}.air-batch-table th:nth-child(3){width:170px}.air-batch-table th:nth-child(4){width:146px}.air-batch-table th:nth-child(5){width:68px}.air-batch-table th:nth-child(6){width:80px}.air-batch-table th:nth-child(7){width:126px}.air-batch-table th:nth-child(8){width:105px}.air-batch-table th:nth-child(9){width:210px}.air-batch-table th:nth-child(10){width:165px}
+.air-batch-table td{padding:8px 6px;vertical-align:top;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.air-batch-table tr:nth-child(even){background:var(--paper)}
+.air-batch-table tr.fix{background:var(--tint)}
+.air-batch-table td:first-child{text-align:center}
+#airBatchModal input[type=checkbox]{width:17px;height:17px;accent-color:var(--brand);cursor:pointer}
+.air-batch-rownum{display:block;color:var(--dim);font-size:9px}
+.air-batch-input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid transparent;padding:5px 4px;min-height:30px;width:100%;min-width:0;border-radius:5px}
+.air-batch-input:hover,.air-batch-input:focus,.air-batch-input:is(select,textarea){border-color:var(--edge)}
+.air-batch-input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.air-batch-muted{display:block;color:var(--dim);font-size:10px;margin:4px 0;line-height:1.45}
+.air-batch-chips{display:flex;flex-wrap:wrap;gap:3px}
+.air-batch-chips span{font-size:10px;padding:3px 4px;border-radius:4px;background:var(--paper);overflow-wrap:anywhere}
+.air-batch-chips .more{color:var(--accent);background:var(--tint)}
+.air-batch-tracking summary{font-size:11px;font-weight:700;color:var(--accent);cursor:pointer;margin:5px 0}
+.air-batch-tracking textarea{resize:vertical}
+.air-batch-summary{flex:1;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.air-batch-summary>div{margin-right:8px;display:grid}
+.air-batch-summary strong{font-size:18px;font-weight:800}
+.air-batch-summary small{font-size:11px;color:var(--dim)}
+.air-batch-summary>span{border:1px solid var(--edge);border-radius:20px;padding:5px 9px;font-size:11px;white-space:nowrap}
+#airBatchUpload{background:var(--brand);color:#211600;font-weight:800;border:0;padding:11px 16px}
+#airBatchUpload:disabled{opacity:.5}
+@media(max-width:900px){.air-batch-steps{grid-template-columns:1fr}.air-batch-scroll{max-height:42vh}}
+@media(max-width:600px){#airBatchModal .modal-dialog{max-width:calc(100vw - 12px);margin:6px auto}#airBatchModal .modal-header,#airBatchModal .modal-footer,#airBatchModal .modal-body{padding:12px}#airBatchModal h2{font-size:16px}#airBatchModal .btn{min-height:44px}#airBatchModal .modal-footer .btn{flex:1}.air-batch-summary{flex-basis:100%}.air-batch-input{font-size:16px;min-height:44px}.air-batch-step{padding:8px}.air-batch-scroll{max-height:50vh}#airBatchModal input[type=checkbox]{width:24px;height:24px}}

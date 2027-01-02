@@ -270,6 +270,7 @@ input[type=number] { -moz-appearance:textfield; }
           <div class="col-md-6">
             <label class="field-label">Sales Person</label>
             <select name="assigned_to" id="ea_assignedTo" class="form-select">
+              <option value="">Assign sales person later</option>
               @foreach($employees ?? [] as $emp)<option value="{{ $emp->id }}">{{ $emp->name }}</option>@endforeach
             </select>
           </div>
@@ -310,6 +311,7 @@ input[type=number] { -moz-appearance:textfield; }
 </div>
 
 @include('orders._new')
+@include('orders._air_batch')
 @include('orders._shipment_editor')
 @endsection
 

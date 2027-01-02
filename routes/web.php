@@ -400,6 +400,9 @@ Route::middleware(['auth', 'auth.session', 'active.user'])->group(function () {
     });
 
 // Orders
+    Route::get('/orders/air-batch/template', [\App\Http\Controllers\AirBatchController::class, 'template'])->name('orders.air-batch.template');
+    Route::post('/orders/air-batch/preview', [\App\Http\Controllers\AirBatchController::class, 'preview'])->middleware('throttle:20,1')->name('orders.air-batch.preview');
+    Route::post('/orders/air-batch/commit', [\App\Http\Controllers\AirBatchController::class, 'commit'])->middleware('throttle:5,1')->name('orders.air-batch.commit');
     Route::resource('orders', OrderController::class);
     Route::put('/orders/{order}/air-shipments', [OrderController::class, 'saveAirShipments'])->name('orders.air-shipments');
     Route::get('/bulk-scan', [\App\Http\Controllers\BulkScanController::class, 'index'])->name('bulk-scan.index');

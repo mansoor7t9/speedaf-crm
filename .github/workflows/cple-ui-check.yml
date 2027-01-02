@@ -6,6 +6,9 @@ on:
       - 'public/css/**'
       - 'public/js/**'
       - 'tests/ui/**'
+      - 'tests/Feature/AirBatchUploadTest.php'
+      - 'app/Support/AirBatchWorkbook.php'
+      - 'app/Http/Controllers/AirBatchController.php'
       - '.github/workflows/cple-ui-check.yml'
   push:
     branches: ['ui/cple-crm-priority-polish']
@@ -30,6 +33,7 @@ jobs:
       - run: node tests/ui/air-readability.cjs
       - run: node tests/ui/air-desktop-polish.cjs
       - run: node tests/ui/air-booking-compact.cjs
+      - run: node tests/ui/air-batch.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,11 +57,12 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: gd, mbstring, pdo_sqlite, zip
+          extensions: gd, mbstring, pdo_sqlite, zip, dom
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-scripts
       - run: php artisan view:cache
       - run: find storage/framework/views -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - run: php artisan test --filter=AirBatchUploadTest
       - run: php artisan test
 
   php-baseline:

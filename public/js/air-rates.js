@@ -60,7 +60,21 @@
                 const sums=summary([data(row)],0);
                 row.querySelector('strong').textContent='Shipment '+(i+1);
                 row.querySelector('.freight-remove').hidden=container.childElementCount===1||row.dataset.locked==='1';
-                row.querySelector('.freight-sub').textContent=creating&&id('no_deferRates')?.checked?'Rates pending':'Bill '+money(sums.bill)+'  ·  Cost '+money(sums.cost)+'  ·  Profit '+money(sums.profit);
+                const detail=row.querySelector('.freight-sub');
+                if(creating){
+                    const pending=id('no_deferRates')?.checked;
+                    row.querySelector('.air-line-bill output').textContent=pending?'Pending':'Rs '+money(sums.bill);
+                    const profit=row.querySelector('.air-line-profit');
+                    profit.textContent=pending?'Rates pending':'Profit Rs '+money(sums.profit);
+                    profit.classList.toggle('is-loss',!pending&&sums.profit<0);
+                    profit.classList.toggle('is-pending',pending);
+                    const line=data(row);
+                    row.querySelector('.air-line-equation').textContent=pending?'Finalize rates later':(line.mode==='all_in'?'All in':line.mode==='piece'?money(Number(line.pieces)||0)+' pieces × Rs '+money(Number(line.sell)||0):money(sums.kg)+' kg × Rs '+money(Number(line.sell)||0))+' · Cost Rs '+money(sums.cost);
+                    const source=row.querySelector('.air-weight-source');
+                    source.textContent=field(row,'kg').value?(Number(row.querySelector('.volume').value)>Number(field(row,'gross').value)?'VOL':'GROSS'):'';
+                }else{
+                    detail.textContent='Bill '+money(sums.bill)+'  ·  Cost '+money(sums.cost)+'  ·  Profit '+money(sums.profit);
+                }
             });
             refresh();
         }
@@ -68,6 +82,16 @@
             if(container.childElementCount>=100)return;
             const row=id('airRateRow').content.firstElementChild.cloneNode(true);
             row.dataset.locked=locked?'1':'0';
+            if(creating){
+                const bill=document.createElement('div');
+                bill.className='air-line-bill';
+                bill.innerHTML='<span>Bill</span><output>Rs 0.00</output>';
+                row.querySelector('.rate-fields').append(bill);
+                row.querySelector('.freight-sub').innerHTML='<span class="air-line-equation"></span><span class="air-line-profit air-profit"></span>';
+                const weight=document.createElement('small');
+                weight.className='air-weight-source';
+                field(row,'kg').parentElement.append(weight);
+            }
             for(const input of row.querySelectorAll('[data-rate]')){
                 input.value=values[input.dataset.rate]??'';
                 input.readOnly=locked;
@@ -79,7 +103,7 @@
                 button.onclick=()=>{row.dataset.mode=button.dataset.mode;update()};
             }
             const carrier=field(row,'carrier');
-            carrier.disabled=creating&&!id('no_markInbound').checked;
+            carrier.disabled=creating;
             row.querySelector('.auto-code').onclick=()=>{
                 const code='SPD-AIR-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*9000)+1000);
                 carrier.value=[carrier.value.trim(),code].filter(Boolean).join(', ');

@@ -984,6 +984,21 @@ CSV;
             }
         }
         $this->assertSame(1,Customer::count(),'Deferred bookings must not create placeholder customers');
+        $response=$this->postJson(route('orders.store'),array_replace($base,['defer_client'=>true]))->assertOk();
+        $order=Order::findOrFail($response->json('order_id'));
+        $new=['complete_new_customer'=>true,'new_customer'=>['name'=>'New deferred client','mobile'=>'03001112222']];
+        $this->putJson('/orders/'.$order->id,$new)->assertOk();
+        $order->refresh();
+        $this->assertFalse($order->pendingAirDetails());
+        $this->assertSame('New deferred client',$order->customer->name);
+        $this->putJson('/orders/'.$order->id,$new)->assertStatus(422);
+        $this->assertSame(2,Customer::count(),'Retry must not create a second client');
+        $inbound=$this->postJson(route('orders.store'),array_replace($base,['defer_client'=>true,'defer_rates'=>true,'mark_inbound'=>1,'inbound_speedaf_tracking'=>'PK120999000112','inbound_total_weight_kg'=>10]))->assertOk();
+        $received=Order::findOrFail($inbound->json('order_id'));
+        $this->assertSame('shipment_inbound',$received->status);
+        $this->assertTrue($received->pendingAirClient());
+        $this->assertTrue($received->pendingAirRates());
+        $this->assertSame('PK120999000112',$received->speedaf_tracking_number);
         $this->postJson(route('orders.store'),array_replace($base,['defer_rates'=>true,'shipment_type'=>'sea']))->assertStatus(422);
     }
 

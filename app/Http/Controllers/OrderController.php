@@ -382,13 +382,19 @@ public function show(Order $order)
         if ($order->pendingAirClient()) {
             if ($request->boolean('complete_new_customer')) {
                 $request->validate(['new_customer.name'=>'required|string|max:200','new_customer.mobile'=>'required|string|max:20','new_customer.company_name'=>'nullable|string|max:200','new_customer.city'=>'nullable|string|max:100']);
-                $customer=Customer::create([
-                    'name'=>$request->input('new_customer.name'),'mobile'=>$request->input('new_customer.mobile'),
-                    'whatsapp'=>$request->input('new_customer.mobile'),'company_name'=>$request->input('new_customer.company_name'),
-                    'city'=>$request->input('new_customer.city'),'status'=>'active','source'=>'offline',
-                    'assigned_to'=>$order->assigned_to ?: auth()->id(),'created_by'=>auth()->id(),
-                    'branch_id'=>$order->branch_id,'customer_code'=>Customer::generateCode($order->branch_id),
-                ]);
+                $customer=\DB::transaction(function() use ($order,$request) {
+                    $current=Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                    if (!$current->pendingAirClient()) throw ValidationException::withMessages(['complete_new_customer'=>'Client already assigned. Reopen the order.']);
+                    $customer=Customer::create([
+                        'name'=>$request->input('new_customer.name'),'mobile'=>$request->input('new_customer.mobile'),
+                        'whatsapp'=>$request->input('new_customer.mobile'),'company_name'=>$request->input('new_customer.company_name'),
+                        'city'=>$request->input('new_customer.city'),'status'=>'active','source'=>'offline',
+                        'assigned_to'=>$current->assigned_to ?: auth()->id(),'created_by'=>auth()->id(),
+                        'branch_id'=>$current->branch_id,'customer_code'=>Customer::generateCode($current->branch_id),
+                    ]);
+                    $current->update(['customer_id'=>$customer->id]);
+                    return $customer;
+                });
                 $request->merge(['customer_id'=>$customer->id]);
             } elseif ($request->filled('customer_id')) {
                 $user=auth()->user();

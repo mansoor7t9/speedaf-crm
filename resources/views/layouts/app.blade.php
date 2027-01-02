@@ -249,6 +249,16 @@ body {
     font-size: .74rem; font-weight: 600; padding: 5px 12px; border-radius: 8px; cursor: pointer;
 }
 .history-clear-btn:hover { background: #fef2f2; border-color: #fecaca; color: #ef4444; }
+/* Compact recent tabs on the Air ledger only; retain matching shell offsets. */
+@media (min-width:769px) {
+    body:has(#originPane > #ordersResults) .history-bar-wrap {height:32px;padding-inline:10px;gap:6px}
+    body:has(#originPane > #ordersResults) .history-bar {padding-block:2px;gap:4px}
+    body:has(#originPane > #ordersResults) .history-tab {height:25px;min-width:94px;gap:5px;padding-inline:8px 5px;border-radius:6px}
+    body:has(#originPane > #ordersResults) .history-home-btn {width:25px;height:25px;border-radius:6px}
+    body:has(#originPane > #ordersResults) .history-clear-btn {padding:3px 8px}
+    html:not(.in-tab) body:has(#originPane > #ordersResults) .main-content {margin-top:88px;height:calc(100dvh - 88px)}
+    html:not(.in-tab) body:has(#originPane > #ordersResults) #tabLoading {top:88px}
+}
 .profile-avatar-btn::after { display: none !important; }
 
 /* User info at bottom */

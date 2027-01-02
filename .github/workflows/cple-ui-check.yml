@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -25,6 +27,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui/ledger-layout.cjs
       - run: node tests/ui/air-readability.cjs
+      - run: node tests/ui/air-desktop-polish.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: air-polish-before-after
+          path: test-artifacts/air-polish/
+          retention-days: 7
   blade:
     runs-on: ubuntu-latest
     timeout-minutes: 12

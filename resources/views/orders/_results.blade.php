@@ -116,7 +116,7 @@
             <a class="oa-tab" @if((string)request('status')===$key) aria-current="page" @endif href="{{ route('orders.index',array_merge($filters,['status'=>$key?:null])) }}">{{ $label }} {{ number_format($key===''?array_sum($stats):($stats[$key]??0)) }}</a>
         @endforeach
     </nav>
-    <span><b>{{ number_format($totals['weight']??0,2) }} kg</b> chargeable, <b>PKR {{ number_format($totals['amount']??0) }}</b> billed</span>
+    <span class="ledger-summary"><span><b>{{ number_format($totals['weight']??0,2) }} kg</b> chargeable</span><span><b>PKR {{ number_format($totals['amount']??0) }}</b> billed</span></span>
 </div>
 <div class="ledger-bulk" hidden>
         <span class="air-selection" aria-live="polite"></span>
@@ -144,10 +144,10 @@ $sum  = ['ctns'=>0,'gw'=>0,'vw'=>0,'cw'=>0,'bill'=>0,'cost'=>0,'profit'=>0,'rece
 <table class="sheet-table" aria-label="Air orders">
     <thead><tr>
         <th class="sticky-l"><input type="checkbox" aria-label="Select page"></th>
-        <th class="sticky-l3">Job Number <a class="quick-date-btn" title="Reverse inbound date order" href="{{ route('orders.index',array_merge($filters,['sort'=>request('sort')==='asc'?'desc':'asc'])) }}">{{ request('sort')==='asc'?'↑':'↓' }}</a></th>
+        <th class="sticky-l3"><span class="ledger-job-sort">Job Number <a class="quick-date-btn" title="Reverse inbound date order" href="{{ route('orders.index',array_merge($filters,['sort'=>request('sort')==='asc'?'desc':'asc'])) }}">{{ request('sort')==='asc'?'↑':'↓' }}</a></span></th>
         @foreach($columns as $key=>$label)
             <th data-col="{{ $key }}" data-pref-label="{{ $label }}" @if(!in_array($key,$defaultCols)) hidden @endif>
-            @if($key==='weight')<abbr class="ledger-field-name" title="{{ $label }}">Weight</abbr>@elseif($key==='gross')<abbr class="ledger-field-name" title="{{ $label }}">Gross</abbr>@else{{ $label }}@endif
+            @if($key==='weight')<abbr class="ledger-field-name" title="{{ $label }}">Charge</abbr>@elseif($key==='gross')<abbr class="ledger-field-name" title="{{ $label }}">Gross</abbr>@else{{ $label }}@endif
             </th>
         @endforeach
         <th class="sticky-r">Action</th>
@@ -219,20 +219,25 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
             <td data-col="pk" @if(!in_array('pk',$defaultCols)) hidden @endif data-tracking>{{ $spdTracking }}
                 @if(!empty($cartonMix[$order->id]))
                     @php $cm = $cartonMix[$order->id]; @endphp
-                    <div style="font-family:inherit;font-size:.66rem;font-weight:700;color:#6366f1;">+{{ $cm['total'] - 1 }} cartons ({{ $cm['total'] }} total)</div>
-                    <div style="font-family:system-ui,sans-serif;font-size:.64rem;color:#64748b;line-height:1.35;">
-                        @foreach($cm['mix'] as $k => $n){{ $statusLabelsShort[$k] ?? 'Awaiting scan' }} {{ $n }}@if(!$loop->last) · @endif @endforeach
+                    @php $cartonStatus = collect($cm['mix'])->map(fn($n,$k) => ($statusLabelsShort[$k] ?? 'Awaiting scan').' '.$n)->join(' · '); @endphp
+                    <div class="ledger-carton-line">
+                        <button type="button" class="ledger-carton-badge" popovertarget="cartons-{{ $order->id }}" title="{{ $cm['total'] }} cartons total · {{ $cartonStatus }}">+{{ $cm['total'] - 1 }} cartons</button>
+                    </div>
+                    <div class="ledger-pop ledger-carton-detail" id="cartons-{{ $order->id }}" popover>
+                        <strong>{{ $cm['total'] }} cartons total</strong>
+                        <p class="mb-2">{{ $cartonStatus }}</p>
+                        <button type="button" class="ledger-btn" popovertarget="cartons-{{ $order->id }}" popovertargetaction="hide">Close</button>
                     </div>
                 @endif
             </td>
-            <td data-col="gross" @if(!in_array('gross',$defaultCols)) hidden @endif class="r">{{ $fmt($gw, 2) }}</td>
-            <td data-col="weight" @if(!in_array('weight',$defaultCols)) hidden @endif><b>{{ number_format($cw,2) }}</b><small>{{ $ctns }} {{ $ctns===1?'carton':'cartons' }}</small></td>
+            <td data-col="gross" @if(!in_array('gross',$defaultCols)) hidden @endif class="r"><span class="ledger-weight-value">{{ $fmt($gw, 2) }}</span></td>
+            <td data-col="weight" @if(!in_array('weight',$defaultCols)) hidden @endif><b class="ledger-weight-value">{{ number_format($cw,2) }}</b><small class="ledger-weight-cartons">{{ $ctns }} {{ $ctns===1?'carton':'cartons' }}</small></td>
             <td data-col="unit" @if(!in_array('unit',$defaultCols)) hidden @endif>{{ ['kg'=>'Per KG','piece'=>'Per Piece','cbm'=>'Per CBM','all_in'=>'All In'][$unit] ?? '—' }}</td>
             <td data-col="rate" @if(!in_array('rate',$defaultCols)) hidden @endif>{{ $fmt($rate, floor($rate)==$rate?0:2) }}
                 @if(count($order->air_pricing['lines'] ?? [])>1)<small>Avg · {{ count($order->air_pricing['lines']) }} shipments</small>@endif
             </td>
             <td data-col="bill" @if(!in_array('bill',$defaultCols)) hidden @endif><b>{{ number_format($bill, floor($bill)==$bill?0:2) }}</b></td>
-            <td data-col="payment" @if(!in_array('payment',$defaultCols)) hidden @endif><span class="ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Partial'][$payState] ?? '—' }}</span></td>
+            <td data-col="payment" @if(!in_array('payment',$defaultCols)) hidden @endif><span class="ledger-payment-pill ledger-{{ $payState }}">{{ ['paid'=>'Paid','unpaid'=>'Unpaid','partial'=>'Partial'][$payState] ?? '—' }}</span></td>
             <td data-col="last" @if(!in_array('last',$defaultCols)) hidden @endif class="multi" style="font-size:.72rem;">@if($order->self_received)<span class="mini-badge" style="background:rgba(22,163,74,.12);color:#16a34a;">Self Pickup</span>@elseif($order->tcs_tracking_number)<span style="font-family:ui-monospace,monospace;">{{ $order->tcs_tracking_number }}</span>@if($order->tcs_last_event)<div class="sub" title="{{ $order->tcs_last_event_at }}">{{ $order->tcs_last_event }}</div>@elseif($order->status === 'departed_for_tcs')<div class="sub">TCS check pending</div>@endif @endif</td>
             <td data-col="cost" @if(!in_array('cost',$defaultCols)) hidden @endif class="r">{{ $fmt($costRate,2) }}@if(count($order->air_pricing['lines']??[])>1)<small>Avg</small>@endif</td>
             <td data-col="totalCost" @if(!in_array('totalCost',$defaultCols)) hidden @endif class="r">{{ $fmt($totalCost,2) }}</td>
@@ -269,12 +274,12 @@ $sum['cost'] += (float) $totalCost; $sum['profit'] += (float) $profit; $sum['rec
 @endforelse
     </tbody>
     @if($orders->count())
-    <tfoot><tr>
+    <tfoot><tr class="ledger-page-total">
         <td class="sticky-l"></td><td class="sticky-l3">Page total</td>
         @foreach($columns as $key=>$label)
         <td data-col="{{ $key }}" @if(!in_array($key,$defaultCols)) hidden @endif>
             @if($key==='weight')
-                {{ number_format($sum['cw'],2) }}<small>{{ number_format($sum['ctns']) }} cartons</small>
+                <span class="ledger-weight-value">{{ number_format($sum['cw'],2) }}</span><small class="ledger-weight-cartons">{{ number_format($sum['ctns']) }} cartons</small>
             @elseif(in_array($key,['gross','volume','ctns','bill','totalCost','profit']))
                 @php $totalKey=['gross'=>'gw','volume'=>'vw','totalCost'=>'cost'][$key]??$key; @endphp
                 {{ number_format($sum[$totalKey],in_array($key,['gross','volume']) || floor($sum[$totalKey])!=$sum[$totalKey]?2:0) }}

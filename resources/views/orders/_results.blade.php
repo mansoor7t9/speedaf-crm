@@ -82,7 +82,7 @@
             <button type="button" class="ledger-btn" data-reset-widths>Reset widths</button>
             <button type="button" class="ledger-btn find" popovertarget="ledgerColumns" popovertargetaction="hide">Done</button>
         </div>
-        <button class="ledger-btn" type="button" popovertarget="ledgerMore" aria-label="More filters, date shortcuts and saved filters"><i class="bi bi-sliders" aria-hidden="true"></i> More Filters@if(collect(request()->only(['payment','item','employee_id']))->filter(fn($v)=>filled($v))->count()) <span class="ledger-active-filter-dot" aria-label="Additional filters active"></span>@endif</button>
+        <button class="ledger-btn" type="button" popovertarget="ledgerMore" aria-label="More filters, date shortcuts and saved filters"><i class="bi bi-sliders" aria-hidden="true"></i> More Filters @if(collect(request()->only(['payment','item','employee_id']))->filter(fn($v)=>filled($v))->count()) <span class="ledger-active-filter-dot" aria-label="Additional filters active"></span>@endif</button>
         <div id="ledgerMore" class="ledger-pop ledger-more-filters" popover>
             <strong>More filters</strong>
             <div class="ledger-extra-fields">

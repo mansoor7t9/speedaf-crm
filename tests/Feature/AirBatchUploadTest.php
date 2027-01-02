@@ -14,6 +14,7 @@ class AirBatchUploadTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutExceptionHandling();
         $generic = function (string $table, array $cols, ?callable $extra=null) {
             Schema::create($table, function (Blueprint $t) use ($cols,$extra) {
                 $t->id();
@@ -36,6 +37,13 @@ class AirBatchUploadTest extends TestCase
         $generic('order_cartons',(new OrderCarton)->getFillable());
         DB::table('branches')->insert(['id'=>3,'name'=>'Multan','code'=>'MUL']);
         $this->actingAs(User::forceCreate(['name'=>'Admin','email'=>'batch@example.test','password'=>Hash::make('x'),'role'=>'admin','branch_id'=>3]));
+    }
+
+    // Keep a complete trace for request-level failures in CI.
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        try { return parent::call($method,$uri,$parameters,$cookies,$files,$server,$content); }
+        catch (\Error $e) { throw new \RuntimeException($e->getMessage()."\n".$e->getTraceAsString(),0,$e); }
     }
 
     private function row(array $overrides=[]): array

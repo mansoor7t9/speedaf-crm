@@ -62,3 +62,117 @@
  #existingRates .rate-fields>label:nth-child(5){grid-row:2}
  #newOrderModal .air-columns>div{padding:12px}
 }
+
+/* Compact, order-wide booking layout; scoped to the create-air modal. */
+#newOrderModal .modal-dialog{max-width:min(94vw,1200px)}
+#newOrderModal .modal-content{border-radius:18px;overflow:hidden}
+#newOrderModal .modal-header{padding:18px 24px;border-bottom:1px solid var(--edge)}
+#newOrderModal #airCreateTitle{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;margin:0}
+#newOrderModal .air-kind{font-size:11px;padding:4px 8px;background:var(--tint);color:var(--accent);border-radius:5px}
+#newOrderModal .air-booking-layout{padding:18px 24px 24px}
+#newOrderModal .air-booking-section+section{margin:18px 0 0;padding:0;border:0}
+#newOrderModal .air-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+#newOrderModal .air-section-heading h3{display:flex;align-items:center;gap:9px;margin:0;font-size:15px}
+#newOrderModal .air-step{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:12px;font-weight:800}
+#newOrderModal .air-customer-actions,#newOrderModal .air-footer-stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#newOrderModal .air-modes{border:0;gap:10px}
+#newOrderModal .air-modes button{font-weight:700;color:var(--dim);padding:5px 2px;white-space:nowrap}
+#newOrderModal .air-modes button[aria-pressed=true]{color:var(--accent)}
+#newOrderModal .air-modes button:disabled{opacity:.5;cursor:not-allowed}
+#newOrderModal .air-customer-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+#newOrderModal .air-customer-grid>div,#newOrderModal .air-customer-slot{min-width:0}
+#newOrderModal .air-customer-grid label,#newOrderModal .air-booking-layout label{margin-top:0}
+#newOrderModal .air-customer-grid:has(#no_btn_new[aria-pressed=true]) .air-customer-slot{grid-column:1/-1}
+#newOrderModal .air-customer-grid:has(#no_btn_new[aria-pressed=true]){grid-template-columns:1fr 1fr}
+#newOrderModal #no_newSection .air-pair{grid-template-columns:repeat(4,minmax(0,1fr))}
+#newOrderModal #no_existingSection{position:relative}
+#newOrderModal #no_customerDropdown{position:absolute;top:100%;left:0;right:0;z-index:5;box-shadow:0 8px 20px #0002}
+#newOrderModal #no_existingSection:has(#no_selectedCard[style*="flex"])>label{display:block}
+#newOrderModal #no_selectedCard{margin-top:4px;border-radius:7px;min-height:40px;padding:6px 9px;gap:8px}
+#newOrderModal #no_selAvatar{display:grid;place-items:center;background:var(--tint);color:var(--accent);width:30px;height:30px;border-radius:7px;flex:none;font-weight:800}
+#newOrderModal #no_selectedCard>div{min-width:0;flex:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#newOrderModal #no_selInfo{font-size:11px}
+#newOrderModal #no_selectedCard button{white-space:nowrap;padding:4px}
+#newOrderModal .air-receiving{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;background:var(--paper);border-radius:9px;padding:8px 12px}
+#newOrderModal .air-switch{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;min-height:30px}
+#newOrderModal .air-switch input{appearance:none;flex:none;width:36px;height:21px;border-radius:20px;background:var(--edge);border:1px solid var(--dim);position:relative;cursor:pointer;margin:0;transition:background .15s}
+#newOrderModal .air-switch input:before{content:'';position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+#newOrderModal .air-switch input:checked{background:var(--brand);border-color:var(--brand)}
+#newOrderModal .air-switch input:checked:before{transform:translateX(15px)}
+#newOrderModal .air-switch input:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+#newOrderModal .air-date{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#newOrderModal .air-date input{margin:0;min-width:150px}
+#newOrderModal .air-hint{margin:5px 0;color:var(--dim)}
+#newOrderModal .freight-list .freight-row{padding:14px 16px;border-radius:12px;border-left:4px solid var(--brand);margin:0 0 10px}
+#newOrderModal .freight-head{font-size:14px;color:var(--dim);margin-bottom:8px}
+#newOrderModal .rate-fields{grid-template-columns:repeat(12,minmax(0,1fr));gap:9px 10px;align-items:end}
+#newOrderModal .rate-fields>label,#newOrderModal .rate-type{margin:0;min-width:0}
+#newOrderModal .rate-fields>label:has([data-rate=name]),#newOrderModal .rate-fields>.cn-field{grid-column:span 6}
+#newOrderModal .rate-fields>.carrier-field{display:none!important}
+#newOrderModal .rate-fields>label:has([data-rate=cartons]),#newOrderModal .rate-fields>label:has([data-rate=gross]),#newOrderModal .rate-fields>label:has(.volume),#newOrderModal .rate-fields>label:has([data-rate=kg]){grid-column:span 2}
+#newOrderModal .rate-fields>label:has([data-rate=size]){grid-column:span 4}
+#newOrderModal .rate-fields>label:has([data-rate=pieces]){grid-column:span 2}
+#newOrderModal .rate-fields .rate-type{grid-column:span 4}
+#newOrderModal .rate-fields>label:has([data-rate=sell]),#newOrderModal .rate-fields>label:has([data-rate=cost]){grid-column:span 3}
+#newOrderModal .rate-fields:has([data-mode=piece][aria-pressed=true]) .rate-type{grid-column:1/-1}
+#newOrderModal .rate-fields [hidden]{display:none!important}
+#newOrderModal .rate-fields>label:has([data-rate=kg]){position:relative}
+#newOrderModal .air-weight-source{position:absolute;right:5px;top:0;color:var(--accent);font-size:9px;font-weight:800}
+#newOrderModal .air-line-bill{grid-column:span 2;font-size:12px;font-weight:700}
+#newOrderModal .air-line-bill output{display:flex;align-items:center;background:var(--ink);color:var(--surface);border-radius:7px;min-height:36px;padding:6px 9px;margin-top:4px;font-size:13px;font-weight:800;overflow-wrap:anywhere}
+#newOrderModal .freight-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;text-align:left;border-top:0;padding:0;margin:9px 0 0;font-size:11px}
+#newOrderModal .air-profit{background:#e4f5eb;color:#187047;font-weight:800;border-radius:20px;padding:5px 10px;white-space:nowrap}
+#newOrderModal .air-profit.is-loss{background:#fee8e8;color:#a62b2b}
+#newOrderModal .air-profit.is-pending{background:var(--tint);color:var(--accent)}
+#newOrderModal .freight-add{display:block;width:100%;padding:10px;border:1px dashed var(--brand);border-radius:10px;background:var(--tint);font-weight:800;text-align:center}
+#newOrderModal .air-order-tracking{padding:10px 13px;margin-top:10px;border:1px solid var(--edge);border-radius:10px}
+#newOrderModal .air-tracking-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#newOrderModal #airTrackingCount{color:var(--dim);font-weight:500}
+#newOrderModal .air-extra{margin-top:14px}
+#newOrderModal .air-extra summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:13px;padding:5px 0}
+#newOrderModal .air-extra .air-pair{margin-top:8px}
+#newOrderModal .modal-footer{display:flex;gap:10px;padding:14px 24px;background:var(--paper);border-top:1px solid var(--edge);align-items:center}
+#newOrderModal .air-total{margin-right:0;flex:none}
+#newOrderModal .air-total strong{display:block;font-size:22px;color:var(--ink);font-weight:800;white-space:nowrap}
+#newOrderModal .air-footer-stats{flex:1;gap:6px;font-size:11px;font-variant-numeric:tabular-nums}
+#newOrderModal .air-footer-stats>span:not(.air-profit){border:1px solid var(--edge);border-radius:20px;padding:5px 9px;background:var(--surface);white-space:nowrap}
+#newOrderModal .modal-footer .btn{min-height:40px}
+#newOrderModal .air-booking-layout [hidden]{display:none!important}
+#newOrderModal .air-booking-layout input,#newOrderModal output,#newOrderModal .air-total{font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+ #newOrderModal .air-customer-grid{grid-template-columns:1fr 1fr}
+ #newOrderModal .air-customer-slot{grid-column:1/-1}
+ #newOrderModal #no_newSection .air-pair{grid-template-columns:1fr 1fr}
+ #newOrderModal .rate-fields{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #newOrderModal .rate-fields>label:has([data-rate=name]),#newOrderModal .rate-fields>.cn-field{grid-column:span 3}
+ #newOrderModal .rate-fields>label:has([data-rate=size]){grid-column:span 4}
+ #newOrderModal .rate-fields .rate-type,#newOrderModal .rate-fields:has([data-mode=piece][aria-pressed=true]) .rate-type{grid-column:1/-1}
+ #newOrderModal .rate-fields>label:has([data-rate=sell]),#newOrderModal .rate-fields>label:has([data-rate=cost]){grid-column:span 3}
+ #newOrderModal .air-line-bill{grid-column:1/-1}
+ #newOrderModal .rate-fields>label:has([data-rate=pieces]){grid-column:1/-1}
+}
+@media(max-width:600px){
+ #newOrderModal .modal-dialog{max-width:calc(100vw - 12px);margin:6px auto}
+ #newOrderModal .modal-content{border-radius:12px}
+ #newOrderModal .modal-header,#newOrderModal .air-booking-layout,#newOrderModal .modal-footer{padding:12px}
+ #newOrderModal .air-section-heading{gap:5px}
+ #newOrderModal .air-customer-actions{width:100%;justify-content:space-between;gap:4px}
+ #newOrderModal .air-modes{gap:8px}
+ #newOrderModal .air-modes button,#newOrderModal .air-switch{font-size:11px;min-height:44px}
+ #newOrderModal .air-customer-grid{gap:8px}
+ #newOrderModal .air-receiving{align-items:flex-start;flex-direction:column;padding:8px}
+ #newOrderModal .air-date{width:100%}
+ #newOrderModal .air-date input{flex:1;min-width:0}
+ #newOrderModal .freight-list .freight-row{padding:10px}
+ #newOrderModal .rate-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #newOrderModal .rate-fields>label:nth-child(5){grid-row:auto;grid-column:1/-1;font-size:12px}
+ #newOrderModal .rate-fields>label:has([data-rate=name]),#newOrderModal .rate-fields>.cn-field,#newOrderModal .rate-fields>label:has([data-rate=size]){grid-column:1/-1}
+ #newOrderModal .rate-fields>label:has([data-rate=cartons]),#newOrderModal .rate-fields>label:has([data-rate=gross]),#newOrderModal .rate-fields>label:has(.volume),#newOrderModal .rate-fields>label:has([data-rate=kg]),#newOrderModal .rate-fields>label:has([data-rate=sell]),#newOrderModal .rate-fields>label:has([data-rate=cost]){grid-column:span 1}
+ #newOrderModal .modal-footer .air-total{flex:1 0 100%;display:flex;justify-content:space-between}
+ #newOrderModal .air-total strong{font-size:19px}
+ #newOrderModal .air-footer-stats{flex:1 0 100%;font-size:10px}
+ #newOrderModal .modal-footer .btn,#newOrderModal .freight-add,#newOrderModal .rate-type button{min-height:44px}
+ #newOrderModal .air-booking-layout :is(.form-control,.form-select){min-height:44px;font-size:16px}
+ #newOrderModal .freight-remove,#newOrderModal .auto-code{min-height:44px}
+ #newOrderModal .air-extra .air-pair{grid-template-columns:1fr}
+}

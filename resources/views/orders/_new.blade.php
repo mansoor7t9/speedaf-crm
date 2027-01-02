@@ -71,7 +71,7 @@
                         <button type="button" class="freight-add" id="addNewRate">+ Add shipment</button>
                         <div class="air-order-tracking" id="airOrderTracking">
                             <div class="air-tracking-head"><label for="no_orderCarrier">3PL tracking <span id="airTrackingCount"></span></label><button type="button" class="auto-code" id="no_autoCarrier">Auto</button></div>
-                            <input id="no_orderCarrier" class="form-control" placeholder="One per carton, separate with commas" autocomplete="off" oninput="updateOrderCarrierCount()">
+                            <textarea id="no_orderCarrier" class="form-control" rows="2" placeholder="One per carton, commas or new lines" autocomplete="off" oninput="updateOrderCarrierCount()"></textarea>
                         </div>
                         <details id="airExtraCharges" class="air-extra">
                             <summary>Extra charges</summary>

@@ -12,7 +12,7 @@
         const getKey=th=>th.dataset.col||(th.classList.contains('sticky-l3')?'job':th.classList.contains('sticky-r')?'actions':'check');
         const fallback={job:136,date:80,customer:190,goods:136,city:115,pk:151,stage:150,weight:105,rate:96,bill:106,payment:102,actions:86};
         // Keep existing user preferences, but prevent unreadably narrow critical Air columns.
-        const airMinimum={job:140,gross:110,weight:110,rate:88,payment:110};
+        const airMinimum={job:140,gross:110,weight:135,rate:88,payment:110};
         const minimum=th=>getKey(th)==='stage'?110:(root.id==='ordersResults' ? (airMinimum[getKey(th)]||64) : 64);
         let widths=read('widths')||{};
         function apply(){
